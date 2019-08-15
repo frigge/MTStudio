@@ -1,0 +1,3 @@
+[submodule "lib/vkrenderer"]
+	path = lib/vkrenderer
+	url = piland:/var/files/sascha/git/vkrenderer
