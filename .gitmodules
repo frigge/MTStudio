@@ -1,3 +1,6 @@
 [submodule "lib/vkrenderer"]
 	path = lib/vkrenderer
 	url = piland:/var/files/sascha/git/vkrenderer
+[submodule "lib/imgui"]
+	path = lib/imgui
+	url = https://github.com/ocornut/imgui
