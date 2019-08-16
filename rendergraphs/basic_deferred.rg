@@ -36,3 +36,7 @@
 	shader  = deferred;
 	ubo     = mvp;
 	depth   = false;
+
+[Image:imgui_fonts]
+
+[RenderPass:imgui]

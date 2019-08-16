@@ -1,4 +1,4 @@
-#include "vkrenderer/rendergraph_parser.h"
+#include "rendergraph_parser.h"
 
 #ifndef PI
 #define PI 3.14159265358979323846f
@@ -21,6 +21,10 @@
 
 #include "renderer.h"
 #include "rendergraph_parser.h"
+
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_vulkan.h"
 
 std::vector<vk::LayerProperties> getLayers()
 {
@@ -142,6 +146,7 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 	if (state.mouse.captured) {
 		glm::ivec2 size;
 		glfwGetWindowSize(window, &size.x, &size.y);
+
 		glm::vec2 dist = newpos - state.mouse.pos;
 		dist /= glm::vec2(size);
 		dist *= sensitivity;
@@ -253,6 +258,41 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 
 }
 
+void imgui_create_fonts_texture()
+{
+}
+
+void initImGui(GLFWwindow *window, Renderer &renderer)
+{
+    // Setup Dear ImGui context
+    IMGUI_CHECKVERSION();
+    // ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;       // Enable Keyboard Controls
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;           // Enable Docking
+
+    // Setup Dear ImGui style
+    ImGui::StyleColorsDark();
+
+    // When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
+    ImGuiStyle& style = ImGui::GetStyle();
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+        style.WindowRounding = 0.0f;
+        style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+    }
+
+    // Setup Platform/Renderer bindings
+    ImGui_ImplGlfw_InitForVulkan(window, true);
+
+    // Upload Fonts
+    {
+		// OneShotCommandBuffer buffer(*renderer.ctx, *renderer.commandPool, renderer.graphicsQueue);
+		// ImGui_ImplVulkan_CreateFontsTexture(buffer.cmd);
+        // ImGui_ImplVulkan_DestroyFontUploadObjects();
+    }
+}
+
 int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
@@ -264,9 +304,6 @@ int main(int argc, char **argv)
 	}
 
 	cam.model = glm::inverse(glm::lookAt(glm::vec3(1, 2.0, -7), glm::vec3(0), glm::vec3(0, 1, 0)));
-
-	// if (argc < 2)
-	// 	throw std::runtime_error("please specify a scene");
 
 	std::string scene = argv[1];
 
