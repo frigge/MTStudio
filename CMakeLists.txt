@@ -1,0 +1,61 @@
+cmake_minimum_required(VERSION 3.10)
+
+project(mtstudio)
+
+set(files
+  src/main.cpp)
+
+set(imgui_files
+  lib/imgui/imgui.cpp
+  lib/imgui/imgui_draw.cpp
+  lib/imgui/imgui_widgets.cpp
+  lib/imgui/examples/imgui_impl_vulkan.cpp
+  lib/imgui/examples/imgui_impl_glfw.cpp
+  )
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  message("Debug Build")
+  add_definitions("-O0 -DDEBUG")
+  # add_definitions("-DTRACY_ENABLE")
+	# set(tracy_files
+	# libs/tracy/TracyClient.cpp)
+endif()
+
+set(shader_src
+  shaders/gbuffer.vert
+  shaders/gbuffer.frag
+  shaders/deferred.vert
+  shaders/deferred.frag
+  )
+
+foreach(shader ${shader_src})
+  get_filename_component(filename ${shader} NAME)
+  add_custom_command(
+	COMMAND glslc ${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	OUTPUT ${filename}.spv
+	MAIN_DEPENDENCY ${shader}
+	USES_TERMINAL)
+
+  list(APPEND shaders ${shader})
+endforeach(shader)
+
+add_executable(mtstudio ${files} ${imgui_files} ${tracy_files} ${shaders})
+set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
+
+link_directories(${ASSIMP_LIBRARY_DIRS})
+
+add_subdirectory(lib/vkrenderer)
+target_link_libraries(mtstudio PUBLIC
+  ${ASSIMP_LIBRARIES}
+  ${Vulkan_LIBRARIES}
+  # pthread
+  # dl
+  vkr
+  glfw)
+
+target_include_directories(mtstudio PUBLIC
+  lib/vkrenderer/src
+  lib/imgui/examples
+  lib/imgui
+  Vulkan::Vulkan
+  libs/VulkanMemoryAllocator/src)
