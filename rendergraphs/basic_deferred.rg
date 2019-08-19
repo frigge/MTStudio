@@ -1,7 +1,8 @@
 [Asset:scene]
-	filepath = $1;
+	attributes = position:rgb32 normal:rgb32 uvs:rg32;
 
 [Asset:imageplane]
+	attributes = position:rgb32 uvs:rg32;
 	imageplane = true;
 
 [UniformBuffer:mvp]
@@ -27,16 +28,25 @@
 	             specular:rgba8;
 
 [RenderPass:deferred]
-	asset  = imageplane;
-	inputs = gbuffer:normal
-	         gbuffer:albedo
-	         gbuffer:specular;
-
-	outputs = output:present;
+	asset   = imageplane;
+	inputs  = gbuffer:normal
+	          gbuffer:albedo
+	          gbuffer:specular;
+	outputs = output:rgba8;
+	# outputs = output:present;
 	shader  = deferred;
 	ubo     = mvp;
 	depth   = false;
 
-[Image:imgui_fonts]
+[Shader:imgui]
+	vertex   = shaders/imgui.vert.spv;
+	fragment = shaders/imgui.frag.spv;
+
+[Asset:imgui]
+	attributes = position:rg32 uv:rg32 color:rgba8;
 
 [RenderPass:imgui]
+	asset   = imgui;
+	shader  = imgui;
+	outputs = output:present;
+	depth   = false;

@@ -262,11 +262,11 @@ void imgui_create_fonts_texture()
 {
 }
 
-void initImGui(GLFWwindow *window, Renderer &renderer)
+void initImGui(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 {
     // Setup Dear ImGui context
     IMGUI_CHECKVERSION();
-    // ImGui::CreateContext();
+    ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;       // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;           // Enable Docking
@@ -282,15 +282,26 @@ void initImGui(GLFWwindow *window, Renderer &renderer)
         style.Colors[ImGuiCol_WindowBg].w = 1.0f;
     }
 
-    // Setup Platform/Renderer bindings
-    ImGui_ImplGlfw_InitForVulkan(window, true);
+	// Setup Platform/Renderer bindings
+    // ImGui_ImplGlfw_InitForVulkan(window, true);
 
     // Upload Fonts
+    unsigned char* pixels;
+    int width, height;
+    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
     {
 		// OneShotCommandBuffer buffer(*renderer.ctx, *renderer.commandPool, renderer.graphicsQueue);
 		// ImGui_ImplVulkan_CreateFontsTexture(buffer.cmd);
         // ImGui_ImplVulkan_DestroyFontUploadObjects();
     }
+}
+
+void drawImGui(RenderGraph::Graph &graph)
+{
+    ImGuiViewport* main_viewport = ImGui::GetMainViewport();
+	auto &imguiAssetNode = graph.getAssetNode("imgui");
+
+	auto *draw_data = main_viewport->DrawData;
 }
 
 int main(int argc, char **argv)
@@ -317,6 +328,7 @@ int main(int argc, char **argv)
 		{
 			RenderGraph::Graph graph = load_graph("../rendergraphs/basic_deferred.rg", width, height);
 			graph.assetNodes[0].filepath = scene;
+			initImGui(window, graph, renderer);
 			graph.configureRenderer(&renderer);
 			glfwSetMouseButtonCallback(window, mousePressCallback);
 			glfwSetKeyCallback(window, keyboardCallback);

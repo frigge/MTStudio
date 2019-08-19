@@ -9,8 +9,6 @@ set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
-  lib/imgui/examples/imgui_impl_vulkan.cpp
-  lib/imgui/examples/imgui_impl_glfw.cpp
   )
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -26,6 +24,8 @@ set(shader_src
   shaders/gbuffer.frag
   shaders/deferred.vert
   shaders/deferred.frag
+  shaders/imgui.vert
+  shaders/imgui.frag
   )
 
 foreach(shader ${shader_src})
