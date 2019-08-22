@@ -289,11 +289,21 @@ void initImGui(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer
     unsigned char* pixels;
     int width, height;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
-    {
-		// OneShotCommandBuffer buffer(*renderer.ctx, *renderer.commandPool, renderer.graphicsQueue);
-		// ImGui_ImplVulkan_CreateFontsTexture(buffer.cmd);
-        // ImGui_ImplVulkan_DestroyFontUploadObjects();
-    }
+
+	Texture tx(width, height, VK_FORMAT_R8G8B8A8_UNORM);
+	dbout(tx.size(), width, height);
+	std::memcpy(tx.data(), pixels, tx.size());
+	auto &imguiAssetNode = graph.getAssetNode("imgui");
+	graph.imageStore.emplace_back(
+	    renderer.ctx.allocator,
+	    *renderer.ctx.dev,
+	    width,
+	    height,
+	    1,
+	    vk::Format::eR8G8B8A8Unorm,
+	    vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferDst,
+	    vk::ImageAspectFlagBits::eColor);
+	imguiAssetNode.uploadTexture(&renderer, tx, graph.imageStore.back());
 }
 
 void drawImGui(RenderGraph::Graph &graph)
