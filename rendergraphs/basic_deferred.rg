@@ -42,8 +42,8 @@
 [RenderPass:deferred]
 	asset   = imageplane;
 	inputs  = normal albedo specular;
-	outputs = output;
-	# outputs = swapchain;
+	# outputs = output;
+	outputs = swapchain;
 	shader  = deferred;
 	ubo     = mvp;
 	depth   = false;
@@ -59,9 +59,10 @@
 [Image:imguifonts]
 	format = rgba8;
 
-[RenderPass:imgui]
-	asset   = imgui;
-	shader  = imgui;
-	inputs  = imguifonts;
-	outputs = swapchain;
-	depth   = false;
+# [RenderPass:imgui]
+# 	asset         = imgui;
+# 	shader        = imgui;
+# 	inputs        = imguifonts;
+# 	outputs       = swapchain;
+# 	pushconstants = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
+# 	depth         = false;

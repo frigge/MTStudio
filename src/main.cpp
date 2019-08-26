@@ -258,10 +258,6 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 
 }
 
-void imgui_create_fonts_texture()
-{
-}
-
 void initImGui(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 {
     // Setup Dear ImGui context
@@ -291,19 +287,11 @@ void initImGui(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer
     io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
 
 	Texture tx(width, height, VK_FORMAT_R8G8B8A8_UNORM);
-	dbout(tx.size(), width, height);
 	std::memcpy(tx.data(), pixels, tx.size());
 	auto &imguiAssetNode = graph.getAssetNode("imgui");
-	graph.imageStore.emplace_back(
-	    renderer.ctx.allocator,
-	    *renderer.ctx.dev,
-	    width,
-	    height,
-	    1,
-	    vk::Format::eR8G8B8A8Unorm,
-	    vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferDst,
-	    vk::ImageAspectFlagBits::eColor);
-	imguiAssetNode.uploadTexture(&renderer, tx, graph.imageStore.back());
+	auto &fontImageNode = graph.getImageNode("imguifonts");
+	fontImageNode.createImage(&graph, &renderer, width, height);
+	imguiAssetNode.uploadTexture(&renderer, tx, graph.imageStore[fontImageNode.idx]);
 }
 
 void drawImGui(RenderGraph::Graph &graph)
@@ -312,6 +300,18 @@ void drawImGui(RenderGraph::Graph &graph)
 	auto &imguiAssetNode = graph.getAssetNode("imgui");
 
 	auto *draw_data = main_viewport->DrawData;
+}
+
+void uploadScene(RenderGraph::Graph &graph,
+                 Renderer &          renderer,
+                 const std::string & scene)
+{
+	auto &assetNode = graph.getAssetNode("scene");
+	if (!scene.empty())
+		assetNode.objects = geometryloader::load(scene);
+
+	RenderGraph::AssetNode::uploadGeometry(
+	    &renderer, assetNode.mesh, assetNode.objects);
 }
 
 int main(int argc, char **argv)
@@ -337,7 +337,7 @@ int main(int argc, char **argv)
 
 		{
 			RenderGraph::Graph graph = load_graph("../rendergraphs/basic_deferred.rg", width, height);
-			graph.assetNodes[0].filepath = scene;
+			uploadScene(graph, renderer, scene);
 			initImGui(window, graph, renderer);
 			graph.configureRenderer(&renderer);
 			glfwSetMouseButtonCallback(window, mousePressCallback);
