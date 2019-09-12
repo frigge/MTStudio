@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 project(mtstudio)
 
 set(files
@@ -9,6 +12,7 @@ set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
+  lib/imgui/examples/imgui_impl_glfw.cpp
   )
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -39,12 +43,13 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
+add_subdirectory(lib/vkrenderer)
+
 add_executable(mtstudio ${files} ${imgui_files} ${tracy_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 link_directories(${ASSIMP_LIBRARY_DIRS})
 
-add_subdirectory(lib/vkrenderer)
 target_link_libraries(mtstudio PUBLIC
   ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
