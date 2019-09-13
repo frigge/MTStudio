@@ -24,6 +24,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 	# libs/tracy/TracyClient.cpp)
 endif()
 
+add_subdirectory("lib/fmt")
+
 set(shader_src
   shaders/gbuffer.vert
   shaders/gbuffer.frag
