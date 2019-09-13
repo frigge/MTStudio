@@ -22,6 +22,7 @@
 #include "renderer.h"
 #include "rendergraph_parser.h"
 #include "imgui_vkrenderer.h"
+#include "imgui_internal.h"
 
 std::vector<vk::LayerProperties> getLayers()
 {
@@ -232,10 +233,68 @@ void updateUniformBuffers(RenderGraph::Graph &graph,
 	}
 }
 
+ImGuiID dockspace_id;
+
+void initDockLayout()
+{
+	ImGui::DockBuilderRemoveNode(dockspace_id);
+	ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+	ImGui::DockBuilderSetNodeSize(dockspace_id,
+									ImGui::GetCurrentWindow()->Size);
+	ImGuiID gui_id = dockspace_id;
+	ImGui::DockBuilderDockWindow("GUI", gui_id);
+}
+
+bool initialized{false};
+bool drawMainWindow()
+{
+	auto viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->Pos);
+	ImGui::SetNextWindowSize(viewport->Size);
+	ImGui::SetNextWindowViewport(viewport->ID);
+
+	bool open{true};
+	ImGuiWindowFlags flags = 0;
+	// flags |= ImGuiWindowFlags_NoResize;
+	flags |= ImGuiWindowFlags_MenuBar;
+	flags |= ImGuiWindowFlags_AlwaysAutoResize;
+	flags |= ImGuiWindowFlags_NoMove;
+	flags |= ImGuiWindowFlags_NoCollapse;
+	flags |= ImGuiWindowFlags_NoNav;
+	flags |= ImGuiWindowFlags_NoTitleBar;
+	flags |= ImGuiWindowFlags_NoDocking;
+	// flags |= ImGuiWindowFlags_ChildWindow;
+
+	ImGui::Begin("Hello World", &open, flags);
+	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+	dockspace_id    = ImGui::GetID("MyDockSpace");
+	ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+
+	if (!initialized) {
+		initialized = true;
+		initDockLayout();
+	}
+	ImGui::DockBuilderFinish(dockspace_id);
+
+	if (ImGui::BeginMenuBar()) {
+		if (ImGui::BeginMenu("File")) {
+			if (ImGui::MenuItem("Exit", "E", false, true)) {
+				return false;
+			}
+			ImGui::EndMenu();
+		}
+		ImGui::EndMenuBar();
+	}
+
+	ImGui::End();
+	return true;
+}
+
 void drawGUI(RenderGraph::Graph &graph)
 {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
+	drawMainWindow();
 	ImGui::Begin("GUI");
 	intptr_t descriptorSetIdx =
 	    graph.getDescriptorSetNode("deferred_output_vis").idx;
