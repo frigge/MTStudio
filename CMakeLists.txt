@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 project(mtstudio)
 
 set(files
+  src/imgui_vkrenderer.cpp
   src/main.cpp)
 
 set(imgui_files
