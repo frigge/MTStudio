@@ -10,7 +10,7 @@
 
 [Pipeline:deferred]
 	assets         = imageplane;
-	descriptorset  = deferred;
+	descriptorsets = deferred;
 	shader         = deferred;
 
 [RenderPass:deferred]

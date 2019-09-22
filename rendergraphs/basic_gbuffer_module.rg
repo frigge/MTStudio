@@ -27,7 +27,7 @@
 
 [Pipeline:gbuffer]
 	assets         = scene;
-	descriptorset  = gbuffer;
+	descriptorsets = gbuffer;
 	shader         = gbuffer;
 
 [RenderPass:gbuffer]

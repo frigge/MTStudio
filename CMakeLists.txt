@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 project(mtstudio)
 
 set(files
-  src/imgui_vkrenderer.cpp
+  lib/vkrenderer/src/imgui_vkrenderer.cpp
+  src/scene_config.cpp
+  src/scene_config_parser.cpp
   src/main.cpp)
 
 set(imgui_files
@@ -31,6 +33,8 @@ set(shader_src
   shaders/gbuffer.frag
   shaders/deferred.vert
   shaders/deferred.frag
+  shaders/diffuse_forward.frag
+  shaders/diffuse_forward.vert
   shaders/imgui.vert
   shaders/imgui.frag
   )

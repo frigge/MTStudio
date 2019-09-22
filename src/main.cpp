@@ -6,23 +6,37 @@
 
 #include <vector>
 
-#include <thread>
 #include <chrono>
+#include <thread>
 
-#include <vulkan/vulkan.hpp>
 #include <GLFW/glfw3.h>
+#include <vulkan/vulkan.hpp>
 
-#include "glm_include.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include "glm_include.h"
 
 #include <fmt/format.h>
 
 #include "debug_helper.h"
 
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "imgui_vkrenderer.h"
 #include "renderer.h"
 #include "rendergraph_parser.h"
-#include "imgui_vkrenderer.h"
-#include "imgui_internal.h"
+#include "scene_config_parser.h"
+
+struct Settings
+{
+	float surface_offset{0};
+} settings;
+
+struct UniformBufferObject
+{
+	glm::mat4 model;
+	glm::mat4 view;
+	glm::mat4 proj;
+};
 
 std::vector<vk::LayerProperties> getLayers()
 {
@@ -80,8 +94,8 @@ struct InputState {
 void mouseClicked(GLFWwindow *window)
 {
 	state.mouse.pressed = false;
-	// state.mouse.captured = true;
-	// glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+	state.mouse.captured = true;
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
 void mousePressCallback(GLFWwindow *window, int button, int action, int mods)
@@ -206,6 +220,14 @@ void initKeyState()
 	}
 }
 
+void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+{
+	auto &       settingsNode = graph.getUniformBufferNode("settings");
+	auto         device       = *renderer.ctx.dev;
+	BufferMapper mapper(device, settingsNode.buffers[idx]);
+	std::memcpy(mapper.data, &settings, sizeof(settings));
+}
+
 void updateUniformBuffers(RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            idx)
@@ -226,9 +248,9 @@ void updateUniformBuffers(RenderGraph::Graph &graph,
 	ubo.proj[1][1] *= -1.f;
 
 	{
+		auto &uboNode = graph.getUniformBufferNode("mvp");
 		auto device = *renderer.ctx.dev;
-
-		BufferMapper mapper(device, graph.uniformBufferNodes[0].buffers[idx]);
+		BufferMapper mapper(device, uboNode.buffers[idx]);
 		std::memcpy(mapper.data, &ubo, sizeof(ubo));
 	}
 }
@@ -241,8 +263,11 @@ void initDockLayout()
 	ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
 	ImGui::DockBuilderSetNodeSize(dockspace_id,
 									ImGui::GetCurrentWindow()->Size);
-	ImGuiID gui_id = dockspace_id;
-	ImGui::DockBuilderDockWindow("GUI", gui_id);
+	ImGuiID dock_main_id = dockspace_id;
+	ImGuiID dock_id_prob = ImGui::DockBuilderSplitNode(
+		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
+	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
+	ImGui::DockBuilderDockWindow("Properties", dock_id_prob);
 }
 
 bool initialized{false};
@@ -290,15 +315,19 @@ bool drawMainWindow()
 	return true;
 }
 
-void drawGUI(RenderGraph::Graph &graph)
+void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
 {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
 	drawMainWindow();
-	ImGui::Begin("GUI");
+	ImGui::Begin("Viewport");
 	intptr_t descriptorSetIdx =
-	    graph.getDescriptorSetNode("deferred_output_vis").idx;
-	ImGui::Image((ImTextureID)descriptorSetIdx, ImVec2(512, 512));
+	    graph.getDescriptorSetNode("output").idx;
+	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx, ImGui::GetWindowSize()))
+		mouseClicked(window);
+	ImGui::End();
+	ImGui::Begin("Properties");
+	ImGui::SliderFloat("Offset", &settings.surface_offset, 0.f, 10.f);
 	ImGui::End();
 	ImGui::EndFrame();
 }
@@ -317,7 +346,8 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		updateCamera(window, delta);
 		auto idx = renderer.ctx.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
-		drawGUI(graph);
+		updateSettings(graph, renderer, idx);
+		drawGUI(graph, window);
 		renderImGui(graph, renderer, idx);
 		renderer.draw(idx);
 		auto end = clock::now();
@@ -326,40 +356,6 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		start = end;
 	}
 
-}
-
-void uploadScene(RenderGraph::Graph &graph,
-                 Renderer &          renderer,
-                 const std::string & scene)
-{
-	auto &assetNode = graph.getAssetNode("scene");
-	if (!scene.empty()) assetNode.objects = geometryloader::load(scene);
-
-	auto &posNode    = graph.getVertexAttributeNode("position");
-	auto &normalNode = graph.getVertexAttributeNode("normal");
-	auto &uvNode     = graph.getVertexAttributeNode("uv");
-
-	posNode.size = sizeof(glm::vec3) *
-	               assetNode.objects.meshData.perVertex.positions.size();
-	normalNode.size =
-	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
-	uvNode.size =
-	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
-
-	assetNode.createGeometryBuffers(&graph, &renderer);
-
-	RenderGraph::AssetNode::uploadData(
-	    &renderer,
-	    assetNode.objects.meshData.perVertex.positions,
-	    posNode.buffer);
-
-	RenderGraph::AssetNode::uploadData(
-	    &renderer,
-	    assetNode.objects.meshData.perVertex.normals,
-	    normalNode.buffer);
-
-	RenderGraph::AssetNode::uploadData(
-	    &renderer, assetNode.objects.meshData.perVertex.uvs, uvNode.buffer);
 }
 
 int main(int argc, char **argv)
@@ -384,11 +380,11 @@ int main(int argc, char **argv)
 		auto height = renderer.ctx.swapchain.height;
 
 		{
-			RenderGraph::Graph graph = load_graph("../rendergraphs/basic_deferred.rg", width, height);
+			RenderGraph::Graph graph = load_graph("../rendergraphs/main.rg", width, height);
 			uploadScene(graph, renderer, scene);
 			initImGui(window, graph, renderer);
 			graph.configureRenderer(&renderer);
-			glfwSetMouseButtonCallback(window, mousePressCallback);
+			// glfwSetMouseButtonCallback(window, mousePressCallback);
 			glfwSetKeyCallback(window, keyboardCallback);
 			mainLoop(window, graph, renderer);
 		}

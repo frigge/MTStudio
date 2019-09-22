@@ -23,6 +23,3 @@
 	
 # [DescriptorSet:gbuffer_normal_vis]
 # [DescriptorSet:gbuffer_uv_vis]
-
-[Module:imgui]
-	path = ../rendergraphs/imgui_module.rg;

@@ -19,7 +19,7 @@
 [Pipeline:imgui]
 	assets              = imgui;
 	shader              = imgui;
-	descriptorset       = imgui;
+	descriptorsets      = imgui;
 	pushconstants       = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
 	color_blend_factors = src_alpha one_minus_src_alpha;
 	alpha_blend_factors = one_minus_src_alpha zero;
