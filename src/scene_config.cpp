@@ -1,8 +1,9 @@
 #include "scene_config.h"
 
-void uploadScene(RenderGraph::Graph &graph,
-                 Renderer &          renderer,
-                 const std::string & scene)
+void uploadScene(RenderGraph::Graph &       graph,
+                 Renderer &                 renderer,
+                 RenderGraph::PipelineNode *pipelineNode,
+                 const std::string &        scene)
 {
 	auto &assetNode = graph.getAssetNode("scene");
 	if (!scene.empty()) assetNode.objects = geometryloader::load(scene);
@@ -32,4 +33,16 @@ void uploadScene(RenderGraph::Graph &graph,
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer, assetNode.objects.meshData.perVertex.uvs, uvNode.buffer);
+
+	auto &pipeline = renderer.graphicsPipelines[pipelineNode->idx];
+	auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];
+	if (!assetNode.albedoViews.empty())
+		descriptorSet.addTextureBinding(renderer.ctx, assetNode.albedoViews);
+
+	if (!assetNode.specularViews.empty())
+		descriptorSet.addTextureBinding(renderer.ctx, assetNode.specularViews);
+
+	if (!assetNode.txIndicesBufferRefs.empty())
+		descriptorSet.addUniformBufferBinding(renderer.ctx,
+		                                      assetNode.txIndicesBufferRefs);
 }

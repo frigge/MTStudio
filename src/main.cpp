@@ -222,7 +222,7 @@ void initKeyState()
 
 void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
-	auto &       settingsNode = graph.getUniformBufferNode("settings");
+	auto &       settingsNode = graph.getBufferNode("settings");
 	auto         device       = *renderer.ctx.dev;
 	BufferMapper mapper(device, settingsNode.buffers[idx]);
 	std::memcpy(mapper.data, &settings, sizeof(settings));
@@ -248,7 +248,7 @@ void updateUniformBuffers(RenderGraph::Graph &graph,
 	ubo.proj[1][1] *= -1.f;
 
 	{
-		auto &uboNode = graph.getUniformBufferNode("mvp");
+		auto &uboNode = graph.getBufferNode("mvp");
 		auto device = *renderer.ctx.dev;
 		BufferMapper mapper(device, uboNode.buffers[idx]);
 		std::memcpy(mapper.data, &ubo, sizeof(ubo));
@@ -347,15 +347,16 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		auto idx = renderer.ctx.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
 		updateSettings(graph, renderer, idx);
-		drawGUI(graph, window);
-		renderImGui(graph, renderer, idx);
+		if (graph.renderPassNodeMap.contains("imgui")) {
+			drawGUI(graph, window);
+			renderImGui(graph, renderer, idx);
+		}
 		renderer.draw(idx);
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
 		start = end;
 	}
-
 }
 
 int main(int argc, char **argv)
@@ -381,8 +382,15 @@ int main(int argc, char **argv)
 
 		{
 			RenderGraph::Graph graph = load_graph("../rendergraphs/main.rg", width, height);
-			uploadScene(graph, renderer, scene);
-			initImGui(window, graph, renderer);
+			RenderGraph::PipelineNode *pipelineNode{nullptr};
+			if (graph.pipelineNodeMap.contains("gbuffer"))
+				pipelineNode = &graph.getPipelineNode("gbuffer");
+			else if (graph.pipelineNodeMap.contains("forward"))
+				pipelineNode = &graph.getPipelineNode("forward");
+
+			if (pipelineNode) uploadScene(graph, renderer, pipelineNode, scene);
+			if (graph.renderPassNodeMap.contains("imgui"))
+				initImGui(window, graph, renderer);
 			graph.configureRenderer(&renderer);
 			// glfwSetMouseButtonCallback(window, mousePressCallback);
 			glfwSetKeyCallback(window, keyboardCallback);

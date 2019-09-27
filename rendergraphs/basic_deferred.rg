@@ -1,4 +1,4 @@
-[UniformBuffer:mvp]
+[Buffer:mvp]
 	size = 192;
 
 [Module:gbuffer]

@@ -1,4 +1,4 @@
-[UniformBuffer:mvp]
+[Buffer:mvp]
 	size = 192;
 
 [VertexAttribute:position]
@@ -13,17 +13,19 @@
 [Asset:scene]
 	attributes = position normal uv;
 
-[Shader:forward]
-	vertex   = shaders/diffuse_forward.vert.spv;
-	fragment = shaders/diffuse_forward.frag.spv;
+[Shader:forward_vert]
+	path = shaders/diffuse_forward.vert.spv;
+
+[Shader:forward_frag]
+	path = shaders/diffuse_forward.frag.spv;
 
 [DescriptorSet:forward]
 	ubos = mvp;
 
 [Pipeline:forward]
-	assets         = scene;
-	descriptorsets = forward;
-	shader         = forward;
+	assets          = scene;
+	descriptorsets  = forward;
+	shaders         = forward_vert:vertex:main forward_frag:fragment:main;
 
 [RenderPass:forward]
 	pipelines      = forward;

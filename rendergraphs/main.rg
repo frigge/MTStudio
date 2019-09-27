@@ -1,13 +1,11 @@
-# [Module:renderer]
-# 	path = ../rendergraphs/basic_deferred.rg;
-
 [Module:renderer]
-	path = ../rendergraphs/basic_forward.rg;
+	path = ../rendergraphs/basic_raytracer.rg;
 
 	[Image:output] format = rgba8;
 	[RenderPass:forward] outputs = output;
 
-[UniformBuffer:settings] size = 4;
+[Buffer:settings]
+	size = 4;
 
 [DescriptorSet:settings] ubos = settings;
 

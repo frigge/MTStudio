@@ -1,6 +1,8 @@
-[Shader:imgui]
-	vertex   = shaders/imgui.vert.spv;
-	fragment = shaders/imgui.frag.spv;
+[Shader:imgui_vert]
+	path = shaders/imgui.vert.spv;
+
+[Shader:imgui_frag]
+	path = shaders/imgui.frag.spv;
 
 [VertexAttribute:vertex]
 	format = rg32 rg32 rgba8;
@@ -18,7 +20,7 @@
 
 [Pipeline:imgui]
 	assets              = imgui;
-	shader              = imgui;
+	shaders             = imgui_vert:vertex:main imgui_frag:fragment:main;
 	descriptorsets      = imgui;
 	pushconstants       = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
 	color_blend_factors = src_alpha one_minus_src_alpha;
