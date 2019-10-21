@@ -27,6 +27,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 add_subdirectory("lib/fmt")
+add_subdirectory(lib/vkrenderer)
 
 set(shader_src
   shaders/gbuffer.vert
@@ -50,8 +51,6 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
-add_subdirectory(lib/vkrenderer)
-
 add_executable(mtstudio ${files} ${imgui_files} ${tracy_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
@@ -60,9 +59,9 @@ link_directories(${ASSIMP_LIBRARY_DIRS})
 target_link_libraries(mtstudio PUBLIC
   ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
-  # pthread
   # dl
   vkr
+  pthread
   glfw)
 
 target_include_directories(mtstudio PUBLIC
