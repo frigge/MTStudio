@@ -1,5 +1,5 @@
 [Module:renderer]
-	path = ../rendergraphs/basic_raytracer.rg;
+	path = ../rendergraphs/basic_forward.rg;
 
 	[Image:output] format = rgba8;
 	[RenderPass:forward] outputs = output;
@@ -16,3 +16,6 @@
 
 [Module:imgui]
 	path = ../rendergraphs/imgui_module.rg;
+
+[RenderPass:imgui]
+	dependencies = forward;
