@@ -1,13 +1,31 @@
 [Buffer:mvp]
 	size = 192;
 
+[Image:gbuffer_albedo]
+	format = rgba16;
+
+[Image:gbuffer_specular]
+	format = rgba16;
+
 [Module:gbuffer]
 	path = ../rendergraphs/basic_gbuffer_module.rg;
-	[DescriptorSet:gbuffer] ubos = mvp;
+
+	[DescriptorSet:gbuffer]
+		ubos = mvp:allgraphics;
+
+	[RenderPass:gbuffer]
+		outputs = gbuffer_normal gbuffer_albedo gbuffer_specular;
+
+	[Shader:gbuffer]
+		vertex   = shaders/gbuffer_pbr_textures.vert.spv;
+		fragment = shaders/gbuffer_pbr_textures.frag.spv;
+
 
 [Module:deferred]
 	path = ../rendergraphs/basic_deferred_module.rg;
-	[DescriptorSet:deferred] ubos = mvp;
+	[DescriptorSet:deferred]
+		ubos = mvp:allgraphics;
+		textures = gbuffer_normal gbuffer_albedo gbuffer_specular;
 
 [Image:output]
 	format = rgba8;
@@ -15,11 +33,5 @@
 [RenderPass:deferred]
 	outputs = output;
 
-# [DescriptorSet:gbuffer_albedo_vis]
-# 	textures = gbuffer_albedo;
-
 [DescriptorSet:deferred_output_vis]
-	textures = output;
-	
-# [DescriptorSet:gbuffer_normal_vis]
-# [DescriptorSet:gbuffer_uv_vis]
+	textures = output:allgraphics;

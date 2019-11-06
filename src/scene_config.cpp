@@ -37,12 +37,18 @@ void uploadScene(RenderGraph::Graph &       graph,
 	auto &pipeline = renderer.graphicsPipelines[pipelineNode->idx];
 	auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];
 	if (!assetNode.albedoViews.empty())
-		descriptorSet.addTextureBinding(renderer.ctx, assetNode.albedoViews);
+		descriptorSet.addTextureBinding(renderer.ctx,
+		                                assetNode.albedoViews,
+		                                vk::ShaderStageFlagBits::eAllGraphics);
 
 	if (!assetNode.specularViews.empty())
-		descriptorSet.addTextureBinding(renderer.ctx, assetNode.specularViews);
+		descriptorSet.addTextureBinding(renderer.ctx,
+		                                assetNode.specularViews,
+		                                vk::ShaderStageFlagBits::eAllGraphics);
 
 	if (!assetNode.txIndicesBufferRefs.empty())
-		descriptorSet.addUniformBufferBinding(renderer.ctx,
-		                                      assetNode.txIndicesBufferRefs);
+		descriptorSet.addUniformBufferBinding(
+		    renderer.ctx,
+		    assetNode.txIndicesBufferRefs,
+		    vk::ShaderStageFlagBits::eAllGraphics);
 }

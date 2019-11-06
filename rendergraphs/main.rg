@@ -1,21 +1,21 @@
 [Module:renderer]
-	path = ../rendergraphs/basic_forward.rg;
+	path = ../rendergraphs/basic_raytracer.rg;
 
 	[Image:output] format = rgba8;
-	[RenderPass:forward] outputs = output;
+	[RenderPass:deferred] outputs = output;
 
 [Buffer:settings]
 	size = 4;
 
-[DescriptorSet:settings] ubos = settings;
+[DescriptorSet:settings] ubos = settings:allgraphics;
 
-[Pipeline:forward]
-	descriptorsets = forward settings;
+[Pipeline:deferred]
+	descriptorsets = deferred settings;
 
-[DescriptorSet:output] textures = output;
+[DescriptorSet:output] textures = output:allgraphics;
 
 [Module:imgui]
 	path = ../rendergraphs/imgui_module.rg;
 
 [RenderPass:imgui]
-	dependencies = forward;
+	dependencies = deferred;

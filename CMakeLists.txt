@@ -32,12 +32,16 @@ add_subdirectory(lib/vkrenderer)
 set(shader_src
   shaders/gbuffer.vert
   shaders/gbuffer.frag
+  shaders/gbuffer_pos.frag
   shaders/deferred.vert
   shaders/deferred.frag
+  shaders/basic_deferred.frag
   shaders/diffuse_forward.frag
   shaders/diffuse_forward.vert
   shaders/imgui.vert
   shaders/imgui.frag
+  shaders/raygen.rgen
+  shaders/anyhit.rahit
   )
 
 foreach(shader ${shader_src})

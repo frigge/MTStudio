@@ -315,14 +315,31 @@ bool drawMainWindow()
 	return true;
 }
 
+intptr_t imageComboBox(RenderGraph::Graph &graph)
+{
+	Array<const char*> images;
+	int32_t descIdx = -1;
+	uint32_t i{0};
+	for (const auto &desc : graph.descriptorSetNodes) {
+		if (StringView(desc.name.c_str()).contains("output")) {
+			if (desc.name == "output") descIdx = i;
+			images.add(desc.name.c_str());
+			++i;
+		}
+	}
+
+	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
+
+	return graph.getDescriptorSetNode(images[descIdx]).idx;
+}
+	
 void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
 {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
 	drawMainWindow();
 	ImGui::Begin("Viewport");
-	intptr_t descriptorSetIdx =
-	    graph.getDescriptorSetNode("output").idx;
+	intptr_t descriptorSetIdx = imageComboBox(graph);
 	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx, ImGui::GetWindowSize()))
 		mouseClicked(window);
 	ImGui::End();
@@ -359,6 +376,32 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	}
 }
 
+void custom_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
+{
+	auto width  = renderer.ctx.swapchain.width;
+	auto height = renderer.ctx.swapchain.height;
+
+	auto &light_visibility_node = graph.getImageNode("light_visibility");
+	graph.imageStore.emplace_back(
+	    renderer.ctx.allocator,
+	    *renderer.ctx.dev,
+	    width,
+	    height,
+	    1,
+	    light_visibility_node.format,
+	    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled,
+	    vk::ImageAspectFlagBits::eColor);
+
+	renderer.ctx.setColorImageLayoutTransition(
+	    graph.imageStore.back().image,
+	    1,
+	    vk::ImageLayout::eUndefined,
+	    vk::ImageLayout::eGeneral);
+
+	light_visibility_node.views.push_back(graph.imageStore.back().view);
+	light_visibility_node.views.push_back(graph.imageStore.back().view);
+}
+
 int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
@@ -369,8 +412,11 @@ int main(int argc, char **argv)
 		throw std::runtime_error("ERROR: GLFW does not support Vulkan");
 	}
 
-	cam.model = glm::inverse(glm::lookAt(glm::vec3(1, 2.0, -7), glm::vec3(0), glm::vec3(0, 1, 0)));
+	cam.model = glm::inverse(glm::lookAt(glm::vec3(1, 2.0, -11), glm::vec3(0), glm::vec3(0, 1, 0)));
 
+	if (argc < 2) {
+		throw std::runtime_error("you have to specify a filename ... for now");
+	}
 	std::string scene = argv[1];
 
 	{
@@ -391,6 +437,8 @@ int main(int argc, char **argv)
 			if (pipelineNode) uploadScene(graph, renderer, pipelineNode, scene);
 			if (graph.renderPassNodeMap.contains("imgui"))
 				initImGui(window, graph, renderer);
+
+			custom_init(window, graph, renderer);
 			graph.configureRenderer(&renderer);
 			// glfwSetMouseButtonCallback(window, mousePressCallback);
 			glfwSetKeyCallback(window, keyboardCallback);
