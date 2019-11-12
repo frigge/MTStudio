@@ -1,5 +1,6 @@
 [Module:renderer]
-	path = ../rendergraphs/basic_raytracer.rg;
+	# path = ../rendergraphs/rt_gbuffer.rg;
+	path = ../rendergraphs/rt_shadows_module.rg;
 
 	[Image:output] format = rgba8;
 	[RenderPass:deferred] outputs = output;

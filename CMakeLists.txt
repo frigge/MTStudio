@@ -41,7 +41,9 @@ set(shader_src
   shaders/imgui.vert
   shaders/imgui.frag
   shaders/raygen.rgen
+  shaders/gbuffer.rgen
   shaders/anyhit.rahit
+  shaders/miss.rmiss
   )
 
 foreach(shader ${shader_src})

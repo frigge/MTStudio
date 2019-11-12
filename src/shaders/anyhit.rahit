@@ -1,9 +1,9 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(location = 0) rayPayloadNV bool isHit;
+layout(location = 0) rayPayloadNV vec4 hit_value;
 
 void main()
 {
-	isHit = true;
+	hit_value = vec4(0, 1, 0, 1);
 }

@@ -7,17 +7,14 @@
 [Shader:anyhit]
 	path = shaders/anyhit.rahit.spv;
 
+[Shader:miss]
+	path = shaders/miss.rmiss.spv;
+
 [AccelerationStructure:scene]
 	asset = scene;
 
-[Image:shadow_ray_origins]
-	format = rgba32;
-
-[Image:shadow_ray_directions]
-	format = rgba32;
-
 [Image:light_visibility]
-	format = r8;
+	format = rgba8;
 
 [Module:basic_gbuffer_module]
 	path = ../rendergraphs/basic_gbuffer_module.rg;
@@ -25,15 +22,17 @@
 		ubos = mvp:allgraphics;
 
 [DescriptorSet:raytracing]
-	textures               = gbuffer_normal:raygen;
-	storageimages          = light_visibility:raygen;
+	#ubos = 
+	#storagebuffers = 
 	accelerationstructures = scene:raygen;
+	textures               = gbuffer_position:raygen gbuffer_normal:raygen;
+	storageimages          = light_visibility:raygen;
 
 [Pipeline:raytracer]
 	type           = raytracing;
 	descriptorsets = raytracing;
 	assets         = scene;
-	shaders        = raygen:raygen:main anyhit:anyhit:main;
+	shaders        = raygen:raygen:main miss:miss:main anyhit:anyhit:main;
 
 [RenderPass:raytracer]
 	pipelines = raytracer;
@@ -47,9 +46,15 @@
 		shaders = deferred_vertex:vertex:main deferred_rt_shadows:fragment:main;
 
 	[DescriptorSet:deferred]
-		textures = gbuffer_normal:allgraphics light_visibility:allgraphics;
-		ubos = mvp:allgraphics;
+		ubos     = mvp:allgraphics;
+		textures = light_visibility:allgraphics;
 
 	[RenderPass:deferred]
-		dependencies = raytracer;
+		# dependencies = raytracer;
 		pipelines    = deferred;
+
+[DescriptorSet:output_normal]
+	textures = gbuffer_normal:allgraphics;
+
+[DescriptorSet:output_position]
+	textures = gbuffer_position:allgraphics;
