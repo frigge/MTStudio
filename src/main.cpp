@@ -26,56 +26,6 @@
 #include "rendergraph_parser.h"
 #include "scene_config_parser.h"
 
-struct Settings
-{
-	float surface_offset{0};
-} settings;
-
-struct UniformBufferObject
-{
-	glm::mat4 model;
-	glm::mat4 view;
-	glm::mat4 proj;
-};
-
-std::vector<vk::LayerProperties> getLayers()
-{
-	std::vector<vk::LayerProperties> layers =
-	    vk::enumerateInstanceLayerProperties();
-
-	return layers;
-}
-
-GLFWwindow* createWindow(Device &ctx)
-{
-	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window =
-	    glfwCreateWindow(640, 480, "vkrenderer", NULL, NULL);
-
-	if (!window) {
-		throw std::runtime_error("ERROR: Could not create GLFW Window");
-	}
-
-	VkResult err = glfwCreateWindowSurface(
-	    *ctx.instance,
-	    window,
-	    nullptr,
-	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
-
-	if (err) {
-		throw std::runtime_error("ERROR: Could not create Vulkan Surface on GLFW Window");
-		return nullptr;
-	}
-
-	return window;
-}
-
-struct Camera
-{
-	glm::mat4 model;
-	glm::vec3 vel{0};
-} cam;
-
 struct MouseState {
 	bool pressed{false};
 	bool captured{false};
@@ -91,11 +41,236 @@ struct InputState {
 	KeyState keyboard;
 } state;
 
+struct Settings
+{
+	float surface_offset{0};
+} settings;
+
 void mouseClicked(GLFWwindow *window)
 {
 	state.mouse.pressed = false;
 	state.mouse.captured = true;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+}
+
+void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+{
+	auto &       settingsNode = graph.getBufferNode("settings");
+	auto         device       = *renderer.ctx.dev;
+	BufferMapper mapper(device, settingsNode.buffers[idx]);
+	std::memcpy(mapper.data, &settings, sizeof(settings));
+}
+
+ImGuiID dockspace_id;
+
+void initDockLayout()
+{
+	ImGui::DockBuilderRemoveNode(dockspace_id);
+	ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+	ImGui::DockBuilderSetNodeSize(dockspace_id,
+									ImGui::GetCurrentWindow()->Size);
+	ImGuiID dock_main_id = dockspace_id;
+	ImGuiID dock_id_prob = ImGui::DockBuilderSplitNode(
+		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
+	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
+	ImGui::DockBuilderDockWindow("Properties", dock_id_prob);
+}
+
+bool initialized{false};
+bool drawMainWindow()
+{
+	auto viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->Pos);
+	ImGui::SetNextWindowSize(viewport->Size);
+	ImGui::SetNextWindowViewport(viewport->ID);
+
+	bool open{true};
+	ImGuiWindowFlags flags = 0;
+	// flags |= ImGuiWindowFlags_NoResize;
+	flags |= ImGuiWindowFlags_MenuBar;
+	flags |= ImGuiWindowFlags_AlwaysAutoResize;
+	flags |= ImGuiWindowFlags_NoMove;
+	flags |= ImGuiWindowFlags_NoCollapse;
+	flags |= ImGuiWindowFlags_NoNav;
+	flags |= ImGuiWindowFlags_NoTitleBar;
+	flags |= ImGuiWindowFlags_NoDocking;
+	// flags |= ImGuiWindowFlags_ChildWindow;
+
+	ImGui::Begin("Hello World", &open, flags);
+	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+	dockspace_id    = ImGui::GetID("MyDockSpace");
+	ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+
+	if (!initialized) {
+		initialized = true;
+		initDockLayout();
+	}
+	ImGui::DockBuilderFinish(dockspace_id);
+
+	if (ImGui::BeginMenuBar()) {
+		if (ImGui::BeginMenu("File")) {
+			if (ImGui::MenuItem("Exit", "E", false, true)) {
+				return false;
+			}
+			ImGui::EndMenu();
+		}
+		ImGui::EndMenuBar();
+	}
+
+	ImGui::End();
+	return true;
+}
+
+intptr_t imageComboBox(RenderGraph::Graph &graph)
+{
+	Array<const char*> images;
+	uint32_t i{0};
+	int initialIdx = 0;
+	for (const auto &desc : graph.descriptorSetNodes) {
+		if (StringView(desc.name.c_str()).contains("output")) {
+			if (desc.name == "output") initialIdx = i;
+			images.add(desc.name.c_str());
+			++i;
+		}
+	}
+
+	static int descIdx = initialIdx;
+
+	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
+
+	return graph.getDescriptorSetNode(images[descIdx]).idx;
+}
+	
+void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
+{
+	ImGui_ImplGlfw_NewFrame();
+	ImGui::NewFrame();
+	drawMainWindow();
+	ImGui::Begin("Viewport");
+	intptr_t descriptorSetIdx = imageComboBox(graph);
+	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx, ImGui::GetWindowSize()))
+		mouseClicked(window);
+	ImGui::End();
+	ImGui::Begin("Properties");
+	ImGui::SliderFloat("Offset", &settings.surface_offset, 0.f, 10.f);
+	ImGui::End();
+	ImGui::EndFrame();
+}
+
+void custom_update(GLFWwindow *        window,
+                   RenderGraph::Graph &graph,
+                   Renderer &          renderer,
+                   uint32_t            idx)
+{
+	if (graph.renderPassNodeMap.contains("imgui")) {
+		drawGUI(graph, window);
+		renderImGui(graph, renderer, idx);
+	}
+}
+
+void init_simple_deferred(GLFWwindow *        window,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          const SceneConfig & cfg)
+{
+	uploadScene(
+	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
+
+	auto width  = renderer.ctx.swapchain.width;
+	auto height = renderer.ctx.swapchain.height;
+
+	{
+		auto &node = graph.getImageNode("gbuffer_position");
+		node.createImage(&graph,
+		                 &renderer,
+		                 width,
+		                 height,
+						 1,
+		                 vk::ImageUsageFlagBits::eColorAttachment |
+		                     vk::ImageUsageFlagBits::eSampled);
+	}
+	{
+		auto &node = graph.getImageNode("gbuffer_normal");
+		node.createImage(&graph,
+		                 &renderer,
+		                 width,
+		                 height,
+						 1,
+		                 vk::ImageUsageFlagBits::eColorAttachment |
+		                     vk::ImageUsageFlagBits::eSampled);
+	}
+}
+
+void init_rt_gbuffer(GLFWwindow *        window,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     const SceneConfig & cfg)
+{
+	uploadScene(graph,
+	            renderer,
+	            &graph.getPipelineNode("rt_gbuffer"),
+	            cfg.geometry_file);
+
+	auto width  = renderer.ctx.swapchain.width;
+	auto height = renderer.ctx.swapchain.height;
+
+	{
+		auto &node = graph.getImageNode("rt_gbuffer_position");
+		node.createImage(
+		    &graph,
+		    &renderer,
+		    width,
+		    height,
+			1,
+		    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
+	}
+	{
+		auto &node = graph.getImageNode("rt_gbuffer_normal");
+		node.createImage(
+		    &graph,
+		    &renderer,
+		    width,
+		    height,
+			1,
+		    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
+	}
+}
+
+void init_rt_deferred_shadows(GLFWwindow *        window,
+                              RenderGraph::Graph &graph,
+                              Renderer &          renderer,
+                              const SceneConfig & cfg)
+{
+	auto width  = renderer.ctx.swapchain.width;
+	auto height = renderer.ctx.swapchain.height;
+
+	uploadScene(
+	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
+
+	auto &light_visibility_node = graph.getImageNode("light_visibility");
+	light_visibility_node.createImage(
+	    &graph,
+	    &renderer,
+	    width,
+	    height,
+		1,
+	    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
+}
+
+void custom_init(GLFWwindow *        window,
+                 RenderGraph::Graph &graph,
+                 Renderer &          renderer,
+                 const SceneConfig & cfg)
+{
+	if (cfg.name == "rt_deferred_shadows") {
+		init_rt_deferred_shadows(window, graph, renderer, cfg);
+	}
+	else if (cfg.name == "rt_gbuffer") {
+		init_rt_gbuffer(window, graph, renderer, cfg);
+	}
+	else if (cfg.name == "simple_deferred") {
+		init_simple_deferred(window, graph, renderer, cfg);
+	}
 }
 
 void mousePressCallback(GLFWwindow *window, int button, int action, int mods)
@@ -123,6 +298,46 @@ void keyboardCallback(
 			state.mouse.captured = false;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
+	}
+}
+
+struct UniformBufferObject
+{
+	glm::mat4 model;
+	glm::mat4 view;
+	glm::mat4 proj;
+};
+
+struct Camera
+{
+	glm::mat4 model;
+	glm::vec3 vel{0};
+} cam;
+
+void updateUniformBuffers(RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx)
+{
+	const auto &device = renderer.ctx;
+	UniformBufferObject ubo = {};
+
+	// convert LH to RH system
+	ubo.model = glm::mat4(1);
+	// ubo.model[0].x *= -1;
+	ubo.view = glm::inverse(cam.model);
+	ubo.proj =
+	    glm::perspective(glm::radians(45.f),
+	                     device.swapchain.width / float(device.swapchain.height),
+	                     0.1f,
+	                     100.f);
+
+	ubo.proj[1][1] *= -1.f;
+
+	{
+		auto &uboNode = graph.getBufferNode("mvp");
+		auto device = *renderer.ctx.dev;
+		BufferMapper mapper(device, uboNode.buffers[idx]);
+		std::memcpy(mapper.data, &ubo, sizeof(ubo));
 	}
 }
 
@@ -202,12 +417,13 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 		key_pressed = true;
 	}
 
+	if (!key_pressed) cam.vel *= 0.95f;
+
 	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
 
 	translation += glm::vec4(cam.vel * delta, 0);
-	if (!key_pressed) cam.vel *= 0.95f;
 
-	if (glm::length(cam.vel) < 0.000001f) cam.vel = glm::vec3(0);
+	if (glm::length(cam.vel) < 0.001f) cam.vel = glm::vec3(0);
 	cam.model[3] = translation;
 
 	state.mouse.pos = newpos;
@@ -220,133 +436,28 @@ void initKeyState()
 	}
 }
 
-void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+GLFWwindow* createWindow(Device &ctx)
 {
-	auto &       settingsNode = graph.getBufferNode("settings");
-	auto         device       = *renderer.ctx.dev;
-	BufferMapper mapper(device, settingsNode.buffers[idx]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
-}
+	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+	GLFWwindow *window =
+	    glfwCreateWindow(640, 480, "vkrenderer", NULL, NULL);
 
-void updateUniformBuffers(RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          uint32_t            idx)
-{
-	const auto &device = renderer.ctx;
-	UniformBufferObject ubo = {};
-
-	// convert LH to RH system
-	ubo.model = glm::mat4(1);
-	// ubo.model[0].x *= -1;
-	ubo.view = glm::inverse(cam.model);
-	ubo.proj =
-	    glm::perspective(glm::radians(45.f),
-	                     device.swapchain.width / float(device.swapchain.height),
-	                     0.1f,
-	                     100.f);
-
-	ubo.proj[1][1] *= -1.f;
-
-	{
-		auto &uboNode = graph.getBufferNode("mvp");
-		auto device = *renderer.ctx.dev;
-		BufferMapper mapper(device, uboNode.buffers[idx]);
-		std::memcpy(mapper.data, &ubo, sizeof(ubo));
-	}
-}
-
-ImGuiID dockspace_id;
-
-void initDockLayout()
-{
-	ImGui::DockBuilderRemoveNode(dockspace_id);
-	ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-	ImGui::DockBuilderSetNodeSize(dockspace_id,
-									ImGui::GetCurrentWindow()->Size);
-	ImGuiID dock_main_id = dockspace_id;
-	ImGuiID dock_id_prob = ImGui::DockBuilderSplitNode(
-		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
-	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
-	ImGui::DockBuilderDockWindow("Properties", dock_id_prob);
-}
-
-bool initialized{false};
-bool drawMainWindow()
-{
-	auto viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos(viewport->Pos);
-	ImGui::SetNextWindowSize(viewport->Size);
-	ImGui::SetNextWindowViewport(viewport->ID);
-
-	bool open{true};
-	ImGuiWindowFlags flags = 0;
-	// flags |= ImGuiWindowFlags_NoResize;
-	flags |= ImGuiWindowFlags_MenuBar;
-	flags |= ImGuiWindowFlags_AlwaysAutoResize;
-	flags |= ImGuiWindowFlags_NoMove;
-	flags |= ImGuiWindowFlags_NoCollapse;
-	flags |= ImGuiWindowFlags_NoNav;
-	flags |= ImGuiWindowFlags_NoTitleBar;
-	flags |= ImGuiWindowFlags_NoDocking;
-	// flags |= ImGuiWindowFlags_ChildWindow;
-
-	ImGui::Begin("Hello World", &open, flags);
-	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
-	dockspace_id    = ImGui::GetID("MyDockSpace");
-	ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
-
-	if (!initialized) {
-		initialized = true;
-		initDockLayout();
-	}
-	ImGui::DockBuilderFinish(dockspace_id);
-
-	if (ImGui::BeginMenuBar()) {
-		if (ImGui::BeginMenu("File")) {
-			if (ImGui::MenuItem("Exit", "E", false, true)) {
-				return false;
-			}
-			ImGui::EndMenu();
-		}
-		ImGui::EndMenuBar();
+	if (!window) {
+		throw std::runtime_error("ERROR: Could not create GLFW Window");
 	}
 
-	ImGui::End();
-	return true;
-}
+	VkResult err = glfwCreateWindowSurface(
+	    *ctx.instance,
+	    window,
+	    nullptr,
+	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
 
-intptr_t imageComboBox(RenderGraph::Graph &graph)
-{
-	Array<const char*> images;
-	int32_t descIdx = -1;
-	uint32_t i{0};
-	for (const auto &desc : graph.descriptorSetNodes) {
-		if (StringView(desc.name.c_str()).contains("output")) {
-			if (desc.name == "output") descIdx = i;
-			images.add(desc.name.c_str());
-			++i;
-		}
+	if (err) {
+		throw std::runtime_error("ERROR: Could not create Vulkan Surface on GLFW Window");
+		return nullptr;
 	}
 
-	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
-
-	return graph.getDescriptorSetNode(images[descIdx]).idx;
-}
-	
-void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
-{
-	ImGui_ImplGlfw_NewFrame();
-	ImGui::NewFrame();
-	drawMainWindow();
-	ImGui::Begin("Viewport");
-	intptr_t descriptorSetIdx = imageComboBox(graph);
-	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx, ImGui::GetWindowSize()))
-		mouseClicked(window);
-	ImGui::End();
-	ImGui::Begin("Properties");
-	ImGui::SliderFloat("Offset", &settings.surface_offset, 0.f, 10.f);
-	ImGui::End();
-	ImGui::EndFrame();
+	return window;
 }
 
 void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
@@ -364,42 +475,13 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		auto idx = renderer.ctx.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
 		updateSettings(graph, renderer, idx);
-		if (graph.renderPassNodeMap.contains("imgui")) {
-			drawGUI(graph, window);
-			renderImGui(graph, renderer, idx);
-		}
+		custom_update(window, graph, renderer, idx);
 		renderer.draw(idx);
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
 		start = end;
 	}
-}
-
-void custom_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
-{
-	auto width  = renderer.ctx.swapchain.width;
-	auto height = renderer.ctx.swapchain.height;
-
-	auto &light_visibility_node = graph.getImageNode("light_visibility");
-	graph.imageStore.emplace_back(
-	    renderer.ctx.allocator,
-	    *renderer.ctx.dev,
-	    width,
-	    height,
-	    1,
-	    light_visibility_node.format,
-	    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled,
-	    vk::ImageAspectFlagBits::eColor);
-
-	renderer.ctx.setColorImageLayoutTransition(
-	    graph.imageStore.back().image,
-	    1,
-	    vk::ImageLayout::eUndefined,
-	    vk::ImageLayout::eGeneral);
-
-	light_visibility_node.views.push_back(graph.imageStore.back().view);
-	light_visibility_node.views.push_back(graph.imageStore.back().view);
 }
 
 int main(int argc, char **argv)
@@ -417,7 +499,9 @@ int main(int argc, char **argv)
 	if (argc < 2) {
 		throw std::runtime_error("you have to specify a filename ... for now");
 	}
-	std::string scene = argv[1];
+
+	auto sceneConfig = load_scene_config(argv[1]);
+	// SceneConfig sceneConfig{"rt_deferred_shadows", "../box.obj", "../rendergraphs/rt_deferred_shadows.rg"};
 
 	{
 		Renderer renderer;
@@ -427,18 +511,11 @@ int main(int argc, char **argv)
 		auto height = renderer.ctx.swapchain.height;
 
 		{
-			RenderGraph::Graph graph = load_graph("../rendergraphs/main.rg", width, height);
-			RenderGraph::PipelineNode *pipelineNode{nullptr};
-			if (graph.pipelineNodeMap.contains("gbuffer"))
-				pipelineNode = &graph.getPipelineNode("gbuffer");
-			else if (graph.pipelineNodeMap.contains("forward"))
-				pipelineNode = &graph.getPipelineNode("forward");
-
-			if (pipelineNode) uploadScene(graph, renderer, pipelineNode, scene);
+			RenderGraph::Graph graph = load_graph(sceneConfig.rendergraph_file, width, height);
 			if (graph.renderPassNodeMap.contains("imgui"))
 				initImGui(window, graph, renderer);
 
-			custom_init(window, graph, renderer);
+			custom_init(window, graph, renderer, sceneConfig);
 			graph.configureRenderer(&renderer);
 			// glfwSetMouseButtonCallback(window, mousePressCallback);
 			glfwSetKeyCallback(window, keyboardCallback);

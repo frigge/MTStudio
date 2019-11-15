@@ -8,5 +8,7 @@ void uploadScene(RenderGraph::Graph &       graph,
 
 struct SceneConfig
 {
-	std::string filename;
+	std::string name;
+	std::string geometry_file;
+	std::string rendergraph_file;
 };

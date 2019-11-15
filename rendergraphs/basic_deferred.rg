@@ -24,11 +24,14 @@
 [Module:deferred]
 	path = ../rendergraphs/basic_deferred_module.rg;
 	[DescriptorSet:deferred]
-		ubos = mvp:allgraphics;
-		textures = gbuffer_normal gbuffer_albedo gbuffer_specular;
+		ubos     = mvp:allgraphics;
+		textures = gbuffer_albedo gbuffer_specular;
 
-[Image:output]
-	format = rgba8;
+[Module:imgui]
+	path = ../rendergraphs/imgui_module.rg;
+
+[RenderPass:imgui]
+	dependencies = deferred;
 
 [RenderPass:deferred]
 	outputs = output;

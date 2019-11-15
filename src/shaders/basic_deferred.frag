@@ -2,8 +2,8 @@
 #extension GL_ARB_separate_shader_objects : enable
 
 layout (location = 0) out vec4 outdiffuse;
-layout (location = 0) in vec4 inPosition;
-layout (location = 1) in vec2 inUVs;
+
+layout (location = 0) in vec2 inUVs;
 
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 model;
@@ -11,8 +11,7 @@ layout (binding = 0) uniform UniformBufferObject {
 	mat4 proj;
 } ubo;
 
-layout (binding = 0)     uniform sampler2D normalTx;
-layout (binding = 1, r8) uniform image2D light_visibility;
+layout (binding = 1) uniform sampler2D normalTx;
 
 void main()
 {

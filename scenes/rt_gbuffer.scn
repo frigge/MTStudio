@@ -1,0 +1,3 @@
+[Scene:rt_gbuffer]
+	geometry    = ../box.obj;
+	rendergraph = ../rendergraphs/rt_gbuffer.rg;

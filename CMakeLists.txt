@@ -38,9 +38,13 @@ set(shader_src
   shaders/basic_deferred.frag
   shaders/diffuse_forward.frag
   shaders/diffuse_forward.vert
+  shaders/deferred_rt_shadows.frag
   shaders/imgui.vert
   shaders/imgui.frag
   shaders/raygen.rgen
+  shaders/rt_gbuffer.rgen
+  shaders/rt_gbuffer.rchit
+  shaders/rt_gbuffer.rmiss
   shaders/gbuffer.rgen
   shaders/anyhit.rahit
   shaders/miss.rmiss

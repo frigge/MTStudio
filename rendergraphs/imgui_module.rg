@@ -31,3 +31,8 @@
 	clearcolor = 0 0 0 0;
 	depth      = false;
 	outputs    = swapchain;
+
+[Image:output]
+	format = rgba8;
+
+[DescriptorSet:output] textures = output:allgraphics;

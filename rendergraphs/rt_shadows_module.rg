@@ -1,13 +1,13 @@
 [Buffer:mvp]
 	size = 192;
 
-[Shader:raygen]
+[Shader:shadow_raygen]
 	path = shaders/raygen.rgen.spv;
 
-[Shader:anyhit]
+[Shader:shadow_anyhit]
 	path = shaders/anyhit.rahit.spv;
 
-[Shader:miss]
+[Shader:shadow_miss]
 	path = shaders/miss.rmiss.spv;
 
 [AccelerationStructure:scene]
@@ -22,39 +22,31 @@
 		ubos = mvp:allgraphics;
 
 [DescriptorSet:raytracing]
-	#ubos = 
-	#storagebuffers = 
 	accelerationstructures = scene:raygen;
-	textures               = gbuffer_position:raygen gbuffer_normal:raygen;
+	textures               = gbuffer_position:raygen
+	                         gbuffer_normal:raygen;
 	storageimages          = light_visibility:raygen;
 
 [Pipeline:raytracer]
-	type           = raytracing;
-	descriptorsets = raytracing;
-	assets         = scene;
-	shaders        = raygen:raygen:main miss:miss:main anyhit:anyhit:main;
+	type              = raytracing;
+	descriptorsets    = raytracing;
+	assets            = scene;
+	shaders           = shadow_raygen:raygen:main
+	                    shadow_anyhit:anyhit:main
+	                    shadow_miss:miss:main;
+	maxrecursiondepth = 10;
 
 [RenderPass:raytracer]
+	pretransitions  = light_visibility: shaderreadonlyoptimal -> general;
+	posttransitions = light_visibility: general -> shaderreadonlyoptimal;
 	pipelines = raytracer;
 
-[Shader:deferred_rt_shadows]
-	path = shaders/diffuse_forward.frag.spv;
-
-[Module:deferred]
-	path = ../rendergraphs/basic_deferred_module.rg;
-	[Pipeline:deferred]
-		shaders = deferred_vertex:vertex:main deferred_rt_shadows:fragment:main;
-
-	[DescriptorSet:deferred]
-		ubos     = mvp:allgraphics;
-		textures = light_visibility:allgraphics;
-
-	[RenderPass:deferred]
-		# dependencies = raytracer;
-		pipelines    = deferred;
-
+#just for debugging
 [DescriptorSet:output_normal]
 	textures = gbuffer_normal:allgraphics;
 
 [DescriptorSet:output_position]
 	textures = gbuffer_position:allgraphics;
+
+[DescriptorSet:output_light_visibility]
+	textures = light_visibility:allgraphics;

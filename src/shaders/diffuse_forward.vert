@@ -7,7 +7,7 @@ layout(location = 1) in vec3 inNormal;
 layout(location = 0) out vec4 outPosition;
 layout(location = 1) out vec4 outNormal;
 
-layout (binding = 0) uniform UniformBufferObject {
+layout (binding = 1) uniform UniformBufferObject {
 	mat4 model;
 	mat4 view;
 	mat4 proj;

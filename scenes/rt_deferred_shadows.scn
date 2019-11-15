@@ -1,0 +1,3 @@
+[Scene:rt_deferred_shadows]
+	geometry    = ../box.obj;
+	rendergraph = ../rendergraphs/rt_deferred_shadows.rg;

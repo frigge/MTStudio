@@ -8,12 +8,11 @@
 	path = ../rendergraphs/imageplane_module.rg;
 
 [DescriptorSet:deferred]
-	textures = gbuffer_normal;
 
 [Pipeline:deferred]
 	assets         = imageplane;
 	descriptorsets = deferred;
-	shader         = deferred_vertex:vertex:main deferred_fragment:fragment:main;
+	shaders        = deferred_vertex:vertex:main deferred_fragment:fragment:main;
 
 [RenderPass:deferred]
 	pipelines = deferred;

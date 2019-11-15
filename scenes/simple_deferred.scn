@@ -1,0 +1,3 @@
+[Scene:simple_deferred]
+	geometry    = ../box.obj;
+	rendergraph = ../rendergraphs/simple_deferred.rg;

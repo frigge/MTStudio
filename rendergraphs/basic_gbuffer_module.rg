@@ -1,15 +1,3 @@
-[VertexAttribute:position]
-	format = rgb32;
-
-[VertexAttribute:normal]
-	format = rgb32;
-
-[VertexAttribute:uv]
-	format = rg32;
-
-[Asset:scene]
-	attributes = position normal uv;
-
 [Shader:gbuffer_vertex]
 	path = shaders/gbuffer.vert.spv;
 
@@ -25,13 +13,20 @@
 [DescriptorSet:gbuffer]
 
 [Pipeline:gbuffer]
-	assets         = scene;
 	descriptorsets = gbuffer;
-	shaders        = gbuffer_vertex:vertex:main gbuffer_fragment:fragment:main;
+	shaders        = gbuffer_vertex:vertex:main
+	                 gbuffer_fragment:fragment:main;
 
 [RenderPass:gbuffer]
-	pipelines      = gbuffer;
-	depth          = true;
-	clearcolor     = 1 1 1 1;
-	cleardepth     = 1;
-	outputs        = gbuffer_position gbuffer_normal;
+	pipelines  = gbuffer;
+	depth      = true;
+	clearcolor = 0 0 0 0;
+	cleardepth = 1;
+	outputs    = gbuffer_position gbuffer_normal;
+
+#debugging outputs
+[DescriptorSet:output_normal]
+	textures = gbuffer_normal:allgraphics;
+
+[DescriptorSet:output_position]
+	textures = gbuffer_position:allgraphics;

@@ -1,38 +1,32 @@
-[VertexAttribute:position]
-	format = rgb32;
+[Module:scene_geoemetry]
+	path = ../rendergraphs/geometry_module.rg;
 
-[VertexAttribute:normal]
-	format = rgb32;
+[Module:rt_gbuffer]
+	path = ../rendergraphs/rt_gbuffer_module.rg;
 
-[VertexAttribute:uv]
-	format = rg32;
+	[DescriptorSet:rt_gbuffer]
+		ubos = mvp:raygen;
 
-[Asset:scene]
-	attributes = position normal uv;
+[AccelerationStructure:rt_gbuffer]
+	asset = scene;
 
-[Image:gbuffer_normal]
-	format = rgba16;
+[Buffer:settings]
+	size = 4;
 
-[Image:gbuffer_position]
-	format = rgba16;
+[DescriptorSet:settings] ubos = settings:allgraphics;
 
-[DescriptorSet:gbuffer]
-	storageimages = gbuffer_normal gbuffer_position
+[Module:deferred]
+	path = ../rendergraphs/basic_deferred_module.rg;
+	[DescriptorSet:deferred]
+		ubos     = mvp;
+		textures = rt_gbuffer_normal:allgraphics;
 
-[Shader:gbuffer_vertex]
-	path = shaders/gbuffer.rgen.spv;
+[RenderPass:deferred]
+	dependencies = rt_gbuffer;
+	outputs      = output;
 
-[Shader:gbuffer_fragment]
-	path = shaders/gbuffer.chit.spv;
+[Module:imgui]
+	path = ../rendergraphs/imgui_module.rg;
 
-[Pipeline:gbuffer]
-	assets         = scene;
-	descriptorsets = gbuffer;
-	shaders        = gbuffer_raygen:raygen:main gbuffer_hit:closesthit:main;
-
-[RenderPass:gbuffer]
-	pipelines      = gbuffer;
-	depth          = true;
-	clearcolor     = 1 1 1 1;
-	cleardepth     = 1;
-	outputs        = gbuffer_position gbuffer_normal;
+[RenderPass:imgui]
+	dependencies = deferred;
