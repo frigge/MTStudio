@@ -175,30 +175,6 @@ void init_simple_deferred(GLFWwindow *        window,
 {
 	uploadScene(
 	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
-
-	auto width  = renderer.ctx.swapchain.width;
-	auto height = renderer.ctx.swapchain.height;
-
-	{
-		auto &node = graph.getImageNode("gbuffer_position");
-		node.createImage(&graph,
-		                 &renderer,
-		                 width,
-		                 height,
-						 1,
-		                 vk::ImageUsageFlagBits::eColorAttachment |
-		                     vk::ImageUsageFlagBits::eSampled);
-	}
-	{
-		auto &node = graph.getImageNode("gbuffer_normal");
-		node.createImage(&graph,
-		                 &renderer,
-		                 width,
-		                 height,
-						 1,
-		                 vk::ImageUsageFlagBits::eColorAttachment |
-		                     vk::ImageUsageFlagBits::eSampled);
-	}
 }
 
 void init_rt_gbuffer(GLFWwindow *        window,
@@ -210,30 +186,6 @@ void init_rt_gbuffer(GLFWwindow *        window,
 	            renderer,
 	            &graph.getPipelineNode("rt_gbuffer"),
 	            cfg.geometry_file);
-
-	auto width  = renderer.ctx.swapchain.width;
-	auto height = renderer.ctx.swapchain.height;
-
-	{
-		auto &node = graph.getImageNode("rt_gbuffer_position");
-		node.createImage(
-		    &graph,
-		    &renderer,
-		    width,
-		    height,
-			1,
-		    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
-	}
-	{
-		auto &node = graph.getImageNode("rt_gbuffer_normal");
-		node.createImage(
-		    &graph,
-		    &renderer,
-		    width,
-		    height,
-			1,
-		    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
-	}
 }
 
 void init_rt_deferred_shadows(GLFWwindow *        window,
@@ -241,20 +193,8 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	auto width  = renderer.ctx.swapchain.width;
-	auto height = renderer.ctx.swapchain.height;
-
 	uploadScene(
 	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
-
-	auto &light_visibility_node = graph.getImageNode("light_visibility");
-	light_visibility_node.createImage(
-	    &graph,
-	    &renderer,
-	    width,
-	    height,
-		1,
-	    vk::ImageUsageFlagBits::eStorage | vk::ImageUsageFlagBits::eSampled);
 }
 
 void custom_init(GLFWwindow *        window,

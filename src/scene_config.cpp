@@ -12,6 +12,10 @@ void uploadScene(RenderGraph::Graph &       graph,
 	auto &normalNode = graph.getVertexAttributeNode("normal");
 	auto &uvNode     = graph.getVertexAttributeNode("uv");
 
+	auto &posBuffer    = graph.bufferNodes[posNode.bufferIdx];
+	auto &normalBuffer = graph.bufferNodes[normalNode.bufferIdx];
+	auto &uvBuffer     = graph.bufferNodes[uvNode.bufferIdx];
+
 	posNode.size = sizeof(glm::vec3) *
 	               assetNode.objects.meshData.perVertex.positions.size();
 	normalNode.size =
@@ -24,15 +28,16 @@ void uploadScene(RenderGraph::Graph &       graph,
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perVertex.positions,
-	    posNode.buffer);
+	    posBuffer.buffers[0]);
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perVertex.normals,
-	    normalNode.buffer);
+	    normalBuffer.buffers[0]);
 
-	RenderGraph::AssetNode::uploadData(
-	    &renderer, assetNode.objects.meshData.perVertex.uvs, uvNode.buffer);
+	RenderGraph::AssetNode::uploadData(&renderer,
+	                                   assetNode.objects.meshData.perVertex.uvs,
+	                                   uvBuffer.buffers[0]);
 
 	auto &pipeline = renderer.graphicsPipelines[pipelineNode->idx];
 	auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];

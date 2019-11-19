@@ -15,17 +15,15 @@
 
 [DescriptorSet:settings] ubos = settings:allgraphics;
 
-[Module:deferred]
-	path = ../rendergraphs/basic_deferred_module.rg;
-	[DescriptorSet:deferred]
-		ubos     = mvp:allgraphics;
-		textures = gbuffer_normal:allgraphics;
-
-[RenderPass:deferred]
-	outputs = output;
+[Module:deferred_compute]
+	path = ../rendergraphs/basic_deferred_compute_module.rg;
+	[DescriptorSet:deferred_compute]
+		ubos          = mvp:compute;
+		textures      = gbuffer_normal:compute;
+		storageimages = output:compute;
 
 [Module:imgui]
 	path = ../rendergraphs/imgui_module.rg;
 
 [RenderPass:imgui]
-	dependencies = deferred;
+	dependencies = deferred_compute;

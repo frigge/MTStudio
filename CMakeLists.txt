@@ -36,6 +36,7 @@ set(shader_src
   shaders/deferred.vert
   shaders/deferred.frag
   shaders/basic_deferred.frag
+  shaders/basic_deferred.comp
   shaders/diffuse_forward.frag
   shaders/diffuse_forward.vert
   shaders/deferred_rt_shadows.frag

@@ -10,10 +10,14 @@
 [AccelerationStructure:rt_gbuffer]
 
 [Image:rt_gbuffer_position]
-	format = rgba16;
+	format                       = rgba16;
+	storage                      = true;
+	inherit_swapchain_resolution = true;
 
 [Image:rt_gbuffer_normal]
 	format = rgba16;
+	storage                      = true;
+	inherit_swapchain_resolution = true;
 
 [DescriptorSet:rt_gbuffer]
 	accelerationstructures = rt_gbuffer:raygen;

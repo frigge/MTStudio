@@ -4,22 +4,25 @@
 [Shader:imgui_frag]
 	path = shaders/imgui.frag.spv;
 
-[VertexAttribute:vertex]
+[Buffer:imgui_vertex_buffer]
+
+[VertexAttribute:imgui_vertex_attribute]
+	buffer = imgui_vertex_buffer;
 	format = rg32 rg32 rgba8;
 
-[Asset:imgui]
-	attributes = vertex;
+[Asset:imgui_asset]
+	attributes = imgui_vertex_attribute;
 	indextype = uint16;
 
-[Image:imguifonts]
+[Image:imgui_fonts]
 	format               = rgba8;
 	transfer_destination = true;
 
 [DescriptorSet:imgui]
-	textures = imguifonts;
+	textures = imgui_fonts;
 
 [Pipeline:imgui]
-	assets              = imgui;
+	assets              = imgui_asset;
 	shaders             = imgui_vert:vertex:main imgui_frag:fragment:main;
 	descriptorsets      = imgui;
 	pushconstants       = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
@@ -33,6 +36,8 @@
 	outputs    = swapchain;
 
 [Image:output]
-	format = rgba8;
+	format                       = rgba8;
+	inherit_swapchain_resolution = true;
+	per_swapchain_image          = true;
 
 [DescriptorSet:output] textures = output:allgraphics;
