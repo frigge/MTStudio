@@ -5,14 +5,16 @@
 	path = shaders/imgui.frag.spv;
 
 [Buffer:imgui_vertex_buffer]
+[Buffer:imgui_index_buffer]
 
 [VertexAttribute:imgui_vertex_attribute]
 	buffer = imgui_vertex_buffer;
 	format = rg32 rg32 rgba8;
 
 [Asset:imgui_asset]
-	attributes = imgui_vertex_attribute;
-	indextype = uint16;
+	attributes   = imgui_vertex_attribute;
+	index_buffer = imgui_index_buffer;
+	indextype    = uint16;
 
 [Image:imgui_fonts]
 	format               = rgba8;

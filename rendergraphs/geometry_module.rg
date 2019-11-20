@@ -5,6 +5,8 @@
 [Buffer:normal]
 [Buffer:uv]
 
+[Buffer:indices]
+
 [VertexAttribute:position]
 	buffer = position;
 	format = rgb32;
@@ -18,4 +20,5 @@
 	format = rg32;
 
 [Asset:scene]
-	attributes = position normal uv;
+	index_buffer = indices;
+	attributes   = position normal uv;

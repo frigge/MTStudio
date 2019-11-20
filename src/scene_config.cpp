@@ -35,6 +35,24 @@ void uploadScene(RenderGraph::Graph &       graph,
 	    assetNode.objects.meshData.perVertex.normals,
 	    normalBuffer.buffers[0]);
 
+	auto &indexBufferNode = graph.bufferNodes[assetNode.indexBufferIdx];
+
+	// TODO wrap creation similar to ImageNode::createImage and
+	// ImageNode::createImagePerSwapchainImage
+	indexBufferNode.buffers.push_back(
+	    Buffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	           assetNode.objects.meshData.perTriangle.indices.size() *
+	               sizeof(uint32_t),
+	           vk::BufferUsageFlags(indexBufferNode.usage),
+	           GPUVisible::flags));
+	indexBufferNode.bufferRefs.push_back(indexBufferNode.buffers.back().ref);
+	indexBufferNode.bufferRefs.push_back(indexBufferNode.buffers.back().ref);
+
+	RenderGraph::AssetNode::uploadData(
+	    &renderer,
+	    assetNode.objects.meshData.perTriangle.indices,
+	    indexBufferNode.buffers[0]);
+
 	RenderGraph::AssetNode::uploadData(&renderer,
 	                                   assetNode.objects.meshData.perVertex.uvs,
 	                                   uvBuffer.buffers[0]);

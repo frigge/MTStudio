@@ -40,7 +40,8 @@ void parse_config(SceneConfig &config, std::vector<Node> &nodes)
 SceneConfig load_scene_config(std::string filename)
 {
 	std::vector<Node> nodes;
-	parse_file(filename, nodes);
+	Parser parser;
+	parser.parse_file(filename, nodes);
 
 	SceneConfig config;
 	parse_config(config, nodes);

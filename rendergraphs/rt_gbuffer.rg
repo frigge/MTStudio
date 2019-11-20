@@ -4,7 +4,9 @@
 [Module:rt_gbuffer]
 	path = ../rendergraphs/rt_gbuffer_module.rg;
 	[DescriptorSet:rt_gbuffer]
-		ubos = mvp:raygen;
+		ubos           = mvp:raygen;
+		storagebuffers = position:closesthit normal:closesthit indices:closesthit;
+
 	[AccelerationStructure:rt_gbuffer]
 		asset = scene;
 
