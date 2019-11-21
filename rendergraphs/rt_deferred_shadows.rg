@@ -1,41 +1,37 @@
-[Module:scene_geoemetry]
-	path = ../rendergraphs/geometry_module.rg;
+[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:gbuffer]
-	path = ../rendergraphs/basic_gbuffer_module.rg;
-	[Pipeline:gbuffer]
-		assets = scene;
+[Module:gbuffer] path = ../rendergraphs/modules/gbuffer.rg;
+	[DescriptorSet:gbuffer/desc]
+		ubos = scene_geometry/mvp:allgraphics;
 
-[Module:rt_shadows]
-	path = ../rendergraphs/rt_shadows_module.rg;
+	[Pipeline:gbuffer/pipeline]
+		assets = scene_geometry/scene;
 
-[Buffer:settings]
-	size = 4;
+[Module:rt_shadows] path = ../rendergraphs/modules/raytraced_shadows.rg;
+	[AccelerationStructure:rt_shadows/accel]
+		asset = scene_geometry/scene;
 
-[DescriptorSet:settings] ubos = settings:allgraphics;
+	[DescriptorSet:rt_shadows/raytracing]
+		ubos     = imgui/settings:raygen;
+		textures = gbuffer/position:raygen
+		           gbuffer/normal:raygen;
 
-[Shader:deferred_rt_shadows]
-	path = shaders/deferred_rt_shadows.frag.spv;
+[Module:deferred_compute] path = ../rendergraphs/modules/deferred_compute.rg;
+	[Shader:deferred_compute/deferred_compute]
+		path = shaders/deferred_rt_shadows.comp.spv;
 
-[Module:deferred]
-	path = ../rendergraphs/basic_deferred_module.rg;
+	[DescriptorSet:deferred_compute/deferred_compute]
+		ubos          = scene_geometry/mvp:compute
+		                imgui/settings:compute;
+		textures      = gbuffer/normal:compute
+		                rt_shadows/light_visibility:compute;
+		storageimages = imgui/output:compute;
 
-	[Pipeline:deferred]
-		shaders = deferred_vertex:vertex:main
-		          deferred_rt_shadows:fragment:main;
+	[RenderPass:deferred_compute/deferred_compute]
+		dependencies    = rt_shadows/raytracer;
+		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
+		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
 
-	[DescriptorSet:deferred]
-		ubos     = mvp:allgraphics;
-		textures = gbuffer_normal:allgraphics
-		           light_visibility:allgraphics;
-
-	[RenderPass:deferred]
-		dependencies = raytracer;
-		pipelines    = deferred;
-		outputs      = output;
-
-[Module:imgui]
-	path = ../rendergraphs/imgui_module.rg;
-
-[RenderPass:imgui]
-	dependencies = deferred;
+[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+	[RenderPass:imgui/imgui]
+		dependencies = deferred_compute/deferred_compute;

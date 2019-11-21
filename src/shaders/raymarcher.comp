@@ -1,0 +1,32 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform UniformBufferObject {
+	mat4 model;
+	mat4 view;
+	mat4 proj;
+} ubo;
+
+layout (binding = 1) uniform Settings {
+	vec3 size;
+} settings;
+
+layout (binding = 2) uniform sampler2D volume_vis;
+
+layout (binding = 3, rgba8) uniform image2D result;
+layout (binding = 4, r8)    uniform image3D volume;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(result).xy;
+	if (idx > size.x * size.y) return;
+
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2  uv    = vec2(coord) / vec2(size);
+
+	vec3 color = texture(volume_vis, uv).xyz;
+	imageStore(result, coord, vec4(color, 1));
+}

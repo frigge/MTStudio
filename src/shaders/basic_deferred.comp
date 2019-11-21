@@ -30,6 +30,4 @@ void main()
 	vec4 directionalLight = vec4(vec3(max(0, dot(normal, -lightDir))) * 0.8, 1);
 
 	imageStore(outdiffuse, coord, viewLight + directionalLight);
-	// imageStore(outdiffuse, ivec2(idx), vec4(uv, 1, 1));
-	// imageStore(outdiffuse, coord, vec4(1, 0, 0, 1));
 }

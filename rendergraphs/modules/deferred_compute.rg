@@ -9,7 +9,5 @@
 	shaders        = deferred_compute:compute:main;
 
 [RenderPass:deferred_compute]
-	pretransitions  = output: shaderreadonlyoptimal -> general;
-	posttransitions = output: general -> shaderreadonlyoptimal;
 	pipelines       = deferred_compute;
 	depth           = false;

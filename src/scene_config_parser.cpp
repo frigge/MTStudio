@@ -33,6 +33,7 @@ void parse_scene(SceneConfig &config, std::vector<Node> &nodes)
 
 void parse_config(SceneConfig &config, std::vector<Node> &nodes)
 {
+	for (auto &node : nodes) { node.type = parse_node_type(node); }
 	parse_scene(config, nodes);
 }
 }

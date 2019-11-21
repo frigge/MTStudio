@@ -1,31 +1,53 @@
-[Module:scene_geoemetry]
-	path = ../rendergraphs/geometry_module.rg;
+[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:gbuffer]
-	path = ../rendergraphs/basic_gbuffer_module.rg;
+[Shader:raymarcher]
+	path = shaders/raymarcher.comp.spv;
 
-	[DescriptorSet:gbuffer]
-		ubos = mvp;
+[Shader:volume_vert]
+	path = shaders/volume_vert.vert.spv;
 
-	[Pipeline:gbuffer]
-		assets = scene;
+[Shader:constant]
+	path = shaders/constant.frag.spv;
 
-[Buffer:settings]
-	size = 4;
+[DescriptorSet:volume_visualization]
+	ubos = imgui/settings:vertex scene_geometry/mvp:vertex;
 
-[DescriptorSet:settings] ubos = settings:allgraphics;
+[Pipeline:volume_visualization]
+	assets         = scene_geometry/scene;
+	descriptorsets = volume_visualization;
+	polygonmode    = point;
+	shaders        = volume_vert:vertex:main constant:fragment:main;
 
-[Module:deferred]
-	path = ../rendergraphs/basic_deferred_module.rg;
-	[DescriptorSet:deferred]
-		ubos     = mvp:allgraphics;
-		textures = gbuffer_normal:allgraphics;
+[Image:volume]
+	format = r8;
+	size = 256 256 256;
 
-[RenderPass:deferred]
-	outputs = output;
+[Image:volume_visualization]
+	format = rgba8;
 
-[Module:imgui]
-	path = ../rendergraphs/imgui_module.rg;
+[RenderPass:volume_visualization]
+	pipelines  = volume_visualization;
+	outputs    = volume_visualization;
+	depth      = true;
+	cleardepth = 1;
+	clearcolor = 0 0 0 1;
 
-[RenderPass:imgui]
-	dependencies = deferred;
+[DescriptorSet:raymarcher]
+	ubos          = scene_geometry/mvp:compute imgui/settings:compute;
+	textures      = volume_visualization:compute;
+	storageimages = imgui/output:compute volume:compute;
+
+[Pipeline:raymarcher]
+	type           = compute;
+	descriptorsets = raymarcher;
+	shaders        = raymarcher:compute:main;
+
+[RenderPass:raymarcher]
+	dependencies    = volume_visualization;
+	pipelines       = raymarcher;
+	pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
+	posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+
+[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+	[RenderPass:imgui/imgui]
+		dependencies = raymarcher;

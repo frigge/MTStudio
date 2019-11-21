@@ -41,11 +41,6 @@ struct InputState {
 	KeyState keyboard;
 } state;
 
-struct Settings
-{
-	float surface_offset{0};
-} settings;
-
 void mouseClicked(GLFWwindow *window)
 {
 	state.mouse.pressed = false;
@@ -53,12 +48,14 @@ void mouseClicked(GLFWwindow *window)
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
+std::vector<std::function<void(RenderGraph::Graph&, Renderer&, uint32_t)>> settings_update_callbacks;
+std::vector<std::function<void()>> settings_gui_callbacks;
+
 void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
-	auto &       settingsNode = graph.getBufferNode("settings");
-	auto         device       = *renderer.ctx.dev;
-	BufferMapper mapper(device, settingsNode.buffers[idx]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
+	for (auto fn : settings_update_callbacks) {
+		fn(graph, renderer, idx);
+	}
 }
 
 ImGuiID dockspace_id;
@@ -128,7 +125,7 @@ intptr_t imageComboBox(RenderGraph::Graph &graph)
 	int initialIdx = 0;
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (StringView(desc.name.c_str()).contains("output")) {
-			if (desc.name == "output") initialIdx = i;
+			if (desc.name == "imgui/output") initialIdx = i;
 			images.add(desc.name.c_str());
 			++i;
 		}
@@ -152,17 +149,19 @@ void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
 		mouseClicked(window);
 	ImGui::End();
 	ImGui::Begin("Properties");
-	ImGui::SliderFloat("Offset", &settings.surface_offset, 0.f, 10.f);
+	for (auto fn : settings_gui_callbacks) {
+		fn();
+	}
 	ImGui::End();
 	ImGui::EndFrame();
 }
 
-void custom_update(GLFWwindow *        window,
-                   RenderGraph::Graph &graph,
-                   Renderer &          renderer,
-                   uint32_t            idx)
+void imgui_update(GLFWwindow *        window,
+                  RenderGraph::Graph &graph,
+                  Renderer &          renderer,
+                  uint32_t            idx)
 {
-	if (graph.renderPassNodeMap.contains("imgui")) {
+	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		drawGUI(graph, window);
 		renderImGui(graph, renderer, idx);
 	}
@@ -173,8 +172,43 @@ void init_simple_deferred(GLFWwindow *        window,
                           Renderer &          renderer,
                           const SceneConfig & cfg)
 {
-	uploadScene(
-	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
+	loadScene(graph,
+	          renderer,
+	          &graph.getPipelineNode("gbuffer/pipeline"),
+	          cfg.geometry_file);
+}
+
+struct RaymarcherSettings
+{
+	glm::vec3 size{1};
+} raymarcher_settings;
+
+void init_simple_raymarcher(GLFWwindow *        window,
+                            RenderGraph::Graph &graph,
+                            Renderer &          renderer,
+                            const SceneConfig & cfg)
+{
+	loadScene(
+	    graph,
+	    renderer,
+	    &graph.getPipelineNode("volume_visualization"),
+	    cfg.geometry_file);
+
+	auto &settingsNode = graph.getBufferNode("imgui/settings");
+	settingsNode.size = sizeof(raymarcher_settings);
+
+	settings_gui_callbacks.push_back([&raymarcher_settings]() {
+		ImGui::InputFloat3("size", (float *)&raymarcher_settings.size);
+	});
+
+	settings_update_callbacks.push_back(
+	    [&raymarcher_settings](
+	        RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx) {
+		    auto &settingsNode = graph.getBufferNode("imgui/settings");
+		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
+		    std::memcpy(
+		        mapper.data, &raymarcher_settings, sizeof(raymarcher_settings));
+	    });
 }
 
 void init_rt_gbuffer(GLFWwindow *        window,
@@ -182,19 +216,50 @@ void init_rt_gbuffer(GLFWwindow *        window,
                      Renderer &          renderer,
                      const SceneConfig & cfg)
 {
-	uploadScene(graph,
-	            renderer,
-	            &graph.getPipelineNode("rt_gbuffer"),
-	            cfg.geometry_file);
+	loadScene(graph,
+	          renderer,
+	          &graph.getPipelineNode("rt_gbuffer/rt_gbuffer"),
+	          cfg.geometry_file);
 }
+
+struct RtShadowSettings
+{
+	glm::vec4 direction{-1, -1, 0, 0};
+	glm::vec4 color{1};
+} rt_shadow_settings;
 
 void init_rt_deferred_shadows(GLFWwindow *        window,
                               RenderGraph::Graph &graph,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	uploadScene(
-	    graph, renderer, &graph.getPipelineNode("gbuffer"), cfg.geometry_file);
+	auto &settingsNode = graph.getBufferNode("imgui/settings");
+	settingsNode.size += sizeof(rt_shadow_settings);
+
+	settings_gui_callbacks.push_back([&rt_shadow_settings]() {
+		ImGui::DragFloat3("direction",
+		                  (float *)&rt_shadow_settings.direction,
+		                  0.01f,
+		                  -1.f,
+		                  1.f);
+		rt_shadow_settings.direction = glm::vec4(
+		    glm::normalize(rt_shadow_settings.direction.xyz()), 0);
+		ImGui::ColorEdit3("color", (float *)&rt_shadow_settings.color);
+	});
+
+	settings_update_callbacks.push_back(
+	    [&rt_shadow_settings](
+	        RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx) {
+		    auto &settingsNode = graph.getBufferNode("imgui/settings");
+		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
+		    std::memcpy(
+		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
+	    });
+
+	loadScene(graph,
+	          renderer,
+	          &graph.getPipelineNode("gbuffer/pipeline"),
+	          cfg.geometry_file);
 }
 
 void custom_init(GLFWwindow *        window,
@@ -210,6 +275,9 @@ void custom_init(GLFWwindow *        window,
 	}
 	else if (cfg.name == "simple_deferred") {
 		init_simple_deferred(window, graph, renderer, cfg);
+	}
+	else if (cfg.name == "simple_raymarcher") {
+		init_simple_raymarcher(window, graph, renderer, cfg);
 	}
 }
 
@@ -274,7 +342,7 @@ void updateUniformBuffers(RenderGraph::Graph &graph,
 	ubo.proj[1][1] *= -1.f;
 
 	{
-		auto &uboNode = graph.getBufferNode("mvp");
+		auto &uboNode = graph.getBufferNode("scene_geometry/mvp");
 		auto device = *renderer.ctx.dev;
 		BufferMapper mapper(device, uboNode.buffers[idx]);
 		std::memcpy(mapper.data, &ubo, sizeof(ubo));
@@ -376,11 +444,11 @@ void initKeyState()
 	}
 }
 
-GLFWwindow* createWindow(Device &ctx)
+GLFWwindow* createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window =
-	    glfwCreateWindow(640, 480, "vkrenderer", NULL, NULL);
+	    glfwCreateWindow(640, 480, name.c_str(), NULL, NULL);
 
 	if (!window) {
 		throw std::runtime_error("ERROR: Could not create GLFW Window");
@@ -415,7 +483,7 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		auto idx = renderer.ctx.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
 		updateSettings(graph, renderer, idx);
-		custom_update(window, graph, renderer, idx);
+		imgui_update(window, graph, renderer, idx);
 		renderer.draw(idx);
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
@@ -441,23 +509,23 @@ int main(int argc, char **argv)
 	}
 
 	auto sceneConfig = load_scene_config(argv[1]);
-	// SceneConfig sceneConfig{"rt_deferred_shadows", "../box.obj", "../rendergraphs/rt_deferred_shadows.rg"};
 
 	{
 		Renderer renderer;
-		auto *window = createWindow(renderer.ctx);
+		auto *window = createWindow(renderer.ctx, sceneConfig.name);
 		renderer.init();
 		auto width  = renderer.ctx.swapchain.width;
 		auto height = renderer.ctx.swapchain.height;
 
 		{
 			RenderGraph::Graph graph = load_graph(sceneConfig.rendergraph_file, width, height);
-			if (graph.renderPassNodeMap.contains("imgui"))
+			graph.buildDependencyList();
+			if (graph.renderPassNodeMap.contains("imgui/imgui"))
 				initImGui(window, graph, renderer);
 
 			custom_init(window, graph, renderer, sceneConfig);
 			graph.configureRenderer(&renderer);
-			// glfwSetMouseButtonCallback(window, mousePressCallback);
+			graph.createRenderQueue(renderer.queue, "swapchain");
 			glfwSetKeyCallback(window, keyboardCallback);
 			mainLoop(window, graph, renderer);
 		}

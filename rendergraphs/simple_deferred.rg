@@ -1,29 +1,22 @@
-[Module:scene_geoemetry]
-	path = ../rendergraphs/geometry_module.rg;
+[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:gbuffer]
-	path = ../rendergraphs/basic_gbuffer_module.rg;
+[Module:gbuffer] path = ../rendergraphs/modules/gbuffer.rg;
+	[DescriptorSet:gbuffer/desc]
+		ubos = scene_geometry/mvp;
 
-	[DescriptorSet:gbuffer]
-		ubos = mvp;
+	[Pipeline:gbuffer/pipeline]
+		assets = scene_geometry/scene;
 
-	[Pipeline:gbuffer]
-		assets = scene;
+[Module:deferred_compute] path = ../rendergraphs/modules/deferred_compute.rg;
+	[DescriptorSet:deferred_compute/deferred_compute]
+		ubos          = scene_geometry/mvp:compute;
+		textures      = gbuffer/normal:compute;
+		storageimages = imgui/output:compute;
 
-[Buffer:settings]
-	size = 4;
+	[RenderPass:deferred_compute/deferred_compute]
+		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
+		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
 
-[DescriptorSet:settings] ubos = settings:allgraphics;
-
-[Module:deferred_compute]
-	path = ../rendergraphs/basic_deferred_compute_module.rg;
-	[DescriptorSet:deferred_compute]
-		ubos          = mvp:compute;
-		textures      = gbuffer_normal:compute;
-		storageimages = output:compute;
-
-[Module:imgui]
-	path = ../rendergraphs/imgui_module.rg;
-
-[RenderPass:imgui]
-	dependencies = deferred_compute;
+[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+	[RenderPass:imgui/imgui]
+		dependencies = deferred_compute/deferred_compute;

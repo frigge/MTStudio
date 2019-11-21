@@ -1,31 +1,31 @@
-[Shader:imgui_vert]
+[Shader:vert]
 	path = shaders/imgui.vert.spv;
 
-[Shader:imgui_frag]
+[Shader:frag]
 	path = shaders/imgui.frag.spv;
 
-[Buffer:imgui_vertex_buffer]
-[Buffer:imgui_index_buffer]
+[Buffer:vertex_buffer]
+[Buffer:index_buffer]
 
-[VertexAttribute:imgui_vertex_attribute]
-	buffer = imgui_vertex_buffer;
+[VertexAttribute:vertex_attribute]
+	buffer = vertex_buffer;
 	format = rg32 rg32 rgba8;
 
-[Asset:imgui_asset]
-	attributes   = imgui_vertex_attribute;
-	index_buffer = imgui_index_buffer;
+[Asset:asset]
+	attributes   = vertex_attribute;
+	index_buffer = index_buffer;
 	indextype    = uint16;
 
-[Image:imgui_fonts]
+[Image:fonts]
 	format               = rgba8;
 	transfer_destination = true;
 
 [DescriptorSet:imgui]
-	textures = imgui_fonts;
+	textures = fonts;
 
 [Pipeline:imgui]
-	assets              = imgui_asset;
-	shaders             = imgui_vert:vertex:main imgui_frag:fragment:main;
+	assets              = asset;
+	shaders             = vert:vertex:main frag:fragment:main;
 	descriptorsets      = imgui;
 	pushconstants       = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
 	color_blend_factors = src_alpha one_minus_src_alpha;
@@ -43,3 +43,6 @@
 	per_swapchain_image          = true;
 
 [DescriptorSet:output] textures = output:allgraphics;
+
+[Buffer:settings]
+[DescriptorSet:settings] ubos = settings:allgraphics;

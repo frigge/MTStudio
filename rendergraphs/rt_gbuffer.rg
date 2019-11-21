@@ -1,29 +1,32 @@
-[Module:scene_geoemetry]
-	path = ../rendergraphs/geometry_module.rg;
+[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:rt_gbuffer]
-	path = ../rendergraphs/rt_gbuffer_module.rg;
-	[DescriptorSet:rt_gbuffer]
-		ubos           = mvp:raygen;
-		storagebuffers = position:closesthit normal:closesthit indices:closesthit;
+[Module:rt_gbuffer] path = ../rendergraphs/modules/raytraced_gbuffer.rg;
+	[DescriptorSet:rt_gbuffer/descset]
+		ubos           = scene_geometry/mvp:raygen;
+		storagebuffers = scene_geometry/position:closesthit
+		                 scene_geometry/normal:closesthit
+		                 scene_geometry/indices:closesthit;
 
-	[AccelerationStructure:rt_gbuffer]
-		asset = scene;
+	[AccelerationStructure:rt_gbuffer/accel]
+		asset = scene_geometry/scene;
 
-[Module:deferred_compute]
-	path = ../rendergraphs/basic_deferred_compute_module.rg;
-	[DescriptorSet:deferred_compute]
-		ubos          = mvp:compute;
-		textures      = rt_gbuffer_normal:compute;
-		storageimages = output:compute;
+	[Pipeline:rt_gbuffer/rt_gbuffer]
+		assets = scene_geometry/scene;
 
-	[RenderPass:deferred_compute]
-		dependencies = rt_gbuffer;
+[Module:deferred_compute] path = ../rendergraphs/modules/deferred_compute.rg;
+	[DescriptorSet:deferred_compute/deferred_compute]
+		ubos          = scene_geometry/mvp:compute;
+		textures      = rt_gbuffer/normal:compute;
+		storageimages = imgui/output:compute;
 
-[Module:imgui]
-	path = ../rendergraphs/imgui_module.rg;
-	[RenderPass:imgui]
-		dependencies = deferred_compute;
+	[RenderPass:deferred_compute/deferred_compute]
+		dependencies    = rt_gbuffer/rt_gbuffer;
+		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
+		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+
+[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+	[RenderPass:imgui/imgui]
+		dependencies = deferred_compute/deferred_compute;
 
 
 

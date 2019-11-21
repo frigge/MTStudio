@@ -30,31 +30,36 @@ add_subdirectory("lib/fmt")
 add_subdirectory(lib/vkrenderer)
 
 set(shader_src
-  shaders/gbuffer.vert
-  shaders/gbuffer.frag
-  shaders/gbuffer_pos.frag
-  shaders/deferred.vert
-  shaders/deferred.frag
-  shaders/basic_deferred.frag
-  shaders/basic_deferred.comp
-  shaders/diffuse_forward.frag
-  shaders/diffuse_forward.vert
-  shaders/deferred_rt_shadows.frag
-  shaders/imgui.vert
-  shaders/imgui.frag
-  shaders/raygen.rgen
-  shaders/rt_gbuffer.rgen
-  shaders/rt_gbuffer.rchit
-  shaders/rt_gbuffer.rmiss
-  shaders/gbuffer.rgen
-  shaders/anyhit.rahit
-  shaders/miss.rmiss
+  src/shaders/gbuffer.vert
+  src/shaders/gbuffer.frag
+  src/shaders/gbuffer_pos.frag
+  src/shaders/deferred.vert
+  src/shaders/deferred.frag
+  src/shaders/basic_deferred.frag
+  src/shaders/basic_deferred.comp
+  src/shaders/diffuse_forward.frag
+  src/shaders/diffuse_forward.vert
+  src/shaders/deferred_rt_shadows.comp
+  src/shaders/raymarcher.comp
+  src/shaders/volume_vert.vert
+  src/shaders/constant.frag
+  src/shaders/imgui.vert
+  src/shaders/imgui.frag
+  src/shaders/raygen.rgen
+  src/shaders/rt_gbuffer.rgen
+  src/shaders/rt_gbuffer.rchit
+  src/shaders/rt_gbuffer.rmiss
+  src/shaders/gbuffer.rgen
+  src/shaders/anyhit.rahit
+  src/shaders/miss.rmiss
   )
+
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 
 foreach(shader ${shader_src})
   get_filename_component(filename ${shader} NAME)
   add_custom_command(
-	COMMAND glslc ${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	COMMAND glslc ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
 	OUTPUT ${filename}.spv
 	MAIN_DEPENDENCY ${shader}
 	USES_TERMINAL)

@@ -7,41 +7,40 @@
 [Shader:primary_miss]
 	path = shaders/rt_gbuffer.rmiss.spv;
 
-[AccelerationStructure:rt_gbuffer]
+[AccelerationStructure:accel]
 
-[Image:rt_gbuffer_position]
+[Image:position]
 	format                       = rgba16;
 	storage                      = true;
 	inherit_swapchain_resolution = true;
 
-[Image:rt_gbuffer_normal]
+[Image:normal]
 	format = rgba16;
 	storage                      = true;
 	inherit_swapchain_resolution = true;
 
-[DescriptorSet:rt_gbuffer]
-	accelerationstructures = rt_gbuffer:raygen;
-	storageimages          = rt_gbuffer_position:raygen
-						   	 rt_gbuffer_normal:raygen;
+[DescriptorSet:descset]
+	accelerationstructures = accel:raygen;
+	storageimages          = position:raygen
+						   	 normal:raygen;
 
 [Pipeline:rt_gbuffer]
 	type              = raytracing;
-	descriptorsets    = rt_gbuffer;
-	assets            = scene;
+	descriptorsets    = descset;
 	shaders           = primary_raygen:raygen:main
 	                    primary_closesthit:closesthit:main
 	                    primary_miss:miss:main;
 	maxrecursiondepth = 1;
 
 [RenderPass:rt_gbuffer]
-	pretransitions = rt_gbuffer_position: shaderreadonlyoptimal -> general
-	                 rt_gbuffer_normal:   shaderreadonlyoptimal -> general;
+	pretransitions = position: shaderreadonlyoptimal -> general
+	                 normal:   shaderreadonlyoptimal -> general;
 	pipelines = rt_gbuffer;
-	posttransitions = rt_gbuffer_position: general -> shaderreadonlyoptimal
-	                  rt_gbuffer_normal:   general -> shaderreadonlyoptimal;
+	posttransitions = position: general -> shaderreadonlyoptimal
+	                  normal:   general -> shaderreadonlyoptimal;
 
 [DescriptorSet:output_rt_gbuffer_position]
-	textures = rt_gbuffer_position:allgraphics;
+	textures = position:allgraphics;
 
 [DescriptorSet:output_rt_gbuffer_normal]
-	textures = rt_gbuffer_normal:allgraphics;
+	textures = normal:allgraphics;

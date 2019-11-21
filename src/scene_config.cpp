@@ -1,61 +1,53 @@
 #include "scene_config.h"
 
-void uploadScene(RenderGraph::Graph &       graph,
-                 Renderer &                 renderer,
-                 RenderGraph::PipelineNode *pipelineNode,
-                 const std::string &        scene)
+void loadScene(RenderGraph::Graph &       graph,
+               Renderer &                 renderer,
+               RenderGraph::PipelineNode *pipelineNode,
+               const std::string &        scene)
 {
-	auto &assetNode = graph.getAssetNode("scene");
+	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 	if (!scene.empty()) assetNode.objects = geometryloader::load(scene);
 
-	auto &posNode    = graph.getVertexAttributeNode("position");
-	auto &normalNode = graph.getVertexAttributeNode("normal");
-	auto &uvNode     = graph.getVertexAttributeNode("uv");
+	auto &posNode    = graph.getVertexAttributeNode("scene_geometry/position");
+	auto &normalNode = graph.getVertexAttributeNode("scene_geometry/normal");
+	auto &uvNode     = graph.getVertexAttributeNode("scene_geometry/uv");
 
-	auto &posBuffer    = graph.bufferNodes[posNode.bufferIdx];
-	auto &normalBuffer = graph.bufferNodes[normalNode.bufferIdx];
-	auto &uvBuffer     = graph.bufferNodes[uvNode.bufferIdx];
+	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
+	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
+	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];
+	auto &indexBufferNode  = graph.bufferNodes[assetNode.indexBufferIdx];
 
-	posNode.size = sizeof(glm::vec3) *
-	               assetNode.objects.meshData.perVertex.positions.size();
-	normalNode.size =
+	posBufferNode.size = sizeof(glm::vec3) *
+	                     assetNode.objects.meshData.perVertex.positions.size();
+	normalBufferNode.size =
 	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
-	uvNode.size =
+	uvBufferNode.size =
 	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
+
+	indexBufferNode.size =
+	    assetNode.objects.meshData.perTriangle.indices.size() *
+	    sizeof(uint32_t);
 
 	assetNode.createGeometryBuffers(&graph, &renderer);
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perVertex.positions,
-	    posBuffer.buffers[0]);
+	    posBufferNode.buffers[0]);
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perVertex.normals,
-	    normalBuffer.buffers[0]);
+	    normalBufferNode.buffers[0]);
 
-	auto &indexBufferNode = graph.bufferNodes[assetNode.indexBufferIdx];
-
-	// TODO wrap creation similar to ImageNode::createImage and
-	// ImageNode::createImagePerSwapchainImage
-	indexBufferNode.buffers.push_back(
-	    Buffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
-	           assetNode.objects.meshData.perTriangle.indices.size() *
-	               sizeof(uint32_t),
-	           vk::BufferUsageFlags(indexBufferNode.usage),
-	           GPUVisible::flags));
-	indexBufferNode.bufferRefs.push_back(indexBufferNode.buffers.back().ref);
-	indexBufferNode.bufferRefs.push_back(indexBufferNode.buffers.back().ref);
+	RenderGraph::AssetNode::uploadData(&renderer,
+	                                   assetNode.objects.meshData.perVertex.uvs,
+	                                   uvBufferNode.buffers[0]);
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
-
-	RenderGraph::AssetNode::uploadData(&renderer,
-	                                   assetNode.objects.meshData.perVertex.uvs,
-	                                   uvBuffer.buffers[0]);
 
 	auto &pipeline = renderer.graphicsPipelines[pipelineNode->idx];
 	auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];
