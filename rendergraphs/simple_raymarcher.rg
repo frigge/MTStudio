@@ -15,13 +15,17 @@
 [Pipeline:volume_visualization]
 	assets         = scene_geometry/scene;
 	descriptorsets = volume_visualization;
-	polygonmode    = point;
+	polygonmode    = line;
 	shaders        = volume_vert:vertex:main constant:fragment:main;
 
 [Image:volume]
 	format = r8;
-	size = 256 256 256;
+	size = 64 64 64;
 
+[Module:sphere_volume] path = ../rendergraphs/modules/sphere_volume.rg;
+	[DescriptorSet:sphere_volume/sphere]
+		storageimages = volume:compute;
+	
 [Image:volume_visualization]
 	format = rgba8;
 
@@ -30,7 +34,7 @@
 	outputs    = volume_visualization;
 	depth      = true;
 	cleardepth = 1;
-	clearcolor = 0 0 0 1;
+	clearcolor = 0 0 0 0;
 
 [DescriptorSet:raymarcher]
 	ubos          = scene_geometry/mvp:compute imgui/settings:compute;

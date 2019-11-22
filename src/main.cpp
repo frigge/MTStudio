@@ -48,12 +48,12 @@ void mouseClicked(GLFWwindow *window)
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
-std::vector<std::function<void(RenderGraph::Graph&, Renderer&, uint32_t)>> settings_update_callbacks;
-std::vector<std::function<void()>> settings_gui_callbacks;
+std::vector<std::function<void(RenderGraph::Graph&, Renderer&, uint32_t)>> update_callbacks;
+std::vector<std::function<void()>> gui_callbacks;
 
-void updateSettings(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
-	for (auto fn : settings_update_callbacks) {
+	for (auto fn : update_callbacks) {
 		fn(graph, renderer, idx);
 	}
 }
@@ -149,9 +149,7 @@ void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
 		mouseClicked(window);
 	ImGui::End();
 	ImGui::Begin("Properties");
-	for (auto fn : settings_gui_callbacks) {
-		fn();
-	}
+	for (auto fn : gui_callbacks) { fn(); }
 	ImGui::End();
 	ImGui::EndFrame();
 }
@@ -183,6 +181,8 @@ struct RaymarcherSettings
 	glm::vec3 size{1};
 } raymarcher_settings;
 
+bool sphere_computed{false};
+
 void init_simple_raymarcher(GLFWwindow *        window,
                             RenderGraph::Graph &graph,
                             Renderer &          renderer,
@@ -197,14 +197,41 @@ void init_simple_raymarcher(GLFWwindow *        window,
 	auto &settingsNode = graph.getBufferNode("imgui/settings");
 	settingsNode.size = sizeof(raymarcher_settings);
 
-	settings_gui_callbacks.push_back([&raymarcher_settings]() {
+	gui_callbacks.push_back([&raymarcher_settings]() {
 		ImGui::InputFloat3("size", (float *)&raymarcher_settings.size);
 	});
 
-	settings_update_callbacks.push_back(
-	    [&raymarcher_settings](
+	auto &volumeImageNode = graph.getImageNode("volume");
+	auto &spherePipelineNode =
+		graph.getPipelineNode("sphere_volume/sphere");
+	spherePipelineNode.compute_threads = volumeImageNode.width *
+											volumeImageNode.height *
+											volumeImageNode.depth;
+
+	update_callbacks.push_back(
+	    [&raymarcher_settings, &sphere_computed](
 	        RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx) {
-		    auto &settingsNode = graph.getBufferNode("imgui/settings");
+		    if (!sphere_computed) {
+			    // create sphere volume
+			    Array<uint32_t> computeQueue;
+			    graph.createRenderQueue(computeQueue, "sphere_volume/sphere");
+
+			    {
+				    OneShotCommandBuffer cmd{*renderer.ctx.dev,
+				                             *renderer.ctx.commandPool,
+				                             renderer.ctx.graphicsQueue};
+
+				    for (auto &passIdx : computeQueue) {
+					    auto &pass = renderer.passes[passIdx];
+					    pass.beginRenderPass(cmd.cmd, 0);
+					    cmd.cmd.executeCommands(*pass.commandBuffers[0]);
+					    pass.endRenderPass(cmd.cmd);
+				    }
+			    }
+				sphere_computed = true;
+		    }
+
+		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
 		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
 		    std::memcpy(
 		        mapper.data, &raymarcher_settings, sizeof(raymarcher_settings));
@@ -236,7 +263,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 	auto &settingsNode = graph.getBufferNode("imgui/settings");
 	settingsNode.size += sizeof(rt_shadow_settings);
 
-	settings_gui_callbacks.push_back([&rt_shadow_settings]() {
+	gui_callbacks.push_back([&rt_shadow_settings]() {
 		ImGui::DragFloat3("direction",
 		                  (float *)&rt_shadow_settings.direction,
 		                  0.01f,
@@ -247,7 +274,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 		ImGui::ColorEdit3("color", (float *)&rt_shadow_settings.color);
 	});
 
-	settings_update_callbacks.push_back(
+	update_callbacks.push_back(
 	    [&rt_shadow_settings](
 	        RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx) {
 		    auto &settingsNode = graph.getBufferNode("imgui/settings");
@@ -482,7 +509,7 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		updateCamera(window, delta);
 		auto idx = renderer.ctx.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
-		updateSettings(graph, renderer, idx);
+		update(graph, renderer, idx);
 		imgui_update(window, graph, renderer, idx);
 		renderer.draw(idx);
 		auto end = clock::now();
@@ -520,12 +547,11 @@ int main(int argc, char **argv)
 		{
 			RenderGraph::Graph graph = load_graph(sceneConfig.rendergraph_file, width, height);
 			graph.buildDependencyList();
-			if (graph.renderPassNodeMap.contains("imgui/imgui"))
-				initImGui(window, graph, renderer);
+			graph.createRenderQueue(renderer.queue, "imgui/imgui");
+			initImGui(window, graph, renderer);
 
 			custom_init(window, graph, renderer, sceneConfig);
 			graph.configureRenderer(&renderer);
-			graph.createRenderQueue(renderer.queue, "swapchain");
 			glfwSetKeyCallback(window, keyboardCallback);
 			mainLoop(window, graph, renderer);
 		}
