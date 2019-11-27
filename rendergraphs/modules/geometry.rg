@@ -22,3 +22,11 @@
 [Asset:scene]
 	index_buffer = indices;
 	attributes   = position normal uv;
+
+[Asset:scene_no_uv]
+	index_buffer = indices;
+	attributes   = position normal;
+
+[Asset:scene_pos_only]
+	index_buffer = indices;
+	attributes   = position;

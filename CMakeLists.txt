@@ -42,8 +42,12 @@ set(shader_src
   src/shaders/deferred_rt_shadows.comp
   src/shaders/raymarcher.comp
   src/shaders/volume_vert.vert
+  src/shaders/wavefront_vert.vert
   src/shaders/sphere_volume.comp
+  src/shaders/init_wavefront.comp
+  src/shaders/step_wavefront.comp
   src/shaders/constant.frag
+  src/shaders/constant_color.frag
   src/shaders/imgui.vert
   src/shaders/imgui.frag
   src/shaders/raygen.rgen

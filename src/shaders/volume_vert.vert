@@ -2,13 +2,8 @@
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
-layout(location = 2) in vec3 inUVs;
 
-layout (binding = 0) uniform Settings {
-	vec3 size;
-} settings;
-
-layout (binding = 1) uniform UniformBufferObject {
+layout (binding = 0) uniform UniformBufferObject {
 	mat4 model;
 	mat4 view;
 	mat4 proj;
@@ -17,6 +12,6 @@ layout (binding = 1) uniform UniformBufferObject {
 void main()
 {
 	mat4 vp          = ubo.proj * ubo.view;
-	vec4 outPosition = ubo.model * vec4(inPosition * settings.size, 1);
+	vec4 outPosition = ubo.model * vec4(inPosition, 1);
 	gl_Position      = vp * outPosition;
 }

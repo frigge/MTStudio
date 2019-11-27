@@ -1,0 +1,3 @@
+[Scene:eikonal_renderer]
+	geometry    = ../volume.obj;
+	rendergraph = ../rendergraphs/eikonal_renderer.rg;

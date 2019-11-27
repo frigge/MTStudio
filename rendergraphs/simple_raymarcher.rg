@@ -1,7 +1,4 @@
-[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
-
-[Shader:raymarcher]
-	path = shaders/raymarcher.comp.spv;
+[Module:scene_geometry] path = modules/geometry.rg;
 
 [Shader:volume_vert]
 	path = shaders/volume_vert.vert.spv;
@@ -9,25 +6,25 @@
 [Shader:constant]
 	path = shaders/constant.frag.spv;
 
-[DescriptorSet:volume_visualization]
-	ubos = imgui/settings:vertex scene_geometry/mvp:vertex;
-
-[Pipeline:volume_visualization]
-	assets         = scene_geometry/scene;
-	descriptorsets = volume_visualization;
-	polygonmode    = line;
-	shaders        = volume_vert:vertex:main constant:fragment:main;
-
 [Image:volume]
 	format = r8;
 	size = 64 64 64;
 
-[Module:sphere_volume] path = ../rendergraphs/modules/sphere_volume.rg;
+[Module:sphere_volume] path = modules/sphere_volume.rg;
 	[DescriptorSet:sphere_volume/sphere]
 		storageimages = volume:compute;
 	
 [Image:volume_visualization]
 	format = rgba8;
+
+[DescriptorSet:volume_visualization]
+	ubos = scene_geometry/mvp:vertex;
+
+[Pipeline:volume_visualization]
+	assets         = scene_geometry/scene_no_uv;
+	descriptorsets = volume_visualization;
+	polygonmode    = line;
+	shaders        = volume_vert:vertex:main constant:fragment:main;
 
 [RenderPass:volume_visualization]
 	pipelines  = volume_visualization;
@@ -36,22 +33,17 @@
 	cleardepth = 1;
 	clearcolor = 0 0 0 0;
 
-[DescriptorSet:raymarcher]
-	ubos          = scene_geometry/mvp:compute imgui/settings:compute;
-	textures      = volume_visualization:compute;
-	storageimages = imgui/output:compute volume:compute;
+[Module:raymarcher] path = modules/raymarcher.rg;
+	[DescriptorSet:raymarcher/raymarcher]
+		ubos          = scene_geometry/mvp:compute;
+		textures      = volume_visualization:compute;
+		storageimages = imgui/output:compute volume:compute;
 
-[Pipeline:raymarcher]
-	type           = compute;
-	descriptorsets = raymarcher;
-	shaders        = raymarcher:compute:main;
+	[RenderPass:raymarcher/raymarcher]
+		dependencies    = volume_visualization;
+		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
+		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
 
-[RenderPass:raymarcher]
-	dependencies    = volume_visualization;
-	pipelines       = raymarcher;
-	pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
-	posttransitions = imgui/output: general -> shaderreadonlyoptimal;
-
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
-		dependencies = raymarcher;
+		dependencies = raymarcher/raymarcher;

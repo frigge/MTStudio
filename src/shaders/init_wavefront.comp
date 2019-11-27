@@ -1,0 +1,121 @@
+#version 460
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+
+layout (binding = 0) buffer Position { float position[]; };
+layout (binding = 1) buffer Normal { float normal[]; };
+layout (binding = 2) buffer Color { float color[]; };
+layout (binding = 3) buffer Indices { int indices[]; };
+
+struct Light {
+	vec4 direction;
+	vec4 color;
+};
+
+layout (binding = 4) uniform Settings {
+	Light light;
+	ivec2 patch_cnt;
+} settings;
+
+layout (binding = 5) uniform LightView {
+	mat4 view;
+} ubo;
+
+void main()
+{
+	int patch_idx = int(gl_GlobalInvocationID.x);
+	if (patch_idx > settings.patch_cnt.x * settings.patch_cnt.y) return;
+
+	ivec2 patch_idx_xy = ivec2(patch_idx % settings.patch_cnt.x,
+	                           patch_idx / settings.patch_cnt.x);
+
+	int p0idx = patch_idx * 4 + 0;
+	int p1idx = patch_idx * 4 + 1;
+	int p2idx = patch_idx * 4 + 2;
+	int p3idx = patch_idx * 4 + 3;
+
+	indices[patch_idx * 2 * 3 + 0] = p0idx;
+	indices[patch_idx * 2 * 3 + 1] = p1idx;
+	indices[patch_idx * 2 * 3 + 2] = p2idx;
+
+	indices[patch_idx * 2 * 3 + 3] = p0idx;
+	indices[patch_idx * 2 * 3 + 4] = p2idx;
+	indices[patch_idx * 2 * 3 + 5] = p3idx;
+
+	BBox volume_box;
+	volume_box.bbmin = vec3(-1);
+	volume_box.bbmax = vec3(1);
+
+	float volume_radius = distance(volume_box.bbmin, volume_box.bbmax) * 0.5f;
+	vec2 wavefront_size = vec2(volume_radius) * 2.f;
+	vec2 patch_size = wavefront_size / vec2(settings.patch_cnt);
+
+	vec3 patch_center = vec3(vec2(-1.f) + wavefront_size * vec2(patch_idx_xy) /
+	                                          vec2(settings.patch_cnt),
+	                         0.f);
+
+	patch_center += vec3(0, 0, 1) * volume_radius;
+
+	vec3 p0 = patch_center + vec3(-patch_size.x * 0.5, -patch_size.y * 0.5, 0.f);
+	vec3 p1 = patch_center + vec3(patch_size.x * 0.5, -patch_size.y * 0.5, 0.f);
+	vec3 p2 = patch_center + vec3(patch_size.x * 0.5, patch_size.y * 0.5, 0.f);
+	vec3 p3 = patch_center + vec3(-patch_size.x * 0.5, patch_size.y * 0.5, 0.f);
+
+	mat4 invView = inverse(ubo.view);
+	vec4 p0h = invView * vec4(p0, 1);
+	vec4 p1h = invView * vec4(p1, 1);
+	vec4 p2h = invView * vec4(p2, 1);
+	vec4 p3h = invView * vec4(p3, 1);
+
+	position[p0idx * 3 + 0] = p0h.x;
+	position[p0idx * 3 + 1] = p0h.y;
+	position[p0idx * 3 + 2] = p0h.z;
+
+	position[p1idx * 3 + 0] = p1h.x;
+	position[p1idx * 3 + 1] = p1h.y;
+	position[p1idx * 3 + 2] = p1h.z;
+
+	position[p2idx * 3 + 0] = p2h.x;
+	position[p2idx * 3 + 1] = p2h.y;
+	position[p2idx * 3 + 2] = p2h.z;
+
+	position[p3idx * 3 + 0] = p3h.x;
+	position[p3idx * 3 + 1] = p3h.y;
+	position[p3idx * 3 + 2] = p3h.z;
+
+	vec4 n = settings.light.direction;
+	normal[p0idx * 3 + 0] = n.x;
+	normal[p0idx * 3 + 1] = n.y;
+	normal[p0idx * 3 + 2] = n.z;
+
+	normal[p1idx * 3 + 0] = n.x;
+	normal[p1idx * 3 + 1] = n.y;
+	normal[p1idx * 3 + 2] = n.z;
+
+	normal[p2idx * 3 + 0] = n.x;
+	normal[p2idx * 3 + 1] = n.y;
+	normal[p2idx * 3 + 2] = n.z;
+
+	normal[p3idx * 3 + 0] = n.x;
+	normal[p3idx * 3 + 1] = n.y;
+	normal[p3idx * 3 + 2] = n.z;
+
+	color[p0idx * 3 + 0] = 0;
+	color[p0idx * 3 + 1] = 1;
+	color[p0idx * 3 + 2] = 1;
+
+	color[p1idx * 3 + 0] = 0;
+	color[p1idx * 3 + 1] = 1;
+	color[p1idx * 3 + 2] = 1;
+
+	color[p2idx * 3 + 0] = 0;
+	color[p2idx * 3 + 1] = 1;
+	color[p2idx * 3 + 2] = 1;
+
+	color[p3idx * 3 + 0] = 0;
+	color[p3idx * 3 + 1] = 1;
+	color[p3idx * 3 + 2] = 1;
+}
