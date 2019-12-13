@@ -13,34 +13,20 @@
 	[Pipeline:rt_gbuffer/rt_gbuffer]
 		assets = scene_geometry/scene;
 
-[Module:deferred_compute] path = ../rendergraphs/modules/deferred_compute.rg;
-	[DescriptorSet:deferred_compute/deferred_compute]
+[Module:deferred_compute] path = modules/compute.rg;
+	[Shader:deferred_compute/shader]
+		path = shaders/basic_deferred.comp.spv;
+
+	[DescriptorSet:deferred_compute/desc]
 		ubos          = scene_geometry/mvp:compute;
 		textures      = rt_gbuffer/normal:compute;
 		storageimages = imgui/output:compute;
 
-	[RenderPass:deferred_compute/deferred_compute]
+	[RenderPass:deferred_compute/rp]
 		dependencies    = rt_gbuffer/rt_gbuffer;
 		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
 		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]
-		dependencies = deferred_compute/deferred_compute;
-
-
-
-
-
-
-
-
-
-
-
-
-#settings ...
-[Buffer:settings]
-	size = 4;
-
-[DescriptorSet:settings] ubos = settings:allgraphics;
+		dependencies = deferred_compute/rp;

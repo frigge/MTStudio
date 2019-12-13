@@ -62,3 +62,20 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	return r;
 }
+
+vec3 hsv2rgb(vec3 c)
+{
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+float wavelength_to_hue(float wavelength)
+{
+	return (650.f - wavelength) / (650.f - 475.f);
+}
+
+vec3 wavelength_to_rgb(float wavelength, float intensity)
+{
+	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
+}

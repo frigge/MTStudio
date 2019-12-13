@@ -18,4 +18,5 @@ void main()
 	vec4 outPosition = ubo.model * vec4(inPosition, 1);
 	color            = inColor;
 	gl_Position      = vp * outPosition;
+	gl_PointSize = 3.f;
 }

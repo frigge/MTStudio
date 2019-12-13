@@ -24,22 +24,33 @@
 #include "imgui_vkrenderer.h"
 #include "renderer.h"
 #include "rendergraph_parser.h"
+#include "scene_config.h"
 #include "scene_config_parser.h"
 
+//EXPERMIENTS
+#include "eikonal_renderer.h"
+
 struct MouseState {
+	glm::vec2 pos;
 	bool pressed{false};
 	bool captured{false};
-	glm::vec2 pos;
+	bool moved;
 } mouseState;
 
 struct KeyState {
-	bool pressed[GLFW_KEY_LAST];
+	bool pressed[GLFW_KEY_LAST + 1];
 } keyState;
 
 struct InputState {
 	MouseState mouse;
 	KeyState keyboard;
 } state;
+
+struct Camera
+{
+	glm::mat4 model{1};
+	glm::vec3 vel{0};
+} cam;
 
 void mouseClicked(GLFWwindow *window)
 {
@@ -194,12 +205,12 @@ void init_simple_raymarcher(GLFWwindow *        window,
 
 	auto &volumeImageNode = graph.getImageNode("volume");
 	auto &spherePipelineNode =
-		graph.getPipelineNode("sphere_volume/sphere");
+		graph.getPipelineNode("sphere_volume/pipe");
 	spherePipelineNode.compute_threads =
 	    volumeImageNode.width * volumeImageNode.height * volumeImageNode.depth;
 
 	Array<uint32_t> computeQueue;
-	graph.createRenderQueue(computeQueue, "sphere_volume/sphere");
+	graph.createRenderQueue(computeQueue, "sphere_volume/rp");
 	update_callbacks.push_back(
 	    [computeQueue](RenderGraph::Graph &graph,
 	                   Renderer &          renderer,
@@ -215,157 +226,14 @@ void init_simple_raymarcher(GLFWwindow *        window,
 
 				    for (auto &passIdx : computeQueue) {
 					    auto &pass = renderer.passes[passIdx];
-					    pass.beginRenderPass(cmd.cmd, 0);
-					    cmd.cmd.executeCommands(*pass.commandBuffers[0]);
+					    pass.beginRenderPass(cmd.cmd, idx);
+					    cmd.cmd.executeCommands(*pass.commandBuffers[idx]);
 					    pass.endRenderPass(cmd.cmd);
 				    }
 			    }
 			    sphere_computed = true;
 		    }
 	    });
-}
-
-namespace
-{
-struct Light
-{
-	glm::vec4 direction{1};
-	glm::vec4 color{1};
-};
-
-struct EikonalRendererSettings
-{
-	Light      light;
-	glm::ivec2 patch_cnt{16, 16};
-	float      stepsize{.1};
-} eikonal_settings;
-
-struct LightView
-{
-	glm::mat4 view;
-} light_view;
-}  // namespace
-
-void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	auto &patchPosBufferNode = graph.getBufferNode("wavefront_vis/wavefront");
-	patchPosBufferNode.size  = sizeof(glm::vec3) * 4 *
-	                          eikonal_settings.patch_cnt.x *
-	                          eikonal_settings.patch_cnt.y;
-	patchPosBufferNode.createBuffer(&renderer);
-
-	auto &patchNormalBufferNode = graph.getBufferNode("wavefront_vis/normals");
-	patchNormalBufferNode.size  = sizeof(glm::vec3) * 4 *
-	                             eikonal_settings.patch_cnt.x *
-	                             eikonal_settings.patch_cnt.y;
-	patchNormalBufferNode.createBuffer(&renderer);
-
-	auto &patchColorBufferNode = graph.getBufferNode("wavefront_vis/colors");
-	patchColorBufferNode.size  = sizeof(glm::vec3) * 4 *
-	                             eikonal_settings.patch_cnt.x *
-	                             eikonal_settings.patch_cnt.y;
-	patchColorBufferNode.createBuffer(&renderer);
-
-	auto &patchIndexBufferNode = graph.getBufferNode("wavefront_vis/indices");
-	patchIndexBufferNode.size = sizeof(uint32_t) * 2 * 3 *
-	                            eikonal_settings.patch_cnt.x *
-	                            eikonal_settings.patch_cnt.y;
-	patchIndexBufferNode.createBuffer(&renderer);
-
-	auto &wavefrontPipeline = graph.getPipelineNode("wavefront_vis/init_wavefront");
-	wavefrontPipeline.compute_threads =
-	    eikonal_settings.patch_cnt.x * eikonal_settings.patch_cnt.y;
-
-	auto &lightViewNode = graph.getBufferNode("light_view");
-	lightViewNode.size = sizeof(light_view);
-	lightViewNode.createBuffer(&renderer);
-
-	eikonal_settings.light.direction =
-	    glm::vec4(glm::normalize(glm::vec3(-1, -1, 0)), 0);
-
-	light_view.view = glm::lookAt(
-	    glm::vec3(0), glm::normalize(glm::vec3(-1, -1, 0)), glm::vec3(0, 1, 0));
-
-	{
-		BufferMapper mapper(*renderer.ctx.dev, lightViewNode.buffers[0]);
-		std::memcpy(mapper.data, &light_view, sizeof(light_view));
-	}
-
-	auto &settingsNode = graph.getBufferNode("imgui/settings");
-	settingsNode.size = sizeof(eikonal_settings);
-	settingsNode.createBuffer(&renderer);
-
-	{
-		BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[0]);
-		std::memcpy(mapper.data, &eikonal_settings, sizeof(eikonal_settings));
-	}
-}
-
-void step_eikonal_wavefront(RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            uint32_t            idx)
-{
-	OneShotCommandBuffer cmd{*renderer.ctx.dev,
-	                         *renderer.ctx.commandPool,
-	                         renderer.ctx.graphicsQueue};
-}
-
-namespace
-{
-bool eikonal_initialized{false};
-bool step_eikonal{false};
-bool animate_eikonal_wavefront{false};
-}  // namespace
-void init_eikonal_renderer(GLFWwindow *        window,
-                           RenderGraph::Graph &graph,
-                           Renderer &          renderer,
-                           const SceneConfig & cfg)
-{
-	loadScene(
-	    graph,
-	    renderer,
-	    &graph.getPipelineNode("volume_visualization"),
-	    cfg.geometry_file);
-
-	init_eikonal_wavefront_buffers(graph, renderer);
-
-	update_callbacks.push_back([](RenderGraph::Graph &graph,
-	                              Renderer &          renderer,
-	                              uint32_t            idx,
-	                              float delta) {
-		if (!eikonal_initialized) {
-			OneShotCommandBuffer cmd{*renderer.ctx.dev,
-			                         *renderer.ctx.commandPool,
-			                         renderer.ctx.graphicsQueue};
-
-			Array<uint32_t> queue;
-			graph.createRenderQueue(queue, "wavefront_vis/init_wavefront");
-			renderer.executeQueue(cmd.cmd, queue, idx);
-
-			eikonal_initialized = true;
-		}
-		static float time{0};
-		time += delta;
-		static int last_step_time = 0;
-		if (step_eikonal || (animate_eikonal_wavefront && (int(time) % 1) == 0 && int(time) != last_step_time)) {
-			{
-				last_step_time = int(time);
-				OneShotCommandBuffer cmd{*renderer.ctx.dev,
-										 *renderer.ctx.commandPool,
-										 renderer.ctx.graphicsQueue};
-				Array<uint32_t> queue;
-				graph.createRenderQueue(queue, "wavefront_vis/step_wavefront");
-				renderer.executeQueue(cmd.cmd, queue, idx);
-
-				if (step_eikonal) step_eikonal = false;
-			}
-		}
-	});
-	gui_callbacks.push_back([]() {
-		if (ImGui::Button("reset wavefront")) { eikonal_initialized = false; }
-		if (ImGui::Button("step wavefront")) { step_eikonal = true; }
-		ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
-	});
 }
 
 void init_rt_gbuffer(GLFWwindow *        window,
@@ -421,10 +289,84 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 	          cfg.geometry_file);
 }
 
-void custom_init(GLFWwindow *        window,
-                 RenderGraph::Graph &graph,
-                 Renderer &          renderer,
-                 const SceneConfig & cfg)
+namespace
+{
+struct DoubleSlitSettings
+{
+	float distance{0.007}; //7mm
+	float slit_width{.65};
+	float screen_distance{0.4};
+	float phase_range{0.f};
+	float wavelength{.65}; //red
+	float light_intensity{1.f};
+	int s{0};
+	int wavelength_magnitude{6};
+} double_slit_settings;
+}  // namespace
+
+void init_double_slit(
+    GLFWwindow *        window,
+    RenderGraph::Graph &graph,
+    Renderer &          renderer,
+    std::vector<
+        std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
+        &                               update_callbacks,
+    std::vector<std::function<void()>> &gui_callbacks,
+    const SceneConfig &                 cfg)
+{
+	auto &settingsNode = graph.getBufferNode("imgui/settings");
+	settingsNode.size += sizeof(double_slit_settings);
+	double_slit_settings.s = 0;
+
+	cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+
+	gui_callbacks.push_back([]() {
+		ImGui::Text("Camera Controls");
+		ImGui::DragFloat3("camera_position", (float*)&cam.model[3], 0.01f, 0.0, 100.f);
+		if (ImGui::Button("Reset Camera")) {
+			cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+		}
+
+		bool reset = state.mouse.moved || (state.keyboard.pressed[GLFW_KEY_LAST]);
+		reset |= ImGui::DragFloat(
+		    "distance", &double_slit_settings.distance, 0.001f, 0.0f, 10000.f);
+		reset |= ImGui::DragFloat(
+		    "slit_width", &double_slit_settings.slit_width, 0.01f, 0.1f, 5.f);
+		reset |= ImGui::DragFloat(
+		    "screen_distance", &double_slit_settings.screen_distance, 0.01f, 0.1f, 100.f);
+		reset |= ImGui::DragFloat(
+		    "phase_range", &double_slit_settings.phase_range, 0.1f, 0.0f, 2.f * PI);
+		reset |= ImGui::SliderFloat(
+		    "wavelength", &double_slit_settings.wavelength, 0.4f, 0.7f);
+		reset |= ImGui::SliderInt("wavelength_magnitude",
+		                            &double_slit_settings.wavelength_magnitude,
+		                            1,
+		                            6);
+		reset |= ImGui::DragFloat("light intensity",
+		                            &double_slit_settings.light_intensity,
+		                            0.001f,
+		                            .001f,
+		                            100.f);
+
+		ImGui::Text("Sample: %i", double_slit_settings.s);
+
+		if (reset) double_slit_settings.s = 0;
+	});
+
+	update_callbacks.push_back(
+	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
+		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
+		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
+		    std::memcpy(
+		        mapper.data, &double_slit_settings, sizeof(double_slit_settings));
+			++double_slit_settings.s;
+	    });
+}
+
+void init_experiment(GLFWwindow *        window,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     const SceneConfig & cfg)
 {
 	if (cfg.name == "rt_deferred_shadows") {
 		init_rt_deferred_shadows(window, graph, renderer, cfg);
@@ -439,7 +381,10 @@ void custom_init(GLFWwindow *        window,
 		init_simple_raymarcher(window, graph, renderer, cfg);
 	}
 	else if (cfg.name == "eikonal_renderer") {
-		init_eikonal_renderer(window, graph, renderer, cfg);
+		init_eikonal_renderer(window, graph, renderer, update_callbacks, gui_callbacks, cfg);
+	}
+	else if (cfg.name == "double_slit_test") {
+		init_double_slit(window, graph, renderer, update_callbacks, gui_callbacks, cfg);
 	}
 }
 
@@ -459,10 +404,12 @@ void keyboardCallback(
 {
 	if (action == GLFW_PRESS) {
 		state.keyboard.pressed[key] = true;
+		state.keyboard.pressed[GLFW_KEY_LAST] = true;
 	}
 
 	if (action == GLFW_RELEASE) {
 		state.keyboard.pressed[key] = false;
+		state.keyboard.pressed[GLFW_KEY_LAST] = false;
 
 		if (key == GLFW_KEY_ESCAPE) {
 			state.mouse.captured = false;
@@ -477,12 +424,6 @@ struct UniformBufferObject
 	glm::mat4 view;
 	glm::mat4 proj;
 };
-
-struct Camera
-{
-	glm::mat4 model;
-	glm::vec3 vel{0};
-} cam;
 
 void updateUniformBuffers(RenderGraph::Graph &graph,
                           Renderer &          renderer,
@@ -540,11 +481,14 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 	glm::mat3 rotation(cam.model);
 	glm::vec4 translation = cam.model[3];
 
+	state.mouse.moved = false;
 	if (state.mouse.captured) {
 		glm::ivec2 size;
 		glfwGetWindowSize(window, &size.x, &size.y);
 
 		glm::vec2 dist = newpos - state.mouse.pos;
+		state.mouse.moved = glm::dot(dist, dist) > 0.1f;
+
 		dist /= glm::vec2(size);
 		dist *= sensitivity;
 
@@ -664,14 +608,13 @@ int main(int argc, char **argv)
 		throw std::runtime_error("ERROR: GLFW does not support Vulkan");
 	}
 
-	cam.model = glm::inverse(glm::lookAt(glm::vec3(1, 2.0, -11), glm::vec3(0), glm::vec3(0, 1, 0)));
-
 	if (argc < 2) {
 		throw std::runtime_error("you have to specify a filename ... for now");
 	}
 
 	auto sceneConfig = load_scene_config(argv[1]);
 
+	cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 	{
 		Renderer renderer;
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
@@ -684,7 +627,8 @@ int main(int argc, char **argv)
 			graph.createRenderQueue(renderer.queue, "imgui/imgui");
 			initImGui(window, graph, renderer);
 
-			custom_init(window, graph, renderer, sceneConfig);
+			init_experiment(window, graph, renderer, sceneConfig);
+
 			graph.configureRenderer(&renderer);
 			graph.buildDependencyList();
 			glfwSetKeyCallback(window, keyboardCallback);

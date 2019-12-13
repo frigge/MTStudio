@@ -4,6 +4,7 @@
 layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
+#include "modules/eikonal_utils.glsl"
 
 layout (binding = 0) buffer Position { float position[]; };
 layout (binding = 1) buffer Normal { float normal[]; };
@@ -49,15 +50,14 @@ void main()
 	volume_box.bbmin = vec3(-1);
 	volume_box.bbmax = vec3(1);
 
-	float volume_radius = distance(volume_box.bbmin, volume_box.bbmax) * 0.5f;
-	vec2 wavefront_size = vec2(volume_radius) * 2.f;
+	vec2 wavefront_size = compute_wavefront_size(volume_box.bbmin, volume_box.bbmax);
 	vec2 patch_size = wavefront_size / vec2(settings.patch_cnt);
 
-	vec3 patch_center = vec3(vec2(-1.f) + wavefront_size * vec2(patch_idx_xy) /
+	vec3 patch_center = vec3(wavefront_size * -0.5f + wavefront_size * vec2(patch_idx_xy) /
 	                                          vec2(settings.patch_cnt),
 	                         0.f);
 
-	patch_center += vec3(0, 0, 1) * volume_radius;
+	patch_center += vec3(0, 0, 1) * wavefront_size.x * 0.5f;
 
 	vec3 p0 = patch_center + vec3(-patch_size.x * 0.5, -patch_size.y * 0.5, 0.f);
 	vec3 p1 = patch_center + vec3(patch_size.x * 0.5, -patch_size.y * 0.5, 0.f);
@@ -103,19 +103,19 @@ void main()
 	normal[p3idx * 3 + 1] = n.y;
 	normal[p3idx * 3 + 2] = n.z;
 
-	color[p0idx * 3 + 0] = 0;
-	color[p0idx * 3 + 1] = 1;
-	color[p0idx * 3 + 2] = 1;
+	color[p0idx * 3 + 0] = 1.f;
+	color[p0idx * 3 + 1] = 1.f;
+	color[p0idx * 3 + 2] = 1.f;
 
-	color[p1idx * 3 + 0] = 0;
-	color[p1idx * 3 + 1] = 1;
-	color[p1idx * 3 + 2] = 1;
+	color[p1idx * 3 + 0] = 1.f;
+	color[p1idx * 3 + 1] = 1.f;
+	color[p1idx * 3 + 2] = 1.f;
 
-	color[p2idx * 3 + 0] = 0;
-	color[p2idx * 3 + 1] = 1;
-	color[p2idx * 3 + 2] = 1;
+	color[p2idx * 3 + 0] = 1.f;
+	color[p2idx * 3 + 1] = 1.f;
+	color[p2idx * 3 + 2] = 1.f;
 
-	color[p3idx * 3 + 0] = 0;
-	color[p3idx * 3 + 1] = 1;
-	color[p3idx * 3 + 2] = 1;
+	color[p3idx * 3 + 0] = 1.f;
+	color[p3idx * 3 + 1] = 1.f;
+	color[p3idx * 3 + 2] = 1.f;
 }

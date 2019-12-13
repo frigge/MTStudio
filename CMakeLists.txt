@@ -11,24 +11,6 @@ set(files
   src/scene_config_parser.cpp
   src/main.cpp)
 
-set(imgui_files
-  lib/imgui/imgui.cpp
-  lib/imgui/imgui_draw.cpp
-  lib/imgui/imgui_widgets.cpp
-  lib/imgui/examples/imgui_impl_glfw.cpp
-  )
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  message("Debug Build")
-  add_definitions("-O0 -DDEBUG")
-  # add_definitions("-DTRACY_ENABLE")
-	# set(tracy_files
-	# libs/tracy/TracyClient.cpp)
-endif()
-
-add_subdirectory("lib/fmt")
-add_subdirectory(lib/vkrenderer)
-
 set(shader_src
   src/shaders/gbuffer.vert
   src/shaders/gbuffer.frag
@@ -41,6 +23,8 @@ set(shader_src
   src/shaders/diffuse_forward.vert
   src/shaders/deferred_rt_shadows.comp
   src/shaders/raymarcher.comp
+  src/shaders/memset_image.comp
+  src/shaders/eikonal_camera.comp
   src/shaders/volume_vert.vert
   src/shaders/wavefront_vert.vert
   src/shaders/sphere_volume.comp
@@ -50,6 +34,7 @@ set(shader_src
   src/shaders/constant_color.frag
   src/shaders/imgui.vert
   src/shaders/imgui.frag
+  src/shaders/infinite_plane.comp
   src/shaders/raygen.rgen
   src/shaders/rt_gbuffer.rgen
   src/shaders/rt_gbuffer.rchit
@@ -58,6 +43,27 @@ set(shader_src
   src/shaders/anyhit.rahit
   src/shaders/miss.rmiss
   )
+
+set(imgui_files
+  lib/imgui/imgui.cpp
+  lib/imgui/imgui_draw.cpp
+  lib/imgui/imgui_widgets.cpp
+  lib/imgui/examples/imgui_impl_glfw.cpp
+  )
+
+#EXPERIMENTS GO HERE
+#=============================================================================
+set(experiment_files
+  src/eikonal_renderer.cpp)
+#=============================================================================
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  message("Debug Build")
+  add_definitions("-O0 -DDEBUG")
+endif()
+
+add_subdirectory("lib/fmt")
+add_subdirectory(lib/vkrenderer)
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 
@@ -72,7 +78,7 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
-add_executable(mtstudio ${files} ${imgui_files} ${tracy_files} ${shaders})
+add_executable(mtstudio ${files} ${experiment_files} ${imgui_files} ${tracy_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 link_directories(${ASSIMP_LIBRARY_DIRS})

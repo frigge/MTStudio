@@ -12,36 +12,44 @@
 [Shader:constant_color]
 	path = shaders/constant_color.frag.spv;
 
-# [Image:direction_volume]
-# 	format = rgba16;
-# 	size = 64 64 64;
+[Image:direction_volume]
+	format = rgba32;
+	size = 128 128 128;
+
+[Image:radiance_volume]
+	format = r32;
+	size = 128 128 128;
 
 # [Image:volume_visualization]
 # 	format = rgba8;
 
 [Image:volume]
-	format = r8;
-	size = 64 64 64;
+	format = r32;
+	size = 128 128 128;
 
-[Module:sphere_volume] path = modules/sphere_volume.rg;
-	[DescriptorSet:sphere_volume/sphere]
+[Module:sphere_volume] path = modules/compute.rg;
+	[DescriptorSet:sphere_volume/desc]
 		storageimages = volume:compute;
+	[Shader:sphere_volume/shader]
+		path = shaders/sphere_volume.comp.spv;
 
 [Module:wavefront_vis] path = modules/wavefront_vis.rg;
-	[DescriptorSet:wavefront_vis/init_wavefront]
+	[DescriptorSet:wavefront_vis/init]
 		ubos = imgui/settings:compute light_view:compute;
 
-	[DescriptorSet:wavefront_vis/step_wavefront]
+	[DescriptorSet:wavefront_vis/step]
 		ubos          = imgui/settings:compute;
-		storageimages = volume:compute;
-		                
+		storageimages = volume:compute
+		                direction_volume:compute
+		                radiance_volume:compute;
 
-	[Pipeline:wavefront_vis/wavefront_vis]
+	[Pipeline:wavefront_vis/vis]
 		descriptorsets = volume_visualization;
+		polygonmode    = point;
 		shaders        = wavefront_vert:vertex:main constant_color:fragment:main;
 
-	[RenderPass:wavefront_vis/init_wavefront]
-		dependencies = sphere_volume/sphere;
+	[RenderPass:wavefront_vis/init]
+		dependencies = sphere_volume/rp;
 
 [DescriptorSet:volume_visualization]
 	ubos = scene_geometry/mvp:vertex;
@@ -56,33 +64,43 @@
 	format = rgba8;
 
 [Image:depth]
-	format = r32;
+	format               = d32;
+	per_swapchain_images = true;
 
 [RenderPass:volume_visualization]
-	pipelines  = volume_visualization wavefront_vis/wavefront_vis;
+	# dependencies = wavefront_vis/step;
+	pipelines  = volume_visualization wavefront_vis/vis;
 	outputs    = volume_visualization;
+	# outputs    = imgui/output;
 	depthimage = depth;
 	# depth = true;
 	cleardepth = 1;
 	clearcolor = 0 0 0 0;
 
+[Shader:eikonal_camera]
+	path = shaders/eikonal_camera.comp.spv;
+
 [Module:raymarcher] path = modules/raymarcher.rg;
 	[DescriptorSet:raymarcher/raymarcher]
 		ubos          = scene_geometry/mvp:compute;
-		textures      = volume_visualization:compute;
-		storageimages = imgui/output:compute
-		                volume:compute
+		textures      = volume_visualization:compute
 		                depth:compute;
+		storageimages = imgui/output:compute
+		                volume:compute;
+
+	[Pipeline:raymarcher/raymarcher]
+		shaders = eikonal_camera:compute:main;
 
 	[RenderPass:raymarcher/raymarcher]
 		dependencies    = volume_visualization;
 		pretransitions  = imgui/output: shaderreadonlyoptimal -> general
-						  depth: depthstencilattachment -> general;
+						  depth: depthstencilattachment -> shaderreadonlyoptimal;
 		posttransitions = imgui/output: general -> shaderreadonlyoptimal
-						  depth: general -> depthstencilattachment;
+						  depth: shaderreadonlyoptimal -> depthstencilattachment;
 
 [Buffer:light_view]
 
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = raymarcher/raymarcher;
+		# dependencies = volume_visualization;
