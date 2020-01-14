@@ -7,6 +7,7 @@ project(mtstudio)
 
 set(files
   lib/vkrenderer/src/imgui_vkrenderer.cpp
+  lib/vkrenderer/src/img_io.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
   src/main.cpp)
@@ -34,7 +35,9 @@ set(shader_src
   src/shaders/constant_color.frag
   src/shaders/imgui.vert
   src/shaders/imgui.frag
-  src/shaders/infinite_plane.comp
+  # src/shaders/infinite_plane.comp
+  src/shaders/aperture_diffraction.comp
+  src/shaders/frauenhofer_diffraction.comp
   src/shaders/raygen.rgen
   src/shaders/rt_gbuffer.rgen
   src/shaders/rt_gbuffer.rchit
@@ -54,7 +57,8 @@ set(imgui_files
 #EXPERIMENTS GO HERE
 #=============================================================================
 set(experiment_files
-  src/eikonal_renderer.cpp)
+  src/eikonal_renderer.cpp
+  src/double_slit_test.cpp)
 #=============================================================================
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

@@ -1,9 +1,5 @@
 #include "rendergraph_parser.h"
 
-#ifndef PI
-#define PI 3.14159265358979323846f
-#endif
-
 #include <vector>
 
 #include <chrono>
@@ -26,31 +22,14 @@
 #include "rendergraph_parser.h"
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include "img_io.h"
 
 //EXPERMIENTS
 #include "eikonal_renderer.h"
+#include "double_slit_test.h"
 
-struct MouseState {
-	glm::vec2 pos;
-	bool pressed{false};
-	bool captured{false};
-	bool moved;
-} mouseState;
-
-struct KeyState {
-	bool pressed[GLFW_KEY_LAST + 1];
-} keyState;
-
-struct InputState {
-	MouseState mouse;
-	KeyState keyboard;
-} state;
-
-struct Camera
-{
-	glm::mat4 model{1};
-	glm::vec3 vel{0};
-} cam;
+InputState state;
+Camera     cam;
 
 void mouseClicked(GLFWwindow *window)
 {
@@ -149,14 +128,18 @@ intptr_t imageComboBox(RenderGraph::Graph &graph)
 	return graph.getDescriptorSetNode(images[descIdx]).idx;
 }
 	
-void drawGUI(RenderGraph::Graph &graph, GLFWwindow *window)
+void drawGUI(RenderGraph::Graph &graph, Renderer &renderer, GLFWwindow *window)
 {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
 	drawMainWindow();
 	ImGui::Begin("Viewport");
 	intptr_t descriptorSetIdx = imageComboBox(graph);
-	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx, ImGui::GetWindowSize()))
+	float    aspect =
+	    float(renderer.ctx.swapchain.height) / renderer.ctx.swapchain.width;
+	ImVec2 windowSize = ImGui::GetWindowSize();
+	if (ImGui::ImageButton((ImTextureID)descriptorSetIdx,
+	                       ImVec2(windowSize.x, windowSize.x * aspect)))
 		mouseClicked(window);
 	ImGui::End();
 	ImGui::Begin("Properties");
@@ -171,7 +154,7 @@ void imgui_update(GLFWwindow *        window,
                   uint32_t            idx)
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(graph, window);
+		drawGUI(graph, renderer, window);
 		renderImGui(graph, renderer, idx);
 	}
 }
@@ -289,85 +272,23 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 	          cfg.geometry_file);
 }
 
-namespace
+struct UniformBufferObject
 {
-struct DoubleSlitSettings
-{
-	float distance{0.007}; //7mm
-	float slit_width{.65};
-	float screen_distance{0.4};
-	float phase_range{0.f};
-	float wavelength{.65}; //red
-	float light_intensity{1.f};
-	int s{0};
-	int wavelength_magnitude{6};
-} double_slit_settings;
-}  // namespace
-
-void init_double_slit(
-    GLFWwindow *        window,
-    RenderGraph::Graph &graph,
-    Renderer &          renderer,
-    std::vector<
-        std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-        &                               update_callbacks,
-    std::vector<std::function<void()>> &gui_callbacks,
-    const SceneConfig &                 cfg)
-{
-	auto &settingsNode = graph.getBufferNode("imgui/settings");
-	settingsNode.size += sizeof(double_slit_settings);
-	double_slit_settings.s = 0;
-
-	cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
-
-	gui_callbacks.push_back([]() {
-		ImGui::Text("Camera Controls");
-		ImGui::DragFloat3("camera_position", (float*)&cam.model[3], 0.01f, 0.0, 100.f);
-		if (ImGui::Button("Reset Camera")) {
-			cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
-		}
-
-		bool reset = state.mouse.moved || (state.keyboard.pressed[GLFW_KEY_LAST]);
-		reset |= ImGui::DragFloat(
-		    "distance", &double_slit_settings.distance, 0.001f, 0.0f, 10000.f);
-		reset |= ImGui::DragFloat(
-		    "slit_width", &double_slit_settings.slit_width, 0.01f, 0.1f, 5.f);
-		reset |= ImGui::DragFloat(
-		    "screen_distance", &double_slit_settings.screen_distance, 0.01f, 0.1f, 100.f);
-		reset |= ImGui::DragFloat(
-		    "phase_range", &double_slit_settings.phase_range, 0.1f, 0.0f, 2.f * PI);
-		reset |= ImGui::SliderFloat(
-		    "wavelength", &double_slit_settings.wavelength, 0.4f, 0.7f);
-		reset |= ImGui::SliderInt("wavelength_magnitude",
-		                            &double_slit_settings.wavelength_magnitude,
-		                            1,
-		                            6);
-		reset |= ImGui::DragFloat("light intensity",
-		                            &double_slit_settings.light_intensity,
-		                            0.001f,
-		                            .001f,
-		                            100.f);
-
-		ImGui::Text("Sample: %i", double_slit_settings.s);
-
-		if (reset) double_slit_settings.s = 0;
-	});
-
-	update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
-		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
-		    std::memcpy(
-		        mapper.data, &double_slit_settings, sizeof(double_slit_settings));
-			++double_slit_settings.s;
-	    });
-}
+	glm::mat4 model;
+	glm::mat4 view;
+	glm::mat4 proj;
+};
 
 void init_experiment(GLFWwindow *        window,
                      RenderGraph::Graph &graph,
                      Renderer &          renderer,
                      const SceneConfig & cfg)
 {
+	if (graph.bufferNodeMap.contains("scene_geometry/mvp")) {
+		auto &mvpBufferNode = graph.getBufferNode("scene_geometry/mvp");
+		mvpBufferNode.size = sizeof(UniformBufferObject);
+	}
+
 	if (cfg.name == "rt_deferred_shadows") {
 		init_rt_deferred_shadows(window, graph, renderer, cfg);
 	}
@@ -384,7 +305,7 @@ void init_experiment(GLFWwindow *        window,
 		init_eikonal_renderer(window, graph, renderer, update_callbacks, gui_callbacks, cfg);
 	}
 	else if (cfg.name == "double_slit_test") {
-		init_double_slit(window, graph, renderer, update_callbacks, gui_callbacks, cfg);
+		init_double_slit_test(window, graph, renderer, update_callbacks, gui_callbacks, cfg);
 	}
 }
 
@@ -402,6 +323,7 @@ void mousePressCallback(GLFWwindow *window, int button, int action, int mods)
 void keyboardCallback(
     GLFWwindow *window, int key, int scancode, int action, int mods)
 {
+	if (!state.mouse.captured) return;
 	if (action == GLFW_PRESS) {
 		state.keyboard.pressed[key] = true;
 		state.keyboard.pressed[GLFW_KEY_LAST] = true;
@@ -418,13 +340,6 @@ void keyboardCallback(
 	}
 }
 
-struct UniformBufferObject
-{
-	glm::mat4 model;
-	glm::mat4 view;
-	glm::mat4 proj;
-};
-
 void updateUniformBuffers(RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            idx)
@@ -437,7 +352,7 @@ void updateUniformBuffers(RenderGraph::Graph &graph,
 	// ubo.model[0].x *= -1;
 	ubo.view = glm::inverse(cam.model);
 	ubo.proj =
-	    glm::perspective(glm::radians(45.f),
+	    glm::perspective(glm::radians(cam.fov),
 	                     device.swapchain.width / float(device.swapchain.height),
 	                     0.1f,
 	                     100.f);
@@ -500,7 +415,7 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 	glm::vec3 x = rotation[0];
 	glm::vec3 y = rotation[1];
 	glm::vec3 z = rotation[2];
-	float     speed{100.f};
+	float     speed{40.f};
 	x *= speed * delta;
 	y *= speed * delta;
 	z *= speed * delta;
@@ -531,13 +446,12 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 		key_pressed = true;
 	}
 
-	if (!key_pressed) cam.vel *= 0.95f;
+	if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
+	// if (glm::dot(cam.vel, cam.vel) < 0.1f) cam.vel = glm::vec3(0);
 
 	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
 
 	translation += glm::vec4(cam.vel * delta, 0);
-
-	if (glm::length(cam.vel) < 0.001f) cam.vel = glm::vec3(0);
 	cam.model[3] = translation;
 
 	state.mouse.pos = newpos;
@@ -586,7 +500,7 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		/* Poll for and process events */
 		glfwPollEvents();
 		updateCamera(window, delta);
-		auto idx = renderer.ctx.prepareDraw();
+		auto idx = renderer.prepareDraw();
 		updateUniformBuffers(graph, renderer, idx);
 		update(graph, renderer, idx, delta);
 		imgui_update(window, graph, renderer, idx);

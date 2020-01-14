@@ -1,5 +1,4 @@
 [Buffer:mvp]
-	size = 192;
 
 [Buffer:position]
 [Buffer:normal]

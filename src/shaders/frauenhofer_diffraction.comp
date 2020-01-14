@@ -1,0 +1,126 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/shading.glsl"
+#include "modules/wave_optics.glsl"
+
+layout(binding = 0) uniform UniformBufferObject
+{
+	mat4 model;
+	mat4 view;
+	mat4 proj;
+}
+ubo;
+
+layout(binding = 1) uniform Settings
+{
+	float dist;
+	float slit_width;
+	float slit_height;
+	int   n_slits;
+	float screen_distance;
+	float point_light_distance;
+	float phase_range;
+	int   phase_bins;
+	int   phase_samples;
+	float wavelength_mean;
+	float wavelength_deviation;
+	float light_intensity;
+	int   s;
+	int   wavelength_magnitude;
+	int   aperture_type;
+}
+settings;
+
+layout (binding = 2, rgba32f) uniform image2D accumbuffer;
+layout (binding = 3, rgba16f) uniform image2D position;
+layout (binding = 4, rgba16f) uniform image2D normal;
+layout (binding = 5, rgba8)   uniform image2D beauty;
+
+DoubleSlitSettings fromSettings()
+{
+	return DoubleSlitSettings(settings.dist,
+	                          settings.slit_width,
+	                          settings.slit_height,
+	                          settings.n_slits,
+	                          settings.screen_distance,
+	                          settings.point_light_distance,
+	                          settings.phase_range,
+	                          settings.phase_bins,
+	                          settings.phase_samples,
+	                          settings.wavelength_mean,
+	                          settings.wavelength_deviation,
+	                          settings.light_intensity,
+	                          settings.s,
+	                          settings.wavelength_magnitude,
+	                          settings.aperture_type);
+}
+
+void main()
+{
+	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 size = imageSize(accumbuffer).xy;
+	if (idx > size.x * size.y) return;
+
+	int i = settings.s;
+	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	mat4 invMv = inverse(ubo.view * ubo.model);
+	mat4 invProj = inverse(ubo.proj);
+
+	vec2 sample_pos = vec2(0.5);
+
+	vec3 n = vec3(0, 0, -1);
+
+	PointLight point_light;
+	point_light.pos = vec3(0, 0, settings.point_light_distance);
+	float wavelength = settings.wavelength_mean +
+	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
+	                                    px_seed + RANDOM_WAVELENGTH_PHI))
+	                           .x *
+	                       settings.wavelength_deviation;
+	point_light.color =
+	    // wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
+	    wavelength_to_rgb(wavelength * 1000.f, 1.f);
+
+	float wavelength_scale = 1.f / pow(10, settings.wavelength_magnitude - 1);
+	vec4 p = imageLoad(position, coord);
+	vec3 new_color = vec3(0);
+
+	vec4 old  = imageLoad(accumbuffer, coord);
+	if (p.a > 0.f) {
+		vec3 slit_center =
+		    vec3(0, 0, settings.screen_distance);
+		vec3  hitp  = p.xyz;
+		float value = compute_frauenhofer_diffraction(
+		                  normalize(hitp - slit_center),
+						  n,
+		                  vec2(settings.slit_width, settings.slit_height),
+		                  wavelength) *
+		              settings.light_intensity;
+
+		Light l2 = standard_light(PointLight(slit_center, point_light.color), hitp);
+
+		vec3 n    = imageLoad(normal, coord).xyz;
+		new_color =
+		    // (old.rgb * old.a + value * lambert(l2, n) * point_light.color) / (old.a + 1.f);
+		    (old.rgb * old.a + value * point_light.color) / (old.a + 1.f);
+
+
+		if (i == 0) old = vec4(0);
+		imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));
+
+		new_color = new_color / (new_color + vec3(1));
+		imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
+	}
+	else {
+		new_color = vec3(0.1); //background
+	}
+	imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
+}

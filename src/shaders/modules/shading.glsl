@@ -25,7 +25,7 @@ Light standard_light(PointLight p, vec3 hitp)
 	return l;
 }
 
-vec3 lambert(Light l, vec3 n)
+float lambert(Light l, vec3 n)
 {
-	return vec3(dot(-l.dir.xyz, n) / (l.dir.w * l.dir.w)) * l.color;
+	return dot(-l.dir.xyz, n) / (l.dir.w * l.dir.w);
 }
