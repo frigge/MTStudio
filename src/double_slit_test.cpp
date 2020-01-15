@@ -349,7 +349,7 @@ void init_double_slit_test(
 			                     100.f);
 		}
 		if (ImGui::CollapsingHeader("Method")) {
-			static const char *methods[] = {"Monte-Carlo", "Frauenhofer"};
+			static const char *methods[] = {"Monte-Carlo Huygens", "Frauenhofer"};
 			reset |= ImGui::Combo("Rendering Method",
 			                      &double_slit_settings.current_method,
 			                      methods,
