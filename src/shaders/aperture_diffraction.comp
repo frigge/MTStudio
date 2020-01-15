@@ -124,6 +124,8 @@ void main()
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
+			//compute_complex_intensity uses the px_seed-th 2,3-Halton
+			//number for the first two dimensions
 			ivec3 slit_seed = ivec3(px_seed,
 									px_seed,
 									px_seed + RANDOM_SLIT);
