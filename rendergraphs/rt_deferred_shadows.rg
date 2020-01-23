@@ -7,7 +7,7 @@
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
-[Module:rt_shadows] path = ../rendergraphs/modules/raytraced_shadows.rg;
+[Module:rt_shadows] path = modules/raytraced_shadows.rg;
 	[AccelerationStructure:rt_shadows/accel]
 		asset = scene_geometry/scene;
 

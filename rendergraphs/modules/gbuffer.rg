@@ -10,6 +10,9 @@
 [Image:position]
 	format = rgba16;
 
+[Image:color]
+	format = rgba8;
+
 [DescriptorSet:desc]
 
 [Pipeline:pipeline]
@@ -22,7 +25,7 @@
 	depth      = true;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
-	outputs    = position normal;
+	outputs    = position normal color;
 
 #debugging outputs
 [DescriptorSet:output_normal]
@@ -30,3 +33,6 @@
 
 [DescriptorSet:output_position]
 	textures = position:allgraphics;
+
+[DescriptorSet:output_color]
+	textures = color:allgraphics;

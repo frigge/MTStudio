@@ -18,12 +18,12 @@ ubo;
 
 layout(binding = 1) uniform Settings
 {
+	vec4  point_light_pos;
+	vec4  slit_pos;
 	float dist;
 	float slit_width;
 	float slit_height;
 	int   n_slits;
-	float screen_distance;
-	float point_light_distance;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -40,16 +40,17 @@ layout (binding = 2, rgba32f) uniform image2D phase_accumbuffer[MAX_PHASE_BINS];
 layout (binding = 3, rgba32f) uniform image2D accumbuffer;
 layout (binding = 4, rgba16f) uniform image2D position;
 layout (binding = 5, rgba16f) uniform image2D normal;
-layout (binding = 6, rgba8)   uniform image2D beauty;
+layout (binding = 6, r32f)    uniform image2D transmission;
+layout (binding = 7, rgba8)   uniform image2D beauty;
 
 DoubleSlitSettings fromSettings()
 {
-	return DoubleSlitSettings(settings.dist,
+	return DoubleSlitSettings(settings.point_light_pos,
+	                          settings.slit_pos,
+	                          settings.dist,
 	                          settings.slit_width,
 	                          settings.slit_height,
 	                          settings.n_slits,
-	                          settings.screen_distance,
-	                          settings.point_light_distance,
 	                          settings.phase_range,
 	                          settings.phase_bins,
 	                          settings.phase_samples,
@@ -86,15 +87,8 @@ void main()
 
 	mod(phase_shift, settings.phase_range);
 
-	//correlate pixel pos with phase by using the same quantization
-	// vec2 sample_pos = vec2(randFloat(phase_seed + RANDOM_PHASE_PIXEL_X),
-	//                       randFloat(phase_seed + RANDOM_PHASE_PIXEL_Y));
-	vec2 sample_pos = vec2(0.5);
-
-	vec3 n = vec3(0, 0, -1);
-
 	PointLight point_light;
-	point_light.pos = vec3(0, 0, settings.point_light_distance);
+	point_light.pos  = settings.point_light_pos.xyz;
 	float wavelength = settings.wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
@@ -102,6 +96,7 @@ void main()
 	                       settings.wavelength_deviation;
 	point_light.color =
 	    wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
+	// point_light.color = vec3(settings.light_intensity);
 
 	if (settings.s == 0) {
 		for (int i = 0; i < settings.phase_bins; ++i) {
@@ -110,7 +105,6 @@ void main()
 	}
 
 	float wavelength_scale = 1.f / pow(10, settings.wavelength_magnitude - 1);
-	float lambda = wavelength * wavelength_scale;
 
 	vec4 p = imageLoad(position, coord);
 	vec3 new_color = vec3(0);
@@ -120,26 +114,32 @@ void main()
 		vec3 n    = imageLoad(normal, coord).xyz;
 		vec3 hitp = p.xyz;
 		#pragma unroll
-		for (int j = 0; j < 128; ++j) {
+		for (int j = 0; j < 32; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
 			//compute_complex_intensity uses the px_seed-th 2,3-Halton
 			//number for the first two dimensions
-			ivec3 slit_seed = ivec3(px_seed,
-									px_seed,
+			ivec3 slit_seed = ivec3(px_seed + RANDOM_SLIT_POS_X,
+									px_seed + RANDOM_SLIT_POS_Y,
 									px_seed + RANDOM_SLIT);
+
+			ivec2 slit_coord = ivec2(
+			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
+			    imageSize(transmission).x);
 
 			vec2 new = compute_complex_intensity(
 			    fromSettings(),
 			    slit_seed,
 			    n,
-				lambda,
+				wavelength,
 			    vec2(settings.slit_width, settings.slit_height) *
 			        wavelength_scale,
 			    phase_shift,
 			    point_light,
 			    hitp);
+
+			new *= 1.f - imageLoad(transmission, slit_coord).r;
 
 			new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
 			imageStore(phase_accumbuffer[phase_bin],
@@ -153,12 +153,15 @@ void main()
 						   vec4(vec2(0), oldCx.b + 1, 0));
 			}
 			float value = dot(new, new) * settings.light_intensity;
+
+			vec3 diffraction_color = value * point_light.color;
+
+			vec3 color = diffraction_color + max(0, dot(-ubo.view[3].xyz, n)) * vec3(.001);
 			new_color =
-			    (old.rgb * old.a + value * point_light.color) / (old.a + 1.f);
+			    (old.rgb * old.a + color) / (old.a + 1.f);
 		}
 
 		if (i == 0) old = vec4(0);
-		imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));
 
 		new_color = new_color / (new_color + vec3(1));
 		imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
@@ -166,5 +169,6 @@ void main()
 	else {
 		new_color = vec3(0.1); //background
 	}
+	imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));
 	imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
 }

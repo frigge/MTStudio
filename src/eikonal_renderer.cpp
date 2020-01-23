@@ -129,15 +129,10 @@ void parse_settings(SceneConfig cfg)
 }
 }  // namespace
 
-void init_eikonal_renderer(
-    GLFWwindow *        window,
-    RenderGraph::Graph &graph,
-    Renderer &          renderer,
-    std::vector<
-        std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-        &                               update_callbacks,
-    std::vector<std::function<void()>> &gui_callbacks,
-    const SceneConfig &                 cfg)
+void init_eikonal_renderer(GLFWwindow *        window,
+                           RenderGraph::Graph &graph,
+                           Renderer &          renderer,
+                           const SceneConfig & cfg)
 {
 	loadScene(
 	    graph,
@@ -148,10 +143,10 @@ void init_eikonal_renderer(
 	init_eikonal_wavefront_buffers(graph, renderer);
 	parse_settings(cfg);
 
-	update_callbacks.push_back([](RenderGraph::Graph &graph,
-	                              Renderer &          renderer,
-	                              uint32_t            idx,
-	                              float delta) {
+	app.update_callbacks.push_back([](RenderGraph::Graph &graph,
+	                                  Renderer &          renderer,
+	                                  uint32_t            idx,
+	                                  float               delta) {
 		if (idx == 0 && !eikonal_initialized) {
 			OneShotCommandBuffer cmd{*renderer.ctx.dev,
 			                         *renderer.ctx.commandPool,
@@ -173,57 +168,60 @@ void init_eikonal_renderer(
 			                         *renderer.ctx.commandPool,
 			                         renderer.ctx.graphicsQueue};
 			// for (int i = 0; i < 500; ++i) {
-				vk::BufferMemoryBarrier barrier;
-				for (auto bufferNodeName :
-						 {"wavefront_vis/wavefront", "wavefront_vis/normals"}) {
-					auto &buffer = graph.getBufferNode(bufferNodeName)
-						.buffers[0];
-					barrier.setBuffer(buffer.ref.vkbuffer)
-						.setSize(buffer.ref.size)
-						.setSrcAccessMask(vk::AccessFlagBits::eVertexAttributeRead)
-						.setDstAccessMask(vk::AccessFlagBits::eShaderWrite)
-						.setSrcQueueFamilyIndex(renderer.ctx.queueFamily)
-						.setDstQueueFamilyIndex(renderer.ctx.queueFamily);
+			vk::BufferMemoryBarrier barrier;
+			for (auto bufferNodeName :
+			     {"wavefront_vis/wavefront", "wavefront_vis/normals"}) {
+				auto &buffer = graph.getBufferNode(bufferNodeName).buffers[0];
+				barrier.setBuffer(buffer.ref.vkbuffer)
+				    .setSize(buffer.ref.size)
+				    .setSrcAccessMask(vk::AccessFlagBits::eVertexAttributeRead)
+				    .setDstAccessMask(vk::AccessFlagBits::eShaderWrite)
+				    .setSrcQueueFamilyIndex(renderer.ctx.queueFamily)
+				    .setDstQueueFamilyIndex(renderer.ctx.queueFamily);
 
-					cmd.cmd.pipelineBarrier(
-						vk::PipelineStageFlagBits::eVertexInput,
-						vk::PipelineStageFlagBits::eComputeShader,
-						{},
-						{},
-						{barrier},
-						{});
-				}
-				last_step_time = int(time);
-				Array<uint32_t> queue;
-				graph.createRenderQueue(queue, "wavefront_vis/step");
-				renderer.executeQueue(cmd.cmd, queue, idx);
-				for (auto bufferNodeName :
-						 {"wavefront_vis/wavefront", "wavefront_vis/normals"}) {
-					auto &buffer = graph.getBufferNode(bufferNodeName)
-						.buffers[0];
-					barrier.setBuffer(buffer.ref.vkbuffer)
-						.setSize(buffer.ref.size)
-						.setSrcAccessMask(vk::AccessFlagBits::eShaderWrite)
-						.setDstAccessMask(vk::AccessFlagBits::eVertexAttributeRead)
-						.setSrcQueueFamilyIndex(renderer.ctx.queueFamily)
-						.setDstQueueFamilyIndex(renderer.ctx.queueFamily);
+				cmd.cmd.pipelineBarrier(
+				    vk::PipelineStageFlagBits::eVertexInput,
+				    vk::PipelineStageFlagBits::eComputeShader,
+				    {},
+				    {},
+				    {barrier},
+				    {});
+			}
+			last_step_time = int(time);
+			Array<uint32_t> queue;
+			graph.createRenderQueue(queue, "wavefront_vis/step");
+			renderer.executeQueue(cmd.cmd, queue, idx);
+			for (auto bufferNodeName :
+			     {"wavefront_vis/wavefront", "wavefront_vis/normals"}) {
+				auto &buffer = graph.getBufferNode(bufferNodeName).buffers[0];
+				barrier.setBuffer(buffer.ref.vkbuffer)
+				    .setSize(buffer.ref.size)
+				    .setSrcAccessMask(vk::AccessFlagBits::eShaderWrite)
+				    .setDstAccessMask(vk::AccessFlagBits::eVertexAttributeRead)
+				    .setSrcQueueFamilyIndex(renderer.ctx.queueFamily)
+				    .setDstQueueFamilyIndex(renderer.ctx.queueFamily);
 
-					cmd.cmd.pipelineBarrier(
-						vk::PipelineStageFlagBits::eComputeShader,
-						vk::PipelineStageFlagBits::eVertexInput,
-						{},
-						{},
-						{barrier},
-						{});
-				}
+				cmd.cmd.pipelineBarrier(
+				    vk::PipelineStageFlagBits::eComputeShader,
+				    vk::PipelineStageFlagBits::eVertexInput,
+				    {},
+				    {},
+				    {barrier},
+				    {});
+			}
 			// }
 
 			if (step_eikonal) step_eikonal = false;
 		}
 	});
-	gui_callbacks.push_back([]() {
-		if (ImGui::Button("reset wavefront")) { eikonal_initialized = false; }
-		if (ImGui::Button("step wavefront")) { step_eikonal = true; }
-		ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
-	});
+	app.gui_callbacks.push_back(
+	    {[]() {
+		     if (ImGui::Button("reset wavefront")) {
+			     eikonal_initialized = false;
+		     }
+		     if (ImGui::Button("step wavefront")) { step_eikonal = true; }
+		     ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
+			 return true;
+	     },
+	     GuiCallback::PROPERTIES});
 }

@@ -1,19 +1,15 @@
-#define GLM_SWIZZLE
 #include "renderer.h"
 #include "rendergraph_parser.h"
 #include "scene_config.h"
 
-#define IM_VEC2_CLASS_EXTRA    \
-	ImVec2(const glm::vec2 &f) \
-	{                          \
-		x = f.x;               \
-		y = f.y;               \
-	}                          \
-	operator glm::vec2() const { return glm::vec2(x, y); }
-
+#include "glm/gtc/type_ptr.hpp"
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "ImGuizmo.h"
 #include "img_io.h"
+
+#include <fstream>
+#include <experimental/filesystem>
 
 #include "double_slit_test.h"
 
@@ -31,21 +27,21 @@ enum Method : int
 
 struct ShaderSettings
 {
-	float distance{0.007};  // 7mm
-	float slit_width{1.5};
-	float slit_height{1.5};
-	int   n_slits{1};
-	float screen_distance{0.4};
-	float point_light_distance{1.0};
-	float phase_range{0.f};
-	int   phase_bins{1};
-	int   phase_samples{0};
-	float wavelength_mean{.65};  // red
-	float wavelength_deviation{0};
-	float light_intensity{1.f};
-	int   s{0};
-	int   wavelength_magnitude{6};
-	int   aperture_type{APERTURE_TYPE_RECTANGLE};
+	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
+	glm::vec4 slit_pos{0, 0, 0.4, 1.0};
+	float     distance{0.007};  // 7mm
+	float     slit_width{1.5};
+	float     slit_height{1.5};
+	int       n_slits{1};
+	float     phase_range{0.f};
+	int       phase_bins{1};
+	int       phase_samples{0};
+	float     wavelength_mean{.65};  // red
+	float     wavelength_deviation{0};
+	float     light_intensity{1.f};
+	int       s{0};
+	int       wavelength_magnitude{6};
+	int       aperture_type{APERTURE_TYPE_RECTANGLE};
 };
 
 struct Settings : ShaderSettings
@@ -132,9 +128,9 @@ void compute_rectangular_aperture_interference(
 {
 	float lambda = double_slit_settings.wavelength_mean /
 	               pow(10, double_slit_settings.wavelength_magnitude - 1);
-	glm::mat4 invMv = cam.model;
+	glm::mat4 invMv = app.cam.model;
 	glm::mat4 proj =
-	    glm::perspective(glm::radians(cam.fov),
+	    glm::perspective(glm::radians(app.cam.fov),
 	                     w / float(h),
 	                     0.1f,
 	                     100.f);
@@ -183,7 +179,7 @@ struct Plot
 
 void plot_curves(const Array<Plot> &plots)
 {
-	auto drawList = ImGui::GetWindowDrawList();
+	auto * drawList = ImGui::GetWindowDrawList();
 	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
 
 	glm::vec2 textPos = rect.Min;
@@ -257,183 +253,483 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
 }
 
+bool draw_3d_pos(glm::mat4 vp, ImRect rect, glm::vec4 pos)
+{
+	glm::vec2 mousePos = ImGui::GetMousePos();
+	auto * drawList = ImGui::GetWindowDrawList();
+	glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
+
+	glm::vec4 screen_slit_pos = vp * pos;
+	screen_slit_pos /= screen_slit_pos.w;
+	glm::vec2 px =
+	    (glm::vec2(screen_slit_pos.x, screen_slit_pos.y) + glm::vec2(1)) * 0.5f;
+	px = glm::vec2(px.x, 1.f - px.y);
+	px *= size;
+
+	px += glm::vec2(rect.Min);
+
+	drawList->AddCircleFilled(px, 4.f, IM_COL32(255, 255, 255, 255));
+
+	auto v = glm::vec2(px.x - mousePos.x, px.y - mousePos.y);
+
+	float     distsq = glm::dot(v, v);
+	float dist  = sqrt(distsq);
+
+	// auto dist = glm::distance(px, mousePos);
+
+	// ImGui::Text("px: (%f, %f), mpos: (%f, %f), distance: %f, distance2: %f, distsq: %f, v: (%f, %f), pos: (%f, %f, %f)",
+	//             px.x,
+	//             px.y,
+	//             mousePos.x,
+	//             mousePos.y,
+	//             dist,
+	//             dist2,
+	// 			distsq,
+	//             v.x,
+	//             v.y,
+	//             pos.x,
+	//             pos.y,
+	//             pos.z);
+	return ImGui::IsMouseClicked(0) && dist < 4.f;
+}
+
 }  // namespace
 
-void init_double_slit_test(
-    GLFWwindow *        window,
-    RenderGraph::Graph &graph,
-    Renderer &          renderer,
-    std::vector<
-        std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-        &                               update_callbacks,
-    std::vector<std::function<void()>> &gui_callbacks,
-    const SceneConfig &                 cfg)
+void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
+	auto &transformNode = graph.getBufferNode("scene_geometry/transformations");
+	for (uint32_t i = 0; i < accelNode.bottomLevels.size(); ++i) {
+		BufferMapper mapper(*renderer.ctx.dev, accelNode.instanceData);
+		auto *instanceData = (VkGeometryInstanceNV*)mapper.data;
+
+		BufferMapper mapper2(*renderer.ctx.dev, transformNode.buffers[0]);
+		auto *transformData = (glm::mat4*)mapper2.data;
+
+		instanceData[i].transform = glm::mat3x4(transformData[i]);
+	}
+}
+
+void init_double_slit_test(GLFWwindow *        window,
+                           RenderGraph::Graph &graph,
+                           Renderer &          renderer,
+                           const SceneConfig & cfg)
 {
 	auto &settingsNode = graph.getBufferNode("imgui/settings");
 	settingsNode.size += sizeof(ShaderSettings);
 	double_slit_settings.s = 0;
 
-	cam.model = glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+	app.cam.model = glm::inverse(
+	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
 	loadScene(graph,
 	          renderer,
 	          &graph.getPipelineNode("gbuffer/pipeline"),
 	          cfg.geometry_file);
 
-	gui_callbacks.push_back([&renderer, &graph]() {
-		bool reset =
-		    state.mouse.moved || (state.keyboard.pressed[GLFW_KEY_LAST] ||
-		                          glm::dot(cam.vel, cam.vel) > 0.001f);
-		ImGui::Text("Sample: %i", double_slit_settings.s);
-		if (ImGui::CollapsingHeader("Camera")) {
-			reset |= ImGui::DragFloat3("camera_position",
-			                           (float *)&cam.model[3],
-			                           0.01f,
-			                           -100.0,
-			                           100.f);
-			if (ImGui::Button("Reset Camera")) {
-				cam.model = glm::inverse(glm::lookAt(
-				    glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
-				reset = true;
-			}
-		}
-		if (ImGui::CollapsingHeader("Slit/Aperture")) {
-			reset |= ImGui::DragFloat("distance",
-			                          &double_slit_settings.distance,
-			                          0.0001f,
-			                          0.0f,
-			                          10000.f,
-			                          "%.4f");
-			reset |= ImGui::Checkbox("symmetric_aperture",
+	auto &imageNode = graph.getImageNode("transmission");
+	static Texture transmission_tx =
+	    Texture(imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT);
+
+	imageNode.createImage(&graph, &renderer);
+	RenderGraph::uploadTexture(&renderer, transmission_tx, graph.imageStore[imageNode.idx[0]]);
+	auto *data = (float *)transmission_tx.data();
+	for (uint32_t i = 0; i < transmission_tx.size() / sizeof(float); ++i) {
+		data[i] = 0.f;
+	}
+	app.gui_callbacks.push_back(
+	    {[&renderer, &graph]() {
+		     bool reset = app.state.mouse.moved ||
+		                  (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
+		                   glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
+		     ImGui::Text("Sample: %i", double_slit_settings.s);
+		     if (ImGui::CollapsingHeader("Camera")) {
+			     reset |= ImGui::DragFloat3("camera_position",
+			                                (float *)&app.cam.model[3],
+			                                0.01f,
+			                                -100.0,
+			                                100.f);
+			     if (ImGui::Button("Reset Camera")) {
+				     app.cam.model =
+				         glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f),
+				                                  glm::vec3(0),
+				                                  glm::vec3(0, 1, 0)));
+				     reset = true;
+			     }
+		     }
+		     if (ImGui::CollapsingHeader("Slit/Aperture")) {
+			     reset |= ImGui::DragFloat("distance",
+			                               &double_slit_settings.distance,
+			                               0.0001f,
+			                               0.0f,
+			                               10000.f,
+			                               "%.4f");
+			     reset |=
+			         ImGui::Checkbox("symmetric_aperture",
 			                         &double_slit_settings.symmetric_aperture);
-			reset |= ImGui::DragFloat(double_slit_settings.symmetric_aperture
-			                              ? "slit_size"
-			                              : "slit_width",
-			                          &double_slit_settings.slit_width,
-			                          0.01f,
-			                          0.0f,
-			                          100.f);
-			if (!double_slit_settings.symmetric_aperture) {
-				reset |= ImGui::DragFloat("slit_height",
+			     reset |= ImGui::DragFloat(
+			         double_slit_settings.symmetric_aperture ? "slit_size"
+			                                                 : "slit_width",
+			         &double_slit_settings.slit_width,
+			         0.01f,
+			         0.0f,
+			         100.f);
+			     if (!double_slit_settings.symmetric_aperture) {
+				     reset |=
+				         ImGui::DragFloat("slit_height",
 				                          &double_slit_settings.slit_height,
 				                          0.01f,
 				                          0.0f,
 				                          100.f);
-			} else {
-				double_slit_settings.slit_height =
-				    double_slit_settings.slit_width;
-			}
-			reset |= ImGui::SliderInt(
-			    "n_slits", &double_slit_settings.n_slits, 1, 10);
+			     } else {
+				     double_slit_settings.slit_height =
+				         double_slit_settings.slit_width;
+			     }
+			     reset |= ImGui::SliderInt(
+			         "n_slits", &double_slit_settings.n_slits, 1, 10);
 
-			static const char *aperture_types[] = {"Rectangle", "Elipse"};
-			reset |=
-			    ImGui::Combo("aperture type",
-			                 &double_slit_settings.aperture_type,
-			                 aperture_types,
-			                 sizeof(aperture_types) / sizeof(const char *));
+			     static const char *aperture_types[] = {"Rectangle", "Elipse"};
+			     reset |= ImGui::Combo(
+			         "aperture type",
+			         &double_slit_settings.aperture_type,
+			         aperture_types,
+			         sizeof(aperture_types) / sizeof(const char *));
+		     }
 
-		}
-
-		if (ImGui::CollapsingHeader("Scene")) {
-			reset |= ImGui::DragFloat("screen_distance",
-			                          &double_slit_settings.screen_distance,
+		     if (ImGui::CollapsingHeader("Scene")) {
+			     reset |=
+			         ImGui::DragFloat("slit distance",
+			                          &double_slit_settings.slit_pos.z,
 			                          0.01f,
 			                          0.1f,
 			                          100.f);
-			reset |=
-			    ImGui::DragFloat("point_light_distance",
-			                     &double_slit_settings.point_light_distance,
-			                     0.01f,
-			                     0.1f,
-			                     100.f);
-		}
-		if (ImGui::CollapsingHeader("Method")) {
-			static const char *methods[] = {"Monte-Carlo Huygens", "Frauenhofer"};
-			reset |= ImGui::Combo("Rendering Method",
-			                      &double_slit_settings.current_method,
-			                      methods,
-			                      sizeof(methods) / sizeof(const char *));
-		}
-		if (ImGui::CollapsingHeader("Light")) {
-			reset |= ImGui::DragFloat("phase_range",
-			                          &double_slit_settings.phase_range,
+			     reset |=
+			         ImGui::DragFloat("point_light_distance",
+			                          &double_slit_settings.point_light_pos.z,
+			                          0.01f,
 			                          0.1f,
-			                          0.0f,
-			                          2.f * PI);
-			reset |= ImGui::SliderInt(
-			    "phase_bins", &double_slit_settings.phase_bins, 1, 32);
-			reset |= ImGui::DragInt(
-			    "phase_samples", &double_slit_settings.phase_samples, 1.f, 0, 1 << 15);
-			reset |= ImGui::SliderFloat("wavelength_mean",
+			                          100.f);
+		     }
+		     if (ImGui::CollapsingHeader("Method")) {
+			     static const char *methods[] = {"Monte-Carlo Huygens",
+			                                     "Frauenhofer"};
+			     reset |= ImGui::Combo("Rendering Method",
+			                           &double_slit_settings.current_method,
+			                           methods,
+			                           sizeof(methods) / sizeof(const char *));
+		     }
+		     if (ImGui::CollapsingHeader("Light")) {
+			     reset |= ImGui::DragFloat("phase_range",
+			                               &double_slit_settings.phase_range,
+			                               0.1f,
+			                               0.0f,
+			                               2.f * PI);
+			     reset |= ImGui::SliderInt(
+			         "phase_bins", &double_slit_settings.phase_bins, 1, 32);
+			     reset |= ImGui::DragInt("phase_samples",
+			                             &double_slit_settings.phase_samples,
+			                             1.f,
+			                             0,
+			                             1 << 15);
+			     reset |=
+			         ImGui::SliderFloat("wavelength_mean",
 			                            &double_slit_settings.wavelength_mean,
 			                            0.4f,
 			                            0.7f);
-			reset |=
-			    ImGui::SliderFloat("wavelength_deviation",
-			                       &double_slit_settings.wavelength_deviation,
-			                       0.0f,
-			                       0.3f);
-			reset |=
-			    ImGui::SliderInt("wavelength_magnitude",
-			                     &double_slit_settings.wavelength_magnitude,
-			                     1,
-			                     6);
-			reset |= ImGui::DragFloat("light intensity",
+			     reset |= ImGui::SliderFloat(
+			         "wavelength_deviation",
+			         &double_slit_settings.wavelength_deviation,
+			         0.0f,
+			         0.3f);
+			     reset |= ImGui::SliderInt(
+			         "wavelength_magnitude",
+			         &double_slit_settings.wavelength_magnitude,
+			         1,
+			         6);
+			     reset |=
+			         ImGui::DragFloat("light intensity",
 			                          &double_slit_settings.light_intensity,
 			                          0.001f,
 			                          .001f,
 			                          100.f);
-		}
-		if (ImGui::CollapsingHeader("Output")) {
-			static String filename;
-			ImGui::InputText("Filename", filename.begin(), filename.capacity());
-			filename.updateSize();
-			if (ImGui::Button("Save Image")) {
-				auto &imageNode = graph.getImageNode("imgui/output");
-				auto &img       = graph.imageStore[imageNode.idx[0]];
-				auto  buffer    = downloadImage<uint32_t>(renderer, img);
-				writeImage(filename.begin(), buffer, img.width, img.height);
-			}
-		}
-		if (ImGui::CollapsingHeader("Plot")) {
-			static Array<float> values;
-			auto &              imageNode = graph.getImageNode("accumbuffer");
-			auto &              img       = graph.imageStore[imageNode.idx[0]];
-			if (values.size() < img.width) values.resize(img.width);
+		     }
+		     if (ImGui::CollapsingHeader("Settings IO")) {
+			     static String filename(".dss");
+			     ImGui::InputText(
+			         "Filename", filename.begin(), filename.capacity());
+			     filename.updateSize();
+			     if (ImGui::Button("Save Settings")) {
+				     std::ofstream stream(filename.begin(),
+				                          std::ostream::binary);
+				     stream.write((const char *)&double_slit_settings,
+				                  sizeof(double_slit_settings));
+				     stream.write((const char *)&app.cam, sizeof(app.cam));
+			     }
 
-			static int row{img.height / 2};
-			static float range{1.f};
-			ImGui::SliderInt("row", &row, 0, img.height - 1);
-			bool range_changed = ImGui::SliderFloat("range", &range, 0, 1.f);
-			downloadData(renderer, img, row, values.begin());
-			static Array<float> nominal_values;
-			if (nominal_values.empty() || reset || range_changed) {
-				nominal_values.resize(values.size());
-				switch (double_slit_settings.aperture_type) {
-				case APERTURE_TYPE_RECTANGLE:
-					compute_rectangular_aperture_interference(
-					    nominal_values, img.width, img.height, row, range);
-					break;
-				case APERTURE_TYPE_ELIPSE:
-					compute_eliptic_aperture_interference(nominal_values);
-					break;
-				}
-			}
-			plot_graph(values, nominal_values);
-		}
-		if (reset) double_slit_settings.s = 0;
-	});
+			     static int settings_filename_idx{-1};
+				 Array<String> settings_filenames;
+				 namespace fs = std::experimental::filesystem;
+				 for (auto &f : fs::directory_iterator(".")) {
+					 std::string filename = f.path();
+					 if (StringView(filename.c_str()).contains(".dss")) {
+						 settings_filenames.add(String(filename.c_str()));
+					 }
+				 }
+				 Array<const char*> settings_file_refs;
+				 for (const auto &f : settings_filenames)
+					 settings_file_refs.add(f.begin());
+			     ImGui::Combo("Settings",
+			                  &settings_filename_idx,
+			                  settings_file_refs.begin(),
+			                  settings_file_refs.size());
 
-	update_callbacks.push_back(
+			     if (ImGui::Button("Load Settings")) {
+				     std::ifstream stream(
+				         settings_file_refs[settings_filename_idx],
+				         std::ostream::binary);
+				     stream.read((char *)&double_slit_settings,
+				                 sizeof(double_slit_settings));
+				     stream.read((char *)&app.cam, sizeof(app.cam));
+				     reset = true;
+			     }
+		     }
+		     if (ImGui::CollapsingHeader("Plot")) {
+			     static Array<float> values;
+			     auto &imageNode = graph.getImageNode("accumbuffer");
+			     auto &img       = graph.imageStore[imageNode.idx[0]];
+			     if (values.size() < img.width) values.resize(img.width);
+
+			     static uint32_t row{img.height / 2};
+			     static float    range{1.f};
+			     ImGui::SliderInt("row", (int*)&row, 0, img.height - 1);
+			     bool range_changed =
+			         ImGui::SliderFloat("range", &range, 0, 1.f);
+			     downloadData(renderer, img, row, values.begin());
+			     static Array<float> nominal_values;
+			     if (nominal_values.empty() || reset || range_changed) {
+				     nominal_values.resize(values.size());
+				     switch (double_slit_settings.aperture_type) {
+				     case APERTURE_TYPE_RECTANGLE:
+					     compute_rectangular_aperture_interference(
+					         nominal_values, img.width, img.height, row, range);
+					     break;
+				     case APERTURE_TYPE_ELIPSE:
+					     compute_eliptic_aperture_interference(nominal_values);
+					     break;
+				     }
+			     }
+			     plot_graph(values, nominal_values);
+		     }
+
+		     if (ImGui::CollapsingHeader("Kinoform")) {
+			     auto &   descNode = graph.getDescriptorSetNode("transmission");
+			     auto &   imageNode      = graph.getImageNode("transmission");
+			     intptr_t descIdx        = descNode.idx;
+			     static float fill_value = 0.f;
+			     ImGui::DragFloat("Fill Value", &fill_value, 0.01f, 0.f, 1.0f);
+			     if (ImGui::Button("Reset Image")) {
+				     auto *data = (float *)transmission_tx.data();
+				     for (uint32_t i = 0;
+				          i < transmission_tx.size() / sizeof(float);
+				          ++i) {
+					     data[i] = fill_value;
+				     }
+				     RenderGraph::uploadTexture(
+				         &renderer,
+				         transmission_tx,
+				         graph.imageStore[imageNode.idx[0]]);
+				     double_slit_settings.s = 0;
+			     }
+			     auto clicked =
+			         ImGui::InvisibleButton("Aperture Image", ImVec2(256, 256));
+			     ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+			     auto   rect_size = glm::vec2(rect.Max) - glm::vec2(rect.Min);
+			     auto * drawList  = ImGui::GetWindowDrawList();
+			     drawList->AddImage((ImTextureID)descIdx, rect.Min, rect.Max);
+			     static int cursor_radius = 4;
+			     if (ImGui::IsItemHovered()) {
+				     drawList->AddCircle(ImGui::GetMousePos(),
+				                         cursor_radius,
+				                         IM_COL32(255, 255, 255, 255));
+			     }
+
+			     float      px_size = rect_size.x / imageNode.width;
+			     glm::vec2  mpos    = ImGui::GetMousePos();
+			     glm::vec2  rmin    = rect.Min;
+			     glm::ivec2 image_mouse_px =
+			         glm::ivec2(mpos.x - rmin.x, mpos.y - rmin.y) /
+			         int(px_size);
+
+			     if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
+				     auto *data = (float *)transmission_tx.data();
+				     for (uint32_t y = 0; y < cursor_radius * 2; ++y) {
+					     for (uint32_t x = 0; x < cursor_radius * 2; ++x) {
+						     glm::ivec2 relative_cursor_px =
+						         glm::ivec2(x, y) - glm::ivec2(cursor_radius);
+						     if (glm::length(glm::vec2(relative_cursor_px)) <
+						         (cursor_radius)) {
+							     glm::ivec2 px =
+							         image_mouse_px + relative_cursor_px;
+							     int idx =
+							         int(px.y) * imageNode.width + int(px.x);
+							     if (px.x < 0 || px.y < 0 ||
+							         px.x >= imageNode.width ||
+							         px.y >= imageNode.height)
+								     continue;
+							     if (ImGui::IsMouseDown(0)) {
+								     auto v    = data[idx];
+								     data[idx] = std::min(1.f, v + fill_value);
+							     } else {
+								     auto v    = data[idx];
+								     data[idx] = std::max(0.f, v - fill_value);
+							     }
+						     }
+					     }
+				     }
+				     RenderGraph::uploadTexture(
+				         &renderer,
+				         transmission_tx,
+				         graph.imageStore[imageNode.idx[0]]);
+				     double_slit_settings.s = 0;
+			     }
+			     ImGui::DragInt("Cursor Radius",
+			                    &cursor_radius,
+			                    1,
+			                    1,
+			                    imageNode.width / 2);
+		     }
+		     if (reset) {
+				 double_slit_settings.s = 0;
+			     // build bottom level acceleration structure
+			     OneShotCommandBuffer cmd{*renderer.ctx.dev,
+			                              *renderer.ctx.commandPool,
+			                              renderer.ctx.graphicsQueue};
+
+				 auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
+			     accelNode.buildAccelerationStructure(cmd.cmd, &graph, &renderer, false);
+			 }
+		     return true;
+	     },
+	     GuiCallback::PROPERTIES});
+
+	app.gui_callbacks.push_back(
+	    {[&renderer, &graph]() {
+		     ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+			 ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
+			 ImGuizmo::SetDrawlist();
+		     auto w = renderer.ctx.swapchain.width;
+		     auto h = renderer.ctx.swapchain.height;
+
+		     float     aspect = w / float(h);
+		     glm::mat4 proj   = glm::perspective(
+                 glm::radians(app.cam.fov), aspect, 0.1f, 100.f);
+			 auto view = glm::inverse(app.cam.model);
+
+			 static int guizmo_activated{0};
+		     bool clicked_something{false};
+		     if (!guizmo_activated) {
+			     bool clicked1 = draw_3d_pos(
+			         proj * view, rect, double_slit_settings.point_light_pos);
+			     if (clicked1) { guizmo_activated = 1; }
+
+			     bool clicked2 = draw_3d_pos(
+			         proj * view, rect, double_slit_settings.slit_pos);
+			     if (clicked2) { guizmo_activated = 2; }
+
+			     clicked_something  = clicked1 || clicked2;
+		     }
+
+		     bool guizmo_was_activated = guizmo_activated;
+		     if (guizmo_activated) {
+			     glm::mat4 mat(1);
+			     if (guizmo_activated == 1) {
+				     mat[3] =
+				         double_slit_settings.point_light_pos;
+			     } else {
+				     mat[3] = double_slit_settings.slit_pos;
+			     }
+
+			     ImGuizmo::Manipulate(glm::value_ptr(view),
+			                          glm::value_ptr(proj),
+			                          ImGuizmo::TRANSLATE,
+			                          ImGuizmo::WORLD,
+			                          glm::value_ptr(mat),
+			                          NULL,
+			                          NULL);
+
+			     if (guizmo_activated == 1) {
+				     double_slit_settings.point_light_pos = mat[3];
+			     } else {
+				     double_slit_settings.slit_pos = mat[3];
+
+					 auto &transNode = graph.getBufferNode("scene_geometry/transformations");
+				     {
+					     BufferMapper mapper(*renderer.ctx.dev,
+					                         transNode.buffers[0]);
+					     auto *       data = (glm::mat4 *)mapper.data;
+					     data[2]           = mat;
+				     }
+			     }
+		     }
+
+		     if (!clicked_something && ImGui::IsMouseClicked(0) &&
+		         !ImGuizmo::IsUsing()) {
+			     guizmo_activated = 0;
+		     }
+
+		     if (ImGuizmo::IsUsing()) {
+			     double_slit_settings.s = 0;
+			     // build bottom level acceleration structure
+			     OneShotCommandBuffer cmd{*renderer.ctx.dev,
+			                              *renderer.ctx.commandPool,
+			                              renderer.ctx.graphicsQueue};
+
+				 auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
+			     accelNode.buildAccelerationStructure(cmd.cmd, &graph, &renderer, false);
+		     }
+
+		     return !guizmo_was_activated && !ImGuizmo::IsUsing();
+	     },
+	     GuiCallback::VIEWPORT});
+
+
+	auto &transNode = graph.getBufferNode("scene_geometry/transformations");
+	{
+		glm::mat4 mat(1);
+		mat[3] = double_slit_settings.slit_pos;
+		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
+		auto *       data = (glm::mat4 *)mapper.data;
+		data[2]           = mat;
+	}
+
+	auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
+	lightPosUboNode.size = sizeof(glm::vec4);
+	lightPosUboNode.createBuffer(&renderer);
+	for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+		BufferMapper mapper(*renderer.ctx.dev, lightPosUboNode.buffers[i]);
+		auto *       data = (glm::vec4 *)mapper.data;
+		*data             = double_slit_settings.point_light_pos;
+	}
+
+	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
-		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
-		    std::memcpy(
-		        mapper.data, &double_slit_settings, sizeof(ShaderSettings));
+		    {
+				BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
+				std::memcpy(
+					mapper.data, &double_slit_settings, sizeof(ShaderSettings));
+			}
 			++double_slit_settings.s;
+			auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
+		    for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
+		         ++i) {
+			    BufferMapper mapper(*renderer.ctx.dev,
+			                        lightPosUboNode.buffers[i]);
+			    auto *       data = (glm::vec4 *)mapper.data;
+			    *data             = double_slit_settings.point_light_pos;
+		    }
 
-			switch(double_slit_settings.current_method) {
+		    switch(double_slit_settings.current_method) {
 			case METHOD_MONTECARLO:
 				renderer.passes[graph.renderPassNodeMap["mc_nslit/rp"]].enabled = true;
 				renderer.passes[graph.renderPassNodeMap["frauenhofer_nslit/rp"]].enabled = false;

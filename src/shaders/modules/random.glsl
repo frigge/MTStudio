@@ -30,11 +30,13 @@ uint wang_hash(uint seed)
 // 	return x;
 // }
 
+#ifndef FRAGMENT
 int computeSeed(int i, int dimensions, ivec2 size)
 {
 	int idx = int(gl_GlobalInvocationID.x);
 	return (i + 1) * int(size.x) * int(size.y) * dimensions + idx;
 }
+#endif
 
 float randFloat(uint seed)
 {

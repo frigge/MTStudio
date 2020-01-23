@@ -6,6 +6,9 @@
 
 [Buffer:indices]
 
+[Buffer:transformations]
+	hostvisible = true;
+
 [VertexAttribute:position]
 	buffer = position;
 	format = rgb32;
@@ -19,13 +22,16 @@
 	format = rg32;
 
 [Asset:scene]
-	index_buffer = indices;
-	attributes   = position normal uv;
+	index_buffer    = indices;
+	attributes      = position normal uv;
+	transformations = transformations;
 
 [Asset:scene_no_uv]
-	index_buffer = indices;
-	attributes   = position normal;
+	index_buffer    = indices;
+	attributes      = position normal;
+	transformations = transformations;
 
 [Asset:scene_pos_only]
-	index_buffer = indices;
-	attributes   = position;
+	index_buffer    = indices;
+	attributes      = position;
+	transformations = transformations;

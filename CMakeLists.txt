@@ -52,6 +52,7 @@ set(imgui_files
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
   lib/imgui/examples/imgui_impl_glfw.cpp
+  lib/ImGuizmo/ImGuizmo.cpp
   )
 
 #EXPERIMENTS GO HERE
@@ -93,11 +94,13 @@ target_link_libraries(mtstudio PUBLIC
   # dl
   vkr
   pthread
-  glfw)
+  glfw
+  stdc++fs)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
   lib/imgui
+  lib/ImGuizmo/
   Vulkan::Vulkan
   libs/VulkanMemoryAllocator/src)

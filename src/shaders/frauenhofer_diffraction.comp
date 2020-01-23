@@ -18,12 +18,12 @@ ubo;
 
 layout(binding = 1) uniform Settings
 {
+	vec4  point_light_pos;
+	vec4  slit_pos;
 	float dist;
 	float slit_width;
 	float slit_height;
 	int   n_slits;
-	float screen_distance;
-	float point_light_distance;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -43,12 +43,12 @@ layout (binding = 5, rgba8)   uniform image2D beauty;
 
 DoubleSlitSettings fromSettings()
 {
-	return DoubleSlitSettings(settings.dist,
+	return DoubleSlitSettings(settings.point_light_pos,
+	                          settings.slit_pos,
+	                          settings.dist,
 	                          settings.slit_width,
 	                          settings.slit_height,
 	                          settings.n_slits,
-	                          settings.screen_distance,
-	                          settings.point_light_distance,
 	                          settings.phase_range,
 	                          settings.phase_bins,
 	                          settings.phase_samples,
@@ -79,7 +79,7 @@ void main()
 	vec3 n = vec3(0, 0, -1);
 
 	PointLight point_light;
-	point_light.pos = vec3(0, 0, settings.point_light_distance);
+	point_light.pos  = settings.point_light_pos.xyz;
 	float wavelength = settings.wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
@@ -95,8 +95,7 @@ void main()
 
 	vec4 old  = imageLoad(accumbuffer, coord);
 	if (p.a > 0.f) {
-		vec3 slit_center =
-		    vec3(0, 0, settings.screen_distance);
+		vec3 slit_center = settings.slit_pos.xyz;
 		vec3  hitp  = p.xyz;
 		float value = compute_frauenhofer_diffraction(
 		                  normalize(hitp - slit_center),

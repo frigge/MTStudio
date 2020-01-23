@@ -7,16 +7,19 @@
 [Shader:m]
 	path = shaders/miss.rmiss.spv;
 
+[Buffer:lights]
+
 [Image:light_visibility]
 	per_swapchain_image          = true;
 	inherit_swapchain_resolution = true;
-	format                       = rgba8;
+	format                       = r8;
 
 [AccelerationStructure:accel]
 
 [DescriptorSet:raytracing]
 	accelerationstructures = accel:raygen;
 	storageimages          = light_visibility:raygen;
+	ubos                   = lights:raygen;
 
 [Pipeline:raytracer]
 	type              = raytracing;

@@ -11,7 +11,20 @@ void loadScene(RenderGraph::Graph &       graph,
 	auto &posNode    = graph.getVertexAttributeNode("scene_geometry/position");
 	auto &normalNode = graph.getVertexAttributeNode("scene_geometry/normal");
 	auto &uvNode     = graph.getVertexAttributeNode("scene_geometry/uv");
+	auto &transformationNode =
+	    graph.getBufferNode("scene_geometry/transformations");
+	auto objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+	transformationNode.size = sizeof(glm::mat4) * objCnt;
+	transformationNode.createBuffer(&renderer);
 
+	if (transformationNode.buffers.size() > 0){
+		BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);
+		auto *data = (glm::mat4*)mapper.data;
+		for (uint32_t i = 0; i < objCnt; ++i) {
+			data[i] = glm::mat4(1);
+		}
+	}
+	
 	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
 	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
 	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];
@@ -67,3 +80,86 @@ void loadScene(RenderGraph::Graph &       graph,
 		    assetNode.txIndicesBufferRefs,
 		    vk::ShaderStageFlagBits::eAllGraphics);
 }
+
+vk::ImageView loadTexture(Renderer *          renderer,
+                          const std::string & filepath,
+                          std::vector<Image> &texture_storage)
+{
+	Texture    tx(filepath);
+	vk::Format format = (vk::Format)tx.format();
+
+	texture_storage.emplace_back(
+	    renderer->ctx.vma_allocator,
+	    *renderer->ctx.dev,
+	    tx.width(),
+	    tx.height(),
+		1,
+	    tx.levels(),
+	    format,
+	    vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferDst,
+	    vk::ImageAspectFlagBits::eColor);
+
+	RenderGraph::uploadTexture(renderer, tx, texture_storage.back());
+
+	return texture_storage.back().view;
+}
+
+// void initTextures(RenderGraph::Graph *graph, Renderer *renderer)
+// {
+// 	if (objects.meshData.perObject.names.size() <= 1) return;
+
+// 	uint32_t i = 0;
+// 	for (const auto &tx : objects.textures) {
+// 		auto objIdx = material_to_object_mapping[i];
+// 		if (!tx.albedo.empty()) {
+// 			auto albedo = loadTexture(renderer, tx.albedo, graph->imageStore);
+// 			albedoViews.push_back(albedo);
+// 			textureIndices.albedo[objIdx] = i;
+// 		}
+// 		if (!tx.specular.empty()) {
+// 			auto specular = loadTexture(renderer, tx.specular, graph->imageStore);
+// 			specularViews.push_back(specular);
+// 			textureIndices.specular[objIdx] = i;
+// 		}
+// 		++i;
+// 	}
+// 	if (albedoViews.empty() && specularViews.empty()) return;
+// 	auto lastAlbedoView   = albedoViews.back();
+// 	auto lastSpecularView = specularViews.back();
+
+// 	// fill up views so that we have the expected amount of descriptors
+// 	auto nalbedoViews   = albedoViews.size();
+// 	auto nspecularViews = specularViews.size();
+// 	for (int i = 0; i < (MAX_TEXTURES - nalbedoViews); ++i) {
+// 		albedoViews.push_back(lastAlbedoView);
+// 	}
+
+// 	for (int i = 0; i < (MAX_TEXTURES - nspecularViews); ++i) {
+// 		specularViews.push_back(lastSpecularView);
+// 	}
+
+// 	for (size_t i = 0; i < renderer->ctx.swapchain.images.size() - 1; ++i) {
+// 		for (size_t j = 0; j < MAX_TEXTURES; ++j) {
+// 			albedoViews.push_back(albedoViews[j]);
+// 			specularViews.push_back(specularViews[j]);
+// 		}
+// 	}
+
+// 	if (!objects.textures.empty()) {
+// 		txIndicesBuffer =
+// 		    UniformBuffer(VmaVulkanAllocator{renderer->ctx.vma_allocator},
+// 		                  sizeof(textureIndices));
+
+// 		for (size_t i = 0; i < renderer->ctx.swapchain.images.size();
+// 		     ++i) {
+// 			txIndicesBufferRefs.push_back(txIndicesBuffer.ref);
+// 		}
+// 	}
+
+// 	{
+// 		auto device = *renderer->ctx.dev;
+
+// 		BufferMapper mapper(device, txIndicesBuffer);
+// 		std::memcpy(mapper.data, &textureIndices, sizeof(TextureIndices));
+// 	}
+// }

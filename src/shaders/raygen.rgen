@@ -4,33 +4,29 @@
 layout(binding = 0, set = 0) uniform accelerationStructureNV topLevelAS;
 layout(binding = 1, rgba8)   uniform image2D light_visibility;
 
-layout(binding = 2) uniform Settings {
-	vec4 direction;
-	vec4 color;
-} settings;
+layout(binding = 2) uniform Light {
+	vec4 pos;
+} light;
 
 layout(binding = 3) uniform sampler2D gbuffer_position;
-layout(binding = 4) uniform sampler2D gbuffer_normal;
 
 layout(location = 0) rayPayloadNV vec4 hit_value;
 
 void main() 
 {
-	vec3 lightDir = normalize(settings.direction.xyz);
-	vec2 uv       = vec2(gl_LaunchIDNV.xy) / textureSize(gbuffer_position, 0);
-	vec4 pos      = texture(gbuffer_position, uv);
-	vec4 normal   = texture(gbuffer_normal, uv);
-
-	normal.xyz = normalize(normal.xyz);
-	pos.xyz += normal.xyz * 0.001f;
+	vec2  uv        = vec2(gl_LaunchIDNV.xy) / textureSize(gbuffer_position, 0);
+	vec4  pos       = texture(gbuffer_position, uv);
+	vec3  lightVec  = light.pos.xyz - pos.xyz;
+	float lightDist = length(lightVec);
+	vec3  lightDir  = lightVec / lightDist;
 
 	hit_value = vec4(0);
 	uint rayFlags = gl_RayFlagsOpaqueNV | gl_RayFlagsTerminateOnFirstHitNV | gl_RayFlagsSkipClosestHitShaderNV;
 	uint cullMask = 0xff;
-	float tmin = 0.01;
-	float tmax = 100.f;
+	float tmin = 0.1;
+	float tmax = lightDist;
 	if (pos.a > 0.5f) {
-		traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, pos.xyz, tmin, -lightDir, tmax, 0);
+		traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, pos.xyz, tmin, lightDir, tmax, 0);
 	}
 
 	imageStore(light_visibility, ivec2(gl_LaunchIDNV.xy), hit_value);

@@ -1,4 +1,15 @@
 #include "rendergraph.h"
+
+#define IM_VEC2_CLASS_EXTRA    \
+	ImVec2(const glm::vec2 &f) \
+	{                          \
+		x = f.x;               \
+		y = f.y;               \
+	}                          \
+	operator glm::vec2() const { return glm::vec2(x, y); }
+
+#include "imgui.h"
+
 #include <string>
 #include <GLFW/glfw3.h>
 
@@ -12,8 +23,6 @@ struct Camera
 	glm::vec3 vel{0};
 	float     fov{45.f};
 };
-
-extern Camera cam;
 
 struct MouseState {
 	glm::vec2 pos;
@@ -31,12 +40,49 @@ struct InputState {
 	KeyState keyboard;
 };
 
-extern InputState state;
+struct GuiCallback
+{
+	std::function<bool()> cb;
+	enum CallbackType {
+		VIEWPORT,
+		PROPERTIES,
+		CUSTOM
+	} type;
+};
+
+struct App
+{
+	std::vector<
+	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
+	                         update_callbacks;
+	std::vector<GuiCallback> gui_callbacks;
+
+	ImGuiID dockspace_id;
+
+	bool initialized{false};
+
+	InputState state;
+	Camera     cam;
+};
+
+extern App app;
 
 template<typename T>
 std::vector<T> downloadImage(const Renderer &renderer, Image &img)
 {
-	size_t size =  img.width * img.height * img.depth * 4;
+	uint8_t channels = 4;
+	// switch (img.format) {
+	// case vk::Format::eR32G32B32A32Sfloat:
+	// case vk::Format::eR8G8B8A8Uint:
+	// 	channels = 4;
+	// case vk::Format::eR32G32B32Sfloat:
+	// case vk::Format::eR8G8B8Uint:
+	// 	channels = 3;
+	// default:
+	// 	throw std::runtime_error("Unsupported Image format");
+	// }
+
+	size_t size =  img.width * img.height * img.depth * channels;
 	std::vector<T> ret(size);
 	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
 	                     ret.size() * sizeof(T),
