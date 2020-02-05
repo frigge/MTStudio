@@ -23,7 +23,7 @@ void main()
 	hit_value = vec4(0);
 	uint rayFlags = gl_RayFlagsOpaqueNV | gl_RayFlagsTerminateOnFirstHitNV | gl_RayFlagsSkipClosestHitShaderNV;
 	uint cullMask = 0xff;
-	float tmin = 0.1;
+	float tmin = 0.001;
 	float tmax = lightDist;
 	if (pos.a > 0.5f) {
 		traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, pos.xyz, tmin, lightDir, tmax, 0);

@@ -13,7 +13,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 256 256;
+	size                         = 512 512;
 	transfer_destination         = true;
 
 [DescriptorSet:transmission]
@@ -56,7 +56,8 @@
 		posttransitions = imgui/output:shaderreadonlyoptimal
 		                  gbuffer/normal:shaderreadonlyoptimal
 		                  gbuffer/position:shaderreadonlyoptimal
-		                  transmission:shaderreadonlyoptimal;
+		                  transmission:shaderreadonlyoptimal
+		                  rt_shadows/light_visibility:shaderreadonlyoptimal;
 
 	[DescriptorSet:mc_nslit/desc]
 		ubos          = scene_geometry/mvp:compute imgui/settings:compute;
@@ -65,7 +66,45 @@
 		                gbuffer/position:compute
 		                gbuffer/normal:compute
 						transmission:compute
+						rt_shadows/light_visibility:compute
 		                imgui/output:compute;
+
+[Buffer:hologram_view]
+[Module:hologram_view] path = modules/gbuffer.rg;
+	[DescriptorSet:hologram_view/desc]
+		ubos           = hologram_view:allgraphics;
+		storagebuffers = scene_geometry/transformations:allgraphics;
+
+	[Pipeline:hologram_view/pipeline]
+		assets = scene_geometry/scene;
+
+[Image:specle_accumulation]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = rgba32;
+	size                         = 512 512;
+	transfer_destination         = true;
+
+[Module:specle] path = modules/compute.rg;
+	[Shader:specle/shader]
+		path = shaders/specle_aperture.comp.spv;
+
+	[DescriptorSet:specle/desc]
+		ubos          = hologram_view:compute imgui/settings:compute;
+		storageimages = hologram_view/position:compute
+		                hologram_view/normal:compute
+		                transmission:compute
+		                specle_accumulation:compute;
+
+	[RenderPass:specle/rp]
+		dependencies    = hologram_view/gbuffer;
+		enabled         = false;
+		pretransitions  = transmission:general
+		                  hologram_view/normal:general
+		                  hologram_view/position:general;
+		posttransitions = transmission:shaderreadonlyoptimal
+		                  hologram_view/normal:shaderreadonlyoptimal
+		                  hologram_view/position:shaderreadonlyoptimal;
 
 [Module:frauenhofer_nslit] path = modules/compute.rg;
 	[Shader:frauenhofer_nslit/shader]
@@ -73,7 +112,7 @@
 
 	[RenderPass:frauenhofer_nslit/rp]
 		enabled         = false;
-		dependencies    = gbuffer/gbuffer;
+		dependencies    = gbuffer/gbuffer specle/rp;
 		pretransitions  = imgui/output:shaderreadonlyoptimal     -> general
 		                  gbuffer/normal:shaderreadonlyoptimal   -> general
 		                  gbuffer/position:shaderreadonlyoptimal -> general;

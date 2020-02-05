@@ -310,13 +310,6 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 	          cfg.geometry_file);
 }
 
-struct UniformBufferObject
-{
-	glm::mat4 model;
-	glm::mat4 view;
-	glm::mat4 proj;
-};
-
 void init_experiment(GLFWwindow *        window,
                      RenderGraph::Graph &graph,
                      Renderer &          renderer,
@@ -324,7 +317,7 @@ void init_experiment(GLFWwindow *        window,
 {
 	if (graph.bufferNodeMap.contains("scene_geometry/mvp")) {
 		auto &mvpBufferNode = graph.getBufferNode("scene_geometry/mvp");
-		mvpBufferNode.size  = sizeof(UniformBufferObject);
+		mvpBufferNode.size  = sizeof(glm::mat4) * 2;
 	}
 
 	if (cfg.name == "rt_deferred_shadows") {
@@ -366,33 +359,6 @@ void keyboardCallback(
 			app.state.mouse.captured = false;
 			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 		}
-	}
-}
-
-void updateUniformBuffers(RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          uint32_t            idx)
-{
-	const auto &device = renderer.ctx;
-	UniformBufferObject ubo = {};
-
-	// convert LH to RH system
-	ubo.model = glm::mat4(1);
-	// ubo.model[0].x *= -1;
-	ubo.view = glm::inverse(app.cam.model);
-	ubo.proj =
-	    glm::perspective(glm::radians(app.cam.fov),
-	                     device.swapchain.width / float(device.swapchain.height),
-	                     0.1f,
-	                     100.f);
-
-	ubo.proj[1][1] *= -1.f;
-
-	{
-		auto &uboNode = graph.getBufferNode("scene_geometry/mvp");
-		auto device = *renderer.ctx.dev;
-		BufferMapper mapper(device, uboNode.buffers[idx]);
-		std::memcpy(mapper.data, &ubo, sizeof(ubo));
 	}
 }
 
@@ -526,14 +492,15 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	auto start = clock::now();
 	initKeyState();
 	while (!glfwWindowShouldClose(window)) {
-		/* Poll for and process events */
 		glfwPollEvents();
 		updateCamera(window, delta);
+
 		auto idx = renderer.prepareDraw();
-		updateUniformBuffers(graph, renderer, idx);
+		updateCameraBuffer(graph, renderer, "scene_geometry/mvp", app.cam, idx);
 		update(graph, renderer, idx, delta);
 		imgui_update(window, graph, renderer, idx);
 		renderer.draw(idx);
+
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);

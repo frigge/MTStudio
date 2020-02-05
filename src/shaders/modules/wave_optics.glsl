@@ -83,62 +83,21 @@ struct DoubleSlitSettings {
 };
 
 vec2 compute_complex_intensity(in const DoubleSlitSettings settings,
-                               ivec3                       slit_seed,
-                               vec3                        n,
                                float                       wavelength,
-                               vec2                        slit_size,
                                float                       phase_shift,
-                               PointLight                  point_light,
-                               vec3                        hitp)
+                               float                       len)
 {
-	Light l1 = standard_light(point_light, hitp);
-	vec3  slit_p;
 
 	float wave_mag = pow(10, settings.wavelength_magnitude - 1);
 	float inv_wave_mag = 1 / wave_mag;
 	float lambda = wavelength * inv_wave_mag;
 	float k = 2.f * PI / lambda;
-	switch (settings.aperture_type) {
-	case APERTURE_TYPE_RECTANGLE:
-		slit_p = random_sample_rectangular_slit(
-		    slit_seed,
-		    settings.dist,
-		    settings.slit_pos,
-		    slit_size,
-		    settings.n_slits);
-		break;
-	case APERTURE_TYPE_ELIPSE:
-		slit_p = random_sample_circular_slit(
-		    slit_seed,
-		    settings.dist,
-		    settings.slit_pos,
-		    slit_size,
-		    settings.n_slits);
-		break;
-	default: break;
-	}
-
-	Light l2  = standard_light(PointLight(slit_p, point_light.color), hitp);
-	if (l2.dir.w < 0.1f) return vec2(0);
-	float len = distance(slit_p, point_light.pos);
-	len += l2.dir.w;
 
 	float dphase = k * len;
 	dphase += phase_shift;
-
 	float phase = float(mod(dphase, 2 * PI));
-	vec2  amplitude = vec2(cos(phase), sin(phase));
-	float inclination =
-	    // 0.5f * (1 + dot(normalize(slit_p - point_light.pos), l2.dir.xyz));
-	    0.5f * (1 + dot(normalize(hitp - slit_p), n));
-	amplitude *= inclination;
-	amplitude *= 1.f / (l1.dir.w * l2.dir.w);
-	// amplitude *= vec2(1, -1 / lambda);
 
-	vec2 cx = vec2(0);
-	// cx = amplitude;
-	cx = lambert(l2, n) * amplitude;
-	return cx;
+	return vec2(cos(phase), sin(phase));
 }
 
 float sinc(float x)

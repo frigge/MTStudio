@@ -15,7 +15,6 @@ layout (binding = 0) uniform sampler2D albedoTextures[256];
 layout (binding = 1) uniform sampler2D specularTextures[256];
 
 layout (binding = 2) uniform UniformBufferObject {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 } ubo;

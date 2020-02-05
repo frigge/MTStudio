@@ -46,8 +46,9 @@ struct ShaderSettings
 
 struct Settings : ShaderSettings
 {
-	bool symmetric_aperture{true};
-	int current_method{METHOD_MONTECARLO};
+	bool   symmetric_aperture{true};
+	int    current_method{METHOD_MONTECARLO};
+	Camera hologram_cam;
 } double_slit_settings;
 
 void downloadData(const Renderer &renderer, Image &img, int row, float *data)
@@ -295,18 +296,56 @@ bool draw_3d_pos(glm::mat4 vp, ImRect rect, glm::vec4 pos)
 
 }  // namespace
 
-void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph, Renderer &renderer)
+void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
+                                             Renderer &          renderer,
+                                             const glm::mat4 &   t)
 {
 	auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
-	auto &transformNode = graph.getBufferNode("scene_geometry/transformations");
-	for (uint32_t i = 0; i < accelNode.bottomLevels.size(); ++i) {
-		BufferMapper mapper(*renderer.ctx.dev, accelNode.instanceData);
+	auto &instanceDataBuffer = graph.bufferNodes[accelNode.instanceDataIdx];
+	StagingBuffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	                            instanceDataBuffer.buffers[0].ref.size);
+
+	{
+		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
 		auto *instanceData = (VkGeometryInstanceNV*)mapper.data;
 
-		BufferMapper mapper2(*renderer.ctx.dev, transformNode.buffers[0]);
-		auto *transformData = (glm::mat4*)mapper2.data;
+		for (uint32_t i = 0; i < accelNode.bottomLevels.size(); ++i) {
+			uint64_t accelHandle{0};
+			renderer.ctx.dev->getAccelerationStructureHandleNV(
+			    accelNode.bottomLevels[i].structure,
+			    sizeof(accelHandle),
+			    &accelHandle,
+			    renderer.ctx.dldi);
 
-		instanceData[i].transform = glm::mat3x4(transformData[i]);
+			auto x = t[0];
+			auto y = t[1];
+			auto z = t[2];
+			if (i == 2) {
+				instanceData[i].transform = glm::mat3x4{x.x, y.x, z.x, t[3].x,
+														x.y, y.y, z.y, t[3].y,
+														x.z, y.z, z.z, t[3].z};
+			}
+			else {
+				instanceData[i].transform = glm::mat3x4{1, 0, 0, 0,
+														0, 1, 0, 0,
+														0, 0, 1, 0};
+			}
+			instanceData[i].instanceId = i;
+			instanceData[i].mask       = 0xff;
+			instanceData[i].hitGroupId = 0;
+			instanceData[i].flags =
+			    VK_GEOMETRY_INSTANCE_TRIANGLE_CULL_DISABLE_BIT_NV;
+			instanceData[i].accelerationStructureHandle = accelHandle;
+		}
+	}
+	{
+		OneShotCommandBuffer cmd{*renderer.ctx.dev,
+		                         *renderer.ctx.commandPool,
+		                         renderer.ctx.graphicsQueue};
+		renderer.ctx.copyBuffer(
+		    cmd.cmd, stagingBuffer.ref, instanceDataBuffer.buffers[0].ref);
+		accelNode.buildAccelerationStructure(
+		    cmd.cmd, &graph, &renderer, true, true);
 	}
 }
 
@@ -317,6 +356,9 @@ void init_double_slit_test(GLFWwindow *        window,
 {
 	auto &settingsNode = graph.getBufferNode("imgui/settings");
 	settingsNode.size += sizeof(ShaderSettings);
+
+	auto &hologramViewProjNode = graph.getBufferNode("hologram_view");
+	hologramViewProjNode.size = sizeof(glm::mat4) * 2;
 	double_slit_settings.s = 0;
 
 	app.cam.model = glm::inverse(
@@ -330,6 +372,11 @@ void init_double_slit_test(GLFWwindow *        window,
 	auto &imageNode = graph.getImageNode("transmission");
 	static Texture transmission_tx =
 	    Texture(imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT);
+	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
+	specle_pipeline.compute_threads = imageNode.width * imageNode.height;
+	auto &hologram_view_rp = graph.getRenderPassNode("hologram_view/gbuffer");
+	hologram_view_rp.width = imageNode.width;
+	hologram_view_rp.height = imageNode.height;
 
 	imageNode.createImage(&graph, &renderer);
 	RenderGraph::uploadTexture(&renderer, transmission_tx, graph.imageStore[imageNode.idx[0]]);
@@ -344,6 +391,20 @@ void init_double_slit_test(GLFWwindow *        window,
 		                   glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
 		     ImGui::Text("Sample: %i", double_slit_settings.s);
 		     if (ImGui::CollapsingHeader("Camera")) {
+			     static bool   hologram_cam = false;
+				 static Camera tmp_cam;
+			     if (ImGui::RadioButton("Hologram Cam", hologram_cam) && !hologram_cam) {
+				     tmp_cam      = app.cam;
+				     app.cam      = double_slit_settings.hologram_cam;
+				     reset        = true;
+				     hologram_cam = true;
+			     }
+			     if (ImGui::RadioButton("Scene Cam", !hologram_cam) && hologram_cam) {
+				     double_slit_settings.hologram_cam = app.cam;
+				     app.cam                           = tmp_cam;
+				     reset                             = true;
+				     hologram_cam = false;
+			     }
 			     reset |= ImGui::DragFloat3("camera_position",
 			                                (float *)&app.cam.model[3],
 			                                0.01f,
@@ -557,8 +618,7 @@ void init_double_slit_test(GLFWwindow *        window,
 			     glm::vec2  mpos    = ImGui::GetMousePos();
 			     glm::vec2  rmin    = rect.Min;
 			     glm::ivec2 image_mouse_px =
-			         glm::ivec2(mpos.x - rmin.x, mpos.y - rmin.y) /
-			         int(px_size);
+			         glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) / px_size);
 
 			     if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
 				     auto *data = (float *)transmission_tx.data();
@@ -597,17 +657,16 @@ void init_double_slit_test(GLFWwindow *        window,
 			                    1,
 			                    1,
 			                    imageNode.width / 2);
+
+				 static bool capture_specle = false;
+				 if (ImGui::Checkbox("Capture Specle Pattern", &capture_specle)) {
+				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
+				         .enabled = capture_specle;
+			     }
 		     }
 		     if (reset) {
 				 double_slit_settings.s = 0;
-			     // build bottom level acceleration structure
-			     OneShotCommandBuffer cmd{*renderer.ctx.dev,
-			                              *renderer.ctx.commandPool,
-			                              renderer.ctx.graphicsQueue};
-
-				 auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
-			     accelNode.buildAccelerationStructure(cmd.cmd, &graph, &renderer, false);
-			 }
+		     }
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
@@ -669,6 +728,8 @@ void init_double_slit_test(GLFWwindow *        window,
 					     auto *       data = (glm::mat4 *)mapper.data;
 					     data[2]           = mat;
 				     }
+				     updateAccelerationStructureInstanceData(
+				         graph, renderer, mat);
 			     }
 		     }
 
@@ -677,18 +738,11 @@ void init_double_slit_test(GLFWwindow *        window,
 			     guizmo_activated = 0;
 		     }
 
-		     if (ImGuizmo::IsUsing()) {
-			     double_slit_settings.s = 0;
-			     // build bottom level acceleration structure
-			     OneShotCommandBuffer cmd{*renderer.ctx.dev,
-			                              *renderer.ctx.commandPool,
-			                              renderer.ctx.graphicsQueue};
+		         if (ImGuizmo::IsUsing()) {
+			         double_slit_settings.s = 0;
+		         }
 
-				 auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
-			     accelNode.buildAccelerationStructure(cmd.cmd, &graph, &renderer, false);
-		     }
-
-		     return !guizmo_was_activated && !ImGuizmo::IsUsing();
+		         return !guizmo_was_activated && !ImGuizmo::IsUsing();
 	     },
 	     GuiCallback::VIEWPORT});
 
@@ -700,6 +754,7 @@ void init_double_slit_test(GLFWwindow *        window,
 		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
 		auto *       data = (glm::mat4 *)mapper.data;
 		data[2]           = mat;
+		// updateAccelerationStructureInstanceData(graph, renderer, mat);
 	}
 
 	auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
@@ -713,13 +768,19 @@ void init_double_slit_test(GLFWwindow *        window,
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
+		    auto &settingsNode = graph.getBufferNode("imgui/settings");
 		    {
-				BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
+			    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
 				std::memcpy(
 					mapper.data, &double_slit_settings, sizeof(ShaderSettings));
 			}
-			++double_slit_settings.s;
+		    updateCameraBuffer(graph,
+		                       renderer,
+		                       "hologram_view",
+		                       double_slit_settings.hologram_cam,
+		                       idx);
+
+		    ++double_slit_settings.s;
 			auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
 		    for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
 		         ++i) {

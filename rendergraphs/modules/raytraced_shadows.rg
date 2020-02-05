@@ -10,11 +10,15 @@
 [Buffer:lights]
 
 [Image:light_visibility]
-	per_swapchain_image          = true;
+	per_swapchain_image          = false;
 	inherit_swapchain_resolution = true;
 	format                       = r8;
 
+[Buffer:instancedata]
+	transfer_destination = true;
+
 [AccelerationStructure:accel]
+	instancedata = instancedata;
 
 [DescriptorSet:raytracing]
 	accelerationstructures = accel:raygen;
@@ -30,8 +34,7 @@
 	maxrecursiondepth = 10;
 
 [RenderPass:raytracer]
-	pretransitions  = light_visibility: shaderreadonlyoptimal -> general;
-	posttransitions = light_visibility: general -> shaderreadonlyoptimal;
+	pretransitions  = light_visibility: general;
 	pipelines = raytracer;
 
 [DescriptorSet:output_light_visibility]

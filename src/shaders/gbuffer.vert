@@ -10,8 +10,7 @@ layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec2 outUVs;
 layout(location = 3) out int  outDrawID;
 
-layout (binding = 0) uniform UniformBufferObject {
-	mat4 model;
+layout (binding = 0) uniform ViewProjection {
 	mat4 view;
 	mat4 proj;
 } ubo;
@@ -24,7 +23,7 @@ void main()
 {
 	outDrawID   = gl_DrawIDARB;
 	mat4 vp     = ubo.proj * ubo.view;
-	mat4 model  = ubo.model * trans[gl_DrawIDARB];
+	mat4 model  = trans[gl_DrawIDARB];
 	outPosition = model * vec4(inPosition, 1);
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
 	outUVs      = inUVs;

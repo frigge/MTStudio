@@ -15,7 +15,6 @@ layout (binding = 1) uniform sampler2D albedoTx;
 layout (binding = 2) uniform sampler2D specularTx;
 
 layout (binding = 3) uniform UniformBufferObject {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 } ubo;
@@ -39,7 +38,7 @@ void main()
 {
 	// float specular = 0.4f;
 	// float roughness = 0.02f;
-	mat4 trans = ubo.view * ubo.model;
+	mat4 trans = ubo.view;
 
 	Light lights[3];
 	lights[0].intensity = 1.0f;

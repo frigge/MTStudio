@@ -119,3 +119,9 @@ void loadScene(RenderGraph::Graph &       graph,
                Renderer &                 renderer,
                RenderGraph::PipelineNode *pipelineNode,
                const std::string &        scene);
+
+void updateCameraBuffer(RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const char *        mvpBufferNodeName,
+                        const Camera &      cam,
+                        uint32_t            idx);

@@ -14,7 +14,6 @@ layout (location = 2) in vec2 inUVs;
 layout (location = 3) flat in int  inDrawID;
 
 layout (binding = 0) uniform UniformBufferObject {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 } ubo;

@@ -15,7 +15,6 @@ struct HitValue {
 layout(location = 0) rayPayloadNV HitValue hitValue;
 
 layout (binding = 3) uniform UniformBufferObject {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 } ubo;
@@ -23,7 +22,7 @@ layout (binding = 3) uniform UniformBufferObject {
 void main() 
 {
 	const vec2 pixelCenter = vec2(gl_LaunchIDNV.xy) + vec2(0.5);
-	mat4 mvInverse = inverse(ubo.view * ubo.model);
+	mat4 mvInverse = inverse(ubo.view);
 	mat4 projInverse = inverse(ubo.proj);
 	Ray r = createCameraRay(
 	    pixelCenter, vec2(gl_LaunchSizeNV.xy), mvInverse, projInverse);

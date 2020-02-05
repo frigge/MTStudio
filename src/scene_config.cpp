@@ -81,6 +81,38 @@ void loadScene(RenderGraph::Graph &       graph,
 		    vk::ShaderStageFlagBits::eAllGraphics);
 }
 
+void updateCameraBuffer(RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const char *        mvpBufferNodeName,
+                        const Camera &      cam,
+                        uint32_t            idx)
+{
+	const auto &device = renderer.ctx;
+
+	struct
+	{
+		glm::mat4 view;
+		glm::mat4 proj;
+	} ubo = {};
+
+	// convert LH to RH system
+	ubo.view = glm::inverse(cam.model);
+	ubo.proj =
+	    glm::perspective(glm::radians(cam.fov),
+	                     device.swapchain.width / float(device.swapchain.height),
+	                     0.1f,
+	                     100.f);
+
+	ubo.proj[1][1] *= -1.f;
+
+	{
+		auto &uboNode = graph.getBufferNode(mvpBufferNodeName);
+		auto device = *renderer.ctx.dev;
+		BufferMapper mapper(device, uboNode.buffers[idx]);
+		std::memcpy(mapper.data, &ubo, sizeof(ubo));
+	}
+}
+
 vk::ImageView loadTexture(Renderer *          renderer,
                           const std::string & filepath,
                           std::vector<Image> &texture_storage)

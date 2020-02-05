@@ -10,7 +10,6 @@ layout (local_size_x = 64) in;
 
 layout(binding = 0) uniform UniformBufferObject
 {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 }
@@ -77,7 +76,7 @@ void main()
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	mat4 invMv = inverse(ubo.view * ubo.model);
+	mat4 invMv = inverse(ubo.view);
 	mat4 invProj = inverse(ubo.proj);
 
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);

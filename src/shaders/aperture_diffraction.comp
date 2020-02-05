@@ -10,7 +10,6 @@ layout (local_size_x = 64) in;
 
 layout(binding = 0) uniform UniformBufferObject
 {
-	mat4 model;
 	mat4 view;
 	mat4 proj;
 }
@@ -41,7 +40,8 @@ layout (binding = 3, rgba32f) uniform image2D accumbuffer;
 layout (binding = 4, rgba16f) uniform image2D position;
 layout (binding = 5, rgba16f) uniform image2D normal;
 layout (binding = 6, r32f)    uniform image2D transmission;
-layout (binding = 7, rgba8)   uniform image2D beauty;
+layout (binding = 7, r32f)    uniform image2D light_visibility;
+layout (binding = 8, rgba8)   uniform image2D beauty;
 
 DoubleSlitSettings fromSettings()
 {
@@ -72,9 +72,6 @@ void main()
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-
-	mat4 invMv = inverse(ubo.view * ubo.model);
-	mat4 invProj = inverse(ubo.proj);
 
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
 	int   phase_bin   = int(rand_phase_bin * settings.phase_bins);
@@ -113,6 +110,8 @@ void main()
 	if (p.a > 0.f) {
 		vec3 n    = imageLoad(normal, coord).xyz;
 		vec3 hitp = p.xyz;
+
+		float value = 0.f;
 		#pragma unroll
 		for (int j = 0; j < 32; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
@@ -126,18 +125,40 @@ void main()
 
 			ivec2 slit_coord = ivec2(
 			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
-			    imageSize(transmission).x);
+			    imageSize(transmission));
 
-			vec2 new = compute_complex_intensity(
-			    fromSettings(),
-			    slit_seed,
-			    n,
-				wavelength,
-			    vec2(settings.slit_width, settings.slit_height) *
-			        wavelength_scale,
-			    phase_shift,
-			    point_light,
-			    hitp);
+			vec3 slit_p;
+			vec2 slit_size = vec2(settings.slit_width, settings.slit_height) *
+			                 wavelength_scale;
+			switch (settings.aperture_type) {
+			case APERTURE_TYPE_RECTANGLE:
+				slit_p = random_sample_rectangular_slit(
+					slit_seed,
+					settings.dist,
+					settings.slit_pos,
+					slit_size,
+					settings.n_slits);
+				break;
+			case APERTURE_TYPE_ELIPSE:
+				slit_p = random_sample_circular_slit(
+					slit_seed,
+					settings.dist,
+					settings.slit_pos,
+					slit_size,
+					settings.n_slits);
+				break;
+			default: break;
+			}
+			Light l1 = standard_light(point_light, slit_p);
+			Light l2  = standard_light(PointLight(slit_p, point_light.color), hitp);
+			float len = l1.dir.w + l2.dir.w;
+			float inclination = 
+				0.5f * (1 + dot(normalize(hitp - p.xyz), n));
+			vec2 new = compute_complex_intensity(fromSettings(),
+			                                     wavelength,
+			                                     phase_shift,
+			                                     len) *
+			           inclination / len;
 
 			new *= 1.f - imageLoad(transmission, slit_coord).r;
 
@@ -152,23 +173,19 @@ void main()
 						   coord,
 						   vec4(vec2(0), oldCx.b + 1, 0));
 			}
-			float value = dot(new, new) * settings.light_intensity;
-
-			vec3 diffraction_color = value * point_light.color;
-
-			vec3 color = diffraction_color + max(0, dot(-ubo.view[3].xyz, n)) * vec3(.001);
-			new_color =
-			    (old.rgb * old.a + color) / (old.a + 1.f);
+			value = (value * j + dot(new, new)) / (j + 1);
 		}
+		value += lambert(standard_light(point_light, hitp), n) * imageLoad(light_visibility, coord).r;
+		new_color = value * point_light.color * settings.light_intensity;
 
 		if (i == 0) old = vec4(0);
-
-		new_color = new_color / (new_color + vec3(1));
-		imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
 	}
 	else {
 		new_color = vec3(0.1); //background
+		old = vec4(0);
 	}
+	new_color = (old.rgb * old.a + new_color) / (old.a + 1.f);
 	imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));
+	new_color = new_color / (new_color + vec3(1));
 	imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
 }
