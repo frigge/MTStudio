@@ -19,10 +19,8 @@ layout(binding = 1) uniform Settings
 {
 	vec4  point_light_pos;
 	vec4  slit_pos;
-	float dist;
 	float slit_width;
 	float slit_height;
-	int   n_slits;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -31,7 +29,6 @@ layout(binding = 1) uniform Settings
 	float light_intensity;
 	int   s;
 	int   wavelength_magnitude;
-	int   aperture_type;
 }
 settings;
 
@@ -47,10 +44,8 @@ DoubleSlitSettings fromSettings()
 {
 	return DoubleSlitSettings(settings.point_light_pos,
 	                          settings.slit_pos,
-	                          settings.dist,
 	                          settings.slit_width,
 	                          settings.slit_height,
-	                          settings.n_slits,
 	                          settings.phase_range,
 	                          settings.phase_bins,
 	                          settings.phase_samples,
@@ -58,8 +53,7 @@ DoubleSlitSettings fromSettings()
 	                          settings.wavelength_deviation,
 	                          settings.light_intensity,
 	                          settings.s,
-	                          settings.wavelength_magnitude,
-	                          settings.aperture_type);
+	                          settings.wavelength_magnitude);
 }
 
 void main()
@@ -84,7 +78,7 @@ void main()
 
 	mod(phase_shift, settings.phase_range);
 
-	PointLight point_light;
+	DoublePointLight point_light;
 	point_light.pos  = settings.point_light_pos.xyz;
 	float wavelength = settings.wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
@@ -113,7 +107,7 @@ void main()
 
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < 32; ++j) {
+		for (int j = 0; j < 4; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
@@ -127,38 +121,24 @@ void main()
 			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
 			    imageSize(transmission));
 
-			vec3 slit_p;
+			dvec3 slit_p;
 			vec2 slit_size = vec2(settings.slit_width, settings.slit_height) *
 			                 wavelength_scale;
-			switch (settings.aperture_type) {
-			case APERTURE_TYPE_RECTANGLE:
-				slit_p = random_sample_rectangular_slit(
-					slit_seed,
-					settings.dist,
-					settings.slit_pos,
-					slit_size,
-					settings.n_slits);
-				break;
-			case APERTURE_TYPE_ELIPSE:
-				slit_p = random_sample_circular_slit(
-					slit_seed,
-					settings.dist,
-					settings.slit_pos,
-					slit_size,
-					settings.n_slits);
-				break;
-			default: break;
-			}
-			Light l1 = standard_light(point_light, slit_p);
-			Light l2  = standard_light(PointLight(slit_p, point_light.color), hitp);
-			float len = l1.dir.w + l2.dir.w;
+
+			slit_p = random_sample_rectangular_slit(
+				slit_seed, settings.slit_pos, slit_size);
+
+			DoubleLight l1 = standard_double_light(point_light, slit_p);
+			DoubleLight l2 = standard_double_light(
+			    DoublePointLight(slit_p, point_light.color), hitp);
+			double len = l1.d + l2.d;
 			float inclination = 
 				0.5f * (1 + dot(normalize(hitp - p.xyz), n));
 			vec2 new = compute_complex_intensity(fromSettings(),
 			                                     wavelength,
 			                                     phase_shift,
 			                                     len) *
-			           inclination / len;
+			           inclination;
 
 			new *= 1.f - imageLoad(transmission, slit_coord).r;
 
@@ -175,7 +155,11 @@ void main()
 			}
 			value = (value * j + dot(new, new)) / (j + 1);
 		}
-		value += lambert(standard_light(point_light, hitp), n) * imageLoad(light_visibility, coord).r;
+		value +=
+		    lambert(standard_light(
+		                PointLight(vec3(point_light.pos), point_light.color), hitp),
+		            n) *
+		    imageLoad(light_visibility, coord).r;
 		new_color = value * point_light.color * settings.light_intensity;
 
 		if (i == 0) old = vec4(0);

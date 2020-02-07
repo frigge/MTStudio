@@ -136,6 +136,37 @@ vk::ImageView loadTexture(Renderer *          renderer,
 	return texture_storage.back().view;
 }
 
+void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
+{
+	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	                     size,
+	                     vk::BufferUsageFlagBits::eTransferDst,
+	                     Buffer::host_visible_flags);
+
+	{
+		OneShotCommandBuffer cmd{*renderer.ctx.dev,
+		                         *renderer.ctx.commandPool,
+		                         renderer.ctx.graphicsQueue};
+		auto                 prev_layout = img.layout;
+		img.setLayout(cmd.cmd, vk::ImageLayout::eTransferSrcOptimal);
+
+		vk::BufferImageCopy copyRegion;
+		copyRegion.setBufferOffset(0)
+		    .setImageExtent({img.width, img.height, 1})
+		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
+		    .setLayerCount(1);
+
+		cmd.cmd.copyImageToBuffer(
+		    img.image, img.layout, stagingBuffer.ref.vkbuffer, {copyRegion});
+
+		img.setLayout(cmd.cmd, prev_layout);
+	}
+	{
+		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
+		std::memcpy(dst, mapper.data, stagingBuffer.info.size);
+	}
+}
+
 // void initTextures(RenderGraph::Graph *graph, Renderer *renderer)
 // {
 // 	if (objects.meshData.perObject.names.size() <= 1) return;

@@ -133,7 +133,12 @@ intptr_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 				// writeImage(filename.begin(), buffer, img.width, img.height);
 			}
 			if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
-				auto buffer = downloadImage<uint32_t>(renderer, img);
+				std::vector<uint32_t> buffer(img.width * img.height *
+				                             img.depth * 4);
+				downloadImage(renderer,
+				              img,
+				              buffer.data(),
+				              buffer.size() * sizeof(uint32_t));
 				writeImage(filename.begin(), buffer, img.width, img.height);
 			}
 		}

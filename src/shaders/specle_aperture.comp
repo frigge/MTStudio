@@ -19,10 +19,8 @@ layout(binding = 1) uniform Settings
 {
 	vec4  point_light_pos;
 	vec4  slit_pos;
-	float dist;
 	float slit_width;
 	float slit_height;
-	int   n_slits;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -44,10 +42,8 @@ DoubleSlitSettings fromSettings()
 {
 	return DoubleSlitSettings(settings.point_light_pos,
 	                          settings.slit_pos,
-	                          settings.dist,
 	                          settings.slit_width,
 	                          settings.slit_height,
-	                          settings.n_slits,
 	                          settings.phase_range,
 	                          settings.phase_bins,
 	                          settings.phase_samples,
@@ -55,9 +51,10 @@ DoubleSlitSettings fromSettings()
 	                          settings.wavelength_deviation,
 	                          settings.light_intensity,
 	                          settings.s,
-	                          settings.wavelength_magnitude,
-	                          settings.aperture_type);
+	                          settings.wavelength_magnitude);
 }
+
+#define N_SAMPLES 1
 
 void main()
 {
@@ -67,8 +64,6 @@ void main()
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = vec2(coord) / vec2(size);
-	mat4 invMv = inverse(ubo.view);
-	mat4 invProj = inverse(ubo.proj);
 
 	int i = settings.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
@@ -80,34 +75,39 @@ void main()
 
 	mod(phase_shift, settings.phase_range);
 
-	PointLight point_light;
+	DoublePointLight point_light;
 	point_light.pos  = settings.point_light_pos.xyz;
 	float wavelength = settings.wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
 	                           .x *
 	                       settings.wavelength_deviation;
-	point_light.color =
-	    wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
-
 	if (settings.s == 0) {
-		for (int i = 0; i < settings.phase_bins; ++i) {
-			imageStore(transmission, coord, vec4(0));
-		}
+		imageStore(transmission, coord, vec4(0));
 	}
 
 	float wavelength_scale = 1.f / pow(10, settings.wavelength_magnitude - 1);
 
+	vec2 slit_size =
+	    vec2(settings.slit_width, settings.slit_height) * wavelength_scale;
+
 	vec3 n = imageLoad(normal, coord).xyz;
 
 	float value = 0.f;
-	vec3 virtual_slit_pos = inverse(ubo.view)[3].xyz;
-	Light reference_light = standard_light(point_light, virtual_slit_pos);
+	dvec3 point_on_slit = dvec3(uv * slit_size, 0);
+	dvec3 virtual_slit_pos =
+	    point_on_slit + dvec3(inverse(ubo.view)[3].xyz) +
+	          dvec3(-ubo.view[2].xyz) * (slit_size.x / (2.f * tan(PI * 0.125)));
 
+	DoubleLight reference_light =
+	    standard_double_light(point_light, point_on_slit + settings.slit_pos.xyz);
+
+	vec4 oldCx = imageLoad(specle_accumulation, coord);
+	if (i == 0) oldCx = vec4(0);
+
+	vec2 new = vec2(0);
 	#pragma unroll
-	for (int j = 0; j < 1; ++j) {
-		vec4 oldCx = imageLoad(specle_accumulation, coord);
-		if (i == 0) oldCx = vec4(0);
+	for (int j = 0; j < N_SAMPLES; ++j) {
 		px_seed = int(wang_hash(uint(px_seed)));
 
 		// compute_complex_intensity uses the px_seed-th 2,3-Halton
@@ -118,34 +118,37 @@ void main()
 
 		ivec2 sample_coord = ivec2(
 		    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
-		    imageSize(specle_accumulation));
-
-		vec2 slit_size =
-		    vec2(settings.slit_width, settings.slit_height) * wavelength_scale;
+		    size);
 
 		vec4 p = imageLoad(position, sample_coord);
 
-		Light std_light = standard_light(point_light, p.xyz);
-		vec2 new = vec2(0);
+		DoubleLight std_light = standard_double_light(point_light, p.xyz);
+		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
-			new = compute_complex_intensity(
+			cx = compute_complex_intensity(
 			    fromSettings(),
 			    wavelength,
 			    phase_shift,
-			    std_light.dir.w + reference_light.dir.w);
+			    std_light.d + distance(p.xyz, virtual_slit_pos));
 
-			vec2 reference_beam = compute_complex_intensity(
-			    fromSettings(),
-			    wavelength,
-			    phase_shift,
-			    reference_light.dir.w);
-
-			new += reference_beam;
-
-			new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
-			imageStore(
-				specle_accumulation, coord, vec4(new, oldCx.b, oldCx.a + 1.f));
-			imageStore(transmission, coord, vec4(dot(new, new)));
+			cx += compute_complex_intensity(
+				fromSettings(),
+				wavelength,
+				phase_shift,
+				reference_light.d);
 		}
+
+		new += cx;
 	}
+	new *= settings.light_intensity * 0.001f;
+	// new /= float(N_SAMPLES);
+	// new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
+	new = new * min(1.f, oldCx.a) + oldCx.rg;
+	imageStore(
+		specle_accumulation, coord, vec4(new, oldCx.b, oldCx.a + 1.f));
+
+	float res = dot(new, new);
+	// res = res / (res + 1);
+	res = max(0.f, min(1.f, res));
+	imageStore(transmission, coord, vec4(res));
 }

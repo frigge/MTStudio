@@ -67,53 +67,10 @@ struct App
 
 extern App app;
 
-template<typename T>
-std::vector<T> downloadImage(const Renderer &renderer, Image &img)
-{
-	uint8_t channels = 4;
-	// switch (img.format) {
-	// case vk::Format::eR32G32B32A32Sfloat:
-	// case vk::Format::eR8G8B8A8Uint:
-	// 	channels = 4;
-	// case vk::Format::eR32G32B32Sfloat:
-	// case vk::Format::eR8G8B8Uint:
-	// 	channels = 3;
-	// default:
-	// 	throw std::runtime_error("Unsupported Image format");
-	// }
-
-	size_t size =  img.width * img.height * img.depth * channels;
-	std::vector<T> ret(size);
-	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
-	                     ret.size() * sizeof(T),
-	                     vk::BufferUsageFlagBits::eTransferDst,
-	                     Buffer::host_visible_flags);
-
-	{
-		OneShotCommandBuffer cmd{*renderer.ctx.dev,
-								 *renderer.ctx.commandPool,
-								 renderer.ctx.graphicsQueue};
-		auto prev_layout = img.layout;
-		img.setLayout(cmd.cmd, vk::ImageLayout::eTransferSrcOptimal);
-
-		vk::BufferImageCopy copyRegion;
-		copyRegion.setBufferOffset(0)
-		    .setImageExtent({img.width, img.height, 1})
-		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
-		    .setLayerCount(1);
-
-		cmd.cmd.copyImageToBuffer(
-		    img.image, img.layout, stagingBuffer.ref.vkbuffer, {copyRegion});
-
-		img.setLayout(cmd.cmd, prev_layout);
-	}
-	{
-		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
-		std::memcpy(ret.data(), mapper.data, stagingBuffer.info.size);
-	}
-
-	return ret;
-}
+void downloadImage(const Renderer &renderer,
+                   Image &         img,
+                   void *          dst,
+                   size_t          size);
 
 void loadScene(RenderGraph::Graph &       graph,
                Renderer &                 renderer,

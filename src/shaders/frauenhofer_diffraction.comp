@@ -19,10 +19,8 @@ layout(binding = 1) uniform Settings
 {
 	vec4  point_light_pos;
 	vec4  slit_pos;
-	float dist;
 	float slit_width;
 	float slit_height;
-	int   n_slits;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -31,7 +29,6 @@ layout(binding = 1) uniform Settings
 	float light_intensity;
 	int   s;
 	int   wavelength_magnitude;
-	int   aperture_type;
 }
 settings;
 
@@ -44,10 +41,8 @@ DoubleSlitSettings fromSettings()
 {
 	return DoubleSlitSettings(settings.point_light_pos,
 	                          settings.slit_pos,
-	                          settings.dist,
 	                          settings.slit_width,
 	                          settings.slit_height,
-	                          settings.n_slits,
 	                          settings.phase_range,
 	                          settings.phase_bins,
 	                          settings.phase_samples,
@@ -55,8 +50,7 @@ DoubleSlitSettings fromSettings()
 	                          settings.wavelength_deviation,
 	                          settings.light_intensity,
 	                          settings.s,
-	                          settings.wavelength_magnitude,
-	                          settings.aperture_type);
+	                          settings.wavelength_magnitude);
 }
 
 void main()

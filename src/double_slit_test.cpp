@@ -29,10 +29,8 @@ struct ShaderSettings
 {
 	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
 	glm::vec4 slit_pos{0, 0, 0.4, 1.0};
-	float     distance{0.007};  // 7mm
 	float     slit_width{1.5};
 	float     slit_height{1.5};
-	int       n_slits{1};
 	float     phase_range{0.f};
 	int       phase_bins{1};
 	int       phase_samples{0};
@@ -41,7 +39,6 @@ struct ShaderSettings
 	float     light_intensity{1.f};
 	int       s{0};
 	int       wavelength_magnitude{6};
-	int       aperture_type{APERTURE_TYPE_RECTANGLE};
 };
 
 struct Settings : ShaderSettings
@@ -390,9 +387,9 @@ void init_double_slit_test(GLFWwindow *        window,
 		                  (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
 		                   glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
 		     ImGui::Text("Sample: %i", double_slit_settings.s);
+		     static Camera tmp_cam;
+		     static bool   hologram_cam = false;
 		     if (ImGui::CollapsingHeader("Camera")) {
-			     static bool   hologram_cam = false;
-				 static Camera tmp_cam;
 			     if (ImGui::RadioButton("Hologram Cam", hologram_cam) && !hologram_cam) {
 				     tmp_cam      = app.cam;
 				     app.cam      = double_slit_settings.hologram_cam;
@@ -418,13 +415,10 @@ void init_double_slit_test(GLFWwindow *        window,
 				     reset = true;
 			     }
 		     }
+			 if (hologram_cam) {
+				 double_slit_settings.hologram_cam = app.cam;
+			 }
 		     if (ImGui::CollapsingHeader("Slit/Aperture")) {
-			     reset |= ImGui::DragFloat("distance",
-			                               &double_slit_settings.distance,
-			                               0.0001f,
-			                               0.0f,
-			                               10000.f,
-			                               "%.4f");
 			     reset |=
 			         ImGui::Checkbox("symmetric_aperture",
 			                         &double_slit_settings.symmetric_aperture);
@@ -446,16 +440,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     double_slit_settings.slit_height =
 				         double_slit_settings.slit_width;
 			     }
-			     reset |= ImGui::SliderInt(
-			         "n_slits", &double_slit_settings.n_slits, 1, 10);
-
-			     static const char *aperture_types[] = {"Rectangle", "Elipse"};
-			     reset |= ImGui::Combo(
-			         "aperture type",
-			         &double_slit_settings.aperture_type,
-			         aperture_types,
-			         sizeof(aperture_types) / sizeof(const char *));
-		     }
+			 }
 
 		     if (ImGui::CollapsingHeader("Scene")) {
 			     reset |=
@@ -569,17 +554,10 @@ void init_double_slit_test(GLFWwindow *        window,
 			     static Array<float> nominal_values;
 			     if (nominal_values.empty() || reset || range_changed) {
 				     nominal_values.resize(values.size());
-				     switch (double_slit_settings.aperture_type) {
-				     case APERTURE_TYPE_RECTANGLE:
-					     compute_rectangular_aperture_interference(
-					         nominal_values, img.width, img.height, row, range);
-					     break;
-				     case APERTURE_TYPE_ELIPSE:
-					     compute_eliptic_aperture_interference(nominal_values);
-					     break;
-				     }
-			     }
-			     plot_graph(values, nominal_values);
+					 compute_rectangular_aperture_interference(
+						 nominal_values, img.width, img.height, row, range);
+				 }
+				 plot_graph(values, nominal_values);
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
@@ -607,18 +585,19 @@ void init_double_slit_test(GLFWwindow *        window,
 			     auto   rect_size = glm::vec2(rect.Max) - glm::vec2(rect.Min);
 			     auto * drawList  = ImGui::GetWindowDrawList();
 			     drawList->AddImage((ImTextureID)descIdx, rect.Min, rect.Max);
-			     static int cursor_radius = 4;
+				 static int real_cursor_radius = 4;
 			     if (ImGui::IsItemHovered()) {
 				     drawList->AddCircle(ImGui::GetMousePos(),
-				                         cursor_radius,
+				                         real_cursor_radius,
 				                         IM_COL32(255, 255, 255, 255));
 			     }
 
-			     float      px_size = rect_size.x / imageNode.width;
+			     float      px_size = imageNode.width / rect_size.x;
+			     int cursor_radius = real_cursor_radius * px_size;
 			     glm::vec2  mpos    = ImGui::GetMousePos();
 			     glm::vec2  rmin    = rect.Min;
 			     glm::ivec2 image_mouse_px =
-			         glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) / px_size);
+			         glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) * px_size);
 
 			     if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
 				     auto *data = (float *)transmission_tx.data();
@@ -653,7 +632,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     double_slit_settings.s = 0;
 			     }
 			     ImGui::DragInt("Cursor Radius",
-			                    &cursor_radius,
+			                    &real_cursor_radius,
 			                    1,
 			                    1,
 			                    imageNode.width / 2);
@@ -662,6 +641,13 @@ void init_double_slit_test(GLFWwindow *        window,
 				 if (ImGui::Checkbox("Capture Specle Pattern", &capture_specle)) {
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
 				         .enabled = capture_specle;
+
+				     if (!capture_specle) {
+					     downloadImage(renderer,
+					                   graph.imageStore[imageNode.idx[0]],
+					                   transmission_tx.data(),
+					                   transmission_tx.size(0));
+				     }
 			     }
 		     }
 		     if (reset) {

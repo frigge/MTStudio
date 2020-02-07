@@ -2,53 +2,6 @@
 #define PI 3.1415926535
 #endif
 
-vec3 random_sample_circular_slit(ivec3 seed,
-                                 float slit_dist,
-                                 vec4  slit_pos,
-                                 vec2  slit_size,
-                                 int   n_slits)
-{
-	float half_dist = slit_dist * 0.5f;
-	float total_width = slit_size.x * n_slits + slit_dist * (n_slits - 1);
-
-	uint slitIdx     = randInt(seed.z, 0, n_slits);
-	vec3 slit_center = vec3((slit_size.x - total_width) * 0.5f, 0, 0) + slit_pos.xyz;
-	slit_center.x += slitIdx * (slit_size.x + slit_dist);
-
-	vec2 xi = vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y));
-	// vec2 xi = vec2(randFloat(seed.x), randFloat(seed.y));
-	float phi      = 2 * PI * xi.x;
-	float sinTheta = sqrt(1.f - xi.y);
-
-	return slit_center +
-	       vec3((vec2(sinTheta * cos(phi), sinTheta * sin(phi)) - vec2(0.5)) *
-	                slit_size,
-	            0);
-}
-
-vec3 random_sample_rectangular_slit(
-    ivec3 seed, float slit_dist, vec4 slit_pos, vec2 slit_size, int n_slits)
-{
-	float half_dist = slit_dist * 0.5f;
-	float total_width = slit_size.x * n_slits + slit_dist * (n_slits - 1);
-
-	uint  slitIdx     = randInt(seed.z, 0, n_slits);
-	vec3  slit_center = vec3((slit_size.x - total_width) * 0.5f, 0, 0) + slit_pos.xyz;
-	slit_center.x += slitIdx * (slit_size.x + slit_dist);
-
-	return slit_center +
-	       vec3((vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y)) - vec2(0.5)) *
-	           slit_size, 0);
-}
-
-float random_phase_shift(int seed, float phase_range)
-{
-	return randFloat(seed) * phase_range;
-}
-
-const int APERTURE_TYPE_RECTANGLE = 0;
-const int APERTURE_TYPE_ELIPSE    = 1;
-
 const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_SLIT             = 1;
 const int RANDOM_SLIT_POS_X       = 2;
@@ -67,10 +20,8 @@ const int RANDOM_PHASE_DIMENSIONS = 3;
 struct DoubleSlitSettings {
 	vec4  point_light_pos;
 	vec4  slit_pos;
-	float dist;
 	float slit_width;
 	float slit_height;
-	int   n_slits;
 	float phase_range;
 	int   phase_bins;
 	int   phase_samples;
@@ -79,25 +30,51 @@ struct DoubleSlitSettings {
 	float light_intensity;
 	int   s;
 	int   wavelength_magnitude;
-	int   aperture_type;
 };
+
+vec3 random_sample_circular_slit(ivec3 seed,
+                                 vec4  slit_pos,
+                                 vec2  slit_size)
+{
+	vec3 slit_center = slit_pos.xyz;
+
+	vec2 xi = vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y));
+	float phi      = 2 * PI * xi.x;
+	float sinTheta = sqrt(1.f - xi.y);
+
+	return slit_center +
+	       vec3((vec2(sinTheta * cos(phi), sinTheta * sin(phi)) - vec2(0.5)) *
+	                slit_size,
+	            0);
+}
+
+dvec3 random_sample_rectangular_slit(ivec3 seed, vec4 slit_pos, vec2 slit_size)
+{
+	vec3  slit_center = slit_pos.xyz;
+
+	return slit_center +
+	       vec3((vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y)) -
+	             vec2(0.5)) *
+	            slit_size, 0.f);
+}
+
+float random_phase_shift(int seed, float phase_range)
+{
+	return randFloat(seed) * phase_range;
+}
 
 vec2 compute_complex_intensity(in const DoubleSlitSettings settings,
                                float                       wavelength,
                                float                       phase_shift,
-                               float                       len)
+                               double                      len)
 {
-
 	float wave_mag = pow(10, settings.wavelength_magnitude - 1);
 	float inv_wave_mag = 1 / wave_mag;
-	float lambda = wavelength * inv_wave_mag;
-	float k = 2.f * PI / lambda;
+	double lambda = double(wavelength * inv_wave_mag);
+	float phase = float(mod(len, lambda) / lambda);
+	phase *= 2. * PI;
 
-	float dphase = k * len;
-	dphase += phase_shift;
-	float phase = float(mod(dphase, 2 * PI));
-
-	return vec2(cos(phase), sin(phase));
+	return vec2(cos(phase), sin(phase)) / float(len);
 }
 
 float sinc(float x)
