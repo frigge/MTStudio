@@ -13,7 +13,15 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 512 512;
+	size                         = 1024 1024;
+	transfer_destination         = true;
+	transfer_source              = true;
+
+[Image:specle_accumulation]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = rgba32;
+	size                         = 1024 1024;
 	transfer_destination         = true;
 
 [DescriptorSet:transmission]
@@ -77,13 +85,6 @@
 
 	[Pipeline:hologram_view/pipeline]
 		assets = scene_geometry/scene;
-
-[Image:specle_accumulation]
-	per_swapchain_image          = false;
-	inherit_swapchain_resolution = false;
-	format                       = rgba32;
-	size                         = 512 512;
-	transfer_destination         = true;
 
 [Module:specle] path = modules/compute.rg;
 	[Shader:specle/shader]
