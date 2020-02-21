@@ -15,46 +15,16 @@ layout(binding = 0) uniform UniformBufferObject
 }
 ubo;
 
-layout(binding = 1) uniform Settings
-{
-	vec4  point_light_pos;
-	vec4  slit_pos;
-	float slit_width;
-	float slit_height;
-	float phase_range;
-	int   phase_bins;
-	int   phase_samples;
-	float wavelength_mean;
-	float wavelength_deviation;
-	float light_intensity;
-	int   s;
-	int   wavelength_magnitude;
-}
-settings;
+//binding = 1 defined in wave_optics.glsl
 
 layout (binding = 2, rgba32f) uniform image2D phase_accumbuffer[MAX_PHASE_BINS];
 layout (binding = 3, rgba32f) uniform image2D accumbuffer;
 layout (binding = 4, rgba16f) uniform image2D position;
 layout (binding = 5, rgba16f) uniform image2D normal;
-layout (binding = 6, r32f)    uniform image2D transmission;
-layout (binding = 7, r32f)    uniform image2D light_visibility;
-layout (binding = 8, rgba8)   uniform image2D beauty;
-
-DoubleSlitSettings fromSettings()
-{
-	return DoubleSlitSettings(settings.point_light_pos,
-	                          settings.slit_pos,
-	                          settings.slit_width,
-	                          settings.slit_height,
-	                          settings.phase_range,
-	                          settings.phase_bins,
-	                          settings.phase_samples,
-	                          settings.wavelength_mean,
-	                          settings.wavelength_deviation,
-	                          settings.light_intensity,
-	                          settings.s,
-	                          settings.wavelength_magnitude);
-}
+layout (binding = 6, r32f)    uniform image2D aperture;
+layout (binding = 7, r32f)    uniform image2D phase_shift_tx;
+layout (binding = 8, r32f)    uniform image2D light_visibility;
+layout (binding = 9, rgba8)   uniform image2D beauty;
 
 void main()
 {
@@ -95,19 +65,24 @@ void main()
 		}
 	}
 
-	float wavelength_scale = 1.f / pow(10, settings.wavelength_magnitude - 1);
+	float wavelength_scale = 1.f / pow(10, 5);
 
 	vec4 p = imageLoad(position, coord);
 	vec3 new_color = vec3(0);
+
+	vec3 slit_n = vec3(0, 0, -1);
 
 	vec4 old  = imageLoad(accumbuffer, coord);
 	if (p.a > 0.f) {
 		vec3 n    = imageLoad(normal, coord).xyz;
 		vec3 hitp = p.xyz;
 
+		vec2 slit_size =
+		    vec2(settings.slit_width, settings.slit_height) * wavelength_scale;
+
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < 4; ++j) {
+		for (int j = 0; j < 16; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
@@ -117,31 +92,43 @@ void main()
 									px_seed + RANDOM_SLIT_POS_Y,
 									px_seed + RANDOM_SLIT);
 
-			ivec2 slit_coord = ivec2(
-			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
-			    imageSize(transmission));
+			vec2 slit_uv =
+			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y));
 
 			dvec3 slit_p;
-			vec2 slit_size = vec2(settings.slit_width, settings.slit_height) *
-			                 wavelength_scale;
 
 			slit_p = random_sample_rectangular_slit(
 				slit_seed, settings.slit_pos, slit_size);
 
+			// float slit_sample_prob = slit_size.x * slit_size.y;
+			float slit_sample_prob = 1.f;
+
 			DoubleLight l1 = standard_double_light(point_light, slit_p);
 			DoubleLight l2 = standard_double_light(
 			    DoublePointLight(slit_p, point_light.color), hitp);
+
 			double len = l1.d + l2.d;
-			float inclination = 
-				0.5f * (1 + dot(normalize(hitp - p.xyz), n));
-			vec2 new = compute_complex_intensity(fromSettings(),
-			                                     wavelength,
-			                                     phase_shift,
-			                                     len) *
-			           inclination;
+			float inclination = max(0.f, dot(normalize(p.xyz - vec3(slit_p)), slit_n));
 
-			new *= 1.f - imageLoad(transmission, slit_coord).r;
+			//phase modulation for hologram
+			float aperture_phase_shift =
+			    imageLoad(phase_shift_tx,
+			              ivec2(slit_uv * imageSize(phase_shift_tx)))
+			        .r;
 
+			vec2 new = compute_complex_intensity(
+			               wavelength,
+			               phase_shift + aperture_phase_shift * 2.f * PI,
+			               len) *
+			           inclination * slit_sample_prob;
+
+			//amplitude modulation
+			new *= 1.f - imageLoad(aperture,
+			                       ivec2(slit_uv * imageSize(aperture)))
+			                 .r;
+
+			//radiance is amplitude squared, thus we need to compensate for that here
+			new *= sqrt(lambert(vec3(l2.dir.xyz), n));
 			new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
 			imageStore(phase_accumbuffer[phase_bin],
 					   coord,
@@ -155,11 +142,18 @@ void main()
 			}
 			value = (value * j + dot(new, new)) / (j + 1);
 		}
-		value +=
-		    lambert(standard_light(
-		                PointLight(vec3(point_light.pos), point_light.color), hitp),
-		            n) *
-		    imageLoad(light_visibility, coord).r;
+		Light std_point_light = standard_light(
+		    PointLight(vec3(point_light.pos), point_light.color), hitp);
+
+		float light_vis = imageLoad(light_visibility, coord).r;
+
+		float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
+		                        (std_point_light.dir.w * std_point_light.dir.w);
+		// vec2 new_direct = compute_complex_intensity(
+		//     wavelength, phase_shift, std_point_light.dir.w);
+		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
+
+		    value = mix(value, diffuse_shading, light_vis);
 		new_color = value * point_light.color * settings.light_intensity;
 
 		if (i == 0) old = vec4(0);

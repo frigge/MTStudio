@@ -42,6 +42,10 @@ set(shader_src
   src/shaders/gbuffer.rgen
   src/shaders/anyhit.rahit
   src/shaders/miss.rmiss
+  src/shaders/reduce_rows.comp
+  src/shaders/reduce_columns.comp
+  src/shaders/sobel.comp
+  src/shaders/compute_cdf.comp
   )
 
 set(imgui_files

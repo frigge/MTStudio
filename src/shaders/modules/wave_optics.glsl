@@ -17,7 +17,11 @@ const int RANDOM_PHASE_DIMENSIONS = 3;
 
 #define MAX_PHASE_BINS 32
 
-struct DoubleSlitSettings {
+#define MAX_HOLOGRAM_POINTS 32
+
+layout(binding = 1) uniform Settings
+{
+	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
 	vec4  point_light_pos;
 	vec4  slit_pos;
 	float slit_width;
@@ -29,8 +33,9 @@ struct DoubleSlitSettings {
 	float wavelength_deviation;
 	float light_intensity;
 	int   s;
-	int   wavelength_magnitude;
-};
+	int   n_hologram_points;
+}
+settings;
 
 vec3 random_sample_circular_slit(ivec3 seed,
                                  vec4  slit_pos,
@@ -63,18 +68,18 @@ float random_phase_shift(int seed, float phase_range)
 	return randFloat(seed) * phase_range;
 }
 
-vec2 compute_complex_intensity(in const DoubleSlitSettings settings,
-                               float                       wavelength,
-                               float                       phase_shift,
-                               double                      len)
+vec2 compute_complex_intensity(float wavelength, float phase_shift, double len)
 {
-	float wave_mag = pow(10, settings.wavelength_magnitude - 1);
+	float wave_mag = pow(10, 5);
 	float inv_wave_mag = 1 / wave_mag;
 	double lambda = double(wavelength * inv_wave_mag);
 	float phase = float(mod(len, lambda) / lambda);
 	phase *= 2. * PI;
+	phase += phase_shift;
 
-	return vec2(cos(phase), sin(phase)) / float(len);
+	vec2 cx = vec2(cos(phase), sin(phase));
+	return cx;
+	// return cx.yx * vec2(1, -1) / (float(len) * float(lambda) * -1.f);
 }
 
 float sinc(float x)

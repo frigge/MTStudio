@@ -6,16 +6,32 @@
 	per_swapchain_image          = false;
 	format                       = rgba32;
 
-# [DescriptorSet:output_phase_accumbuffer]
-# 	textures = phase_accumbuffer:allgraphics;
+[Image:aperture]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = r32;
+	size                         = 256 256;
+	transfer_destination         = true;
+	transfer_source              = true;
 
-[Image:transmission]
+[Image:aperture_cdf]
+	format = r32;
+	size   = 256 257;
+
+[Image:tmp_aperture_cdf]
+	format = r32;
+	size   = 256 257;
+
+[Image:phase_shift_tx]
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
 	size                         = 1024 1024;
 	transfer_destination         = true;
 	transfer_source              = true;
+
+[DescriptorSet:output_phase_shift_tx]
+	textures = phase_shift_tx:allgraphics;
 
 [Image:specle_accumulation]
 	per_swapchain_image          = false;
@@ -24,8 +40,8 @@
 	size                         = 1024 1024;
 	transfer_destination         = true;
 
-[DescriptorSet:transmission]
-	textures = transmission:allgraphics;
+[DescriptorSet:aperture]
+	textures = aperture:allgraphics;
 
 [Image:accumbuffer]
 	inherit_swapchain_resolution = true;
@@ -51,20 +67,48 @@
 	[RenderPass:rt_shadows/raytracer]
 		dependencies = gbuffer/gbuffer;
 
+#compute PDF from aperture image
+[Image:aperture_pdf]
+	format = r32;
+	size   = 256 256;
+
+[DescriptorSet:output_pdf]
+	textures = aperture_pdf:allgraphics;
+
+[Module:sobol] path = modules/compute.rg;
+	[Shader:sobol/shader] path = shaders/sobel.comp.spv;
+	[DescriptorSet:sobol/desc]
+		storageimages = aperture:compute
+		                aperture_pdf:compute;
+
+	[RenderPass:sobol/rp]
+		pretransitions  = aperture:general aperture_pdf:general;
+		posttransitions = aperture:shaderreadonlyoptimal
+		                  aperture_pdf:shaderreadonlyoptimal;
+
+[Module:aperture_cdf_computation] path = modules/compute_cdf.rg;
+	[DescriptorSet:aperture_cdf_computation/cdf/desc]
+		storageimages = aperture:compute
+		                tmp_aperture_cdf:compute
+		                aperture_cdf:compute;
+
 [Module:mc_nslit] path = modules/compute.rg;
 	[Shader:mc_nslit/shader]
 		path = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:mc_nslit/rp]
-		dependencies    = rt_shadows/raytracer;
+		dependencies    = rt_shadows/raytracer sobol/rp;
 		pretransitions  = imgui/output:general
 		                  gbuffer/normal:general
 		                  gbuffer/position:general
-		                  transmission:general;
+		                  phase_shift_tx:general
+		                  aperture:general;
+
 		posttransitions = imgui/output:shaderreadonlyoptimal
 		                  gbuffer/normal:shaderreadonlyoptimal
 		                  gbuffer/position:shaderreadonlyoptimal
-		                  transmission:shaderreadonlyoptimal
+		                  aperture:shaderreadonlyoptimal
+		                  phase_shift_tx:shaderreadonlyoptimal
 		                  rt_shadows/light_visibility:shaderreadonlyoptimal;
 
 	[DescriptorSet:mc_nslit/desc]
@@ -73,8 +117,9 @@
 		                accumbuffer:compute
 		                gbuffer/position:compute
 		                gbuffer/normal:compute
-						transmission:compute
-						rt_shadows/light_visibility:compute
+		                aperture:compute
+		                phase_shift_tx:compute
+		                rt_shadows/light_visibility:compute
 		                imgui/output:compute;
 
 [Buffer:hologram_view]
@@ -94,18 +139,18 @@
 		ubos          = hologram_view:compute imgui/settings:compute;
 		storageimages = hologram_view/position:compute
 		                hologram_view/normal:compute
-		                transmission:compute
-		                specle_accumulation:compute;
+		                specle_accumulation:compute
+		                phase_shift_tx:compute;
 
 	[RenderPass:specle/rp]
 		dependencies    = hologram_view/gbuffer;
 		enabled         = false;
-		pretransitions  = transmission:general
-		                  hologram_view/normal:general
-		                  hologram_view/position:general;
-		posttransitions = transmission:shaderreadonlyoptimal
-		                  hologram_view/normal:shaderreadonlyoptimal
-		                  hologram_view/position:shaderreadonlyoptimal;
+		pretransitions  = hologram_view/normal:general
+		                  hologram_view/position:general
+		                  phase_shift_tx:general;
+		posttransitions = hologram_view/normal:shaderreadonlyoptimal
+		                  hologram_view/position:shaderreadonlyoptimal
+		                  phase_shift_tx:shaderreadonlyoptimal;
 
 [Module:frauenhofer_nslit] path = modules/compute.rg;
 	[Shader:frauenhofer_nslit/shader]

@@ -25,8 +25,11 @@ enum Method : int
 	METHOD_MONTECARLO = 0, METHOD_FRAUENHOFER = 1
 };
 
+#define MAX_HOLOGRAM_POINTS 32
+
 struct ShaderSettings
 {
+	glm::vec4 hologram_pos[MAX_HOLOGRAM_POINTS];
 	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
 	glm::vec4 slit_pos{0, 0, 0.4, 1.0};
 	float     slit_width{1.5};
@@ -38,7 +41,7 @@ struct ShaderSettings
 	float     wavelength_deviation{0};
 	float     light_intensity{1.f};
 	int       s{0};
-	int       wavelength_magnitude{6};
+	int       n_hologram_points{1};
 };
 
 struct Settings : ShaderSettings
@@ -124,9 +127,8 @@ bool intersect_plane(Ray r, glm::vec3 p, glm::vec3 n, glm::vec3 &hitp)
 void compute_rectangular_aperture_interference(
     Array<float> &values, uint32_t w, uint32_t h, uint32_t y, float range)
 {
-	float lambda = double_slit_settings.wavelength_mean /
-	               pow(10, double_slit_settings.wavelength_magnitude - 1);
-	glm::mat4 invMv = app.cam.model;
+	float     lambda = double_slit_settings.wavelength_mean / pow(10, 5);
+	glm::mat4 invMv  = app.cam.model;
 	glm::mat4 proj =
 	    glm::perspective(glm::radians(app.cam.fov),
 	                     w / float(h),
@@ -138,10 +140,8 @@ void compute_rectangular_aperture_interference(
 	glm::vec3 n(0, 0, -1);
 	glm::vec3 p(0);
 
-	float slit_width = double_slit_settings.slit_width /
-	                   pow(10, double_slit_settings.wavelength_magnitude - 1);
-	float slit_height = double_slit_settings.slit_width /
-	                   pow(10, double_slit_settings.wavelength_magnitude - 1);
+	float slit_width  = double_slit_settings.slit_width / pow(10, 5);
+	float slit_height = double_slit_settings.slit_width / pow(10, 5);
 
 	for (uint32_t i = 0; i < values.size(); ++i) {
 		float a = slit_width * 0.5f;
@@ -251,7 +251,7 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
 }
 
-bool draw_3d_pos(glm::mat4 vp, ImRect rect, glm::vec4 pos)
+bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected)
 {
 	glm::vec2 mousePos = ImGui::GetMousePos();
 	auto * drawList = ImGui::GetWindowDrawList();
@@ -265,31 +265,59 @@ bool draw_3d_pos(glm::mat4 vp, ImRect rect, glm::vec4 pos)
 	px *= size;
 
 	px += glm::vec2(rect.Min);
+	drawList->AddText(px + glm::vec2(0, -20), IM_COL32(255, 255, 255, 255), label);
 
-	drawList->AddCircleFilled(px, 4.f, IM_COL32(255, 255, 255, 255));
+	bool  hovered = false;
+	auto  color   = IM_COL32(255, 255, 255, 255);
+	float radius  = 4.f;
+	if (selected) {
+		color  = IM_COL32(150, 150, 150, 255);
+		radius = 3.f;
+	} else {
+		auto v = glm::vec2(px.x - mousePos.x, px.y - mousePos.y);
 
-	auto v = glm::vec2(px.x - mousePos.x, px.y - mousePos.y);
+		float distsq = glm::dot(v, v);
+		float dist   = sqrt(distsq);
 
-	float     distsq = glm::dot(v, v);
-	float dist  = sqrt(distsq);
+		static const float click_radius = 8.f;
+		hovered                         = dist < click_radius;
+		if (hovered) {
+			radius = click_radius;
+			color  = IM_COL32(170, 170, 255, 255);
+		}
+	}
+	drawList->AddCircleFilled(px, radius, color);
 
-	// auto dist = glm::distance(px, mousePos);
-
-	// ImGui::Text("px: (%f, %f), mpos: (%f, %f), distance: %f, distance2: %f, distsq: %f, v: (%f, %f), pos: (%f, %f, %f)",
-	//             px.x,
-	//             px.y,
-	//             mousePos.x,
-	//             mousePos.y,
-	//             dist,
-	//             dist2,
-	// 			distsq,
-	//             v.x,
-	//             v.y,
-	//             pos.x,
-	//             pos.y,
-	//             pos.z);
-	return ImGui::IsMouseClicked(0) && dist < 4.f;
+	return ImGui::IsMouseClicked(0) && hovered;
 }
+
+bool transform_3d_pos(const char *     label,
+                      const glm::mat4 &view,
+                      const glm::mat4 &proj,
+                      const ImRect &   rect,
+                      glm::vec4 *      pos,
+                      bool             active)
+{
+	if (active) {
+		glm::mat4 mat(1);
+		mat[3] = *pos;
+
+		ImGuizmo::Manipulate(glm::value_ptr(view),
+		                     glm::value_ptr(proj),
+		                     ImGuizmo::TRANSLATE,
+		                     ImGuizmo::WORLD,
+		                     glm::value_ptr(mat),
+		                     NULL,
+		                     NULL);
+		*pos = mat[3];
+		draw_3d_pos(label, proj * view, rect, *pos, true);
+	}
+	else {
+		return draw_3d_pos(label, proj * view, rect, *pos, false);
+	}
+	return false;
+}
+
 
 }  // namespace
 
@@ -346,6 +374,49 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	}
 }
 
+void copy_image(vk::CommandBuffer cmd, const Image &src, Image &dst)
+{
+	vk::ImageCopy region;
+	region.setExtent({src.width, src.height, 1});
+	region.srcSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
+	region.dstSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
+	cmd.copyImage(src.image, src.layout, dst.image, dst.layout, 1, &region);
+}
+
+void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	auto &apertureImageNode  = graph.getImageNode("aperture_tx");
+	auto &apertureCDFNode    = graph.getImageNode("aperture_cdf");
+	auto &tmpApertureCDFNode = graph.getImageNode("tmp_aperture_cdf");
+
+	auto &apertureImage       = graph.imageStore[apertureImageNode.idx[0]];
+	auto &apertureCDFImage    = graph.imageStore[apertureCDFNode.idx[0]];
+	auto &tmpApertureCDFImage = graph.imageStore[tmpApertureCDFNode.idx[0]];
+
+	auto &computeCDFPipelineNode = graph.getPipelineNode("aperture_cdf_computation/cdf/pipeline");
+
+	CommandBuffer cmd{*renderer.ctx.dev,
+	                  *renderer.ctx.commandPool,
+	                  renderer.ctx.graphicsQueue};
+
+	uint32_t threadCnt = apertureImage.width * apertureImage.height;
+	for (uint32_t i = 0; i < ceil(log2(double(apertureImageNode.width))); ++i) {
+		cmd.begin();
+		cmd.end();
+		auto &pipeline = renderer.computePipelines[computeCDFPipelineNode.idx];
+		pipeline.bind(cmd.cmd);
+		cmd.cmd.pushConstants(*pipeline.pipelineLayout,
+		                      vk::ShaderStageFlagBits::eCompute,
+		                      0,
+		                      sizeof(uint32_t),
+		                      &i);
+		cmd.cmd.dispatch(threadCnt / 64, 1, 1);
+		copy_image(cmd.cmd, apertureCDFImage, tmpApertureCDFImage);
+		cmd.submit();
+		cmd.wait();
+	}
+}
+
 void init_double_slit_test(GLFWwindow *        window,
                            RenderGraph::Graph &graph,
                            Renderer &          renderer,
@@ -358,6 +429,10 @@ void init_double_slit_test(GLFWwindow *        window,
 	hologramViewProjNode.size = sizeof(glm::mat4) * 2;
 	double_slit_settings.s = 0;
 
+	for (int i = 0; i < MAX_HOLOGRAM_POINTS; ++i) {
+		double_slit_settings.hologram_pos[i] = glm::vec4(0, 0, 0, 1);
+	}
+
 	app.cam.model = glm::inverse(
 	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
@@ -366,19 +441,23 @@ void init_double_slit_test(GLFWwindow *        window,
 	          &graph.getPipelineNode("gbuffer/pipeline"),
 	          cfg.geometry_file);
 
-	auto &imageNode = graph.getImageNode("transmission");
-	static Texture transmission_tx =
-	    Texture(imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT);
-	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
-	specle_pipeline.compute_threads = imageNode.width * imageNode.height;
-	auto &hologram_view_rp = graph.getRenderPassNode("hologram_view/gbuffer");
-	hologram_view_rp.width = imageNode.width;
-	hologram_view_rp.height = imageNode.height;
+	auto &specleImageNode = graph.getImageNode("phase_shift_tx");
+	auto &apertureImageNode = graph.getImageNode("aperture");
+	static Texture aperture_tx =
+	    Texture(apertureImageNode.width, apertureImageNode.height, VK_FORMAT_R32_SFLOAT);
 
-	imageNode.createImage(&graph, &renderer);
-	RenderGraph::uploadTexture(&renderer, transmission_tx, graph.imageStore[imageNode.idx[0]]);
-	auto *data = (float *)transmission_tx.data();
-	for (uint32_t i = 0; i < transmission_tx.size() / sizeof(float); ++i) {
+	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
+	specle_pipeline.compute_threads = specleImageNode.width * specleImageNode.height;
+
+	auto &hologram_view_rp = graph.getRenderPassNode("hologram_view/gbuffer");
+	hologram_view_rp.width  = specleImageNode.width;
+	hologram_view_rp.height = specleImageNode.height;
+
+	apertureImageNode.createImage(&graph, &renderer);
+	RenderGraph::uploadTexture(&renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
+
+	auto *data = (float *)aperture_tx.data();
+	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
 		data[i] = 0.f;
 	}
 	app.gui_callbacks.push_back(
@@ -487,11 +566,6 @@ void init_double_slit_test(GLFWwindow *        window,
 			         &double_slit_settings.wavelength_deviation,
 			         0.0f,
 			         0.3f);
-			     reset |= ImGui::SliderInt(
-			         "wavelength_magnitude",
-			         &double_slit_settings.wavelength_magnitude,
-			         1,
-			         6);
 			     reset |=
 			         ImGui::DragFloat("light intensity",
 			                          &double_slit_settings.light_intensity,
@@ -561,21 +635,21 @@ void init_double_slit_test(GLFWwindow *        window,
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
-			     auto &   descNode = graph.getDescriptorSetNode("transmission");
-			     auto &   imageNode      = graph.getImageNode("transmission");
+			     auto &   descNode = graph.getDescriptorSetNode("aperture");
+			     auto &   imageNode      = graph.getImageNode("aperture");
 			     intptr_t descIdx        = descNode.idx;
 			     static float fill_value = 0.f;
 			     ImGui::DragFloat("Fill Value", &fill_value, 0.01f, 0.f, 1.0f);
 			     if (ImGui::Button("Reset Image")) {
-				     auto *data = (float *)transmission_tx.data();
+				     auto *data = (float *)aperture_tx.data();
 				     for (uint32_t i = 0;
-				          i < transmission_tx.size() / sizeof(float);
+				          i < aperture_tx.size() / sizeof(float);
 				          ++i) {
 					     data[i] = fill_value;
 				     }
 				     RenderGraph::uploadTexture(
 				         &renderer,
-				         transmission_tx,
+				         aperture_tx,
 				         graph.imageStore[imageNode.idx[0]]);
 				     double_slit_settings.s = 0;
 			     }
@@ -600,7 +674,7 @@ void init_double_slit_test(GLFWwindow *        window,
 			         glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) * px_size);
 
 			     if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
-				     auto *data = (float *)transmission_tx.data();
+				     auto *data = (float *)aperture_tx.data();
 				     for (uint32_t y = 0; y < cursor_radius * 2; ++y) {
 					     for (uint32_t x = 0; x < cursor_radius * 2; ++x) {
 						     glm::ivec2 relative_cursor_px =
@@ -627,7 +701,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     }
 				     RenderGraph::uploadTexture(
 				         &renderer,
-				         transmission_tx,
+				         aperture_tx,
 				         graph.imageStore[imageNode.idx[0]]);
 				     double_slit_settings.s = 0;
 			     }
@@ -639,16 +713,19 @@ void init_double_slit_test(GLFWwindow *        window,
 
 				 static bool capture_specle = false;
 				 if (ImGui::Checkbox("Capture Specle Pattern", &capture_specle)) {
+					 reset = true;
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
 				         .enabled = capture_specle;
-
-				     if (!capture_specle) {
-					     downloadImage(renderer,
-					                   graph.imageStore[imageNode.idx[0]],
-					                   transmission_tx.data(),
-					                   transmission_tx.size(0));
-				     }
 			     }
+		     }
+			 if (ImGui::CollapsingHeader("hologram")) {
+			     reset |= ImGui::DragInt(
+			         "N Hologram Positions", &double_slit_settings.n_hologram_points, 1, 1, MAX_HOLOGRAM_POINTS);
+
+				 for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
+					 auto p = double_slit_settings.hologram_pos[i];
+					 ImGui::Text("Pos: (%f, %f, %f)", p.x, p.y, p.z);
+				 }
 		     }
 		     if (reset) {
 				 double_slit_settings.s = 0;
@@ -671,54 +748,57 @@ void init_double_slit_test(GLFWwindow *        window,
 			 auto view = glm::inverse(app.cam.model);
 
 			 static int guizmo_activated{0};
-		     bool clicked_something{false};
-		     if (!guizmo_activated) {
-			     bool clicked1 = draw_3d_pos(
-			         proj * view, rect, double_slit_settings.point_light_pos);
-			     if (clicked1) { guizmo_activated = 1; }
+		     bool       clicked_something{false};
+		     if (transform_3d_pos("Point Light",
+		                          view,
+		                          proj,
+		                          rect,
+		                          &double_slit_settings.point_light_pos,
+		                          guizmo_activated == 1)) {
+			     guizmo_activated  = 1;
+			     clicked_something = true;
+		     }
 
-			     bool clicked2 = draw_3d_pos(
-			         proj * view, rect, double_slit_settings.slit_pos);
-			     if (clicked2) { guizmo_activated = 2; }
+		     if (transform_3d_pos("Aperture",
+		                          view,
+		                          proj,
+		                          rect,
+		                          &double_slit_settings.slit_pos,
+		                          guizmo_activated == 2)) {
+			     guizmo_activated  = 2;
+			     clicked_something = true;
+		     }
 
-			     clicked_something  = clicked1 || clicked2;
+		     for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
+				 String str;
+				 snprintf(str.begin(), str.capacity(), "Point_%i", i);
+				 str.updateSize();
+			     if (transform_3d_pos(str.begin(),
+			                          view,
+			                          proj,
+			                          rect,
+			                          &double_slit_settings.hologram_pos[i],
+			                          guizmo_activated == (3 + i))) {
+				     guizmo_activated  = 3 + i;
+				     clicked_something = true;
+				 }
+			 }
+			 
+		     if (guizmo_activated == 2 && ImGuizmo::IsUsing()) {
+			     glm::mat4 mat(1);
+			     mat[3] = double_slit_settings.slit_pos;
+			     auto &transNode =
+			         graph.getBufferNode("scene_geometry/transformations");
+			     {
+				     BufferMapper mapper(*renderer.ctx.dev,
+				                         transNode.buffers[0]);
+				     auto *       data = (glm::mat4 *)mapper.data;
+				     data[2]           = mat;
+			     }
+			     updateAccelerationStructureInstanceData(graph, renderer, mat);
 		     }
 
 		     bool guizmo_was_activated = guizmo_activated;
-		     if (guizmo_activated) {
-			     glm::mat4 mat(1);
-			     if (guizmo_activated == 1) {
-				     mat[3] =
-				         double_slit_settings.point_light_pos;
-			     } else {
-				     mat[3] = double_slit_settings.slit_pos;
-			     }
-
-			     ImGuizmo::Manipulate(glm::value_ptr(view),
-			                          glm::value_ptr(proj),
-			                          ImGuizmo::TRANSLATE,
-			                          ImGuizmo::WORLD,
-			                          glm::value_ptr(mat),
-			                          NULL,
-			                          NULL);
-
-			     if (guizmo_activated == 1) {
-				     double_slit_settings.point_light_pos = mat[3];
-			     } else {
-				     double_slit_settings.slit_pos = mat[3];
-
-					 auto &transNode = graph.getBufferNode("scene_geometry/transformations");
-				     {
-					     BufferMapper mapper(*renderer.ctx.dev,
-					                         transNode.buffers[0]);
-					     auto *       data = (glm::mat4 *)mapper.data;
-					     data[2]           = mat;
-				     }
-				     updateAccelerationStructureInstanceData(
-				         graph, renderer, mat);
-			     }
-		     }
-
 		     if (!clicked_something && ImGui::IsMouseClicked(0) &&
 		         !ImGuizmo::IsUsing()) {
 			     guizmo_activated = 0;

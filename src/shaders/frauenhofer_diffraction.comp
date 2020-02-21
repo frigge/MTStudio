@@ -15,43 +15,10 @@ layout(binding = 0) uniform UniformBufferObject
 }
 ubo;
 
-layout(binding = 1) uniform Settings
-{
-	vec4  point_light_pos;
-	vec4  slit_pos;
-	float slit_width;
-	float slit_height;
-	float phase_range;
-	int   phase_bins;
-	int   phase_samples;
-	float wavelength_mean;
-	float wavelength_deviation;
-	float light_intensity;
-	int   s;
-	int   wavelength_magnitude;
-}
-settings;
-
 layout (binding = 2, rgba32f) uniform image2D accumbuffer;
 layout (binding = 3, rgba16f) uniform image2D position;
 layout (binding = 4, rgba16f) uniform image2D normal;
 layout (binding = 5, rgba8)   uniform image2D beauty;
-
-DoubleSlitSettings fromSettings()
-{
-	return DoubleSlitSettings(settings.point_light_pos,
-	                          settings.slit_pos,
-	                          settings.slit_width,
-	                          settings.slit_height,
-	                          settings.phase_range,
-	                          settings.phase_bins,
-	                          settings.phase_samples,
-	                          settings.wavelength_mean,
-	                          settings.wavelength_deviation,
-	                          settings.light_intensity,
-	                          settings.s,
-	                          settings.wavelength_magnitude);
-}
 
 void main()
 {
@@ -82,7 +49,7 @@ void main()
 	    // wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
 	    wavelength_to_rgb(wavelength * 1000.f, 1.f);
 
-	float wavelength_scale = 1.f / pow(10, settings.wavelength_magnitude - 1);
+	float wavelength_scale = 1.f / pow(10, 5);
 	vec4 p = imageLoad(position, coord);
 	vec3 new_color = vec3(0);
 

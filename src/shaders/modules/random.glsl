@@ -45,6 +45,7 @@ float randFloat(uint seed)
 
 uint randInt(uint seed, int x1, int x2)
 {
+	if ((x2 - x1) < 2) return 0;
 	return x1 + (wang_hash(seed) % (x2 - x1));
 }
 

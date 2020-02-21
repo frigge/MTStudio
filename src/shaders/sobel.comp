@@ -1,0 +1,57 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0, rgba32f) uniform image2D input_image;
+layout (binding = 1, rgba32f) uniform image2D output_image;
+
+float sum(vec4 x)
+{
+	return x.x + x.y + x.z;
+}
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(input_image).xy;
+	if (idx > size.x * size.y) return;
+
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	//gauss
+	float[] gauss_kernel = float[](0.05399096651318806,
+	                               0.24197072451914337,
+	                               0.3989422804014327,
+	                               0.24197072451914337,
+	                               0.05399096651318806);
+
+	// triangle
+	float[] triangle_kernel = float[](1.f / 3.f, 2.f / 3.f, 3.f / 3.f, 2.f / 3.f, 1.f / 3.f);
+	float[] kernel = triangle_kernel;
+	vec2 sobel     = vec2(0.f);
+	for (int y = -2; y < 3; y++) {
+		if (coord.y + y < 0 || coord.y + y >= size.y) {
+				sobel += 0.2f;
+				continue;
+		}
+		for (int x = -2; x < 3; x++) {
+			if (coord.x + x < 0 || coord.x + x >= size.x) {
+				sobel += 0.2f;
+				continue;
+			}
+			vec4 px_horizontal = imageLoad(input_image, coord + ivec2(x, y)) *
+			                     kernel[x + 2] * float(x);
+
+			vec4 px_vertical = imageLoad(input_image, coord + ivec2(x, y)) *
+			                   kernel[y + 2] * float(y);
+			sobel += vec2(sum(px_horizontal), sum(px_vertical));
+		}
+	}
+
+	sobel /= 9.f;
+	float res = dot(sobel, sobel);
+	res += sum(imageLoad(input_image, coord)) == 0 ? 0.2f : 0.f;
+
+	imageStore(output_image, coord, vec4(min(1.f, res)));
+}

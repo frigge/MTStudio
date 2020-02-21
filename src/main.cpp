@@ -104,7 +104,7 @@ bool drawMainWindow()
 	return true;
 }
 
-intptr_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
+uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
 	uint32_t i{0};
@@ -144,7 +144,7 @@ intptr_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 		}
 	}
 
-	return graph.getDescriptorSetNode(images[descIdx]).idx;
+	return graph.descriptorSetNodeMap[images[descIdx]];
 }
 
 void drawGUI(RenderGraph::Graph &graph,
@@ -157,13 +157,27 @@ void drawGUI(RenderGraph::Graph &graph,
 	ImGuizmo::BeginFrame();
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
-	intptr_t descriptorSetIdx = imageComboBox(graph, renderer);
-	float    aspect =
-	    float(renderer.ctx.swapchain.height) / renderer.ctx.swapchain.width;
-	ImVec2 windowSize = ImGui::GetWindowSize();
 
-	ImGui::Image((ImTextureID)descriptorSetIdx,
-	             ImVec2(windowSize.x, windowSize.x * aspect));
+	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
+	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
+	auto &   imageNode = graph.imageNodes[descriptorSetNode.descriptors[0].idx];
+
+	uint32_t width      = imageNode.width;
+	uint32_t height     = imageNode.height;
+	ImVec2   windowSize = ImGui::GetWindowSize();
+
+	float aspect = float(height) / width;
+
+	if (windowSize.x < width && aspect <= 1.f) {
+		height = windowSize.y;
+		width  = 1.f / aspect * height;
+	} else {
+		width  = windowSize.x;
+		height = aspect * width;
+	}
+
+	ImGui::Image((ImTextureID)intptr_t(descriptorSetNode.idx),
+	             ImVec2(width, height));
 
 	bool viewport_clicked = ImGui::IsItemClicked();
 
@@ -232,7 +246,7 @@ void init_simple_raymarcher(GLFWwindow *        window,
 	spherePipelineNode.compute_threads =
 	    volumeImageNode.width * volumeImageNode.height * volumeImageNode.depth;
 
-	Array<uint32_t> computeQueue;
+	RenderQueueElement computeQueue;
 	graph.createRenderQueue(computeQueue, "sphere_volume/rp");
 	app.update_callbacks.push_back(
 	    [computeQueue](RenderGraph::Graph &graph,
@@ -247,12 +261,7 @@ void init_simple_raymarcher(GLFWwindow *        window,
 				                             *renderer.ctx.commandPool,
 				                             renderer.ctx.graphicsQueue};
 
-				    for (auto &passIdx : computeQueue) {
-					    auto &pass = renderer.passes[passIdx];
-					    pass.beginRenderPass(cmd.cmd, idx);
-					    cmd.cmd.executeCommands(*pass.commandBuffers[idx]);
-					    pass.endRenderPass(cmd.cmd);
-				    }
+					renderer.executeQueue(cmd.cmd, computeQueue, idx);
 			    }
 			    sphere_computed = true;
 		    }
