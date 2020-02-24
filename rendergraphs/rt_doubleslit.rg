@@ -12,15 +12,17 @@
 	format                       = r32;
 	size                         = 256 256;
 	transfer_destination         = true;
-	transfer_source              = true;
 
 [Image:aperture_cdf]
-	format = r32;
-	size   = 256 257;
+	format               = r32;
+	size                 = 256 257;
+	transfer_source      = true;
+	transfer_destination = true;
 
 [Image:tmp_aperture_cdf]
-	format = r32;
-	size   = 256 257;
+	format               = r32;
+	size                 = 256 257;
+	transfer_destination = true;
 
 [Image:phase_shift_tx]
 	per_swapchain_image          = false;
@@ -69,11 +71,15 @@
 
 #compute PDF from aperture image
 [Image:aperture_pdf]
-	format = r32;
-	size   = 256 256;
+	format          = r32;
+	size            = 256 256;
+	transfer_source = true;
 
 [DescriptorSet:output_pdf]
 	textures = aperture_pdf:allgraphics;
+
+[DescriptorSet:output_cdf]
+	textures = aperture_cdf:allgraphics;
 
 [Module:sobol] path = modules/compute.rg;
 	[Shader:sobol/shader] path = shaders/sobel.comp.spv;
@@ -82,22 +88,31 @@
 		                aperture_pdf:compute;
 
 	[RenderPass:sobol/rp]
-		pretransitions  = aperture:general aperture_pdf:general;
+		pretransitions  = aperture:general
+                          aperture_pdf:general;
 		posttransitions = aperture:shaderreadonlyoptimal
 		                  aperture_pdf:shaderreadonlyoptimal;
 
 [Module:aperture_cdf_computation] path = modules/compute_cdf.rg;
-	[DescriptorSet:aperture_cdf_computation/cdf/desc]
-		storageimages = aperture:compute
-		                tmp_aperture_cdf:compute
+	[DescriptorSet:aperture_cdf_computation/cdf_u/desc]
+		storageimages = tmp_aperture_cdf:compute
 		                aperture_cdf:compute;
+
+	[RenderPass:aperture_cdf_computation/cdf_u/rp]
+		dependencies   = sobol/rp;
+		pretransitions = aperture_cdf:general
+		                 aperture_pdf:general;
+
+	[RenderPass:aperture_cdf_computation/cdf_v/rp]
+		posttransitions = aperture_cdf:shaderreadonlyoptimal
+		                  aperture_pdf:shaderreadonlyoptimal;
 
 [Module:mc_nslit] path = modules/compute.rg;
 	[Shader:mc_nslit/shader]
 		path = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:mc_nslit/rp]
-		dependencies    = rt_shadows/raytracer sobol/rp;
+		dependencies    = rt_shadows/raytracer aperture_cdf_computation/cdf_v/rp;
 		pretransitions  = imgui/output:general
 		                  gbuffer/normal:general
 		                  gbuffer/position:general

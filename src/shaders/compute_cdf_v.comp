@@ -1,0 +1,30 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#include "modules/utils.glsl"
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0, rgba32f) uniform image2D input_image;
+layout (binding = 1, rgba32f) uniform image2D output_image;
+
+layout(push_constant) uniform Distance { int invocation; };
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(input_image).xy;
+	if (idx == 0 || idx > size.x) return;
+
+	ivec2 coord = ivec2(idx, size.y - 1);
+
+	int dist = 1 << invocation;
+
+	float value = sum(imageLoad(input_image, coord));
+
+	if (coord.y - dist < 0) return;
+
+	float neighbour_value =
+	    sum(imageLoad(input_image, ivec2(coord.y - dist, coord.y)));
+	imageStore(output_image, coord, vec4(value + neighbour_value, vec3(0)));
+}

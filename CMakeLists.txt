@@ -45,7 +45,8 @@ set(shader_src
   src/shaders/reduce_rows.comp
   src/shaders/reduce_columns.comp
   src/shaders/sobel.comp
-  src/shaders/compute_cdf.comp
+  src/shaders/compute_cdf_u.comp
+  src/shaders/compute_cdf_v.comp
   )
 
 set(imgui_files

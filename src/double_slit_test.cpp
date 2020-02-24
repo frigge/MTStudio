@@ -11,6 +11,7 @@
 #include <fstream>
 #include <experimental/filesystem>
 
+#include "defer.h"
 #include "double_slit_test.h"
 
 namespace
@@ -47,6 +48,7 @@ struct ShaderSettings
 struct Settings : ShaderSettings
 {
 	bool   symmetric_aperture{true};
+	bool   aperture_cdf_initialized{false};
 	int    current_method{METHOD_MONTECARLO};
 	Camera hologram_cam;
 } double_slit_settings;
@@ -374,46 +376,87 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	}
 }
 
-void copy_image(vk::CommandBuffer cmd, const Image &src, Image &dst)
+void copy_image(vk::CommandBuffer cmd, Image &src, Image &dst)
 {
+	auto oldSrcLayout = src.layout;
+	auto oldDstLayout = dst.layout;
+	src.setLayout(cmd, vk::ImageLayout::eTransferSrcOptimal);
+	dst.setLayout(cmd, vk::ImageLayout::eTransferDstOptimal);
 	vk::ImageCopy region;
 	region.setExtent({src.width, src.height, 1});
 	region.srcSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
 	region.dstSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
 	cmd.copyImage(src.image, src.layout, dst.image, dst.layout, 1, &region);
+	src.setLayout(cmd, oldSrcLayout);
+	dst.setLayout(cmd, oldDstLayout);
 }
 
-void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer)
+void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_t i)
 {
-	auto &apertureImageNode  = graph.getImageNode("aperture_tx");
-	auto &apertureCDFNode    = graph.getImageNode("aperture_cdf");
-	auto &tmpApertureCDFNode = graph.getImageNode("tmp_aperture_cdf");
+	auto &aperturePDFImageNode = graph.getImageNode("aperture_pdf");
+	auto &apertureCDFNode      = graph.getImageNode("aperture_cdf");
+	auto &tmpApertureCDFNode   = graph.getImageNode("tmp_aperture_cdf");
 
-	auto &apertureImage       = graph.imageStore[apertureImageNode.idx[0]];
-	auto &apertureCDFImage    = graph.imageStore[apertureCDFNode.idx[0]];
-	auto &tmpApertureCDFImage = graph.imageStore[tmpApertureCDFNode.idx[0]];
+	aperturePDFImageNode.createImage(&graph, &renderer);
+	apertureCDFNode.createImage(&graph, &renderer);
+	tmpApertureCDFNode.createImage(&graph, &renderer);
 
-	auto &computeCDFPipelineNode = graph.getPipelineNode("aperture_cdf_computation/cdf/pipeline");
+	auto &aperturePDFImage    = graph.imageStore[aperturePDFImageNode.idx[i]];
+	auto &apertureCDFImage    = graph.imageStore[apertureCDFNode.idx[i]];
+	auto &tmpApertureCDFImage = graph.imageStore[tmpApertureCDFNode.idx[i]];
 
-	CommandBuffer cmd{*renderer.ctx.dev,
-	                  *renderer.ctx.commandPool,
-	                  renderer.ctx.graphicsQueue};
+	{
+		auto &cdfPipelineNode =
+			graph.getPipelineNode("aperture_cdf_computation/cdf_u/pipe");
+		auto &cdfRenderPassNode =
+			graph.getRenderPassNode("aperture_cdf_computation/cdf_u/rp");
+		auto cmd =
+		    cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, i);
+		Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
-	uint32_t threadCnt = apertureImage.width * apertureImage.height;
-	for (uint32_t i = 0; i < ceil(log2(double(apertureImageNode.width))); ++i) {
-		cmd.begin();
-		cmd.end();
-		auto &pipeline = renderer.computePipelines[computeCDFPipelineNode.idx];
-		pipeline.bind(cmd.cmd);
-		cmd.cmd.pushConstants(*pipeline.pipelineLayout,
-		                      vk::ShaderStageFlagBits::eCompute,
-		                      0,
-		                      sizeof(uint32_t),
-		                      &i);
-		cmd.cmd.dispatch(threadCnt / 64, 1, 1);
-		copy_image(cmd.cmd, apertureCDFImage, tmpApertureCDFImage);
-		cmd.submit();
-		cmd.wait();
+		cdfRenderPassNode.preTransitions(&graph, &renderer, i);
+
+		uint32_t threadCnt = aperturePDFImage.width * (aperturePDFImage.height + 1) + 64;
+		auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
+		pipeline.bind(cmd);
+		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, i, cmd);
+
+		copy_image(cmd, aperturePDFImage, apertureCDFImage);
+		for (uint32_t i = 0; i < ceil(log2(double(aperturePDFImageNode.width)));
+		     ++i) {
+			copy_image(cmd, apertureCDFImage, tmpApertureCDFImage);
+			cmd.pushConstants(*pipeline.pipelineLayout,
+			                  vk::ShaderStageFlagBits::eCompute,
+			                  0,
+			                  sizeof(uint32_t),
+			                  &i);
+			cmd.dispatch(threadCnt / 64, 1, 1);
+		}
+	}
+	{
+		auto &cdfPipelineNode =
+			graph.getPipelineNode("aperture_cdf_computation/cdf_v/pipe");
+		auto &cdfRenderPassNode =
+			graph.getRenderPassNode("aperture_cdf_computation/cdf_v/rp");
+
+		auto cmd = cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, i);
+		Deferred destroy_cmd([&cmd](){ cmd.end(); });
+
+		uint32_t threadCnt = aperturePDFImage.width + 64;
+		auto &pipeline = renderer.computePipelines[cdfPipelineNode.idx];
+		pipeline.bind(cmd);
+		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);
+
+		for (uint32_t i = 0; i < ceil(log2(double(aperturePDFImageNode.width))); ++i) {
+			copy_image(cmd, apertureCDFImage, tmpApertureCDFImage);
+			cmd.pushConstants(*pipeline.pipelineLayout,
+							  vk::ShaderStageFlagBits::eCompute,
+							  0,
+							  sizeof(uint32_t),
+							  &i);
+			cmd.dispatch(threadCnt / 64, 1, 1);
+		}
+		cdfRenderPassNode.postTransitions(&graph, &renderer, i);
 	}
 }
 
@@ -446,6 +489,12 @@ void init_double_slit_test(GLFWwindow *        window,
 	static Texture aperture_tx =
 	    Texture(apertureImageNode.width, apertureImageNode.height, VK_FORMAT_R32_SFLOAT);
 
+	graph.getRenderPassNode("aperture_cdf_computation/cdf_u/rp").customDraw =
+	    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+
+	graph.getRenderPassNode("aperture_cdf_computation/cdf_v/rp").customDraw =
+	    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+
 	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
 	specle_pipeline.compute_threads = specleImageNode.width * specleImageNode.height;
 
@@ -460,6 +509,7 @@ void init_double_slit_test(GLFWwindow *        window,
 	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
 		data[i] = 0.f;
 	}
+
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph]() {
 		     bool reset = app.state.mouse.moved ||
@@ -717,8 +767,13 @@ void init_double_slit_test(GLFWwindow *        window,
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
 				         .enabled = capture_specle;
 			     }
+
+				 auto &pdfDescriptorSetNode = graph.getDescriptorSetNode("output_pdf");
+			     intptr_t pdfDescriptorSetIdx = pdfDescriptorSetNode.idx;
+			     ImGui::Image((ImTextureID)pdfDescriptorSetIdx,
+			                  ImVec2(256, 256));
 		     }
-			 if (ImGui::CollapsingHeader("hologram")) {
+		     if (ImGui::CollapsingHeader("hologram")) {
 			     reset |= ImGui::DragInt(
 			         "N Hologram Positions", &double_slit_settings.n_hologram_points, 1, 1, MAX_HOLOGRAM_POINTS);
 
@@ -834,6 +889,12 @@ void init_double_slit_test(GLFWwindow *        window,
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
+			if (!double_slit_settings.aperture_cdf_initialized) {
+				for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+					compute_aperture_cdf(graph, renderer, i);
+				}
+				double_slit_settings.aperture_cdf_initialized = true;
+			}
 		    auto &settingsNode = graph.getBufferNode("imgui/settings");
 		    {
 			    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);

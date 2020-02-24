@@ -10,6 +10,11 @@ struct Ray
 	vec3 o, dir;
 };
 
+float sum(vec4 x)
+{
+	return x.x + x.y + x.z + x.w;
+}
+
 int biggest_dim(vec3 value)
 {
 	// return int(value.y > value.x || value.z > value.x) * (1 + int(value.z > value.y));

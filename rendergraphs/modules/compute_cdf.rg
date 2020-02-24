@@ -1,4 +1,12 @@
-[Module:cdf] path = compute.rg;
-	[Shader:cdf/shader] path = shaders/compute_cdf.comp.spv;
+[Module:cdf_u] path = compute.rg;
+	[Shader:cdf_u/shader] path = shaders/compute_cdf_u.comp.spv;
+	[Pipeline:cdf_u/pipe] pushconstants = 4; #invocation 32bit int
 
-	[Pipeline:cdf/pipe] pushconstants = 4; #invocation 32bit int
+[Module:cdf_v] path = compute.rg;
+	[Shader:cdf_v/shader] path = shaders/compute_cdf_v.comp.spv;
+	[Pipeline:cdf_v/pipe]
+		descriptorsets = cdf_u/desc;
+		pushconstants = 4; #invocation 32bit int
+
+	[RenderPass:cdf_v/rp]
+		dependencies = cdf_u/rp;
