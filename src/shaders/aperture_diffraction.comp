@@ -15,22 +15,89 @@ layout(binding = 0) uniform UniformBufferObject
 }
 ubo;
 
-//binding = 1 defined in wave_optics.glsl
+//binding = 1 is the settings defined in wave_optics.glsl
 
-layout (binding = 2, rgba32f) uniform image2D phase_accumbuffer[MAX_PHASE_BINS];
-layout (binding = 3, rgba32f) uniform image2D accumbuffer;
-layout (binding = 4, rgba16f) uniform image2D position;
-layout (binding = 5, rgba16f) uniform image2D normal;
-layout (binding = 6, r32f)    uniform image2D aperture;
-layout (binding = 7, r32f)    uniform image2D phase_shift_tx;
-layout (binding = 8, r32f)    uniform image2D light_visibility;
-layout (binding = 9, rgba8)   uniform image2D beauty;
+layout(binding = 2,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
+layout(binding = 3,  rgba32f) uniform image2D   accumbuffer;
+layout(binding = 4,  rgba16f) uniform image2D   position;
+layout(binding = 5,  rgba16f) uniform image2D   normal;
+layout(binding = 6,  r32f)    uniform image2D   aperture;
+layout(binding = 7,  r32f)    uniform image2D   aperture_cdf;
+layout(binding = 8,  r32f)    uniform image2D   phase_shift_tx;
+layout(binding = 9,  r32f)    uniform image2D   light_visibility;
+layout(binding = 10, rgba8)   uniform image2D   beauty;
+layout(binding = 11, r32f)    uniform image2D   debug;
+layout(binding = 12)          uniform sampler2D aperture_pdf;
+
+float binary_search(float x, int row)
+{
+	ivec2 size = imageSize(aperture_cdf).xy;
+
+	row = min(row, size.y - 1);
+
+	int start = 0;
+	int end = size.x;
+	int idx = 0;
+
+	float inv_max_value = 1.f / imageLoad(aperture_cdf, ivec2(size.x - 1, row)).r;
+	if (isnan(inv_max_value)) return x;
+
+	while (true) {
+		if ((end - start) == 1) {
+			idx = start;
+			break;
+		}
+		idx = int(start + (end - start) * 0.5f);
+		if (x >= (imageLoad(aperture_cdf, ivec2(idx, row)).r * inv_max_value)) {
+			start = idx;
+		} else {
+			end = idx;
+		}
+	}
+
+	idx      = max(0, idx - 1);
+	int nidx = min(size.x - 1, idx + 1);
+
+	float cdf   = imageLoad(aperture_cdf, ivec2(idx, row)).r * inv_max_value;
+	float cdf_n = imageLoad(aperture_cdf, ivec2(nidx, row)).r * inv_max_value;
+
+	float frac = 0.f;
+	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
+
+	float s = (float(idx) + frac) / size.x;
+
+	s = min(1.f, max(0.f, s));
+
+	return s;
+}
+
+vec3 importance_sample_aperture(vec2 xi)
+{
+	ivec2 size = imageSize(aperture_cdf).xy;
+	vec3 ret = vec3(xi.x, xi.y, 1.f);
+	ret.y = binary_search(xi.x, size.y - 1);
+
+	float y     = ret.y * (size.y - 1);
+	float frac  = ret.z * size.y;
+	frac        = frac - int(frac);
+	ret.x = binary_search(xi.y, int(y)) * (1.f - frac) +
+	        binary_search(xi.y, int(y + 1)) * frac;
+
+	// float pdf = texture(aperture_pdf, ret.xy).r * size.x * size.y /
+	//             imageLoad(aperture_cdf, ivec2(size.x - 1, size.y - 1)).r;
+
+	// if (pdf < 0.0001f) pdf = 0;
+	float pdf = 1.f;
+
+	return vec3(ret.xy, pdf);
+}
 
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
 	ivec2 size = imageSize(accumbuffer).xy;
 	if (idx > size.x * size.y) return;
+
 
 	int i = settings.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
@@ -86,22 +153,27 @@ void main()
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
-			//compute_complex_intensity uses the px_seed-th 2,3-Halton
-			//number for the first two dimensions
-			ivec3 slit_seed = ivec3(px_seed + RANDOM_SLIT_POS_X,
-									px_seed + RANDOM_SLIT_POS_Y,
-									px_seed + RANDOM_SLIT);
+			ivec2 slit_seed = ivec2(px_seed + RANDOM_SLIT_POS_X,
+									px_seed + RANDOM_SLIT_POS_Y);
 
 			vec2 slit_uv =
 			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y));
 
 			dvec3 slit_p;
 
-			slit_p = random_sample_rectangular_slit(
-				slit_seed, settings.slit_pos, slit_size);
+			vec2 sample_pos = vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y));
 
-			// float slit_sample_prob = slit_size.x * slit_size.y;
-			float slit_sample_prob = 1.f;
+			vec3 important_sample_pos = importance_sample_aperture(sample_pos);
+
+			sample_pos = mix(sample_pos,
+			                 important_sample_pos.xy,
+			                 float(settings.importance_sampling));
+
+			slit_p = random_sample_rectangular_slit(sample_pos, slit_size);
+
+			float inv_slit_sample_prob = 1.f / important_sample_pos.z;
+			if (isnan(inv_slit_sample_prob) || isinf(inv_slit_sample_prob))
+				inv_slit_sample_prob = 0;
 
 			DoubleLight l1 = standard_double_light(point_light, slit_p);
 			DoubleLight l2 = standard_double_light(
@@ -120,12 +192,15 @@ void main()
 			               wavelength,
 			               phase_shift + aperture_phase_shift * 2.f * PI,
 			               len) *
-			           inclination * slit_sample_prob;
+			           inclination * inv_slit_sample_prob;
 
 			//amplitude modulation
+			vec2 unmodulated = new;
 			new *= 1.f - imageLoad(aperture,
 			                       ivec2(slit_uv * imageSize(aperture)))
 			                 .r;
+
+			new = mix(new, unmodulated, float(settings.importance_sampling));
 
 			//radiance is amplitude squared, thus we need to compensate for that here
 			new *= sqrt(lambert(vec3(l2.dir.xyz), n));

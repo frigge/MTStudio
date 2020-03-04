@@ -41,8 +41,9 @@ struct ShaderSettings
 	float     wavelength_mean{.65};  // red
 	float     wavelength_deviation{0};
 	float     light_intensity{1.f};
+	float     importance_sampling{1.f};
 	int       s{0};
-	int       n_hologram_points{1};
+	int       n_hologram_points{0};
 };
 
 struct Settings : ShaderSettings
@@ -320,21 +321,24 @@ bool transform_3d_pos(const char *     label,
 	return false;
 }
 
-
-}  // namespace
-
 void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
-                                             Renderer &          renderer,
-                                             const glm::mat4 &   t)
+                                             Renderer &          renderer)
 {
 	auto &accelNode = graph.getAccelerationStructureNode("rt_shadows/accel");
 	auto &instanceDataBuffer = graph.bufferNodes[accelNode.instanceDataIdx];
+	auto &transformationNode =
+	    graph.getBufferNode("scene_geometry/transformations");
+
 	StagingBuffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
 	                            instanceDataBuffer.buffers[0].ref.size);
 
 	{
 		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
-		auto *instanceData = (VkGeometryInstanceNV*)mapper.data;
+		BufferMapper transformMapper(*renderer.ctx.dev,
+		                             transformationNode.buffers[0]);
+
+		auto *instanceData  = (VkGeometryInstanceNV *)mapper.data;
+		auto *transformData = (glm::mat4 *)transformMapper.data;
 
 		for (uint32_t i = 0; i < accelNode.bottomLevels.size(); ++i) {
 			uint64_t accelHandle{0};
@@ -344,19 +348,14 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 			    &accelHandle,
 			    renderer.ctx.dldi);
 
+			auto t = transformData[i];
+
 			auto x = t[0];
 			auto y = t[1];
 			auto z = t[2];
-			if (i == 2) {
-				instanceData[i].transform = glm::mat3x4{x.x, y.x, z.x, t[3].x,
-														x.y, y.y, z.y, t[3].y,
-														x.z, y.z, z.z, t[3].z};
-			}
-			else {
-				instanceData[i].transform = glm::mat3x4{1, 0, 0, 0,
-														0, 1, 0, 0,
-														0, 0, 1, 0};
-			}
+			instanceData[i].transform = glm::mat3x4{x.x, y.x, z.x, t[3].x,
+													x.y, y.y, z.y, t[3].y,
+													x.z, y.z, z.z, t[3].z};
 			instanceData[i].instanceId = i;
 			instanceData[i].mask       = 0xff;
 			instanceData[i].hitGroupId = 0;
@@ -378,28 +377,70 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 
 void copy_image(vk::CommandBuffer cmd, Image &src, Image &dst)
 {
+	using StageFlags  = vk::PipelineStageFlagBits;
+	using AccessFlags = vk::AccessFlagBits;
+
 	auto oldSrcLayout = src.layout;
 	auto oldDstLayout = dst.layout;
-	src.setLayout(cmd, vk::ImageLayout::eTransferSrcOptimal);
-	dst.setLayout(cmd, vk::ImageLayout::eTransferDstOptimal);
+
+	auto srcBarrier = src.getMemoryBarrier();
+	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
+	    .setDstAccessMask(AccessFlags::eTransferRead)
+	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
+	src.memoryBarrier(cmd,
+	                  srcBarrier,
+	                  StageFlags::eComputeShader,
+	                  StageFlags::eTransfer);
+
+	auto dstBarrier = dst.getMemoryBarrier();
+	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
+	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
+	dst.memoryBarrier(cmd,
+	                  dstBarrier,
+	                  StageFlags::eComputeShader,
+	                  StageFlags::eTransfer);
+
 	vk::ImageCopy region;
 	region.setExtent({src.width, src.height, 1});
 	region.srcSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
 	region.dstSubresource.setLayerCount(1).setAspectMask(vk::ImageAspectFlagBits::eColor);
-	cmd.copyImage(src.image, src.layout, dst.image, dst.layout, 1, &region);
-	src.setLayout(cmd, oldSrcLayout);
-	dst.setLayout(cmd, oldDstLayout);
+	cmd.copyImage(src.image,
+	              vk::ImageLayout::eTransferSrcOptimal,
+	              dst.image,
+	              vk::ImageLayout::eTransferDstOptimal,
+	              1,
+	              &region);
+
+	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
+	    .setNewLayout(oldSrcLayout)
+		.setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead);
+
+	src.memoryBarrier(cmd,
+	                  srcBarrier,
+	                  StageFlags::eTransfer,
+	                  StageFlags::eComputeShader);
+
+	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead)
+	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
+	    .setNewLayout(oldDstLayout);
+
+	dst.memoryBarrier(cmd,
+	                  dstBarrier,
+	                  StageFlags::eTransfer,
+	                  StageFlags::eComputeShader);
 }
 
 void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_t i)
 {
-	auto &aperturePDFImageNode = graph.getImageNode("aperture_pdf");
-	auto &apertureCDFNode      = graph.getImageNode("aperture_cdf");
-	auto &tmpApertureCDFNode   = graph.getImageNode("tmp_aperture_cdf");
+	auto &aperturePDFImageNode = graph.getImageNode("aperture_cdf/pdf");
+	auto &apertureCDFNode      = graph.getImageNode("aperture_cdf/cdf");
+	auto &tmpApertureCDFNode   = graph.getImageNode("aperture_cdf/tmp_cdf");
 
-	aperturePDFImageNode.createImage(&graph, &renderer);
-	apertureCDFNode.createImage(&graph, &renderer);
-	tmpApertureCDFNode.createImage(&graph, &renderer);
+	aperturePDFImageNode.create(&graph, &renderer);
+	apertureCDFNode.create(&graph, &renderer);
+	tmpApertureCDFNode.create(&graph, &renderer);
 
 	auto &aperturePDFImage    = graph.imageStore[aperturePDFImageNode.idx[i]];
 	auto &apertureCDFImage    = graph.imageStore[apertureCDFNode.idx[i]];
@@ -407,9 +448,9 @@ void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_
 
 	{
 		auto &cdfPipelineNode =
-			graph.getPipelineNode("aperture_cdf_computation/cdf_u/pipe");
+			graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_u/pipe");
 		auto &cdfRenderPassNode =
-			graph.getRenderPassNode("aperture_cdf_computation/cdf_u/rp");
+			graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp");
 		auto cmd =
 		    cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, i);
 		Deferred destroy_cmd([&cmd]() { cmd.end(); });
@@ -435,9 +476,9 @@ void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_
 	}
 	{
 		auto &cdfPipelineNode =
-			graph.getPipelineNode("aperture_cdf_computation/cdf_v/pipe");
+			graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_v/pipe");
 		auto &cdfRenderPassNode =
-			graph.getRenderPassNode("aperture_cdf_computation/cdf_v/rp");
+			graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_v/rp");
 
 		auto cmd = cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, i);
 		Deferred destroy_cmd([&cmd](){ cmd.end(); });
@@ -447,7 +488,7 @@ void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_
 		pipeline.bind(cmd);
 		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);
 
-		for (uint32_t i = 0; i < ceil(log2(double(aperturePDFImageNode.width))); ++i) {
+		for (uint32_t i = 0; i < ceil(log2(double(aperturePDFImageNode.height))); ++i) {
 			copy_image(cmd, apertureCDFImage, tmpApertureCDFImage);
 			cmd.pushConstants(*pipeline.pipelineLayout,
 							  vk::ShaderStageFlagBits::eCompute,
@@ -456,9 +497,63 @@ void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_
 							  &i);
 			cmd.dispatch(threadCnt / 64, 1, 1);
 		}
-		cdfRenderPassNode.postTransitions(&graph, &renderer, i);
+		cdfRenderPassNode.postTransitions(
+		    &graph,
+		    &renderer,
+		    i,
+		    vk::PipelineStageFlagBits::eComputeShader,
+		    vk::PipelineStageFlagBits::eComputeShader);
+		// cdfRenderPassNode.postTransitions(&graph, &renderer, i);
 	}
 }
+
+
+enum NodeType
+{
+	NODETYPE_Object = 1
+};
+
+NodeType parse_node_type(const cfg::Node &node)
+{
+	if (node.type_string == "Object") return NODETYPE_Object;
+}
+
+void parse_objects(RenderGraph::Graph &graph,
+                   Renderer &          renderer,
+                   SceneConfig         cfg)
+{
+	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &transformationNode =
+	    graph.getBufferNode("scene_geometry/transformations");
+
+	BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);
+	auto *data = (glm::mat4*)mapper.data;
+
+	for (auto &node : cfg.nodes) {
+		node.type = parse_node_type(node);
+		if (node.type != NODETYPE_Object) continue;
+
+		auto &objectMap = assetNode.objects.meshData.objectMap;
+		for (auto &kv : node.settings) {
+			if (!objectMap.contains(node.name.c_str())) continue;
+			uint32_t objIdx = objectMap[node.name.c_str()];
+
+			glm::mat4 trans(1);
+			if (kv.key == "position") {
+				uint32_t i = 0;
+				for (kv.value_parser.str = kv.value;
+				     kv.value_parser.i < kv.value.size() && i < 3;
+				     ++i) {
+					float component =
+					    std::atof(parse_next_token(kv.value_parser).data());
+					trans[3][i] = component;
+				}
+				data[objIdx] = trans;
+			}
+		}
+	}
+}
+}  // namespace
 
 void init_double_slit_test(GLFWwindow *        window,
                            RenderGraph::Graph &graph,
@@ -472,6 +567,10 @@ void init_double_slit_test(GLFWwindow *        window,
 	hologramViewProjNode.size = sizeof(glm::mat4) * 2;
 	double_slit_settings.s = 0;
 
+	auto &debugImage  = graph.getImageNode("debug");
+	debugImage.width  = renderer.ctx.swapchain.width;
+	debugImage.height = renderer.ctx.swapchain.height;
+
 	for (int i = 0; i < MAX_HOLOGRAM_POINTS; ++i) {
 		double_slit_settings.hologram_pos[i] = glm::vec4(0, 0, 0, 1);
 	}
@@ -484,15 +583,17 @@ void init_double_slit_test(GLFWwindow *        window,
 	          &graph.getPipelineNode("gbuffer/pipeline"),
 	          cfg.geometry_file);
 
+	parse_objects(graph, renderer, cfg);
+
 	auto &specleImageNode = graph.getImageNode("phase_shift_tx");
 	auto &apertureImageNode = graph.getImageNode("aperture");
 	static Texture aperture_tx =
 	    Texture(apertureImageNode.width, apertureImageNode.height, VK_FORMAT_R32_SFLOAT);
 
-	graph.getRenderPassNode("aperture_cdf_computation/cdf_u/rp").customDraw =
+	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp").customDraw =
 	    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
 
-	graph.getRenderPassNode("aperture_cdf_computation/cdf_v/rp").customDraw =
+	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_v/rp").customDraw =
 	    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
 
 	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
@@ -502,7 +603,7 @@ void init_double_slit_test(GLFWwindow *        window,
 	hologram_view_rp.width  = specleImageNode.width;
 	hologram_view_rp.height = specleImageNode.height;
 
-	apertureImageNode.createImage(&graph, &renderer);
+	apertureImageNode.create(&graph, &renderer);
 	RenderGraph::uploadTexture(&renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
 
 	auto *data = (float *)aperture_tx.data();
@@ -585,14 +686,14 @@ void init_double_slit_test(GLFWwindow *        window,
 			                          0.1f,
 			                          100.f);
 		     }
-		     if (ImGui::CollapsingHeader("Method")) {
-			     static const char *methods[] = {"Monte-Carlo Huygens",
-			                                     "Frauenhofer"};
-			     reset |= ImGui::Combo("Rendering Method",
-			                           &double_slit_settings.current_method,
-			                           methods,
-			                           sizeof(methods) / sizeof(const char *));
-		     }
+		     // if (ImGui::CollapsingHeader("Method")) {
+			 //     static const char *methods[] = {"Monte-Carlo Huygens",
+			 //                                     "Frauenhofer"};
+			 //     reset |= ImGui::Combo("Rendering Method",
+			 //                           &double_slit_settings.current_method,
+			 //                           methods,
+			 //                           sizeof(methods) / sizeof(const char *));
+		     // }
 		     if (ImGui::CollapsingHeader("Light")) {
 			     reset |= ImGui::DragFloat("phase_range",
 			                               &double_slit_settings.phase_range,
@@ -685,9 +786,8 @@ void init_double_slit_test(GLFWwindow *        window,
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
-			     auto &   descNode = graph.getDescriptorSetNode("aperture");
-			     auto &   imageNode      = graph.getImageNode("aperture");
-			     intptr_t descIdx        = descNode.idx;
+			     auto &       imageNode  = graph.getImageNode("aperture");
+			     intptr_t     descIdx    = graph.descriptorSetNodeMap["aperture"];
 			     static float fill_value = 0.f;
 			     ImGui::DragFloat("Fill Value", &fill_value, 0.01f, 0.f, 1.0f);
 			     if (ImGui::Button("Reset Image")) {
@@ -768,14 +868,27 @@ void init_double_slit_test(GLFWwindow *        window,
 				         .enabled = capture_specle;
 			     }
 
-				 auto &pdfDescriptorSetNode = graph.getDescriptorSetNode("output_pdf");
-			     intptr_t pdfDescriptorSetIdx = pdfDescriptorSetNode.idx;
-			     ImGui::Image((ImTextureID)pdfDescriptorSetIdx,
-			                  ImVec2(256, 256));
+				 {
+				     intptr_t descriptorSetIdx =
+				         graph.descriptorSetNodeMap["aperture_cdf/output_pdf"];
+				     ImGui::Image((ImTextureID)descriptorSetIdx,
+				                  ImVec2(256, 256));
+			     }
+				 {
+				     intptr_t descriptorSetIdx =
+				         graph.descriptorSetNodeMap["aperture_cdf/output_cdf"];
+				     ImGui::Image((ImTextureID)descriptorSetIdx,
+				                  ImVec2(256, 256));
+			     }
+
+			     bool importance_sampling = double_slit_settings.importance_sampling;
+			     reset |= ImGui::Checkbox("Importance Samplig",
+			                              &importance_sampling);
+				 double_slit_settings.importance_sampling = importance_sampling;
 		     }
 		     if (ImGui::CollapsingHeader("hologram")) {
 			     reset |= ImGui::DragInt(
-			         "N Hologram Positions", &double_slit_settings.n_hologram_points, 1, 1, MAX_HOLOGRAM_POINTS);
+			         "N Hologram Positions", &double_slit_settings.n_hologram_points, 1, 0, MAX_HOLOGRAM_POINTS);
 
 				 for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
 					 auto p = double_slit_settings.hologram_pos[i];
@@ -804,23 +917,14 @@ void init_double_slit_test(GLFWwindow *        window,
 
 			 static int guizmo_activated{0};
 		     bool       clicked_something{false};
+			 uint32_t guizmo_index = 1;
 		     if (transform_3d_pos("Point Light",
 		                          view,
 		                          proj,
 		                          rect,
 		                          &double_slit_settings.point_light_pos,
-		                          guizmo_activated == 1)) {
-			     guizmo_activated  = 1;
-			     clicked_something = true;
-		     }
-
-		     if (transform_3d_pos("Aperture",
-		                          view,
-		                          proj,
-		                          rect,
-		                          &double_slit_settings.slit_pos,
-		                          guizmo_activated == 2)) {
-			     guizmo_activated  = 2;
+		                          guizmo_activated == guizmo_index)) {
+			     guizmo_activated  = guizmo_index;
 			     clicked_something = true;
 		     }
 
@@ -828,29 +932,57 @@ void init_double_slit_test(GLFWwindow *        window,
 				 String str;
 				 snprintf(str.begin(), str.capacity(), "Point_%i", i);
 				 str.updateSize();
+
+				++guizmo_index;
 			     if (transform_3d_pos(str.begin(),
 			                          view,
 			                          proj,
 			                          rect,
 			                          &double_slit_settings.hologram_pos[i],
-			                          guizmo_activated == (3 + i))) {
-				     guizmo_activated  = 3 + i;
+			                          guizmo_activated == guizmo_index)) {
+				     guizmo_activated  = guizmo_index;
 				     clicked_something = true;
 				 }
 			 }
 			 
-		     if (guizmo_activated == 2 && ImGuizmo::IsUsing()) {
-			     glm::mat4 mat(1);
-			     mat[3] = double_slit_settings.slit_pos;
-			     auto &transNode =
+		     {
+			     auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
+			     auto &names     = sceneNode.objects.meshData.perObject.names;
+
+			     uint32_t begin_transform_guizmos = guizmo_index;
+
+			     auto &   transNode =
 			         graph.getBufferNode("scene_geometry/transformations");
-			     {
-				     BufferMapper mapper(*renderer.ctx.dev,
-				                         transNode.buffers[0]);
-				     auto *       data = (glm::mat4 *)mapper.data;
-				     data[2]           = mat;
+			     BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
+			     auto *       data = (glm::mat4 *)mapper.data;
+			     for (uint32_t i = 0; i < names.size(); ++i) {
+					++guizmo_index;
+				     glm::vec4 pos = data[i][3];
+					 auto *name = names[i].c_str();
+					 if (i == 2) {
+						 name = "Aperture";
+						 pos = double_slit_settings.slit_pos;
+					 }
+				     if (transform_3d_pos(name,
+				                          view,
+				                          proj,
+				                          rect,
+				                          &pos,
+				                          guizmo_activated == guizmo_index)) {
+					     guizmo_activated  = guizmo_index;
+					     clicked_something = true;
+				     }
+				     data[i][3] = pos;
+
+				     if (i == 2) double_slit_settings.slit_pos = pos;
 			     }
-			     updateAccelerationStructureInstanceData(graph, renderer, mat);
+			     uint32_t end_transform_guizmos = guizmo_index + 1;
+
+			     if (guizmo_activated > begin_transform_guizmos &&
+			         guizmo_activated < end_transform_guizmos &&
+			         ImGuizmo::IsUsing()) {
+				     updateAccelerationStructureInstanceData(graph, renderer);
+			     }
 		     }
 
 		     bool guizmo_was_activated = guizmo_activated;
@@ -878,14 +1010,14 @@ void init_double_slit_test(GLFWwindow *        window,
 		// updateAccelerationStructureInstanceData(graph, renderer, mat);
 	}
 
-	auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
-	lightPosUboNode.size = sizeof(glm::vec4);
-	lightPosUboNode.createBuffer(&renderer);
-	for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
-		BufferMapper mapper(*renderer.ctx.dev, lightPosUboNode.buffers[i]);
-		auto *       data = (glm::vec4 *)mapper.data;
-		*data             = double_slit_settings.point_light_pos;
-	}
+	// auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
+	// lightPosUboNode.size = sizeof(glm::vec4);
+	// lightPosUboNode.create(&renderer);
+	// for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+	// 	BufferMapper mapper(*renderer.ctx.dev, lightPosUboNode.buffers[i]);
+	// 	auto *       data = (glm::vec4 *)mapper.data;
+	// 	*data             = double_slit_settings.point_light_pos;
+	// }
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
@@ -908,24 +1040,24 @@ void init_double_slit_test(GLFWwindow *        window,
 		                       idx);
 
 		    ++double_slit_settings.s;
-			auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
-		    for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
-		         ++i) {
-			    BufferMapper mapper(*renderer.ctx.dev,
-			                        lightPosUboNode.buffers[i]);
-			    auto *       data = (glm::vec4 *)mapper.data;
-			    *data             = double_slit_settings.point_light_pos;
-		    }
+			// auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
+		    // for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
+		    //      ++i) {
+			//     BufferMapper mapper(*renderer.ctx.dev,
+			//                         lightPosUboNode.buffers[i]);
+			//     auto *       data = (glm::vec4 *)mapper.data;
+			//     *data             = double_slit_settings.point_light_pos;
+		    // }
 
-		    switch(double_slit_settings.current_method) {
-			case METHOD_MONTECARLO:
-				renderer.passes[graph.renderPassNodeMap["mc_nslit/rp"]].enabled = true;
-				renderer.passes[graph.renderPassNodeMap["frauenhofer_nslit/rp"]].enabled = false;
-				break;
-			case METHOD_FRAUENHOFER:
-				renderer.passes[graph.renderPassNodeMap["mc_nslit/rp"]].enabled = false;
-				renderer.passes[graph.renderPassNodeMap["frauenhofer_nslit/rp"]].enabled = true;
-				break;
-			}
+		    // switch(double_slit_settings.current_method) {
+			// case METHOD_MONTECARLO:
+			// 	renderer.passes[graph.renderPassNodeMap["mc_nslit/rp"]].enabled = true;
+			// 	renderer.passes[graph.renderPassNodeMap["frauenhofer_nslit/rp"]].enabled = false;
+			// 	break;
+			// case METHOD_FRAUENHOFER:
+			// 	renderer.passes[graph.renderPassNodeMap["mc_nslit/rp"]].enabled = false;
+			// 	renderer.passes[graph.renderPassNodeMap["frauenhofer_nslit/rp"]].enabled = true;
+			// 	break;
+			// }
 	    });
 }

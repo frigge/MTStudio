@@ -1,3 +1,15 @@
 [Scene:double_slit_test]
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
+
+[Object:ground_plane]
+	position = 0  -4 0;
+
+[Object:aperture]
+	position = 0 0 0.4;
+
+[Object:screen]
+	position = 0 0 -4;
+
+[Object:suzanne]
+	position = 10 0 0;

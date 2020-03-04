@@ -37,5 +37,5 @@
 	pretransitions  = light_visibility: general;
 	pipelines = raytracer;
 
-[DescriptorSet:output_light_visibility]
-	textures = light_visibility:allgraphics;
+# [DescriptorSet:output_light_visibility]
+# 	textures = light_visibility:allgraphics;

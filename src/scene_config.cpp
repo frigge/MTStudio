@@ -15,7 +15,7 @@ void loadScene(RenderGraph::Graph &       graph,
 	    graph.getBufferNode("scene_geometry/transformations");
 	auto objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
-	transformationNode.createBuffer(&renderer);
+	transformationNode.create(&renderer);
 
 	if (transformationNode.buffers.size() > 0){
 		BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);

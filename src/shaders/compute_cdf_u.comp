@@ -5,8 +5,8 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0, rgba32f) uniform image2D input_image;
-layout (binding = 1, rgba32f) uniform image2D output_image;
+layout (binding = 0, r32f) uniform image2D input_image;
+layout (binding = 1, r32f) uniform image2D output_image;
 
 layout(push_constant) uniform Distance { int invocation; };
 
@@ -14,20 +14,13 @@ void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(input_image).xy;
-	if (idx == 0 || idx > size.x * size.y) return;
-
+	int dist = 1 << invocation;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	int dist = 1 << invocation;
+	if (idx >= size.x * (size.y - 1) || (coord.x - dist) < 0) return;
 
-	float value = sum(imageLoad(input_image, coord));
-
-	if (coord.x - dist < 0) return;
-
-	//last pixel is supposed to be 0 at the beginning
-	if (coord.x == size.x - 1 && dist == 1) value = 0.f;
-
+	float value = imageLoad(input_image, coord).r;
 	float neighbour_value =
-	    sum(imageLoad(input_image, ivec2(coord.x - dist, coord.y)));
+	    imageLoad(input_image, ivec2(coord.x - dist, coord.y)).r;
 	imageStore(output_image, coord, vec4(value + neighbour_value, vec3(0)));
 }

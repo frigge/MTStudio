@@ -32,6 +32,7 @@ layout(binding = 1) uniform Settings
 	float wavelength_mean;
 	float wavelength_deviation;
 	float light_intensity;
+	float importance_sampling;
 	int   s;
 	int   n_hologram_points;
 }
@@ -53,14 +54,10 @@ vec3 random_sample_circular_slit(ivec3 seed,
 	            0);
 }
 
-dvec3 random_sample_rectangular_slit(ivec3 seed, vec4 slit_pos, vec2 slit_size)
+dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 slit_size)
 {
-	vec3  slit_center = slit_pos.xyz;
-
-	return slit_center +
-	       vec3((vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y)) -
-	             vec2(0.5)) *
-	            slit_size, 0.f);
+	return settings.slit_pos.xyz +
+	       vec3((sample_pos - vec2(0.5)) * slit_size, 0.f);
 }
 
 float random_phase_shift(int seed, float phase_range)

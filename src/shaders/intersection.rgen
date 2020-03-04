@@ -1,0 +1,36 @@
+#version 460
+#extension GL_NV_ray_tracing : require
+
+layout(binding = 0, set = 0) uniform accelerationStructureNV topLevelAS;
+layout(binding = 1, rgba32)  uniform image2D rays_origins;
+layout(binding = 2, rgba32)  uniform image2D rays_directions;
+
+layout(binding = 3, r8)      uniform image2D hits;
+
+layout(binding = 4) uniform Light {
+	vec4 pos;
+} light;
+
+layout(location = 0) rayPayloadNV vec4 hit_value;
+
+void main() 
+{
+	ivec2 coord     = ivec2(gl_LaunchIDNV.xy);
+	vec2  uv        = vec2(gl_LaunchIDNV.xy) / imageSize(rays_origins);
+
+	vec4  pos       = imageLoad(rays_origins, coord);
+	vec4  lightVec  = imageLoad(rays_directions, coord);
+	float lightDist = lightVec.d;
+	vec3  lightDir  = lightVec.xyz;
+
+	hit_value = vec4(0);
+	uint rayFlags = gl_RayFlagsOpaqueNV | gl_RayFlagsTerminateOnFirstHitNV | gl_RayFlagsSkipClosestHitShaderNV;
+	uint cullMask = 0xff;
+	float tmin = 0.01;
+	float tmax = lightDist + 0.001;
+	if (pos.a > 0.5f) {
+		traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, pos.xyz, tmin, lightDir, tmax, 0);
+	}
+
+	imageStore(hits, coord, hit_value);
+}

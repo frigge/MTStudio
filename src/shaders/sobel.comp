@@ -3,8 +3,8 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0, rgba32f) uniform image2D input_image;
-layout (binding = 1, rgba32f) uniform image2D output_image;
+layout (binding = 0, r32f) uniform image2D input_image;
+layout (binding = 1, r32f) uniform image2D output_image;
 
 float sum(vec4 x)
 {
@@ -30,28 +30,29 @@ void main()
 	float[] triangle_kernel = float[](1.f / 3.f, 2.f / 3.f, 3.f / 3.f, 2.f / 3.f, 1.f / 3.f);
 	float[] kernel = triangle_kernel;
 	vec2 sobel     = vec2(0.f);
-	for (int y = -2; y < 3; y++) {
-		if (coord.y + y < 0 || coord.y + y >= size.y) {
-				sobel += 0.2f;
-				continue;
-		}
-		for (int x = -2; x < 3; x++) {
-			if (coord.x + x < 0 || coord.x + x >= size.x) {
-				sobel += 0.2f;
-				continue;
-			}
-			vec4 px_horizontal = imageLoad(input_image, coord + ivec2(x, y)) *
-			                     kernel[x + 2] * float(x);
 
-			vec4 px_vertical = imageLoad(input_image, coord + ivec2(x, y)) *
-			                   kernel[y + 2] * float(y);
-			sobel += vec2(sum(px_horizontal), sum(px_vertical));
+	if (coord.x < 2 || coord.x >= (size.x - 2) || coord.y < 2 ||
+	    coord.y >= (size.y - 2)) {
+		sobel = vec2(1.f - imageLoad(input_image, coord).x);
+	} else {
+		for (int y = -2; y < 3; y++) {
+			for (int x = -2; x < 3; x++) {
+				float px_horizontal =
+				    imageLoad(input_image, coord + ivec2(x, y)).r *
+				    kernel[x + 2] * float(x);
+
+				float px_vertical = imageLoad(input_image, coord + ivec2(x, y)).r *
+				                   kernel[y + 2] * float(y);
+				sobel += vec2(px_horizontal, px_vertical);
+			}
 		}
+		sobel /= 9.f;
 	}
 
-	sobel /= 9.f;
 	float res = dot(sobel, sobel);
-	res += sum(imageLoad(input_image, coord)) == 0 ? 0.2f : 0.f;
+	res += sum(imageLoad(input_image, coord)) == 0 ? 0.2f : 0.001f;
+
+	// res /= size.x * size.y;
 
 	imageStore(output_image, coord, vec4(min(1.f, res)));
 }

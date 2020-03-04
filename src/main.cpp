@@ -176,7 +176,7 @@ void drawGUI(RenderGraph::Graph &graph,
 		height = aspect * width;
 	}
 
-	ImGui::Image((ImTextureID)intptr_t(descriptorSetNode.idx),
+	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
 
 	bool viewport_clicked = ImGui::IsItemClicked();
@@ -557,7 +557,6 @@ int main(int argc, char **argv)
 			init_experiment(window, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
-			graph.buildDependencyList();
 			glfwSetKeyCallback(window, keyboardCallback);
 			mainLoop(window, graph, renderer);
 		}

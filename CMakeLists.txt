@@ -47,6 +47,7 @@ set(shader_src
   src/shaders/sobel.comp
   src/shaders/compute_cdf_u.comp
   src/shaders/compute_cdf_v.comp
+  src/shaders/intersect_occlusion_rays.rgen
   )
 
 set(imgui_files
@@ -83,7 +84,7 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 foreach(shader ${shader_src})
   get_filename_component(filename ${shader} NAME)
   add_custom_command(
-	COMMAND glslc ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	COMMAND glslc --target-env=vulkan1.1 ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
 	OUTPUT ${filename}.spv
 	MAIN_DEPENDENCY ${shader}
 	USES_TERMINAL)

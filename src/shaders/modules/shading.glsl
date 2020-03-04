@@ -51,3 +51,50 @@ float lambert(vec3 l, vec3 n)
 {
 	return max(0, dot(-l, n));
 }
+
+float ggx(vec3 l, vec3 n, vec3 eye, float roughness)
+{
+	float alpha2 = roughness * roughness;
+	float alpha4 = alpha2 * alpha2;
+
+	vec3 h = normalize(-l + -eye);
+	float ndoth         = dot(n, h);
+	float bracket_stuff = ndoth * ndoth * (alpha4 - 1.f) + 1.f;
+	float ret           = alpha4 / (PI * bracket_stuff * bracket_stuff);
+	if (isnan(ret) || isinf(ret)) ret = 1.f;
+	return min(ret, 100.f);
+}
+
+vec3 fresnel(vec3 h, vec3 v, vec3 c0)
+{
+	// schlicks fresnel approx
+	return c0 + (vec3(1) - c0) * pow(1.f - max(0.0f, dot(h, v)), 5);
+}
+
+float geometric1(vec3 n, vec3 v, float roughness)
+{
+	if (isinf(roughness)) roughness = 1.f;
+	float k = roughness + 1;
+	k *= k;
+	k /= 8;
+
+	float ndotv = max(0.f, dot(n, v));
+	float ret   = ndotv / (ndotv * (1 - k) + k);
+	if (isnan(ret) || isinf(ret)) return 0.f;
+	return ret;
+}
+
+float geometric(vec3 l, vec3 n, vec3 eye, float roughness)
+{
+	return geometric1(n, -eye, roughness) * geometric1(n, -l, roughness);
+}
+
+float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
+{
+	float d = ggx(l, n, eye, roughness);
+	float g = geometric(l, n, eye, roughness);
+	float ndotl = dot(n, -l);
+	float ndotv = dot(n, -eye);
+	float ret   = d * g / (4.f * ndotl * ndotv);
+	return ret;
+}
