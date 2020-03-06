@@ -1,0 +1,15 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0, rgba32f) uniform image2D ray_directions;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(ray_directions).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	imageStore(ray_directions, coord, vec4(0, -1, 0, 10));
+}

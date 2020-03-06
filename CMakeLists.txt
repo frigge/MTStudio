@@ -48,6 +48,7 @@ set(shader_src
   src/shaders/compute_cdf_u.comp
   src/shaders/compute_cdf_v.comp
   src/shaders/intersect_occlusion_rays.rgen
+  src/shaders/occlusion_ray_directions.comp
   )
 
 set(imgui_files

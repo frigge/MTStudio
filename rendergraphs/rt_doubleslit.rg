@@ -84,9 +84,12 @@
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute aperture_cdf/pdf:compute;
 
-[Modulue:occlusion_ray_directions] path = modules/compute.rg;
+[Module:occlusion_ray_directions] path = modules/compute.rg;
 	[Shader:occlusion_ray_directions/shader]
 		path = shaders/occlusion_ray_directions.comp.spv;
+
+	[DescriptorSet:occlusion_ray_directions/desc]
+		storageimages = ray_direction:compute;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
 	[Shader:aperture_diffraction/shader]

@@ -497,12 +497,12 @@ void compute_aperture_cdf(RenderGraph::Graph &graph, Renderer &renderer, uint32_
 							  &i);
 			cmd.dispatch(threadCnt / 64, 1, 1);
 		}
-		cdfRenderPassNode.postTransitions(
-		    &graph,
-		    &renderer,
-		    i,
-		    vk::PipelineStageFlagBits::eComputeShader,
-		    vk::PipelineStageFlagBits::eComputeShader);
+		// cdfRenderPassNode.postTransitions(
+		//     &graph,
+		//     &renderer,
+		//     i,
+		//     vk::PipelineStageFlagBits::eComputeShader,
+		//     vk::PipelineStageFlagBits::eComputeShader);
 		// cdfRenderPassNode.postTransitions(&graph, &renderer, i);
 	}
 }
