@@ -10,12 +10,12 @@ layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec2 outUVs;
 layout(location = 3) out int  outDrawID;
 
-layout (binding = 0) uniform ViewProjection {
+layout (binding = 1) uniform ViewProjection {
 	mat4 view;
 	mat4 proj;
 } ubo;
 
-layout (binding = 1) buffer Transformation {
+layout (binding = 2) buffer Transformation {
 	mat4 trans[];
 };
 
