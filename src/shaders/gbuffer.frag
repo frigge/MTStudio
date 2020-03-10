@@ -13,9 +13,9 @@ layout (location = 1) in vec4 inNormal;
 layout (location = 2) in vec2 inUVs;
 layout (location = 3) flat in int inDrawID;
 
-// layout (binding = 0, r16ui) uniform uimage2D objectidx;
+layout (binding = 0, r16ui) uniform uimage2D objectIndex;
 
-layout (binding = 0) uniform UniformBufferObject {
+layout (binding = 1) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
 } ubo;
@@ -24,5 +24,4 @@ void main() {
 	outPosition = vec4(inPosition.xyz, 1.0);
 	outNormal   = vec4(inNormal.xyz, 1.0);
 	objectidx   = inDrawID;
-	// imageStore(objectidx, ivec2(gl_FragCoord.xy), uvec4(inDrawID));
 }

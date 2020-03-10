@@ -106,7 +106,8 @@ target_link_libraries(mtstudio PUBLIC
   vkr
   pthread
   glfw
-  stdc++fs)
+  stdc++fs
+  dl)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src

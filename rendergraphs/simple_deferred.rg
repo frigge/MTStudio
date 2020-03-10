@@ -2,8 +2,8 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/mvp;
-		storagebuffers = scene_geometry/transformations;
+		ubos           = scene_geometry/mvp:allgraphics;
+		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
