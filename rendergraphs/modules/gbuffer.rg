@@ -10,8 +10,8 @@
 [Image:position]
 	format = rgba16;
 
-[Image:color]
-	format = rgba8;
+[Image:objectidx]
+	format = r16u;
 
 [DescriptorSet:desc]
 
@@ -25,7 +25,7 @@
 	depth      = true;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
-	outputs    = position normal color;
+	outputs    = position normal objectidx;
 
 #debugging outputs
 [DescriptorSet:output_normal]
@@ -33,6 +33,3 @@
 
 [DescriptorSet:output_position]
 	textures = position:allgraphics;
-
-[DescriptorSet:output_color]
-	textures = color:allgraphics;

@@ -1,15 +1,28 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 
+layout (local_size_x = 64) in;
+
+#include "modules/shading.glsl"
+
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
 } ubo;
 
-layout (local_size_x = 64) in;
+layout (binding = 1)          uniform sampler2D normalTx;
+layout (binding = 2, r16ui)   uniform uimage2D objectIdx;
+layout (binding = 3, rgba32f) uniform image2D outdiffuse;
 
-layout (binding = 1)        uniform sampler2D normalTx;
-layout (binding = 2, rgba8) uniform image2D outdiffuse;
+struct Material
+{
+	vec3  color;
+	float roughness;
+};
+
+layout (binding = 4) buffer Materials {
+	Material materials[];
+};
 
 void main()
 {
@@ -20,13 +33,33 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2  uv    = vec2(coord) / vec2(size);
 
-	vec4 normal    = vec4(texture(normalTx, uv).xyz, 1);
+	vec4 normal = texture(normalTx, uv);
+
+	vec3 n = normalize(normal.xyz);
 	mat4 normalMat = inverse(transpose(ubo.view));
+	n = (normalMat * vec4(n, 0)).xyz;
 
-	vec4 lightDir = vec4(-1, -1, 0, 0);
-	vec4 viewLight =
-	    vec4(vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
-	vec4 directionalLight = vec4(vec3(max(0, dot(normal, -lightDir))) * 0.8, 1);
+	DirectionalLight directionalLight =
+	    DirectionalLight((normalMat * vec4(normalize(vec3(1, -1, -1)), 0)).xyz, vec3(0.8));
 
-	imageStore(outdiffuse, coord, viewLight + directionalLight);
+	uint materialIdx = imageLoad(objectIdx, coord).r;
+	Material mat = materials[materialIdx];
+	vec3 color = mat.color;
+	// vec3 color = vec3(1);
+
+	vec3 eye = vec3(0, 0, -1);
+	vec3 h = normalize(-eye + -directionalLight.dir);
+	vec3 fres = fresnel(h, -eye, vec3(.1));
+	float specular =
+	    cook_torrance(directionalLight.dir, n, eye, .2);
+
+	// float specular = phong(-directionalLight.dir, n, -eye, mat.roughness);
+	vec3 shading = (1.f - fres) * lambert(directionalLight.dir, n) * color + specular * fres;
+
+	// vec3 shading = lambert(directionalLight.dir, n) * color;
+	// vec3 shading = vec3(specular);
+	// vec3 shading = vec3(dot(n, eye));
+
+	// imageStore(outdiffuse, coord, vec4(fres, 1) * normal.a);
+	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
 }

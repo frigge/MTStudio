@@ -1,3 +1,5 @@
+#include "utils.glsl"
+
 struct Light
 {
 	vec4   dir;
@@ -52,17 +54,31 @@ float lambert(vec3 l, vec3 n)
 	return max(0, dot(-l, n));
 }
 
-float ggx(vec3 l, vec3 n, vec3 eye, float roughness)
+float ggx(vec3 l, vec3 n, vec3 v, float roughness)
 {
-	float alpha2 = roughness * roughness;
-	float alpha4 = alpha2 * alpha2;
+	// float alpha2 = roughness * roughness;
+	// float alpha4 = alpha2 * alpha2;
 
-	vec3 h = normalize(-l + -eye);
-	float ndoth         = dot(n, h);
+	float alpha4 = roughness;
+
+	vec3 h = normalize(l + v);
+	float ndoth         = max(0, dot(n, h));
 	float bracket_stuff = ndoth * ndoth * (alpha4 - 1.f) + 1.f;
 	float ret           = alpha4 / (PI * bracket_stuff * bracket_stuff);
 	if (isnan(ret) || isinf(ret)) ret = 1.f;
 	return min(ret, 100.f);
+}
+
+float phong(vec3 l, vec3 n, vec3 v, float roughness)
+{
+	float alpha2 = roughness * roughness;
+	float alpha4 = alpha2 * alpha2;
+
+	vec3  h     = normalize(l + v);
+	float ndoth = max(0, dot(n, h));
+
+	// return pow(ndoth, 1.f/alpha4);
+	return pow(ndoth, 1.f/roughness);
 }
 
 vec3 fresnel(vec3 h, vec3 v, vec3 c0)
@@ -73,7 +89,6 @@ vec3 fresnel(vec3 h, vec3 v, vec3 c0)
 
 float geometric1(vec3 n, vec3 v, float roughness)
 {
-	if (isinf(roughness)) roughness = 1.f;
 	float k = roughness + 1;
 	k *= k;
 	k /= 8;
@@ -84,17 +99,18 @@ float geometric1(vec3 n, vec3 v, float roughness)
 	return ret;
 }
 
-float geometric(vec3 l, vec3 n, vec3 eye, float roughness)
+float geometric(vec3 l, vec3 n, vec3 v, float roughness)
 {
-	return geometric1(n, -eye, roughness) * geometric1(n, -l, roughness);
+	return geometric1(n, v, roughness) * geometric1(n, l, roughness);
 }
 
 float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 {
-	float d = ggx(l, n, eye, roughness);
-	float g = geometric(l, n, eye, roughness);
-	float ndotl = dot(n, -l);
-	float ndotv = dot(n, -eye);
+	float d = ggx(-l, n, -eye, roughness);
+	float g = geometric(-l, n, -eye, roughness);
+	// float g = 1.f;
+	float ndotl = max(0, dot(n, -l));
+	float ndotv = max(0, dot(n, -eye));
 	float ret   = d * g / (4.f * ndotl * ndotv);
 	return ret;
 }

@@ -2,25 +2,40 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos = scene_geometry/mvp;
+		ubos           = scene_geometry/mvp;
+		storagebuffers = scene_geometry/transformations;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
+[Buffer:colors]
+	hostvisible = true;
+
+[Image:raw_image]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+	
 [Module:deferred_compute] path = modules/compute.rg;
 	[Shader:deferred_compute/shader]
 		path = shaders/basic_deferred.comp.spv;
 	
 	[DescriptorSet:deferred_compute/desc]
-		ubos          = scene_geometry/mvp:compute;
-		textures      = gbuffer/normal:compute;
-		storageimages = imgui/output:compute;
+		ubos           = scene_geometry/mvp:compute;
+		textures       = gbuffer/normal:compute;
+		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+		storagebuffers = colors:compute;
 
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;
-		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
-		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+
+[Module:tonemapping] path = modules/tonemapping.rg;
+	[RenderPass:tonemapping/compute/rp]
+		dependencies = deferred_compute/rp;
+
+	[DescriptorSet:tonemapping/compute/desc]
+		storageimages = imgui/output:compute imgui/output:compute;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]
-		dependencies = deferred_compute/rp;
+		dependencies = tonemapping/compute/rp;
+		# dependencies = deferred_compute/rp;

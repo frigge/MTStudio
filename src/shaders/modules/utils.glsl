@@ -1,3 +1,10 @@
+#ifndef GLSL_UTILS
+#define GLSL_UTILS
+
+#ifndef PI
+#define PI 3.1415926535
+#endif
+
 #define FLT_MAX 1.e10f
 
 struct BBox
@@ -84,3 +91,5 @@ vec3 wavelength_to_rgb(float wavelength, float intensity)
 {
 	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
 }
+
+#endif
