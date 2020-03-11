@@ -11,10 +11,9 @@
 	format = rgba16;
 
 [Image:objectidx]
-	format                       = r16u;
+	format = r16;
 
 [DescriptorSet:desc]
-	storageimages = objectidx:allgraphics;
 
 [Pipeline:pipeline]
 	descriptorsets = desc;

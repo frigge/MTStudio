@@ -149,7 +149,7 @@ void main()
 
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < 16; ++j) {
+		for (int j = 0; j < 4; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 

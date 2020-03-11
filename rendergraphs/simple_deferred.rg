@@ -22,7 +22,8 @@
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/mvp:compute;
 		textures       = gbuffer/normal:compute;
-		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+		# storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = colors:compute;
 
 	[RenderPass:deferred_compute/rp]
@@ -33,7 +34,8 @@
 		dependencies = deferred_compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = imgui/output:compute imgui/output:compute;
+		# storageimages = imgui/output:compute imgui/output:compute;
+		storageimages = raw_image:compute imgui/output:compute;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]
