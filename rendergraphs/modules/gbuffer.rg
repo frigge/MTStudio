@@ -11,7 +11,7 @@
 	format = rgba16;
 
 [Image:objectidx]
-	format = r16;
+	format = r16u;
 
 [DescriptorSet:desc]
 

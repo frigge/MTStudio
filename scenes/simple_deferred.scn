@@ -1,3 +1,3 @@
 [Scene:simple_deferred]
-	geometry    = ../resources/cornell_box.obj;
+	geometry    = ../resources/cornell_box.dae;
 	rendergraph = ../rendergraphs/simple_deferred.rg;

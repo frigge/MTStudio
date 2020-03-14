@@ -8,8 +8,8 @@
 #include <GLFW/glfw3.h>
 #include <vulkan/vulkan.hpp>
 
-#include <glm/gtc/matrix_transform.hpp>
 #include "glm_include.h"
+#include "glm/gtc/type_ptr.hpp"
 
 #include <fmt/format.h>
 
@@ -31,8 +31,9 @@
 
 void captureMouse(GLFWwindow *window)
 {
-	app.state.mouse.pressed = false;
+	app.state.mouse.pressed  = false;
 	app.state.mouse.captured = true;
+	app.guizmo_activated     = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
@@ -41,9 +42,10 @@ void update(RenderGraph::Graph &graph,
             uint32_t            idx,
             float               delta)
 {
-	for (auto fn : app.update_callbacks) {
-		fn(graph, renderer, idx, delta);
-	}
+	app.reset =
+	    app.state.mouse.moved || (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
+	                              glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
+	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 }
 
 void initDockLayout()
@@ -147,6 +149,182 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
 
+void common_properties_gui()
+{
+	if (ImGui::CollapsingHeader("Light")) {
+		app.reset |= ImGui::DragFloat("point_light_distance",
+		                              &app.commonSettings.lightSettings.point_light_pos.z,
+		                              0.01f,
+		                              0.1f,
+		                              100.f);
+		app.reset |= ImGui::DragFloat("light intensity",
+		                              &app.commonSettings.lightSettings.light_intensity,
+		                              0.001f,
+		                              .001f,
+		                              100.f);
+	}
+}
+
+bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected)
+{
+	glm::vec2 mousePos = ImGui::GetMousePos();
+	auto * drawList = ImGui::GetWindowDrawList();
+	glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
+
+	glm::vec4 screen_pos = vp * pos;
+	screen_pos /= screen_pos.w;
+	glm::vec2 px =
+	    (glm::vec2(screen_pos.x, screen_pos.y) + glm::vec2(1)) * 0.5f;
+	px = glm::vec2(px.x, 1.f - px.y);
+	px *= size;
+
+	px += glm::vec2(rect.Min);
+	drawList->AddText(px + glm::vec2(0, -20), IM_COL32(255, 255, 255, 255), label);
+
+	bool  hovered = false;
+	auto  color   = IM_COL32(255, 255, 255, 255);
+	float radius  = 4.f;
+	if (selected) {
+		color  = IM_COL32(150, 150, 150, 255);
+		radius = 3.f;
+	} else {
+		float dist = glm::distance(px, mousePos);
+
+		static const float click_radius = 8.f;
+		hovered                         = dist < click_radius;
+		if (hovered) {
+			radius = click_radius;
+			color  = IM_COL32(170, 170, 255, 255);
+		}
+	}
+	drawList->AddCircleFilled(px, radius, color);
+
+	return ImGui::IsMouseClicked(0) && hovered;
+}
+
+bool transform_3d_pos(const char *     label,
+                      const glm::mat4 &view,
+                      const glm::mat4 &proj,
+                      const ImRect &   rect,
+                      glm::mat4 *      mat,
+                      bool             active)
+{
+	if (active) {
+		int operation;
+		switch(app.transMode) {
+		case TransformationMode::Translation:
+			operation = ImGuizmo::TRANSLATE;
+			break;
+		case TransformationMode::Rotation:
+			operation = ImGuizmo::ROTATE;
+			break;
+		case TransformationMode::Scale:
+			operation = ImGuizmo::SCALE;
+			break;
+		}
+
+		ImGuizmo::Manipulate(glm::value_ptr(view),
+		                     glm::value_ptr(proj),
+							 (ImGuizmo::OPERATION)operation,
+		                     ImGuizmo::WORLD,
+		                     (float*)mat,
+		                     NULL,
+		                     NULL);
+		glm::vec4 pos = (*mat)[3];
+		draw_3d_pos(label, proj * view, rect, pos, true);
+	}
+	else {
+		glm::vec4 pos = (*mat)[3];
+		return draw_3d_pos(label, proj * view, rect, pos, false);
+	}
+	return false;
+}
+
+bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
+	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
+	auto &   imageNode = graph.imageNodes[descriptorSetNode.descriptors[0].idx];
+
+	uint32_t width      = imageNode.width;
+	uint32_t height     = imageNode.height;
+	ImVec2   windowSize = ImGui::GetWindowSize();
+
+	float aspect = float(height) / width;
+	if (windowSize.x < width && aspect <= 1.f) {
+		height = windowSize.y;
+		width  = 1.f / aspect * height;
+	} else {
+		width  = windowSize.x;
+		height = aspect * width;
+	}
+
+	auto w = renderer.ctx.swapchain.width;
+	auto h = renderer.ctx.swapchain.height;
+	aspect = w / float(height);
+
+	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
+	             ImVec2(width, height));
+	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
+	ImGuizmo::SetDrawlist();
+
+	glm::mat4 proj =
+	    glm::perspective(glm::radians(app.cam.fov), aspect, 0.1f, 100.f);
+
+	auto view = glm::inverse(app.cam.model);
+	bool clicked_something{false};
+	app.selection_idx = 0;
+
+	glm::mat4 light_trans(1);
+	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
+
+	if (transform_3d_pos("Point Light",
+	                     view,
+	                     proj,
+	                     rect,
+	                     &light_trans,
+	                     app.guizmo_activated == app.selection_idx)) {
+		app.guizmo_activated = app.selection_idx;
+		clicked_something    = true;
+
+		app.commonSettings.lightSettings.point_light_pos = light_trans[3];
+	}
+
+	{
+		auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
+		auto &names     = sceneNode.objects.meshData.perObject.names;
+
+		uint32_t begin_transform_guizmos = app.selection_idx;
+
+		auto &   transNode =
+			graph.getBufferNode("scene_geometry/transformations");
+		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
+		auto *       data = (glm::mat4 *)mapper.data;
+		for (uint32_t i = 0; i < names.size(); ++i) {
+			++app.selection_idx;
+			auto *name = names[i].c_str();
+			if (transform_3d_pos(name,
+								view,
+								proj,
+								rect,
+								&data[i],
+								app.guizmo_activated == app.selection_idx)) {
+				app.guizmo_activated  = app.selection_idx;
+				clicked_something = true;
+			}
+		}
+		uint32_t end_transform_guizmos = app.selection_idx + 1;
+	}
+
+	bool guizmo_was_activated = app.guizmo_activated != ~0u;
+	if (!clicked_something && ImGui::IsMouseClicked(0) &&
+	    !ImGuizmo::IsUsing()) {
+		app.guizmo_activated = ~0u;
+	}
+	return ImGui::IsItemClicked() && !(guizmo_was_activated || ImGuizmo::IsUsing());
+}
+
 void drawGUI(RenderGraph::Graph &graph,
              Renderer &          renderer,
              GLFWwindow *        window)
@@ -157,30 +335,7 @@ void drawGUI(RenderGraph::Graph &graph,
 	ImGuizmo::BeginFrame();
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
-
-	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
-	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
-	auto &   imageNode = graph.imageNodes[descriptorSetNode.descriptors[0].idx];
-
-	uint32_t width      = imageNode.width;
-	uint32_t height     = imageNode.height;
-	ImVec2   windowSize = ImGui::GetWindowSize();
-
-	float aspect = float(height) / width;
-
-	if (windowSize.x < width && aspect <= 1.f) {
-		height = windowSize.y;
-		width  = 1.f / aspect * height;
-	} else {
-		width  = windowSize.x;
-		height = aspect * width;
-	}
-
-	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
-	             ImVec2(width, height));
-
-	bool viewport_clicked = ImGui::IsItemClicked();
-
+	bool viewport_clicked = common_viewport_gui(graph, renderer);
 	for (auto cb : app.gui_callbacks) {
 		if (cb.type == GuiCallback::VIEWPORT)
 			viewport_clicked = cb.cb() && viewport_clicked;
@@ -191,6 +346,7 @@ void drawGUI(RenderGraph::Graph &graph,
 	}
 	ImGui::End();
 	ImGui::Begin("Properties");
+	common_properties_gui();
 	for (auto cb : app.gui_callbacks) {
 		if(cb.type == GuiCallback::PROPERTIES) cb.cb();
 	}
@@ -351,7 +507,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	auto &settingsNode = graph.getBufferNode("imgui/settings");
+	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(rt_shadow_settings);
 
 	app.gui_callbacks.push_back(
@@ -370,7 +526,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &       settingsNode = graph.getBufferNode("imgui/settings");
+		    auto &       settingsNode = graph.getBufferNode("waveoptic_settings");
 		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
 		    std::memcpy(
 		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
@@ -417,19 +573,31 @@ void mousePressCallback(GLFWwindow *window, int button, int action, int mods)
 void keyboardCallback(
     GLFWwindow *window, int key, int scancode, int action, int mods)
 {
-	if (!app.state.mouse.captured) return;
-	if (action == GLFW_PRESS) {
-		app.state.keyboard.pressed[key] = true;
-		app.state.keyboard.pressed[GLFW_KEY_LAST] = true;
+	if (app.state.mouse.captured) {
+		if (action == GLFW_PRESS) {
+			app.state.keyboard.pressed[key]           = true;
+			app.state.keyboard.pressed[GLFW_KEY_LAST] = true;
+		} else if (action == GLFW_RELEASE) {
+			app.state.keyboard.pressed[key]           = false;
+			app.state.keyboard.pressed[GLFW_KEY_LAST] = false;
+
+			if (key == GLFW_KEY_ESCAPE) {
+				app.state.mouse.captured = false;
+				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+			}
+		}
 	}
-
-	if (action == GLFW_RELEASE) {
-		app.state.keyboard.pressed[key] = false;
-		app.state.keyboard.pressed[GLFW_KEY_LAST] = false;
-
-		if (key == GLFW_KEY_ESCAPE) {
-			app.state.mouse.captured = false;
-			glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+	else {
+		if (action == GLFW_RELEASE) {
+			if (key == GLFW_KEY_W) {
+				app.transMode = TransformationMode::Translation;
+			}
+			if (key == GLFW_KEY_E) {
+				app.transMode = TransformationMode::Rotation;
+			}
+			if (key == GLFW_KEY_R) {
+				app.transMode = TransformationMode::Scale;
+			}
 		}
 	}
 }
@@ -581,6 +749,10 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 }
 
 App app;
+
+void init_common()
+{
+}
 
 int main(int argc, char **argv)
 {

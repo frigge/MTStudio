@@ -31,7 +31,6 @@ enum Method : int
 struct ShaderSettings
 {
 	glm::vec4 hologram_pos[MAX_HOLOGRAM_POINTS];
-	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
 	glm::vec4 slit_pos{0, 0, 0.4, 1.0};
 	float     slit_width{1.5};
 	float     slit_height{1.5};
@@ -40,7 +39,6 @@ struct ShaderSettings
 	int       phase_samples{0};
 	float     wavelength_mean{.65};  // red
 	float     wavelength_deviation{0};
-	float     light_intensity{1.f};
 	float     importance_sampling{1.f};
 	int       s{0};
 	int       n_hologram_points{0};
@@ -560,7 +558,7 @@ void init_double_slit_test(GLFWwindow *        window,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
-	auto &settingsNode = graph.getBufferNode("imgui/settings");
+	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
 
 	auto &hologramViewProjNode = graph.getBufferNode("hologram_view");
@@ -613,9 +611,6 @@ void init_double_slit_test(GLFWwindow *        window,
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph]() {
-		     bool reset = app.state.mouse.moved ||
-		                  (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
-		                   glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
 		     ImGui::Text("Sample: %i", double_slit_settings.s);
 		     static Camera tmp_cam;
 		     static bool   hologram_cam = false;
@@ -623,16 +618,16 @@ void init_double_slit_test(GLFWwindow *        window,
 			     if (ImGui::RadioButton("Hologram Cam", hologram_cam) && !hologram_cam) {
 				     tmp_cam      = app.cam;
 				     app.cam      = double_slit_settings.hologram_cam;
-				     reset        = true;
+				     app.reset    = true;
 				     hologram_cam = true;
 			     }
 			     if (ImGui::RadioButton("Scene Cam", !hologram_cam) && hologram_cam) {
 				     double_slit_settings.hologram_cam = app.cam;
 				     app.cam                           = tmp_cam;
-				     reset                             = true;
-				     hologram_cam = false;
+				     app.reset                         = true;
+				     hologram_cam                      = false;
 			     }
-			     reset |= ImGui::DragFloat3("camera_position",
+			     app.reset |= ImGui::DragFloat3("camera_position",
 			                                (float *)&app.cam.model[3],
 			                                0.01f,
 			                                -100.0,
@@ -642,17 +637,17 @@ void init_double_slit_test(GLFWwindow *        window,
 				         glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f),
 				                                  glm::vec3(0),
 				                                  glm::vec3(0, 1, 0)));
-				     reset = true;
+				     app.reset = true;
 			     }
 		     }
 			 if (hologram_cam) {
 				 double_slit_settings.hologram_cam = app.cam;
 			 }
 		     if (ImGui::CollapsingHeader("Slit/Aperture")) {
-			     reset |=
+			     app.reset |=
 			         ImGui::Checkbox("symmetric_aperture",
 			                         &double_slit_settings.symmetric_aperture);
-			     reset |= ImGui::DragFloat(
+			     app.reset |= ImGui::DragFloat(
 			         double_slit_settings.symmetric_aperture ? "slit_size"
 			                                                 : "slit_width",
 			         &double_slit_settings.slit_width,
@@ -660,7 +655,7 @@ void init_double_slit_test(GLFWwindow *        window,
 			         0.0f,
 			         100.f);
 			     if (!double_slit_settings.symmetric_aperture) {
-				     reset |=
+				     app.reset |=
 				         ImGui::DragFloat("slit_height",
 				                          &double_slit_settings.slit_height,
 				                          0.01f,
@@ -673,15 +668,9 @@ void init_double_slit_test(GLFWwindow *        window,
 			 }
 
 		     if (ImGui::CollapsingHeader("Scene")) {
-			     reset |=
+			     app.reset |=
 			         ImGui::DragFloat("slit distance",
 			                          &double_slit_settings.slit_pos.z,
-			                          0.01f,
-			                          0.1f,
-			                          100.f);
-			     reset |=
-			         ImGui::DragFloat("point_light_distance",
-			                          &double_slit_settings.point_light_pos.z,
 			                          0.01f,
 			                          0.1f,
 			                          100.f);
@@ -694,35 +683,29 @@ void init_double_slit_test(GLFWwindow *        window,
 			 //                           methods,
 			 //                           sizeof(methods) / sizeof(const char *));
 		     // }
-		     if (ImGui::CollapsingHeader("Light")) {
-			     reset |= ImGui::DragFloat("phase_range",
+		     if (ImGui::CollapsingHeader("Wave Light")) {
+			     app.reset |= ImGui::DragFloat("phase_range",
 			                               &double_slit_settings.phase_range,
 			                               0.1f,
 			                               0.0f,
 			                               2.f * PI);
-			     reset |= ImGui::SliderInt(
+			     app.reset |= ImGui::SliderInt(
 			         "phase_bins", &double_slit_settings.phase_bins, 1, 32);
-			     reset |= ImGui::DragInt("phase_samples",
+			     app.reset |= ImGui::DragInt("phase_samples",
 			                             &double_slit_settings.phase_samples,
 			                             1.f,
 			                             0,
 			                             1 << 15);
-			     reset |=
+			     app.reset |=
 			         ImGui::SliderFloat("wavelength_mean",
 			                            &double_slit_settings.wavelength_mean,
 			                            0.4f,
 			                            0.7f);
-			     reset |= ImGui::SliderFloat(
+			     app.reset |= ImGui::SliderFloat(
 			         "wavelength_deviation",
 			         &double_slit_settings.wavelength_deviation,
 			         0.0f,
 			         0.3f);
-			     reset |=
-			         ImGui::DragFloat("light intensity",
-			                          &double_slit_settings.light_intensity,
-			                          0.001f,
-			                          .001f,
-			                          100.f);
 		     }
 		     if (ImGui::CollapsingHeader("Settings IO")) {
 			     static String filename(".dss");
@@ -761,7 +744,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     stream.read((char *)&double_slit_settings,
 				                 sizeof(double_slit_settings));
 				     stream.read((char *)&app.cam, sizeof(app.cam));
-				     reset = true;
+				     app.reset = true;
 			     }
 		     }
 		     if (ImGui::CollapsingHeader("Plot")) {
@@ -777,7 +760,7 @@ void init_double_slit_test(GLFWwindow *        window,
 			         ImGui::SliderFloat("range", &range, 0, 1.f);
 			     downloadData(renderer, img, row, values.begin());
 			     static Array<float> nominal_values;
-			     if (nominal_values.empty() || reset || range_changed) {
+			     if (nominal_values.empty() || app.reset || range_changed) {
 				     nominal_values.resize(values.size());
 					 compute_rectangular_aperture_interference(
 						 nominal_values, img.width, img.height, row, range);
@@ -863,7 +846,7 @@ void init_double_slit_test(GLFWwindow *        window,
 
 				 static bool capture_specle = false;
 				 if (ImGui::Checkbox("Capture Specle Pattern", &capture_specle)) {
-					 reset = true;
+					 app.reset = true;
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
 				         .enabled = capture_specle;
 			     }
@@ -882,12 +865,12 @@ void init_double_slit_test(GLFWwindow *        window,
 			     }
 
 			     bool importance_sampling = double_slit_settings.importance_sampling;
-			     reset |= ImGui::Checkbox("Importance Samplig",
+			     app.reset |= ImGui::Checkbox("Importance Samplig",
 			                              &importance_sampling);
 				 double_slit_settings.importance_sampling = importance_sampling;
 		     }
 		     if (ImGui::CollapsingHeader("hologram")) {
-			     reset |= ImGui::DragInt(
+			     app.reset |= ImGui::DragInt(
 			         "N Hologram Positions", &double_slit_settings.n_hologram_points, 1, 0, MAX_HOLOGRAM_POINTS);
 
 				 for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
@@ -895,7 +878,7 @@ void init_double_slit_test(GLFWwindow *        window,
 					 ImGui::Text("Pos: (%f, %f, %f)", p.x, p.y, p.z);
 				 }
 		     }
-		     if (reset) {
+		     if (app.reset) {
 				 double_slit_settings.s = 0;
 		     }
 		     return true;
@@ -905,8 +888,6 @@ void init_double_slit_test(GLFWwindow *        window,
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph]() {
 		     ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-			 ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
-			 ImGuizmo::SetDrawlist();
 		     auto w = renderer.ctx.swapchain.width;
 		     auto h = renderer.ctx.swapchain.height;
 
@@ -915,90 +896,29 @@ void init_double_slit_test(GLFWwindow *        window,
                  glm::radians(app.cam.fov), aspect, 0.1f, 100.f);
 			 auto view = glm::inverse(app.cam.model);
 
-			 static int guizmo_activated{0};
-		     bool       clicked_something{false};
-			 uint32_t guizmo_index = 1;
-		     if (transform_3d_pos("Point Light",
-		                          view,
-		                          proj,
-		                          rect,
-		                          &double_slit_settings.point_light_pos,
-		                          guizmo_activated == guizmo_index)) {
-			     guizmo_activated  = guizmo_index;
-			     clicked_something = true;
-		     }
-
 		     for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
 				 String str;
 				 snprintf(str.begin(), str.capacity(), "Point_%i", i);
 				 str.updateSize();
 
-				++guizmo_index;
+			     ++app.selection_idx;
 			     if (transform_3d_pos(str.begin(),
 			                          view,
 			                          proj,
 			                          rect,
 			                          &double_slit_settings.hologram_pos[i],
-			                          guizmo_activated == guizmo_index)) {
-				     guizmo_activated  = guizmo_index;
-				     clicked_something = true;
+			                          app.guizmo_activated == app.selection_idx)) {
+				     app.guizmo_activated  = app.selection_idx;
+				     // clicked_something = true;
 				 }
 			 }
 			 
-		     {
-			     auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-			     auto &names     = sceneNode.objects.meshData.perObject.names;
+		     if (ImGuizmo::IsUsing()) { double_slit_settings.s = 0; }
 
-			     uint32_t begin_transform_guizmos = guizmo_index;
-
-			     auto &   transNode =
-			         graph.getBufferNode("scene_geometry/transformations");
-			     BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
-			     auto *       data = (glm::mat4 *)mapper.data;
-			     for (uint32_t i = 0; i < names.size(); ++i) {
-					++guizmo_index;
-				     glm::vec4 pos = data[i][3];
-					 auto *name = names[i].c_str();
-					 if (i == 2) {
-						 name = "Aperture";
-						 pos = double_slit_settings.slit_pos;
-					 }
-				     if (transform_3d_pos(name,
-				                          view,
-				                          proj,
-				                          rect,
-				                          &pos,
-				                          guizmo_activated == guizmo_index)) {
-					     guizmo_activated  = guizmo_index;
-					     clicked_something = true;
-				     }
-				     data[i][3] = pos;
-
-				     if (i == 2) double_slit_settings.slit_pos = pos;
-			     }
-			     uint32_t end_transform_guizmos = guizmo_index + 1;
-
-			     if (guizmo_activated > begin_transform_guizmos &&
-			         guizmo_activated < end_transform_guizmos &&
-			         ImGuizmo::IsUsing()) {
-				     updateAccelerationStructureInstanceData(graph, renderer);
-			     }
-		     }
-
-		     bool guizmo_was_activated = guizmo_activated;
-		     if (!clicked_something && ImGui::IsMouseClicked(0) &&
-		         !ImGuizmo::IsUsing()) {
-			     guizmo_activated = 0;
-		     }
-
-		         if (ImGuizmo::IsUsing()) {
-			         double_slit_settings.s = 0;
-		         }
-
-		         return !guizmo_was_activated && !ImGuizmo::IsUsing();
+		     // return !guizmo_was_activated && !ImGuizmo::IsUsing();
+			 return true;
 	     },
 	     GuiCallback::VIEWPORT});
-
 
 	auto &transNode = graph.getBufferNode("scene_geometry/transformations");
 	{

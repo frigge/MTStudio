@@ -6,7 +6,7 @@ void loadScene(RenderGraph::Graph &       graph,
                const std::string &        scene)
 {
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	if (!scene.empty()) assetNode.objects = geometryloader::load(scene);
+	if (!scene.empty()) assetNode.objects = geometryloader::load(scene, false);
 
 	auto &posNode    = graph.getVertexAttributeNode("scene_geometry/position");
 	auto &normalNode = graph.getVertexAttributeNode("scene_geometry/normal");
@@ -21,7 +21,8 @@ void loadScene(RenderGraph::Graph &       graph,
 		BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			data[i] = glm::mat4(1);
+			// data[i] = glm::mat4(1);
+			data[i] = assetNode.objects.meshData.perObject.transformations[i];
 		}
 	}
 	

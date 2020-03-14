@@ -91,6 +91,8 @@
 	[DescriptorSet:occlusion_ray_directions/desc]
 		storageimages = ray_direction:compute;
 
+[Buffer:waveoptic_settings]
+
 [Module:aperture_diffraction] path = modules/compute.rg;
 	[Shader:aperture_diffraction/shader]
 		path = shaders/aperture_diffraction.comp.spv;
@@ -99,7 +101,7 @@
 		dependencies = rt_shadows/raytracer aperture_cdf/cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
-		ubos          = scene_geometry/mvp:compute imgui/settings:compute;
+		ubos          = scene_geometry/mvp:compute waveoptic_settings:compute;
 		storageimages = phase_accumbuffer:compute
 		                accumbuffer:compute
 		                gbuffer/position:compute
@@ -127,7 +129,7 @@
 		path = shaders/specle_aperture.comp.spv;
 
 	[DescriptorSet:specle/desc]
-		ubos          = hologram_view:compute imgui/settings:compute;
+		ubos          = hologram_view:compute waveoptic_settings:compute;
 		storageimages = hologram_view/position:compute
 		                hologram_view/normal:compute
 		                specle_accumulation:compute

@@ -24,6 +24,17 @@ struct Camera
 	float     fov{45.f};
 };
 
+struct LightSettings
+{
+	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
+	float     light_intensity{1.f};
+};
+
+struct CommonSettings
+{
+	LightSettings lightSettings;
+};
+
 struct MouseState {
 	glm::vec2 pos;
 	bool pressed{false};
@@ -50,6 +61,12 @@ struct GuiCallback
 	} type;
 };
 
+enum class TransformationMode {
+	Translation,
+	Rotation,
+	Scale
+};
+
 struct App
 {
 	std::vector<
@@ -61,8 +78,15 @@ struct App
 
 	bool initialized{false};
 
-	InputState state;
-	Camera     cam;
+	InputState     state;
+	Camera         cam;
+	CommonSettings commonSettings;
+	bool reset{true};
+
+	int      guizmo_activated{~0};
+	uint32_t selection_idx{0};
+
+	TransformationMode transMode{TransformationMode::Translation};
 };
 
 extern App app;

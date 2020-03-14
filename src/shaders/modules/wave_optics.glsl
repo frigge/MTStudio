@@ -65,6 +65,12 @@ float random_phase_shift(int seed, float phase_range)
 	return randFloat(seed) * phase_range;
 }
 
+float surface_phase_shift(float lambda, float hdotv, float hdotl)
+{
+	float k = 2.f * PI / lambda;
+	return hdotv * hdotl * k; 
+}
+
 vec2 compute_complex_intensity(float wavelength, float phase_shift, double len)
 {
 	float wave_mag = pow(10, 5);

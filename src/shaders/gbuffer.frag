@@ -3,9 +3,9 @@
 #define FRAGMENT
 #include "modules/random.glsl"
 
-layout (location = 0) out vec4  outPosition;
-layout (location = 1) out vec4  outNormal;
-layout (location = 2) out float objectidx;
+layout (location = 0) out vec4 outPosition;
+layout (location = 1) out vec4 outNormal;
+layout (location = 2) out uint objectidx;
 
 layout (location = 0) in vec4 inPosition;
 layout (location = 1) in vec4 inNormal;
@@ -20,6 +20,5 @@ layout (binding = 0) uniform UniformBufferObject {
 void main() {
 	outPosition = vec4(inPosition.xyz, 1.0);
 	outNormal   = vec4(inNormal.xyz, 1.0);
-	// objectidx   = intBitsToFloat(inDrawID);
-	objectidx   = 12;
+	objectidx   = inDrawID;
 }
