@@ -83,7 +83,7 @@ struct App
 	CommonSettings commonSettings;
 	bool reset{true};
 
-	int      guizmo_activated{~0};
+	int      current_selection{~0};
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};

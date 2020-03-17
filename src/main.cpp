@@ -28,12 +28,13 @@
 //EXPERMIENTS
 #include "eikonal_renderer.h"
 #include "double_slit_test.h"
+#include "deferred_rendering.h"
 
 void captureMouse(GLFWwindow *window)
 {
 	app.state.mouse.pressed  = false;
 	app.state.mouse.captured = true;
-	app.guizmo_activated     = ~0;
+	app.current_selection    = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
@@ -284,8 +285,8 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 	                     proj,
 	                     rect,
 	                     &light_trans,
-	                     app.guizmo_activated == app.selection_idx)) {
-		app.guizmo_activated = app.selection_idx;
+	                     app.current_selection == app.selection_idx)) {
+		app.current_selection = app.selection_idx;
 		clicked_something    = true;
 
 		app.commonSettings.lightSettings.point_light_pos = light_trans[3];
@@ -309,18 +310,18 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 								proj,
 								rect,
 								&data[i],
-								app.guizmo_activated == app.selection_idx)) {
-				app.guizmo_activated  = app.selection_idx;
+								app.current_selection == app.selection_idx)) {
+				app.current_selection  = app.selection_idx;
 				clicked_something = true;
 			}
 		}
 		uint32_t end_transform_guizmos = app.selection_idx + 1;
 	}
 
-	bool guizmo_was_activated = app.guizmo_activated != ~0u;
+	bool guizmo_was_activated = app.current_selection != ~0u;
 	if (!clicked_something && ImGui::IsMouseClicked(0) &&
 	    !ImGuizmo::IsUsing()) {
-		app.guizmo_activated = ~0u;
+		app.current_selection = ~0u;
 	}
 	return ImGui::IsItemClicked() && !(guizmo_was_activated || ImGuizmo::IsUsing());
 }
@@ -367,75 +368,6 @@ void imgui_update(GLFWwindow *        window,
 		drawGUI(graph, renderer, window);
 		renderImGui(graph, renderer, idx);
 	}
-}
-
-namespace pbr {
-	struct Material
-	{
-		glm::vec3 color{1};
-		float     roughness{.2};
-	};
-}
-
-void init_simple_deferred(GLFWwindow *        window,
-                          RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          const SceneConfig & cfg)
-{
-	loadScene(graph,
-	          renderer,
-	          &graph.getPipelineNode("gbuffer/pipeline"),
-	          cfg.geometry_file);
-
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
-	auto &colorsBufferNode = graph.getBufferNode("colors");
-	colorsBufferNode.size  = sizeof(pbr::Material) * objectCnt;
-	colorsBufferNode.create(&renderer);
-
-	app.cam.model = glm::inverse(
-	    glm::lookAt(glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
-
-	{
-		BufferMapper mapper(*renderer.ctx.dev,
-							colorsBufferNode.buffers[0]);
-		auto *materialData = (pbr::Material*)mapper.data;
-		for (uint32_t i = 0; i < objectCnt; ++i) {
-			uint32_t firstTriangle = assetNode.objects.meshData.perObject.firstIndex[i] / 3;
-			uint32_t matIdx = assetNode.objects.meshData.perTriangle.materials[firstTriangle];
-			materialData[i].color =
-			    assetNode.objects.materials[matIdx].albedo.value;
-			materialData[i].roughness =
-			    assetNode.objects.materials[matIdx].roughness.value;
-		}
-	}
-
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, objectCnt]() {
-		     auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-		     auto &colorsBufferNode = graph.getBufferNode("colors");
-		     auto &names = assetNode.objects.meshData.perObject.names;
-		     {
-				 BufferMapper mapper(*renderer.ctx.dev,
-									 colorsBufferNode.buffers[0]);
-
-				 auto *materialData = (pbr::Material *)mapper.data;
-				 for (uint32_t i = 0; i < objectCnt; ++i) {
-					 String str;
-					 snprintf(str.begin(), str.capacity(), "%s: Albedo", names[i].c_str());
-				     ImGui::ColorEdit3(str.begin(),
-				                       (float *)&materialData[i].color,
-				                       ImGuiColorEditFlags_Float);
-
-					 snprintf(str.begin(), str.capacity(), "%s: Roughness", names[i].c_str());
-				     ImGui::SliderFloat(
-				         str.begin(), &materialData[i].roughness, 0.f, 1.f);
-			     }
-		     }
-		     return true;
-	     },
-	     GuiCallback::PROPERTIES});
 }
 
 namespace
@@ -553,7 +485,7 @@ void init_experiment(GLFWwindow *        window,
 	} else if (cfg.name == "rt_gbuffer") {
 		init_rt_gbuffer(window, graph, renderer, cfg);
 	} else if (cfg.name == "simple_deferred") {
-		init_simple_deferred(window, graph, renderer, cfg);
+		init_deferred_rendering(window, graph, renderer, cfg);
 	} else if (cfg.name == "simple_raymarcher") {
 		init_simple_raymarcher(window, graph, renderer, cfg);
 	} else if (cfg.name == "eikonal_renderer") {

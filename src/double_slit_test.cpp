@@ -896,6 +896,7 @@ void init_double_slit_test(GLFWwindow *        window,
                  glm::radians(app.cam.fov), aspect, 0.1f, 100.f);
 			 auto view = glm::inverse(app.cam.model);
 
+			 bool clicked_something = false;
 		     for (int i = 0; i < double_slit_settings.n_hologram_points; ++i) {
 				 String str;
 				 snprintf(str.begin(), str.capacity(), "Point_%i", i);
@@ -907,16 +908,15 @@ void init_double_slit_test(GLFWwindow *        window,
 			                          proj,
 			                          rect,
 			                          &double_slit_settings.hologram_pos[i],
-			                          app.guizmo_activated == app.selection_idx)) {
-				     app.guizmo_activated  = app.selection_idx;
-				     // clicked_something = true;
+			                          app.current_selection == app.selection_idx)) {
+				     app.current_selection = app.selection_idx;
+					 clicked_something = true;
 				 }
 			 }
 			 
 		     if (ImGuizmo::IsUsing()) { double_slit_settings.s = 0; }
 
-		     // return !guizmo_was_activated && !ImGuizmo::IsUsing();
-			 return true;
+			 return !(ImGuizmo::IsUsing() || clicked_something);
 	     },
 	     GuiCallback::VIEWPORT});
 

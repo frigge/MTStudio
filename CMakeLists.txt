@@ -64,7 +64,8 @@ set(imgui_files
 #=============================================================================
 set(experiment_files
   src/eikonal_renderer.cpp
-  src/double_slit_test.cpp)
+  src/double_slit_test.cpp
+  src/deferred_rendering.cpp)
 
 set(shader_src ${shader_src}
   src/shaders/aperture_diffraction.comp
