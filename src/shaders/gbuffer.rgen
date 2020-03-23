@@ -4,7 +4,7 @@
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 layout(binding = 1)            uniform accelerationStructureNV topLevelAS;
 layout(binding = 2)            uniform sampler2D gbuffer_position;
@@ -22,7 +22,7 @@ layout(location = 0) rayPayloadNV struct GBufferHit{
 void main() 
 {
 	// vec2 ndc = (gl_LaunchIDNV.xy / textureSize(outPosition, 0)) * 2.f - vec2(1);
-	// vec4 dirH = ubo.proj * vec4(ndc, 1, 0);
+	// vec4 dirH = vp.proj * vec4(ndc, 1, 0);
 	// vec3 dir = dirH / dirH.w;
 
 	// uint rayFlags = gl_RayFlagsOpaqueNV;

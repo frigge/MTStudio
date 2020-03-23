@@ -52,7 +52,7 @@
 		dependencies = sphere_volume/rp;
 
 [DescriptorSet:volume_visualization]
-	ubos = scene_geometry/mvp:vertex;
+	ubos = scene_geometry/vp:vertex;
 
 [Pipeline:volume_visualization]
 	assets         = scene_geometry/scene_no_uv;
@@ -82,7 +82,7 @@
 
 [Module:raymarcher] path = modules/raymarcher.rg;
 	[DescriptorSet:raymarcher/raymarcher]
-		ubos          = scene_geometry/mvp:compute;
+		ubos          = scene_geometry/vp:compute;
 		textures      = volume_visualization:compute
 		                depth:compute;
 		storageimages = imgui/output:compute

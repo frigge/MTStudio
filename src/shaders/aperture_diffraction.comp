@@ -6,28 +6,27 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
+#include "modules/common_inputs.glsl"
+#include "modules/wave_optic_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
-layout(binding = 0) uniform UniformBufferObject
-{
-	mat4 view;
-	mat4 proj;
-}
-ubo;
+layout (binding = 3) buffer Lights {
+	PointLight lights[];
+};
 
 //binding = 1 is the settings defined in wave_optics.glsl
 
-layout(binding = 2,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
-layout(binding = 3,  rgba32f) uniform image2D   accumbuffer;
-layout(binding = 4,  rgba16f) uniform image2D   position;
-layout(binding = 5,  rgba16f) uniform image2D   normal;
-layout(binding = 6,  r32f)    uniform image2D   aperture;
-layout(binding = 7,  r32f)    uniform image2D   aperture_cdf;
-layout(binding = 8,  r32f)    uniform image2D   phase_shift_tx;
-layout(binding = 9,  r32f)    uniform image2D   light_visibility;
-layout(binding = 10, rgba8)   uniform image2D   beauty;
-layout(binding = 11, r32f)    uniform image2D   debug;
-layout(binding = 12)          uniform sampler2D aperture_pdf;
+layout(binding = 4,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
+layout(binding = 5,  rgba32f) uniform image2D   accumbuffer;
+layout(binding = 6,  rgba16f) uniform image2D   position;
+layout(binding = 7,  rgba16f) uniform image2D   normal;
+layout(binding = 8,  r32f)    uniform image2D   aperture;
+layout(binding = 9,  r32f)    uniform image2D   aperture_cdf;
+layout(binding = 10, r32f)    uniform image2D   phase_shift_tx;
+layout(binding = 11, r32f)    uniform image2D   light_visibility;
+layout(binding = 12, rgba8)   uniform image2D   beauty;
+layout(binding = 13, r32f)    uniform image2D   debug;
+layout(binding = 14)          uniform sampler2D aperture_pdf;
 
 float binary_search(float x, int row)
 {
@@ -99,7 +98,7 @@ void main()
 	if (idx > size.x * size.y) return;
 
 
-	int i = settings.s;
+	int i = commonState.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -123,10 +122,10 @@ void main()
 	                           .x *
 	                       settings.wavelength_deviation;
 	point_light.color =
-	    wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
+	    wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color));
 	// point_light.color = vec3(settings.light_intensity);
 
-	if (settings.s == 0) {
+	if (commonState.s == 0) {
 		for (int i = 0; i < settings.phase_bins; ++i) {
 			imageStore(phase_accumbuffer[i], coord, vec4(0));
 		}
@@ -218,7 +217,7 @@ void main()
 			value = (value * j + dot(new, new)) / (j + 1);
 		}
 		Light std_point_light = standard_light(
-		    PointLight(vec3(point_light.pos), point_light.color), hitp);
+		    PointLight(vec4(point_light.pos, 1), vec4(point_light.color, 1)), hitp);
 
 		float light_vis = imageLoad(light_visibility, coord).r;
 
@@ -229,7 +228,7 @@ void main()
 		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
 		    value = mix(value, diffuse_shading, light_vis);
-		new_color = value * point_light.color * settings.light_intensity;
+		new_color = value * point_light.color;
 
 		if (i == 0) old = vec4(0);
 	}

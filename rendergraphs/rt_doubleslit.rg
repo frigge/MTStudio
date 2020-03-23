@@ -49,7 +49,7 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/mvp:allgraphics;
+		ubos           = scene_geometry/vp:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Pipeline:gbuffer/pipeline]
@@ -101,7 +101,7 @@
 		dependencies = rt_shadows/raytracer aperture_cdf/cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
-		ubos          = scene_geometry/mvp:compute waveoptic_settings:compute;
+		ubos          = scene_geometry/vp:compute waveoptic_settings:compute;
 		storageimages = phase_accumbuffer:compute
 		                accumbuffer:compute
 		                gbuffer/position:compute

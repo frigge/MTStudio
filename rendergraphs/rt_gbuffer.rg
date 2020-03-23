@@ -2,7 +2,7 @@
 
 [Module:rt_gbuffer] path = ../rendergraphs/modules/raytraced_gbuffer.rg;
 	[DescriptorSet:rt_gbuffer/descset]
-		ubos           = scene_geometry/mvp:raygen;
+		ubos           = scene_geometry/vp:raygen;
 		storagebuffers = scene_geometry/position:closesthit
 		                 scene_geometry/normal:closesthit
 		                 scene_geometry/indices:closesthit;
@@ -18,7 +18,7 @@
 		path = shaders/basic_deferred.comp.spv;
 
 	[DescriptorSet:deferred_compute/desc]
-		ubos          = scene_geometry/mvp:compute;
+		ubos          = scene_geometry/vp:compute;
 		textures      = rt_gbuffer/normal:compute;
 		storageimages = imgui/output:compute;
 

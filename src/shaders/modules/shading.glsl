@@ -21,8 +21,8 @@ struct DirectionalLight
 
 struct PointLight
 {
-	vec3 pos;
-	vec3 color;
+	vec4 pos;
+	vec4 color;
 };
 
 struct DoublePointLight
@@ -42,7 +42,7 @@ DoubleLight standard_double_light(DoublePointLight p, dvec3 hitp)
 
 Light standard_light(PointLight p, vec3 hitp)
 {
-	Light l = Light(vec4(vec3(hitp - p.pos), 1), p.color);
+	Light l = Light(vec4(vec3(hitp - p.pos.xyz), 1), p.color.xyz);
 	l.dir.w = length(l.dir.xyz);
 	l.dir.xyz /= l.dir.w;
 
@@ -108,11 +108,12 @@ float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 	vec3 v = normalize(-eye);
 	l =  normalize(-l);
 	n = normalize(n);
+	float ndotl = dot(n, l);
+	float ndotv = dot(n, v);
+	if (dot(n, l) < 0) return 0.f;
 	float d = ggx(l, n, v, roughness);
 	// float ndotv = max(0, dot(n, v));
 	// float ndotl = max(0, dot(n, l));
-	float ndotv = dot(n, v);
-	float ndotl = dot(n, l);
 	float g = geometric(ndotv, ndotl, roughness);
 	float ret   = d * g / (4.f * ndotl * ndotv);
 	return ret;

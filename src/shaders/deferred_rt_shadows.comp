@@ -6,7 +6,7 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 layout (binding = 1) uniform Settings {
 	vec4 direction;
@@ -29,7 +29,7 @@ void main()
 
 	vec4 normal = vec4(texture(normalTx, uv).xyz, 1);
 	vec4 lightDir  = settings.direction;
-	mat4 normalMat = inverse(transpose(ubo.view));
+	mat4 normalMat = inverse(transpose(vp.view));
 	vec4 viewLight = vec4(
 	    vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
 	vec4 directionalLight =

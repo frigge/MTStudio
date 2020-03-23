@@ -2,7 +2,7 @@
 
 [Module:gbuffer] path = ../rendergraphs/modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos = scene_geometry/mvp:allgraphics;
+		ubos = scene_geometry/vp:allgraphics;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
@@ -21,7 +21,7 @@
 		path = shaders/deferred_rt_shadows.comp.spv;
 
 	[DescriptorSet:deferred_compute/desc]
-		ubos          = scene_geometry/mvp:compute
+		ubos          = scene_geometry/vp:compute
 		                imgui/settings:compute;
 		textures      = gbuffer/normal:compute
 		                rt_shadows/light_visibility:compute;

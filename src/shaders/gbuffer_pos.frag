@@ -10,6 +10,6 @@ layout (location = 2) in vec2 inUVs;
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 void main() { outPosition = vec4(inPosition.xyz, 1.0); }

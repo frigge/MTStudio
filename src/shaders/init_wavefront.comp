@@ -23,7 +23,7 @@ layout (binding = 4) uniform Settings {
 
 layout (binding = 5) uniform LightView {
 	mat4 view;
-} ubo;
+} vp;
 
 void main()
 {
@@ -64,7 +64,7 @@ void main()
 	vec3 p2 = patch_center + vec3(patch_size.x * 0.5, patch_size.y * 0.5, 0.f);
 	vec3 p3 = patch_center + vec3(-patch_size.x * 0.5, patch_size.y * 0.5, 0.f);
 
-	mat4 invView = inverse(ubo.view);
+	mat4 invView = inverse(vp.view);
 	vec4 p0h = invView * vec4(p0, 1);
 	vec4 p1h = invView * vec4(p1, 1);
 	vec4 p2h = invView * vec4(p2, 1);

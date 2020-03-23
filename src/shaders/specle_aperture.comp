@@ -6,14 +6,10 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
-#include "modules/wave_optics.glsl"
 
-layout(binding = 0) uniform UniformBufferObject
-{
-	mat4 view;
-	mat4 proj;
-}
-ubo;
+#include "modules/common_inputs.glsl"
+#include "modules/wave_optic_inputs.glsl"
+#include "modules/wave_optics.glsl"
 
 layout (binding = 2, rgba16f) uniform image2D position;
 layout (binding = 3, rgba16f) uniform image2D normal;
@@ -33,7 +29,7 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = vec2(coord) / vec2(size);
 
-	int i = settings.s;
+	int i = commonState.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
 	int   phase_bin   = int(rand_phase_bin * settings.phase_bins);
@@ -50,7 +46,7 @@ void main()
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
 	                           .x *
 	                       settings.wavelength_deviation;
-	if (settings.s == 0) {
+	if (commonState.s == 0) {
 		imageStore(phase_shift_tx, coord, vec4(0));
 	}
 
@@ -62,8 +58,8 @@ void main()
 	dvec3 point_on_slit = dvec3((uv - vec2(0.5f)) * slit_size, 0);
 
 	// dvec3 virtual_slit_pos =
-	//     dmat4(inverse(ubo.view)) * dvec4(point_on_slit, 1)  +
-	//           dvec3(ubo.view[2].xyz) * (slit_size.x / (2.f * tan(PI * 0.125)));
+	//     dmat4(inverse(vp.view)) * dvec4(point_on_slit, 1)  +
+	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI * 0.125)));
 
 	dvec3 virtual_slit_pos = point_on_slit + settings.slit_pos.xyz;
 

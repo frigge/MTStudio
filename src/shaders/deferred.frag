@@ -17,7 +17,7 @@ layout (binding = 2) uniform sampler2D specularTx;
 layout (binding = 3) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 vec3 fresnel(vec3 c0, vec3 h, vec3 l)
 {
@@ -38,7 +38,7 @@ void main()
 {
 	// float specular = 0.4f;
 	// float roughness = 0.02f;
-	mat4 trans = ubo.view;
+	mat4 trans = vp.view;
 
 	Light lights[3];
 	lights[0].intensity = 1.0f;
@@ -49,7 +49,7 @@ void main()
 	lights[1].color = vec3(0.5, 0.8, 1.0);
 	lights[1].dir = (trans * vec4(normalize(vec3(0.5, -1, 0)), 0)).xyz;
 
-	// vec3 eye = -ubo.view[2].xyz;
+	// vec3 eye = -vp.view[2].xyz;
 	vec3 eye = vec3(0, 0, -1);
 
 	lights[2].intensity = 0.1f;

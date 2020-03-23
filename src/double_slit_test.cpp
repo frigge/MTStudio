@@ -40,7 +40,6 @@ struct ShaderSettings
 	float     wavelength_mean{.65};  // red
 	float     wavelength_deviation{0};
 	float     importance_sampling{1.f};
-	int       s{0};
 	int       n_hologram_points{0};
 };
 
@@ -563,7 +562,6 @@ void init_double_slit_test(GLFWwindow *        window,
 
 	auto &hologramViewProjNode = graph.getBufferNode("hologram_view");
 	hologramViewProjNode.size = sizeof(glm::mat4) * 2;
-	double_slit_settings.s = 0;
 
 	auto &debugImage  = graph.getImageNode("debug");
 	debugImage.width  = renderer.ctx.swapchain.width;
@@ -611,7 +609,6 @@ void init_double_slit_test(GLFWwindow *        window,
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph]() {
-		     ImGui::Text("Sample: %i", double_slit_settings.s);
 		     static Camera tmp_cam;
 		     static bool   hologram_cam = false;
 		     if (ImGui::CollapsingHeader("Camera")) {
@@ -784,7 +781,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				         &renderer,
 				         aperture_tx,
 				         graph.imageStore[imageNode.idx[0]]);
-				     double_slit_settings.s = 0;
+				     app.reset = true;
 			     }
 			     auto clicked =
 			         ImGui::InvisibleButton("Aperture Image", ImVec2(256, 256));
@@ -836,7 +833,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				         &renderer,
 				         aperture_tx,
 				         graph.imageStore[imageNode.idx[0]]);
-				     double_slit_settings.s = 0;
+				     app.reset = true;
 			     }
 			     ImGui::DragInt("Cursor Radius",
 			                    &real_cursor_radius,
@@ -878,9 +875,6 @@ void init_double_slit_test(GLFWwindow *        window,
 					 ImGui::Text("Pos: (%f, %f, %f)", p.x, p.y, p.z);
 				 }
 		     }
-		     if (app.reset) {
-				 double_slit_settings.s = 0;
-		     }
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
@@ -914,7 +908,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				 }
 			 }
 			 
-		     if (ImGuizmo::IsUsing()) { double_slit_settings.s = 0; }
+		     if (ImGuizmo::IsUsing()) { app.reset = true; }
 
 			 return !(ImGuizmo::IsUsing() || clicked_something);
 	     },
@@ -959,7 +953,6 @@ void init_double_slit_test(GLFWwindow *        window,
 		                       double_slit_settings.hologram_cam,
 		                       idx);
 
-		    ++double_slit_settings.s;
 			// auto &lightPosUboNode = graph.getBufferNode("rt_shadows/lights");
 		    // for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
 		    //      ++i) {

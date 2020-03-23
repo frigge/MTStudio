@@ -7,7 +7,7 @@
 		dependencies    = gbuffer/gbuffer specle/rp;
 
 	[DescriptorSet:frauenhofer_nslit/desc]
-		ubos          = scene_geometry/mvp:compute imgui/settings:compute;
+		ubos          = scene_geometry/vp:compute imgui/settings:compute;
 		storageimages = accumbuffer:compute
 		                gbuffer/position:compute
 		                gbuffer/normal:compute

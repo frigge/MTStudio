@@ -1,0 +1,3 @@
+#ifndef LIGHT_INPUTS
+#define LIGHT_INPUTS
+#endif // LIGHT_INPUTS

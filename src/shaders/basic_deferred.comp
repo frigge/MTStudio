@@ -4,15 +4,13 @@
 layout (local_size_x = 64) in;
 
 #include "modules/shading.glsl"
+#include "modules/common_inputs.glsl"
 
-layout (binding = 0) uniform UniformBufferObject {
-	mat4 view;
-	mat4 proj;
-} ubo;
+layout(binding = 2)          uniform sampler2D normalTx;
+layout(binding = 3)          uniform sampler2D positionTx;
 
-layout(binding = 1)          uniform sampler2D normalTx;
-layout(binding = 2, r16ui)   uniform uimage2D   objectIdx;
-layout(binding = 3, rgba32f) uniform image2D   outdiffuse;
+layout(binding = 4, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 5, rgba32f) uniform image2D   outdiffuse;
 
 struct Material
 {
@@ -20,8 +18,12 @@ struct Material
 	float roughness;
 };
 
-layout (binding = 4) buffer Materials {
+layout (binding = 6) buffer Materials {
 	Material materials[];
+};
+
+layout (binding = 7) buffer Lights {
+	PointLight lights[];
 };
 
 void main()
@@ -34,33 +36,28 @@ void main()
 	vec2  uv    = vec2(coord) / vec2(size);
 
 	vec4 normal = texture(normalTx, uv);
+	vec4 pos = texture(positionTx, uv);
 
 	vec3 n = normalize(normal.xyz);
-	mat4 normalMat = inverse(transpose(ubo.view));
+	mat4 normalMat = inverse(transpose(vp.view));
 	n = (normalMat * vec4(n, 0)).xyz;
 
-	DirectionalLight directionalLight =
-	    DirectionalLight((normalMat * vec4(normalize(vec3(1, -1, -1)), 0)).xyz, vec3(0.8));
+	Light directionalLight = standard_light(lights[0], pos.xyz);
+	directionalLight.dir.xyz =
+	    (normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
 
 	uint materialIdx = imageLoad(objectIdx, coord).r;
 	Material mat = materials[materialIdx];
 	vec3 color = mat.color;
-	// vec3 color = vec3(1);
 
 	vec3 eye = vec3(0, 0, -1);
-	vec3 h = normalize(-eye + -directionalLight.dir);
+	vec3 h = normalize(-eye + -directionalLight.dir.xyz);
 	vec3 fres = fresnel(h, -eye, vec3(.1));
 	float specular =
-	    cook_torrance(directionalLight.dir, n, eye, mat.roughness);
+	    cook_torrance(directionalLight.dir.xyz, n, eye, mat.roughness);
 
-	// float specular = phong(-directionalLight.dir, n, -eye, mat.roughness);
-	vec3 shading = (1.f - fres) * lambert(directionalLight.dir, n) * color + specular * fres;
+	vec3 shading = (1.f - fres) * lambert(directionalLight.dir.xyz, n) * color + specular * fres;
 	shading *= directionalLight.color;
 
-	// vec3 shading = lambert(directionalLight.dir, n) * color;
-	// vec3 shading = vec3(specular);
-	// vec3 shading = vec3(dot(n, eye));
-
-	// imageStore(outdiffuse, coord, vec4(fres, 1) * normal.a);
 	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
 }

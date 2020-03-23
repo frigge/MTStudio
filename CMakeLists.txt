@@ -50,6 +50,7 @@ set(shader_src
   src/shaders/intersect_occlusion_rays.rgen
   src/shaders/occlusion_ray_directions.comp
   src/shaders/tonemapping.comp
+  src/shaders/accumulation.comp
   )
 
 set(imgui_files

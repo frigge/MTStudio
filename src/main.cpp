@@ -43,10 +43,22 @@ void update(RenderGraph::Graph &graph,
             uint32_t            idx,
             float               delta)
 {
-	app.reset =
+	app.reset |=
 	    app.state.mouse.moved || (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
 	                              glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
-	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
+
+	if (app.reset) {
+		app.commonGPUState.s = 0;
+		app.reset            = false;
+	}
+	if (graph.bufferNodeMap.contains("common_state")) {
+		auto &stateBufferNode = graph.getBufferNode("common_state");
+		BufferMapper mapper(*renderer.ctx.dev, stateBufferNode.buffers[0]);
+		std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+	}
+
+	for (auto fn : app.update_callbacks) {
+		fn(graph, renderer, idx, delta); }
 }
 
 void initDockLayout()
@@ -152,17 +164,18 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 
 void common_properties_gui()
 {
+	ImGui::Text("Sample: %i", app.commonGPUState.s);
 	if (ImGui::CollapsingHeader("Light")) {
-		app.reset |= ImGui::DragFloat("point_light_distance",
-		                              &app.commonSettings.lightSettings.point_light_pos.z,
-		                              0.01f,
-		                              0.1f,
-		                              100.f);
-		app.reset |= ImGui::DragFloat("light intensity",
-		                              &app.commonSettings.lightSettings.light_intensity,
-		                              0.001f,
-		                              .001f,
-		                              100.f);
+		app.reset |= ImGui::DragFloat3(
+		    "point_light_distance",
+		    (float *)&app.commonSettings.lightSettings.point_light_pos,
+		    0.01f);
+		app.reset |=
+		    ImGui::DragFloat("light intensity",
+		                     &app.commonSettings.lightSettings.light_intensity,
+		                     0.001f,
+		                     .001f,
+		                     100.f);
 	}
 }
 
@@ -287,10 +300,10 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 	                     &light_trans,
 	                     app.current_selection == app.selection_idx)) {
 		app.current_selection = app.selection_idx;
-		clicked_something    = true;
+		clicked_something     = true;
 
-		app.commonSettings.lightSettings.point_light_pos = light_trans[3];
 	}
+	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
 
 	{
 		auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
@@ -311,12 +324,14 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 								rect,
 								&data[i],
 								app.current_selection == app.selection_idx)) {
-				app.current_selection  = app.selection_idx;
-				clicked_something = true;
+				app.current_selection = app.selection_idx;
+				clicked_something     = true;
 			}
 		}
 		uint32_t end_transform_guizmos = app.selection_idx + 1;
 	}
+
+	app.reset |= ImGuizmo::IsUsing();
 
 	bool guizmo_was_activated = app.current_selection != ~0u;
 	if (!clicked_something && ImGui::IsMouseClicked(0) &&
@@ -475,9 +490,9 @@ void init_experiment(GLFWwindow *        window,
                      Renderer &          renderer,
                      const SceneConfig & cfg)
 {
-	if (graph.bufferNodeMap.contains("scene_geometry/mvp")) {
-		auto &mvpBufferNode = graph.getBufferNode("scene_geometry/mvp");
-		mvpBufferNode.size  = sizeof(glm::mat4) * 2;
+	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
+		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
+		vpBufferNode.size  = sizeof(glm::mat4) * 2;
 	}
 
 	if (cfg.name == "rt_deferred_shadows") {
@@ -668,11 +683,11 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		updateCamera(window, delta);
 
 		auto idx = renderer.prepareDraw();
-		updateCameraBuffer(graph, renderer, "scene_geometry/mvp", app.cam, idx);
+		updateCameraBuffer(graph, renderer, "scene_geometry/vp", app.cam, idx);
 		update(graph, renderer, idx, delta);
 		imgui_update(window, graph, renderer, idx);
 		renderer.draw(idx);
-
+		++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
@@ -682,8 +697,16 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 
 App app;
 
-void init_common()
+void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
+	app.commonGPUState.s = 0;
+	auto width  = renderer.ctx.swapchain.width;
+	auto height = renderer.ctx.swapchain.height;
+	app.commonGPUState.size = glm::ivec2(width, height);
+	if (graph.bufferNodeMap.contains("common_state")) {
+		auto &stateBufferNode = graph.getBufferNode("common_state");
+		stateBufferNode.size = sizeof(CommonGPUState);
+	}
 }
 
 int main(int argc, char **argv)
@@ -704,6 +727,7 @@ int main(int argc, char **argv)
 
 	app.cam.model = glm::inverse(
 	    glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+
 	{
 		Renderer renderer;
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
@@ -716,6 +740,7 @@ int main(int argc, char **argv)
 			graph.createRenderQueue(renderer.queue, "imgui/imgui");
 			initImGui(window, graph, renderer);
 
+			init_common(graph, renderer);
 			init_experiment(window, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);

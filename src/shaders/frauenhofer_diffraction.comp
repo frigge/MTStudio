@@ -6,14 +6,13 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
+#include "modules/common_inputs.glsl"
+#include "modules/wave_optic_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
-layout(binding = 0) uniform UniformBufferObject
-{
-	mat4 view;
-	mat4 proj;
-}
-ubo;
+layout (binding = 1) buffer Lights {
+	PointLight lights[];
+};
 
 layout (binding = 2, rgba32f) uniform image2D accumbuffer;
 layout (binding = 3, rgba16f) uniform image2D position;
@@ -26,20 +25,20 @@ void main()
 	ivec2 size = imageSize(accumbuffer).xy;
 	if (idx > size.x * size.y) return;
 
-	int i = settings.s;
+	int i = commonState.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	mat4 invMv = inverse(ubo.view);
-	mat4 invProj = inverse(ubo.proj);
+	mat4 invMv = inverse(vp.view);
+	mat4 invProj = inverse(vp.proj);
 
 	vec2 sample_pos = vec2(0.5);
 
 	vec3 n = vec3(0, 0, -1);
 
 	PointLight point_light;
-	point_light.pos  = settings.point_light_pos.xyz;
+	point_light.pos  = settings.point_light_pos;
 	float wavelength = settings.wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
@@ -47,7 +46,7 @@ void main()
 	                       settings.wavelength_deviation;
 	point_light.color =
 	    // wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
-	    wavelength_to_rgb(wavelength * 1000.f, 1.f);
+	    vec4(wavelength_to_rgb(wavelength * 1000.f, 1.f), 1);
 
 	float wavelength_scale = 1.f / pow(10, 5);
 	vec4 p = imageLoad(position, coord);
@@ -57,20 +56,21 @@ void main()
 	if (p.a > 0.f) {
 		vec3 slit_center = settings.slit_pos.xyz;
 		vec3  hitp  = p.xyz;
-		float value = compute_frauenhofer_diffraction(
-		                  normalize(hitp - slit_center),
-						  n,
-		                  vec2(settings.slit_width, settings.slit_height),
-		                  wavelength) *
-		              settings.light_intensity;
+		float value       = compute_frauenhofer_diffraction(
+                          normalize(hitp - slit_center),
+                          n,
+                          vec2(settings.slit_width, settings.slit_height),
+                          wavelength) *
+		              length(lights[0].color);
 
-		Light l2 = standard_light(PointLight(slit_center, point_light.color), hitp);
+		Light l2 = standard_light(
+		    PointLight(vec4(slit_center, 1), point_light.color), hitp);
 
 		vec3 n    = imageLoad(normal, coord).xyz;
 		new_color =
-		    // (old.rgb * old.a + value * lambert(l2, n) * point_light.color) / (old.a + 1.f);
-		    (old.rgb * old.a + value * point_light.color) / (old.a + 1.f);
-
+		    // (old.rgb * old.a + value * lambert(l2, n) * point_light.color) /
+		    // (old.a + 1.f);
+		    (old.rgb * old.a + value * point_light.color.rgb) / (old.a + 1.f);
 
 		if (i == 0) old = vec4(0);
 		imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));

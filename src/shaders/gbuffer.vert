@@ -10,22 +10,34 @@ layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec2 outUVs;
 layout(location = 3) out int  outDrawID;
 
-layout (binding = 0) uniform ViewProjection {
-	mat4 view;
-	mat4 proj;
-} ubo;
+#include "modules/common_inputs.glsl"
 
-layout (binding = 1) buffer Transformation {
+layout (binding = 2) buffer Transformation {
 	mat4 trans[];
 };
+
+#define VERTEX
+#include "modules/random.glsl"
 
 void main()
 {
 	outDrawID   = gl_DrawIDARB;
-	mat4 vp     = ubo.proj * ubo.view;
-	mat4 model  = trans[gl_DrawIDARB];
+
+	uint seed = wang_hash(commonState.s);
+
+	mat4 viewproj = vp.proj * vp.view;
+	mat4 model    = trans[gl_DrawIDARB];
+
 	outPosition = model * vec4(inPosition, 1);
+	vec4 pos = viewproj * outPosition;
+
+	vec2 jitter = (vec2(haltonFloat(0, commonState.s), haltonFloat(1, commonState.s)) - vec2(0.5)) * pos.w /
+	              vec2(commonState.size);
+	vec4 finalPosition = pos + vec4(jitter, vec2(0));
+	gl_Position = finalPosition;
+
+	outPosition = inverse(viewproj) * finalPosition;
+
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
 	outUVs      = inUVs;
-	gl_Position = vp * outPosition;
 }

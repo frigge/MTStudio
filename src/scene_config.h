@@ -67,6 +67,21 @@ enum class TransformationMode {
 	Scale
 };
 
+struct PointLight
+{
+	glm::vec4 pos;
+	glm::vec4 color;
+};
+
+struct CommonGPUState
+{
+	glm::ivec2 size;
+	int s{0};
+	int numLights{1};
+};
+
+#define MAX_LIGHTS 16;
+
 struct App
 {
 	std::vector<
@@ -87,6 +102,7 @@ struct App
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
+	CommonGPUState commonGPUState;
 };
 
 extern App app;
@@ -103,6 +119,6 @@ void loadScene(RenderGraph::Graph &       graph,
 
 void updateCameraBuffer(RenderGraph::Graph &graph,
                         Renderer &          renderer,
-                        const char *        mvpBufferNodeName,
+                        const char *        vpBufferNodeName,
                         const Camera &      cam,
                         uint32_t            idx);

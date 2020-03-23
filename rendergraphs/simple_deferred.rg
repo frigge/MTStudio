@@ -2,16 +2,23 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/mvp:allgraphics;
+		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
-[Buffer:colors]
-	hostvisible = true;
+[Buffer:materials] hostvisible = true;
+
+[Buffer:lights] hostvisible = true;
+
+[Buffer:common_state] hostvisible = true;
 
 [Image:raw_image]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
+[Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 	
@@ -20,22 +27,28 @@
 		path = shaders/basic_deferred.comp.spv;
 	
 	[DescriptorSet:deferred_compute/desc]
-		ubos           = scene_geometry/mvp:compute;
-		textures       = gbuffer/normal:compute;
-		# storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+		ubos           = scene_geometry/vp:compute common_state:compute;
+		textures       = gbuffer/normal:compute gbuffer/position:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
-		storagebuffers = colors:compute;
+		storagebuffers = materials:compute lights:compute;
 
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
+[Module:accumulation] path = modules/accumulation.rg;
+	[RenderPass:accumulation/compute/rp]
 		dependencies = deferred_compute/rp;
 
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/vp:compute common_state:compute;
+		storageimages = raw_image:compute accumulation:compute;
+
+[Module:tonemapping] path = modules/tonemapping.rg;
+	[RenderPass:tonemapping/compute/rp]
+		dependencies = accumulation/compute/rp;
+
 	[DescriptorSet:tonemapping/compute/desc]
-		# storageimages = imgui/output:compute imgui/output:compute;
-		storageimages = raw_image:compute imgui/output:compute;
+		storageimages = accumulation:compute imgui/output:compute;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]

@@ -84,7 +84,7 @@ void loadScene(RenderGraph::Graph &       graph,
 
 void updateCameraBuffer(RenderGraph::Graph &graph,
                         Renderer &          renderer,
-                        const char *        mvpBufferNodeName,
+                        const char *        vpBufferNodeName,
                         const Camera &      cam,
                         uint32_t            idx)
 {
@@ -107,7 +107,7 @@ void updateCameraBuffer(RenderGraph::Graph &graph,
 	ubo.proj[1][1] *= -1.f;
 
 	{
-		auto &uboNode = graph.getBufferNode(mvpBufferNodeName);
+		auto &uboNode = graph.getBufferNode(vpBufferNodeName);
 		auto device = *renderer.ctx.dev;
 		BufferMapper mapper(device, uboNode.buffers[idx]);
 		std::memcpy(mapper.data, &ubo, sizeof(ubo));

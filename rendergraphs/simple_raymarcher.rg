@@ -18,7 +18,7 @@
 	format = rgba8;
 
 [DescriptorSet:volume_visualization]
-	ubos = scene_geometry/mvp:vertex;
+	ubos = scene_geometry/vp:vertex;
 
 [Pipeline:volume_visualization]
 	assets         = scene_geometry/scene_no_uv;
@@ -35,7 +35,7 @@
 
 [Module:raymarcher] path = modules/raymarcher.rg;
 	[DescriptorSet:raymarcher/raymarcher]
-		ubos          = scene_geometry/mvp:compute;
+		ubos          = scene_geometry/vp:compute;
 		textures      = volume_visualization:compute;
 		storageimages = imgui/output:compute volume:compute;
 

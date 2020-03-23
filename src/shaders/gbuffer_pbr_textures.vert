@@ -17,7 +17,7 @@ layout (binding = 1) uniform sampler2D specularTextures[256];
 layout (binding = 2) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 layout (binding = 3) uniform TextureIndices {
 	ivec4 albedo[64];
@@ -27,9 +27,9 @@ layout (binding = 3) uniform TextureIndices {
 void main()
 {
 	drawId = gl_DrawIDARB;
-	mat4 vp     = ubo.proj * ubo.view;
+	mat4 viewproj     = vp.proj * vp.view;
 	outPosition = vec4(inPosition, 1);
 	outNormal   = vec4(inNormal, 0);
 	outUVs      = inUVs;
-	gl_Position = vp * outPosition;
+	gl_Position = viewproj * outPosition;
 }

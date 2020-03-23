@@ -10,7 +10,7 @@ layout(location = 1) out vec4 outNormal;
 layout (binding = 1) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 layout(set = 1, binding = 0) uniform Settings {
 	float surface_offset;
@@ -23,9 +23,9 @@ layout(set = 1, binding = 0) uniform Settings {
 
 void main()
 {
-	mat4 vp     = ubo.proj * ubo.view;
-	vec3 pos = inPosition + inNormal * settings.surface_offset;
-	outPosition = vec4(pos, 1);
-	outNormal   = vec4(inNormal, 0);
-	gl_Position = vp * outPosition;
+	mat4 viewproj = vp.proj * vp.view;
+	vec3 pos      = inPosition + inNormal * settings.surface_offset;
+	outPosition   = vec4(pos, 1);
+	outNormal     = vec4(inNormal, 0);
+	gl_Position   = viewproj * outPosition;
 }

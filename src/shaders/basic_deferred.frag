@@ -8,7 +8,7 @@ layout (location = 0) in vec2 inUVs;
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
-} ubo;
+} vp;
 
 layout (binding = 1) uniform sampler2D normalTx;
 
@@ -16,7 +16,7 @@ void main()
 {
 	vec4 normal = vec4(texture(normalTx, inUVs).xyz, 1);
 	vec4 lightDir  = vec4(-1, -1, 0, 0);
-	mat4 normalMat = inverse(transpose(ubo.view));
+	mat4 normalMat = inverse(transpose(vp.view));
 	vec4 viewLight = vec4(
 	    vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
 	vec4 directionalLight =
