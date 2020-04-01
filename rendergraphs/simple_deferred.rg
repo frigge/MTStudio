@@ -8,7 +8,7 @@
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
-[Buffer:materials] hostvisible = true;
+[Module:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
 
@@ -30,7 +30,9 @@
 		ubos           = scene_geometry/vp:compute common_state:compute;
 		textures       = gbuffer/normal:compute gbuffer/position:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
-		storagebuffers = materials:compute lights:compute;
+		storagebuffers = pbr_materials/albedo:compute
+		                 pbr_materials/roughness:compute
+		                 lights:compute;
 
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;

@@ -23,9 +23,7 @@
 		storageimages = imgui/output:compute;
 
 	[RenderPass:deferred_compute/rp]
-		dependencies    = rt_gbuffer/rt_gbuffer;
-		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
-		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+		dependencies = rt_gbuffer/rt_gbuffer;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]

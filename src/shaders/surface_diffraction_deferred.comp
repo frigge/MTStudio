@@ -1,0 +1,103 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/shading.glsl"
+#include "modules/common_inputs.glsl"
+#include "modules/wave_optic_inputs.glsl"
+
+layout(binding = 3)          uniform sampler2D normalTx;
+layout(binding = 4)          uniform sampler2D positionTx;
+layout(binding = 5)          uniform sampler2D uvTx;
+
+layout(binding = 6, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 7, rgba32f) uniform image2D   outdiffuse;
+
+layout(binding = 8, rgba32f) uniform image2D accumbuffer;
+
+#define MATERIAL_INPUTS_BINDING_OFFSET 9
+#include "modules/material_inputs.glsl"
+
+layout (binding = 11) buffer Height {
+	float heights[];
+};
+
+layout (binding = 12) buffer Lights {
+	PointLight lights[];
+};
+
+#define WAVEFRONT_ACCUMULATION_BUFFER accumbuffer
+#include "modules/wave_optics.glsl"
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(outdiffuse).xy;
+	if (idx > size.x * size.y) return;
+
+	int px_seed = computeSeed(int(commonState.s), N_RANDOM_DIMENSIONS, size);
+
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2  uv    = vec2(coord) / vec2(size);
+
+	vec4 normal = texture(normalTx, uv);
+	vec3 n = normalize(normal.xyz);
+	vec4 pos = texture(positionTx, uv);
+
+	uint materialIdx = imageLoad(objectIdx, coord).r;
+	double height =
+	    turbulence(mod(texture(uvTx, uv).st * 32.f, vec2(1.f)), ivec2(16), 8) *
+	    heights[materialIdx];
+	// height = smoothstep(0.4f, .6f, height);
+	// height = pow(height, 3.f);
+	dvec3 hit = dvec3(pos.xyz);
+	hit += dvec3(n) * height;
+
+	mat4 normalMat = inverse(transpose(vp.view));
+	n = (normalMat * vec4(n, 0)).xyz;
+
+	int   phase_bin;
+	float phase_shift;
+	float wavelength;
+	vec4  oldCx;
+	DoublePointLight point_light = init_spectral_settings(
+	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
+	DoubleLight light = standard_double_light(point_light, pos.xyz);
+
+	// Light pointLight = standard_light(lights[0], pos.xyz);
+	light.dir.xyz = (normalMat * vec4(light.dir.xyz, 0)).xyz;
+
+	Material mat = get_material(materialIdx);
+	vec3 color = mat.albedo.rgb;
+
+	// color = color * vec3(height / (height + 1));
+
+	vec3 eye = vec3(0, 0, -1);
+	vec3 h = normalize(-eye + -light.dir.xyz);
+	vec3 fres = fresnel(h, -eye, vec3(.1));
+	// float roughness = mat.roughness * float(height / (height + 1));
+	float roughness = mat.roughness;
+	float specular =
+	    cook_torrance(light.dir.xyz, n, eye, mat.roughness);
+
+
+	float wave_mag = pow(10, 5);
+	float inv_wave_mag = 1 / wave_mag;
+	float lambda = wavelength * inv_wave_mag;
+	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
+	                 float(height) / lambda;
+	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.d);
+
+	// vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS) + ivec2(1, 2));
+	// float height = randGauss.x * randGauss.y;
+
+	// new = cx_mul(new, cx_exp(rotation));
+
+	float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
+
+	vec3 shading = (1.f - fres) * lambert(light.dir.xyz, n) * color + newvalue * fres * specular;
+	shading *= light.color / dot(light.dir.xyz, light.dir.xyz);
+
+	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
+}

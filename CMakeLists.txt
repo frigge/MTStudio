@@ -72,6 +72,7 @@ set(shader_src ${shader_src}
   src/shaders/aperture_diffraction.comp
   src/shaders/frauenhofer_diffraction.comp
   src/shaders/specle_aperture.comp
+  src/shaders/surface_diffraction_deferred.comp
   )
 #=============================================================================
 

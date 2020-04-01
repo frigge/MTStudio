@@ -6,23 +6,16 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
+#define MATERIAL_INPUTS_BINDING_OFFSET 6
+#include "modules/material_inputs.glsl"
+
 layout(binding = 2)          uniform sampler2D normalTx;
 layout(binding = 3)          uniform sampler2D positionTx;
 
 layout(binding = 4, r16ui)   uniform uimage2D  objectIdx;
 layout(binding = 5, rgba32f) uniform image2D   outdiffuse;
 
-struct Material
-{
-	vec3  color;
-	float roughness;
-};
-
-layout (binding = 6) buffer Materials {
-	Material materials[];
-};
-
-layout (binding = 7) buffer Lights {
+layout (binding = 8) buffer Lights {
 	PointLight lights[];
 };
 
@@ -47,8 +40,9 @@ void main()
 	    (normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
 
 	uint materialIdx = imageLoad(objectIdx, coord).r;
-	Material mat = materials[materialIdx];
-	vec3 color = mat.color;
+	Material mat = get_material(materialIdx);
+
+	vec3 color = mat.albedo;
 
 	vec3 eye = vec3(0, 0, -1);
 	vec3 h = normalize(-eye + -directionalLight.dir.xyz);

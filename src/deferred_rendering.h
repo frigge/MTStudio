@@ -9,6 +9,23 @@ struct Graph;
 }
 struct Renderer;
 
+namespace pbr
+{
+struct alignas(32) Material
+{
+	glm::vec4 color{1};
+	float     specularity{.2f};
+	float     roughness{.2f};
+	float     metalness{0.f};
+};
+}  // namespace pbr
+
+void material_gui(RenderGraph::Graph &graph,
+                  Renderer &          renderer,
+                  const char *        name,
+                  glm::vec4 *         albedo,
+                  float *             roughness);
+
 void init_deferred_rendering(GLFWwindow *        window,
                              RenderGraph::Graph &graph,
                              Renderer &          renderer,

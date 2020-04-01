@@ -134,11 +134,10 @@ void init_eikonal_renderer(GLFWwindow *        window,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
-	loadScene(
-	    graph,
-	    renderer,
-	    &graph.getPipelineNode("volume_visualization"),
-	    cfg.geometry_file);
+	loadScene(graph,
+	          renderer,
+	          graph.getAssetNode("scene_geometry/scene"),
+	          cfg.geometry_file);
 
 	init_eikonal_wavefront_buffers(graph, renderer);
 	parse_settings(cfg);

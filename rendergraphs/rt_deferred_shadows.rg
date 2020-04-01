@@ -28,9 +28,7 @@
 		storageimages = imgui/output:compute;
 
 	[RenderPass:deferred_compute/rp]
-		dependencies    = gbuffer/gbuffer rt_shadows/raytracer;
-		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
-		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+		dependencies = gbuffer/gbuffer rt_shadows/raytracer;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]

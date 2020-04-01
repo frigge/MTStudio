@@ -53,8 +53,17 @@ void update(RenderGraph::Graph &graph,
 	}
 	if (graph.bufferNodeMap.contains("common_state")) {
 		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(*renderer.ctx.dev, stateBufferNode.buffers[0]);
+		BufferMapper mapper(*renderer.ctx.dev, stateBufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+	}
+
+	if (graph.bufferNodeMap.contains("lights")) {
+		auto &       lightBufferNode = graph.getBufferNode("lights");
+		BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
+
+		auto *data = (PointLight*) mapper.data;
+		data->pos   = app.commonSettings.lightSettings.point_light_pos;
+		data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
 	}
 
 	for (auto fn : app.update_callbacks) {
@@ -167,7 +176,7 @@ void common_properties_gui()
 	ImGui::Text("Sample: %i", app.commonGPUState.s);
 	if (ImGui::CollapsingHeader("Light")) {
 		app.reset |= ImGui::DragFloat3(
-		    "point_light_distance",
+		    "point_light_pos",
 		    (float *)&app.commonSettings.lightSettings.point_light_pos,
 		    0.01f);
 		app.reset |=
@@ -309,8 +318,6 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 		auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
 		auto &names     = sceneNode.objects.meshData.perObject.names;
 
-		uint32_t begin_transform_guizmos = app.selection_idx;
-
 		auto &   transNode =
 			graph.getBufferNode("scene_geometry/transformations");
 		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
@@ -328,17 +335,11 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 				clicked_something     = true;
 			}
 		}
-		uint32_t end_transform_guizmos = app.selection_idx + 1;
 	}
 
 	app.reset |= ImGuizmo::IsUsing();
 
-	bool guizmo_was_activated = app.current_selection != ~0u;
-	if (!clicked_something && ImGui::IsMouseClicked(0) &&
-	    !ImGuizmo::IsUsing()) {
-		app.current_selection = ~0u;
-	}
-	return ImGui::IsItemClicked() && !(guizmo_was_activated || ImGuizmo::IsUsing());
+	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
 }
 
 void drawGUI(RenderGraph::Graph &graph,
@@ -354,11 +355,14 @@ void drawGUI(RenderGraph::Graph &graph,
 	bool viewport_clicked = common_viewport_gui(graph, renderer);
 	for (auto cb : app.gui_callbacks) {
 		if (cb.type == GuiCallback::VIEWPORT)
-			viewport_clicked = cb.cb() && viewport_clicked;
+			viewport_clicked = !cb.cb() && viewport_clicked;
 	}
 
 	if (viewport_clicked) {
-		captureMouse(window);
+		if (app.current_selection < ~0u)
+			app.current_selection = ~0u;
+		else
+			captureMouse(window);
 	}
 	ImGui::End();
 	ImGui::Begin("Properties");
@@ -395,11 +399,10 @@ void init_simple_raymarcher(GLFWwindow *        window,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(
-	    graph,
-	    renderer,
-	    &graph.getPipelineNode("volume_visualization"),
-	    cfg.geometry_file);
+	loadScene(graph,
+	          renderer,
+	          graph.getAssetNode("scene_geometry/scene"),
+	          cfg.geometry_file);
 
 	auto &volumeImageNode = graph.getImageNode("volume");
 	auto &spherePipelineNode =
@@ -436,7 +439,7 @@ void init_rt_gbuffer(GLFWwindow *        window,
 {
 	loadScene(graph,
 	          renderer,
-	          &graph.getPipelineNode("rt_gbuffer/rt_gbuffer"),
+	          graph.getAssetNode("scene_geometry/scene"),
 	          cfg.geometry_file);
 }
 
@@ -481,7 +484,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 
 	loadScene(graph,
 	          renderer,
-	          &graph.getPipelineNode("gbuffer/pipeline"),
+	          graph.getAssetNode("scene_geometry/scene"),
 	          cfg.geometry_file);
 }
 
@@ -507,6 +510,8 @@ void init_experiment(GLFWwindow *        window,
 		init_eikonal_renderer(window, graph, renderer, cfg);
 	} else if (cfg.name == "double_slit_test") {
 		init_double_slit_test(window, graph, renderer, cfg);
+	} else if (cfg.name == "surface_diffraction") {
+		init_surface_diffraction(window, graph, renderer, cfg);
 	}
 }
 
@@ -707,6 +712,11 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		auto &stateBufferNode = graph.getBufferNode("common_state");
 		stateBufferNode.size = sizeof(CommonGPUState);
 	}
+	if (graph.bufferNodeMap.contains("lights")) {
+		auto &lightBufferNode = graph.getBufferNode("lights");
+		lightBufferNode.size = sizeof(PointLight) * MAX_LIGHTS;
+	}
+
 }
 
 int main(int argc, char **argv)

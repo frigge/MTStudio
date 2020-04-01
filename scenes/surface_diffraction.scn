@@ -1,0 +1,3 @@
+[Scene:surface_diffraction]
+	geometry    = ../resources/cornell_box.dae;
+	rendergraph = ../rendergraphs/surface_diffraction.rg;

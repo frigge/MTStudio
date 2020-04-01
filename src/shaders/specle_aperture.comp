@@ -9,14 +9,24 @@ layout (local_size_x = 64) in;
 
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
+layout (binding = 3) buffer Lights {
+	PointLight lights[];
+};
+
+layout (binding = 5, rgba16f) uniform image2D position;
+layout (binding = 6, rgba16f) uniform image2D normal;
+
+layout (binding = 7, rgba32f) uniform image2D specle_accumulation;
+
+#define WAVEFRONT_ACCUMULATION_BUFFER specle_accumulation
 #include "modules/wave_optics.glsl"
 
-layout (binding = 2, rgba16f) uniform image2D position;
-layout (binding = 3, rgba16f) uniform image2D normal;
-layout (binding = 4, rgba32f) uniform image2D specle_accumulation;
+layout (binding = 4) buffer Apertures {
+	Aperture aperture_settings;
+};
 
 //output
-layout (binding = 5, r32f)    uniform image2D phase_shift_tx;
+layout (binding = 8, r32f)    uniform image2D phase_shift_tx;
 
 #define N_SAMPLES 1
 
@@ -31,69 +41,59 @@ void main()
 
 	int i = commonState.s;
 	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
-	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
-	int   phase_bin   = int(rand_phase_bin * settings.phase_bins);
 
-	int phase_seed = computeSeed(phase_bin, RANDOM_PHASE_DIMENSIONS, size);
-	float phase_shift = randFloat(phase_seed + RANDOM_PHASE) * settings.phase_range;
-
-	mod(phase_shift, settings.phase_range);
-
-	DoublePointLight point_light;
-	point_light.pos  = settings.point_light_pos.xyz;
-	float wavelength = settings.wavelength_mean +
-	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
-	                                    px_seed + RANDOM_WAVELENGTH_PHI))
-	                           .x *
-	                       settings.wavelength_deviation;
-	if (commonState.s == 0) {
-		imageStore(phase_shift_tx, coord, vec4(0));
-	}
+	int   phase_bin;
+	float phase_shift;
+	float wavelength;
+	vec4  oldCx;
+	DoublePointLight point_light = init_spectral_settings(
+	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
 
 	float wavelength_scale = 1.f / pow(10, 5);
+	vec2  aperture_size =
+	    vec2(aperture_settings.width, aperture_settings.height) *
+	    wavelength_scale;
 
-	vec2 slit_size =
-	    vec2(settings.slit_width, settings.slit_height) * wavelength_scale;
+	dmat4 aperture_trans = dmat4(aperture_settings.right,
+									aperture_settings.up,
+									aperture_settings.normal,
+									aperture_settings.pos);
 
-	dvec3 point_on_slit = dvec3((uv - vec2(0.5f)) * slit_size, 0);
-
+	dvec3 aperture_p =
+	    (aperture_trans * dvec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
 	// dvec3 virtual_slit_pos =
 	//     dmat4(inverse(vp.view)) * dvec4(point_on_slit, 1)  +
-	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI * 0.125)));
+	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI *
+	//           0.125)));
 
-	dvec3 virtual_slit_pos = point_on_slit + settings.slit_pos.xyz;
+	dvec3 virtual_slit_pos = aperture_p;
 
 	DoubleLight reference_light =
-	    standard_double_light(point_light, point_on_slit + settings.slit_pos.xyz);
-
-	vec4 oldCx = imageLoad(specle_accumulation, coord);
-	if (i == 0) oldCx = vec4(0);
+	    standard_double_light(point_light, aperture_p);
 
 	vec2 new = vec2(0);
-	// #pragma unroll
-	// for (int j = 0; j < N_SAMPLES; ++j) {
-	for (int j = 0; j < settings.n_hologram_points; ++j) {
-	// {
+	// for (int j = 0; j < settings.n_hologram_points; ++j) {
+	{
 		px_seed = int(wang_hash(uint(px_seed)));
 
 		// compute_complex_intensity uses the px_seed-th 2,3-Halton
 		// number for the first two dimensions
-		ivec3 slit_seed = ivec3(px_seed + RANDOM_SLIT_POS_X,
-		                        px_seed + RANDOM_SLIT_POS_Y,
-		                        px_seed + RANDOM_SLIT);
+		ivec2 slit_seed = ivec2(px_seed + RANDOM_APERTURE_POS_X,
+		                        px_seed + RANDOM_APERTURE_POS_Y);
 
 		ivec2 sample_coord = ivec2(
 		    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y)) *
 		    size);
 
 		// vec4 p = imageLoad(position, sample_coord);
-		// vec4 p = settings.hologram_pos[randInt(
-		//     slit_seed.x, 0, settings.n_hologram_points)];
-		vec4 p = settings.hologram_pos[j];
+		vec4 p = settings.hologram_pos[randInt(
+		    slit_seed.x, 0, settings.n_hologram_points)];
+		// vec4 p = settings.hologram_pos[j];
 
 		DoubleLight std_light = standard_double_light(point_light, p.xyz);
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
+			// cx = vec2(1);
 			cx = compute_complex_intensity(
 			    wavelength,
 			    phase_shift,
@@ -106,18 +106,16 @@ void main()
 				reference_light.d);
 		}
 
+		// new += cx / float(settings.n_hologram_points);
 		new += cx;
 	}
-	// new *= settings.light_intensity;
-	new /= float(N_SAMPLES);
-	// new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
-	new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + float(settings.n_hologram_points));
-	// new = new * min(1.f, oldCx.a) + oldCx.rg;
-	imageStore(
-		specle_accumulation, coord, vec4(new, oldCx.b, oldCx.a + 1.f));
 
-	float res = dot(new, new);
+	// new *= settings.light_intensity;
+	// new /= float(N_SAMPLES);
+	// new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
+	// new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + float(settings.n_hologram_points));
+
+	float res = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
 	res = res / (res + 1);
-	// res = max(0.f, min(1.f, res));
 	imageStore(phase_shift_tx, coord, vec4(res));
 }

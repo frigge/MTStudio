@@ -33,11 +33,7 @@
 	maxrecursiondepth = 1;
 
 [RenderPass:rt_gbuffer]
-	pretransitions = position: shaderreadonlyoptimal -> general
-	                 normal:   shaderreadonlyoptimal -> general;
 	pipelines = rt_gbuffer;
-	posttransitions = position: general -> shaderreadonlyoptimal
-	                  normal:   general -> shaderreadonlyoptimal;
 
 [DescriptorSet:output_rt_gbuffer_position]
 	textures = position:allgraphics;

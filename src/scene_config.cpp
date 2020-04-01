@@ -2,10 +2,9 @@
 
 void loadScene(RenderGraph::Graph &       graph,
                Renderer &                 renderer,
-               RenderGraph::PipelineNode *pipelineNode,
+               RenderGraph::AssetNode &   assetNode,
                const std::string &        scene)
 {
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 	if (!scene.empty()) assetNode.objects = geometryloader::load(scene, false);
 
 	auto &posNode    = graph.getVertexAttributeNode("scene_geometry/position");
@@ -63,23 +62,22 @@ void loadScene(RenderGraph::Graph &       graph,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
 
-	auto &pipeline = renderer.graphicsPipelines[pipelineNode->idx];
-	auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];
-	if (!assetNode.albedoViews.empty())
-		descriptorSet.addTextureBinding(renderer.ctx,
-		                                assetNode.albedoViews,
-		                                vk::ShaderStageFlagBits::eAllGraphics);
+	// auto &descriptorSet = renderer.descriptorSets[pipelineNode->descriptorSets[0]];
+	// if (!assetNode.albedoViews.empty())
+	// 	descriptorSet.addTextureBinding(renderer.ctx,
+	// 	                                assetNode.albedoViews,
+	// 	                                vk::ShaderStageFlagBits::eAllGraphics);
 
-	if (!assetNode.specularViews.empty())
-		descriptorSet.addTextureBinding(renderer.ctx,
-		                                assetNode.specularViews,
-		                                vk::ShaderStageFlagBits::eAllGraphics);
+	// if (!assetNode.specularViews.empty())
+	// 	descriptorSet.addTextureBinding(renderer.ctx,
+	// 	                                assetNode.specularViews,
+	// 	                                vk::ShaderStageFlagBits::eAllGraphics);
 
-	if (!assetNode.txIndicesBufferRefs.empty())
-		descriptorSet.addUniformBufferBinding(
-		    renderer.ctx,
-		    assetNode.txIndicesBufferRefs,
-		    vk::ShaderStageFlagBits::eAllGraphics);
+	// if (!assetNode.txIndicesBufferRefs.empty())
+	// 	descriptorSet.addUniformBufferBinding(
+	// 	    renderer.ctx,
+	// 	    assetNode.txIndicesBufferRefs,
+	// 	    vk::ShaderStageFlagBits::eAllGraphics);
 }
 
 void updateCameraBuffer(RenderGraph::Graph &graph,

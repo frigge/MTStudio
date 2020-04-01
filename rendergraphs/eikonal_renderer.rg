@@ -92,11 +92,7 @@
 		shaders = eikonal_camera:compute:main;
 
 	[RenderPass:raymarcher/raymarcher]
-		dependencies    = volume_visualization;
-		pretransitions  = imgui/output: shaderreadonlyoptimal -> general
-						  depth: depthstencilattachment -> shaderreadonlyoptimal;
-		posttransitions = imgui/output: general -> shaderreadonlyoptimal
-						  depth: shaderreadonlyoptimal -> depthstencilattachment;
+		dependencies = volume_visualization;
 
 [Buffer:light_view]
 

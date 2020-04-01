@@ -34,7 +34,6 @@
 	maxrecursiondepth = 10;
 
 [RenderPass:raytracer]
-	pretransitions  = light_visibility: general;
 	pipelines = raytracer;
 
 # [DescriptorSet:output_light_visibility]

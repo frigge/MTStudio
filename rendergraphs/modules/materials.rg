@@ -1,5 +1,3 @@
-[Image:color]
-	format = rgba8;
-
-[DescriptorSet:output_color]
-	textures = color:allgraphics;
+[Buffer:albedo] hostvisible = true;
+[Buffer:specularity] hostvisible = true;
+[Buffer:roughness] hostvisible = true;

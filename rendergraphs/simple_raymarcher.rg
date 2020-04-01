@@ -40,9 +40,7 @@
 		storageimages = imgui/output:compute volume:compute;
 
 	[RenderPass:raymarcher/raymarcher]
-		dependencies    = volume_visualization;
-		pretransitions  = imgui/output: shaderreadonlyoptimal -> general;
-		posttransitions = imgui/output: general -> shaderreadonlyoptimal;
+		dependencies = volume_visualization;
 
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]

@@ -43,6 +43,3 @@
 	per_swapchain_image          = true;
 
 [DescriptorSet:output] textures = output:allgraphics;
-
-[Buffer:settings]
-[DescriptorSet:settings] ubos = settings:allgraphics;

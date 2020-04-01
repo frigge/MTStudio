@@ -1,3 +1,6 @@
+#ifndef RANDOM_MODULE
+#define RANDOM_MODULE
+
 #ifndef PI
 #define PI 3.1415926535
 #endif
@@ -40,7 +43,12 @@ int computeSeed(int i, int dimensions, ivec2 size)
 
 float randFloat(uint seed)
 {
-	return float(double(wang_hash(seed)) / double(~0u));
+	return float(double(wang_hash(seed + 1)) / double(~0u));
+}
+
+vec2 randFloat2(uvec2 seed)
+{
+	return vec2(randFloat(seed.x + wang_hash(seed.y)), randFloat(wang_hash(seed.x) + seed.y));
 }
 
 uint randInt(uint seed, int x1, int x2)
@@ -81,3 +89,65 @@ float haltonFloat(uint d, uint idx)
 {
 	return halton(primes[d], idx);
 }
+
+float fade(float t)
+{
+	return t * t * t * (t * (t * 6.f - 15.f) + 10.f);
+}
+
+float perlin(vec2 uv, ivec2 n)
+{
+    vec2 fsuv = uv * vec2(n);
+    ivec2 prev = ivec2(fsuv);
+    ivec2 nex = prev + ivec2(1);
+    ivec2 tl = ivec2(prev.x, prev.y);
+    ivec2 tr = ivec2(nex.x, prev.y);
+    ivec2 bl = ivec2(prev.x, nex.y);
+    ivec2 br = ivec2(nex.x, nex.y);
+
+    vec2 ftl = vec2(tl);
+    vec2 ftr = vec2(tr);
+    vec2 fbl = vec2(bl);
+    vec2 fbr = vec2(br);
+
+    vec2 dtl = fsuv - ftl;
+    vec2 dtr = fsuv - ftr;
+    vec2 dbl = fsuv - fbl;
+    vec2 dbr = fsuv - fbr;
+
+	nex = ivec2(mod(prev + ivec2(1), n));
+    tl = ivec2(prev.x, prev.y);
+    tr = ivec2(nex.x, prev.y);
+    bl = ivec2(prev.x, nex.y);
+    br = ivec2(nex.x, nex.y);
+
+    float dottl = dot(dtl, normalize((randFloat2(tl) * 2.f) - vec2(1)));
+    float dottr = dot(dtr, normalize((randFloat2(tr) * 2.f) - vec2(1)));
+    float dotbl = dot(dbl, normalize((randFloat2(bl) * 2.f) - vec2(1)));
+    float dotbr = dot(dbr, normalize((randFloat2(br) * 2.f) - vec2(1)));
+
+    vec2 w = vec2(fade(dtl.x), fade(dtl.y));
+    // vec2 w = dtl;
+
+    float ix0 = mix(dottl, dottr, w.x);
+    float ix1 = mix(dotbl, dotbr, w.x);
+
+    float ret = mix(ix0, ix1, w.y);
+	// ret = dotbr;
+    return (ret + 1.f) * 0.5f;
+	// vec2 rand = randFloat2(br);
+	// return rand.x * rand.y;
+	// return (tl.x + 1.f) * (tl.y + 1.f);
+}
+
+float turbulence(vec2 uv, ivec2 n, int octaves)
+{
+	float ret = 0.f;
+	for (int i = 0; i < octaves; ++i) {
+		int scale = 1 << i;
+		ret += perlin(uv, n * scale) * 1.f / float(scale);
+	}
+	return ret;
+}
+
+#endif // RANDOM_MODULE

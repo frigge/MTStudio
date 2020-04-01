@@ -30,6 +30,12 @@ struct LightSettings
 	float     light_intensity{1.f};
 };
 
+struct PointLight
+{
+	glm::vec4 pos;
+	glm::vec4 color;
+};
+
 struct CommonSettings
 {
 	LightSettings lightSettings;
@@ -67,12 +73,6 @@ enum class TransformationMode {
 	Scale
 };
 
-struct PointLight
-{
-	glm::vec4 pos;
-	glm::vec4 color;
-};
-
 struct CommonGPUState
 {
 	glm::ivec2 size;
@@ -98,7 +98,7 @@ struct App
 	CommonSettings commonSettings;
 	bool reset{true};
 
-	int      current_selection{~0};
+	int      current_selection{-1};
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
@@ -114,7 +114,7 @@ void downloadImage(const Renderer &renderer,
 
 void loadScene(RenderGraph::Graph &       graph,
                Renderer &                 renderer,
-               RenderGraph::PipelineNode *pipelineNode,
+               RenderGraph::AssetNode &   assetNode,
                const std::string &        scene);
 
 void updateCameraBuffer(RenderGraph::Graph &graph,

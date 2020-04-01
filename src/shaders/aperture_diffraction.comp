@@ -8,25 +8,29 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
-#include "modules/wave_optics.glsl"
 
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
-//binding = 1 is the settings defined in wave_optics.glsl
+#define MAX_PHASE_BINS 32
+layout(binding = 5,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
-layout(binding = 4,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
-layout(binding = 5,  rgba32f) uniform image2D   accumbuffer;
-layout(binding = 6,  rgba16f) uniform image2D   position;
-layout(binding = 7,  rgba16f) uniform image2D   normal;
-layout(binding = 8,  r32f)    uniform image2D   aperture;
-layout(binding = 9,  r32f)    uniform image2D   aperture_cdf;
-layout(binding = 10, r32f)    uniform image2D   phase_shift_tx;
-layout(binding = 11, r32f)    uniform image2D   light_visibility;
-layout(binding = 12, rgba8)   uniform image2D   beauty;
-layout(binding = 13, r32f)    uniform image2D   debug;
-layout(binding = 14)          uniform sampler2D aperture_pdf;
+#define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
+#include "modules/wave_optics.glsl"
+
+layout(binding = 6,  rgba32f) uniform image2D   output_image;
+layout(binding = 7,  rgba16f) uniform image2D   position;
+layout(binding = 8,  rgba16f) uniform image2D   normal;
+layout(binding = 9,  r32f)    uniform image2D   aperture;
+layout(binding = 10, r32f)    uniform image2D   aperture_cdf;
+layout(binding = 11, r32f)    uniform image2D   phase_shift_tx;
+layout(binding = 12, r32f)    uniform image2D   light_visibility;
+layout(binding = 13)          uniform sampler2D aperture_pdf;
+
+layout (binding = 4) buffer Apertures {
+	Aperture aperture_settings;
+};
 
 float binary_search(float x, int row)
 {
@@ -94,39 +98,23 @@ vec3 importance_sample_aperture(vec2 xi)
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 size = imageSize(accumbuffer).xy;
+	ivec2 size = imageSize(position).xy;
 	if (idx > size.x * size.y) return;
 
 
-	int i = commonState.s;
-	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	int px_seed = computeSeed(int(commonState.s), N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
-	int   phase_bin   = int(rand_phase_bin * settings.phase_bins);
-
-	vec4 oldCx = vec4(0);
-	if (i > 0) oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
-
-	int phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
-	float phase_shift = randFloat(phase_seed + RANDOM_PHASE) * settings.phase_range;
-
-	mod(phase_shift, settings.phase_range);
-
-	DoublePointLight point_light;
-	point_light.pos  = settings.point_light_pos.xyz;
-	float wavelength = settings.wavelength_mean +
-	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
-	                                    px_seed + RANDOM_WAVELENGTH_PHI))
-	                           .x *
-	                       settings.wavelength_deviation;
-	point_light.color =
-	    wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color));
-	// point_light.color = vec3(settings.light_intensity);
+	int   phase_bin;
+	float phase_shift;
+	float wavelength;
+	vec4  oldCx;
+	DoublePointLight point_light = init_spectral_settings(
+	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
 
 	if (commonState.s == 0) {
-		for (int i = 0; i < settings.phase_bins; ++i) {
+		for (int i = 0; i < settings.light.phase_bins; ++i) {
 			imageStore(phase_accumbuffer[i], coord, vec4(0));
 		}
 	}
@@ -136,90 +124,86 @@ void main()
 	vec4 p = imageLoad(position, coord);
 	vec3 new_color = vec3(0);
 
-	vec3 slit_n = vec3(0, 0, -1);
+	vec3 aperture_normal = aperture_settings.normal.xyz * -1.f;
 
-	vec4 old  = imageLoad(accumbuffer, coord);
 	if (p.a > 0.f) {
 		vec3 n    = imageLoad(normal, coord).xyz;
 		vec3 hitp = p.xyz;
 
-		vec2 slit_size =
-		    vec2(settings.slit_width, settings.slit_height) * wavelength_scale;
+		vec2 aperture_size =
+		    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
 
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < 4; ++j) {
+		for (int j = 0; j < 1; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
-			ivec2 slit_seed = ivec2(px_seed + RANDOM_SLIT_POS_X,
-									px_seed + RANDOM_SLIT_POS_Y);
+			ivec2 aperture_seed = ivec2(px_seed + RANDOM_APERTURE_POS_X,
+									px_seed + RANDOM_APERTURE_POS_Y);
 
-			vec2 slit_uv =
-			    vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y));
+			vec2 aperture_uv =
+			    vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
-			dvec3 slit_p;
-
-			vec2 sample_pos = vec2(haltonFloat(0, slit_seed.x), haltonFloat(1, slit_seed.y));
+			vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
 			vec3 important_sample_pos = importance_sample_aperture(sample_pos);
 
 			sample_pos = mix(sample_pos,
 			                 important_sample_pos.xy,
-			                 float(settings.importance_sampling));
+			                 float(aperture_settings.importance_sampling));
 
-			slit_p = random_sample_rectangular_slit(sample_pos, slit_size);
+			dmat4 aperture_trans = dmat4(aperture_settings.right,
+			                             aperture_settings.up,
+			                             aperture_settings.normal,
+			                             aperture_settings.pos);
 
-			float inv_slit_sample_prob = 1.f / important_sample_pos.z;
-			if (isnan(inv_slit_sample_prob) || isinf(inv_slit_sample_prob))
-				inv_slit_sample_prob = 0;
+			dvec3 aperture_p =
+			    (aperture_trans * dvec4(random_sample_rectangular_slit(
+			                                sample_pos, aperture_size),
+			                            1))
+			        .xyz;
 
-			DoubleLight l1 = standard_double_light(point_light, slit_p);
+			float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
+			if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
+				inv_aperture_sample_prob = 0;
+
+			DoubleLight l1 = standard_double_light(point_light, aperture_p);
 			DoubleLight l2 = standard_double_light(
-			    DoublePointLight(slit_p, point_light.color), hitp);
+			    DoublePointLight(aperture_p, point_light.color), hitp);
 
 			double len = l1.d + l2.d;
-			float inclination = max(0.f, dot(normalize(p.xyz - vec3(slit_p)), slit_n));
+			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
 			//phase modulation for hologram
 			float aperture_phase_shift =
 			    imageLoad(phase_shift_tx,
-			              ivec2(slit_uv * imageSize(phase_shift_tx)))
-			        .r;
+			              ivec2(aperture_uv * imageSize(phase_shift_tx)))
+			        .r * 2.f * PI;
 
-			vec2 new = compute_complex_intensity(
-			               wavelength,
-			               phase_shift + aperture_phase_shift * 2.f * PI,
-			               len) *
-			           inclination * inv_slit_sample_prob;
+			vec2 new =
+			    compute_complex_intensity(
+			        wavelength, phase_shift + aperture_phase_shift, len) *
+			    inclination *inv_aperture_sample_prob;
 
 			//amplitude modulation
 			vec2 unmodulated = new;
 			new *= 1.f - imageLoad(aperture,
-			                       ivec2(slit_uv * imageSize(aperture)))
+			                       ivec2(aperture_uv * imageSize(aperture)))
 			                 .r;
 
-			new = mix(new, unmodulated, float(settings.importance_sampling));
+			new = mix(
+			    new, unmodulated, float(aperture_settings.importance_sampling));
 
 			//radiance is amplitude squared, thus we need to compensate for that here
 			new *= sqrt(lambert(vec3(l2.dir.xyz), n));
-			new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
-			imageStore(phase_accumbuffer[phase_bin],
-					   coord,
-					   vec4(new, oldCx.b, oldCx.a + 1.f));
-			bool bin_finished = settings.phase_samples == 0;
-			if (!bin_finished && (int(oldCx.a + 1) % settings.phase_samples) == 0) {
-				bin_finished = true;
-				imageStore(phase_accumbuffer[phase_bin],
-						   coord,
-						   vec4(vec2(0), oldCx.b + 1, 0));
-			}
-			value = (value * j + dot(new, new)) / (j + 1);
+			float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
+			value = (value * j + newvalue) / (j + 1);
 		}
 		Light std_point_light = standard_light(
 		    PointLight(vec4(point_light.pos, 1), vec4(point_light.color, 1)), hitp);
 
-		float light_vis = imageLoad(light_visibility, coord).r;
+		float light_vis = 1.f - imageLoad(light_visibility, coord).r;
 
 		float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
 		                        (std_point_light.dir.w * std_point_light.dir.w);
@@ -227,17 +211,12 @@ void main()
 		//     wavelength, phase_shift, std_point_light.dir.w);
 		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
-		    value = mix(value, diffuse_shading, light_vis);
+		value     = mix(diffuse_shading, value, light_vis);
 		new_color = value * point_light.color;
-
-		if (i == 0) old = vec4(0);
+		// new_color = vec3(diffuse_shading) * point_light.color;
 	}
 	else {
 		new_color = vec3(0.1); //background
-		old = vec4(0);
 	}
-	new_color = (old.rgb * old.a + new_color) / (old.a + 1.f);
-	imageStore(accumbuffer, coord, vec4(new_color, old.a + 1.f));
-	new_color = new_color / (new_color + vec3(1));
-	imageStore(beauty, coord, vec4(pow(new_color, vec3(1.f / 2.2f)), 1));
+	imageStore(output_image, coord, vec4(new_color, 1));
 }

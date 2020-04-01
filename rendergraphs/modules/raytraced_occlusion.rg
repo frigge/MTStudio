@@ -2,6 +2,9 @@
 	inherit_swapchain_resolution = true;
 	format                       = r8;
 
+[DescriptorSet:output_hit]
+	textures = hit:allgraphics;
+
 [Shader:rg]
 	path = shaders/intersect_occlusion_rays.rgen.spv;
 

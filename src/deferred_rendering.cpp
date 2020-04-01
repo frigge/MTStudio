@@ -3,16 +3,21 @@
 #include "scene_config.h"
 #include "deferred_rendering.h"
 
+void material_gui(RenderGraph::Graph &graph,
+                  Renderer &          renderer,
+                  const char *        name,
+                  glm::vec4 *         albedo,
+                  float *             roughness)
+{
+	ImGui::Text(name);
+	app.reset |= ImGui::ColorEdit3(
+	    "Albedo", (float *)albedo, ImGuiColorEditFlags_Float);
+
+	app.reset |= ImGui::SliderFloat("Roughness", roughness, 0.f, 1.f);
+}
+
 namespace
 {
-namespace pbr
-{
-struct Material
-{
-	glm::vec3 color{1};
-	float     roughness{.2};
-};
-}  // namespace pbr
 }  // namespace
 
 void init_deferred_rendering(GLFWwindow *        window,
@@ -22,78 +27,61 @@ void init_deferred_rendering(GLFWwindow *        window,
 {
 	loadScene(graph,
 	          renderer,
-	          &graph.getPipelineNode("gbuffer/pipeline"),
+	          graph.getAssetNode("scene_geometry/scene"),
 	          cfg.geometry_file);
 
-	auto &lightBufferNode = graph.getBufferNode("lights");
-	lightBufferNode.size = sizeof(PointLight) * MAX_LIGHTS;
-
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &albedoBufferNode = graph.getBufferNode("pbr_materials/albedo");
+	auto &roughnessBufferNode = graph.getBufferNode("pbr_materials/roughness");
 	uint32_t objectCnt =
 	    assetNode.objects.meshData.perObject.firstVertex.size();
-	auto &materialsBufferNode = graph.getBufferNode("materials");
-	materialsBufferNode.size  = sizeof(pbr::Material) * objectCnt;
-	materialsBufferNode.create(&renderer);
+	albedoBufferNode.size  = sizeof(glm::vec4) * objectCnt;
+	roughnessBufferNode.size  = sizeof(float) * objectCnt;
+	albedoBufferNode.create(&renderer);
+	roughnessBufferNode.create(&renderer);
 
 	app.cam.model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
 	{
-		BufferMapper mapper(*renderer.ctx.dev,
-							materialsBufferNode.buffers[0]);
-		auto *materialData = (pbr::Material*)mapper.data;
-		for (uint32_t i = 0; i < objectCnt; ++i) {
+		BufferMapper albedoMapper(*renderer.ctx.dev,
+							albedoBufferNode.buffers[0]);
+		BufferMapper roughnessMapper(*renderer.ctx.dev,
+							roughnessBufferNode.buffers[0]);
+		auto *albedoData = (glm::vec4 *)albedoMapper.data;
+		auto *roughnessData = (float *)roughnessMapper.data;
+		for (uint32_t i = 0; i < assetNode.objectCount; ++i) {
 			uint32_t firstTriangle = assetNode.objects.meshData.perObject.firstIndex[i] / 3;
 			uint32_t matIdx = assetNode.objects.meshData.perTriangle.materials[firstTriangle];
-			materialData[i].color =
-			    assetNode.objects.materials[matIdx].albedo.value;
-			materialData[i].roughness =
+			albedoData[i] =
+			    glm::vec4(assetNode.objects.materials[matIdx].albedo.value, 1);
+			roughnessData[i] =
 			    assetNode.objects.materials[matIdx].roughness.value;
 		}
 	}
 
 	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, objectCnt]() {
-		     auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-		     auto &materialsBufferNode = graph.getBufferNode("materials");
-		     auto &names = assetNode.objects.meshData.perObject.names;
-		     {
-				 BufferMapper mapper(*renderer.ctx.dev,
-									 materialsBufferNode.buffers[0]);
+	    {[&renderer, &graph]() {
+		     auto idx = app.current_selection - 1;
+		     if (idx >= 0) {
+			     auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+			     auto &albedoBufferNode = graph.getBufferNode("pbr_materials/albedo");
+			     auto &roughnessBufferNode = graph.getBufferNode("pbr_materials/roughness");
+			     auto &names = assetNode.objects.meshData.perObject.names;
+			     BufferMapper albedoMapper(*renderer.ctx.dev,
+			                         albedoBufferNode.buffers[0]);
+			     BufferMapper roughnessMapper(*renderer.ctx.dev,
+			                         roughnessBufferNode.buffers[0]);
 
-				 auto *materialData = (pbr::Material *)mapper.data;
-				 for (uint32_t i = 0; i < objectCnt; ++i) {
-					 String str;
-				     snprintf(str.begin(),
-				              str.capacity(),
-				              "%s: Albedo",
-				              names[i].c_str());
-				     app.reset |=
-				         ImGui::ColorEdit3(str.begin(),
-				                           (float *)&materialData[i].color,
-				                           ImGuiColorEditFlags_Float);
-
-				     snprintf(str.begin(),
-				              str.capacity(),
-				              "%s: Roughness",
-				              names[i].c_str());
-				     app.reset |= ImGui::SliderFloat(
-				         str.begin(), &materialData[i].roughness, 0.f, 1.f);
-			     }
+			     auto *albedoData = (glm::vec4 *)albedoMapper.data;
+			     auto *roughnessData = (float *)roughnessMapper.data;
+			     material_gui(graph,
+			                  renderer,
+			                  names[idx].c_str(),
+			                  &albedoData[idx],
+			                  &roughnessData[idx]);
 		     }
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
-
-	app.update_callbacks.push_back([](RenderGraph::Graph &graph,
-	                                  Renderer &          renderer,
-	                                  uint32_t            i,
-	                                  float               delta) {
-		auto &       lightBufferNode = graph.getBufferNode("lights");
-		BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
-
-		auto *data = (PointLight*) mapper.data;
-		data->pos   = app.commonSettings.lightSettings.point_light_pos;
-		data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
-	});
 }
