@@ -155,14 +155,14 @@
 
 [Module:hologram_geometry] path = modules/geometry.rg;
 
-[DescriptorSet:gbuffer_wire_desc]
+[DescriptorSet:hologram_gbuffer_wire_desc]
 	ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
 	storagebuffers = scene_geometry/transformations:allgraphics;
 
-[Module:gbuffer_wire] path = modules/gbuffer_pipeline.rg;
-	[Pipeline:gbuffer_wire/pipeline]
+[Module:hologram_gbuffer_wire] path = modules/gbuffer_pipeline.rg;
+	[Pipeline:hologram_gbuffer_wire/pipeline]
 		assets         = scene_geometry/scene;
-		descriptorsets = gbuffer_wire_desc;
+		descriptorsets = hologram_gbuffer_wire_desc;
 		polygonmode    = line;
 
 
@@ -175,7 +175,7 @@
 		assets = hologram_geometry/scene;
 
 	[RenderPass:hologram_view/gbuffer]
-		pipelines = gbuffer_wire/pipeline;
+		pipelines = hologram_gbuffer_wire/pipeline;
 		enabled   = false;
 
 [Module:hologram_materials] path = modules/materials.rg;

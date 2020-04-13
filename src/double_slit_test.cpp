@@ -711,7 +711,10 @@ void aperture_image_gui(RenderGraph::Graph &graph,
 	if (ImGui::IsItemHovered()) {
 		drawList->AddCircle(ImGui::GetMousePos(),
 		                    real_cursor_radius,
-		                    IM_COL32(255, 255, 255, 255));
+		                    IM_COL32(0, 0, 0, 255), 32, 2.f);
+		drawList->AddCircle(ImGui::GetMousePos(),
+		                    real_cursor_radius,
+		                    IM_COL32(255, 255, 255, 255), 32, 1.f);
 	}
 
 	float      px_size       = imageNode.width / rect_size.x;
@@ -910,7 +913,7 @@ void init_double_slit_test(GLFWwindow *        window,
 		    graph, renderer, "hologram_geometry", "hologram_materials");
 	}
 
-	auto &specleImageNode   = graph.getImageNode("phase_shift_tx");
+	auto &specleImageNode = graph.getImageNode("phase_shift_tx");
 
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp")
 	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
@@ -1092,7 +1095,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     app.reset = true;
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
 				         .enabled = capture_specle;
-					 auto &wire_pipeline_node = graph.getPipelineNode("gbuffer_wire/pipeline");
+					 auto &wire_pipeline_node = graph.getPipelineNode("hologram_gbuffer_wire/pipeline");
 				     wire_pipeline_node.enabled = !capture_specle;
 
 					 for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
@@ -1103,12 +1106,19 @@ void init_double_slit_test(GLFWwindow *        window,
 				     enable_hologram_cdf_computation(
 				         graph, renderer, capture_specle);
 			     }
+				 auto &descNodeIdx = graph.descriptorSetNodeMap["output_phase_shift_tx"];
+			     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
+			                  ImVec2(256, 256));
+
 			     app.reset |= ImGui::DragInt("N Hologram Positions",
 			                                 &settings.gpu.n_hologram_points,
 			                                 1,
 			                                 0,
 			                                 MAX_HOLOGRAM_POINTS);
 		     }
+			 if (app.active_scene == 1  && app.reset) {
+				 enable_hologram_cdf_computation(graph, renderer, true);
+			 }
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
