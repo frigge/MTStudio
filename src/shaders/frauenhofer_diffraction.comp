@@ -30,7 +30,7 @@ void main()
 	if (idx > size.x * size.y) return;
 
 	int i = commonState.s;
-	int px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 

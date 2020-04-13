@@ -92,4 +92,69 @@ vec3 wavelength_to_rgb(float wavelength, float intensity)
 	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
 }
 
+#ifdef IMPORTANCE_SAMPLE_IMAGE_NAME
+float binary_search(float x, int row)
+{
+	ivec2 size = imageSize(IMPORTANCE_SAMPLE_IMAGE_NAME).xy;
+
+	row = min(row, size.y - 1);
+
+	int start = 0;
+	int end   = size.x;
+	int idx   = 0;
+
+	float inv_max_value =
+	    1.f / imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(size.x - 1, row)).r;
+	if (isnan(inv_max_value)) return x;
+
+	while (true) {
+		if ((end - start) == 1) {
+			idx = start;
+			break;
+		}
+		idx = int(start + (end - start) * 0.5f);
+		if (x >= (imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(idx, row)).r *
+		          inv_max_value)) {
+			start = idx;
+		} else {
+			end = idx;
+		}
+	}
+
+	idx      = max(0, idx - 1);
+	int nidx = min(size.x - 1, idx + 1);
+
+	float cdf = imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(idx, row)).r *
+	            inv_max_value;
+	float cdf_n = imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(nidx, row)).r *
+	              inv_max_value;
+
+	float frac = 0.f;
+	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
+
+	float s = (float(idx) + frac) / size.x;
+
+	s = min(1.f, max(0.f, s));
+
+	return s;
+}
+
+vec3 importance_sample(vec2 xi)
+{
+	ivec2 size = imageSize(IMPORTANCE_SAMPLE_IMAGE_NAME).xy;
+	vec3  ret  = vec3(xi.x, xi.y, 1.f);
+	ret.y      = binary_search(xi.x, size.y - 1);
+
+	float y    = ret.y * (size.y - 1);
+	float frac = ret.z * size.y;
+	frac       = frac - int(frac);
+	ret.x      = binary_search(xi.y, int(y)) * (1.f - frac) +
+	        binary_search(xi.y, int(y + 1)) * frac;
+
+	float pdf = 1.f;
+
+	return vec3(ret.xy, pdf);
+}
+#endif
+
 #endif

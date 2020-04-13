@@ -9,8 +9,7 @@ const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
 const int RANDOM_APERTURE_POS_Y   = 2;
 const int RANDOM_WAVELENGTH_THETA = 3;
-const int RANDOM_WAVELENGTH_PHI   = 4;
-const int N_RANDOM_DIMENSIONS     = 5;
+const int RANDOM_WAVELENGTH_PHI   = 4; const int N_RANDOM_DIMENSIONS     = 5;
 
 const int RANDOM_PHASE            = 0;
 const int RANDOM_PHASE_PIXEL_X    = 1;
@@ -109,7 +108,7 @@ float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float la
 }
 
 #ifdef WAVEFRONT_ACCUMULATION_BUFFER
-DoublePointLight init_spectral_settings(int       px_seed,
+DoublePointLight init_spectral_settings(uint      px_seed,
                                         ivec2     coord,
                                         ivec2     size,
                                         out vec4  oldCx,
@@ -124,13 +123,14 @@ DoublePointLight init_spectral_settings(int       px_seed,
 	if (commonState.s > 0)
 		oldCx = imageLoad(WAVEFRONT_ACCUMULATION_BUFFER, coord);
 
-	int phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
+	uint phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
 	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * settings.light.phase_range;
 
 	mod(phase_shift, settings.light.phase_range);
 
 	// float rand = randFloat(px_seed + RANDOM_WAVELENGTH_THETA) *
 	//              settings.light.wavelength_deviation;
+	if (settings.light.phase_samples == 0) phase_seed = px_seed;
 	vec2 gauss2d = randNormal(ivec2(phase_seed + RANDOM_WAVELENGTH_THETA,
 	                                phase_seed + RANDOM_WAVELENGTH_PHI)) *
 	               settings.light.wavelength_deviation;

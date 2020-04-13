@@ -1,20 +1,10 @@
-[Shader:vert]
-	path = shaders/gbuffer.vert.spv;
+[Shader:vert] path = shaders/gbuffer.vert.spv;
+[Shader:frag] path = shaders/gbuffer.frag.spv;
 
-[Shader:frag]
-	path = shaders/gbuffer.frag.spv;
-
-[Image:normal]
-	format = rgba16;
-
-[Image:position]
-	format = rgba16;
-
-[Image:uv]
-	format = rgba16;
-
-[Image:objectidx]
-	format = r16u;
+[Image:normal]    format = rgba16;
+[Image:position]  format = rgba16;
+[Image:uv]        format = rgba16;
+[Image:objectidx] format = r16u;
 
 [DescriptorSet:desc]
 
@@ -31,11 +21,6 @@
 	outputs    = position normal uv objectidx;
 
 #debugging outputs
-[DescriptorSet:output_normal]
-	textures = normal:allgraphics;
-
-[DescriptorSet:output_position]
-	textures = position:allgraphics;
-
-[DescriptorSet:output_uv]
-	textures = uv:allgraphics;
+[DescriptorSet:output_normal]   textures = normal:allgraphics;
+[DescriptorSet:output_position] textures = position:allgraphics;
+[DescriptorSet:output_uv]       textures = uv:allgraphics;

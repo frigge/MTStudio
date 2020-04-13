@@ -34,10 +34,10 @@ uint wang_hash(uint seed)
 // }
 
 #if !defined(FRAGMENT) && !defined(VERTEX)
-int computeSeed(int i, int dimensions, ivec2 size)
+uint computeSeed(uint i, uint dimensions, ivec2 size)
 {
-	int idx = int(gl_GlobalInvocationID.x);
-	return (i + 1) * int(size.x) * int(size.y) * dimensions + idx;
+	uint idx = gl_GlobalInvocationID.x;
+	return (i + 1) * uint(size.x) * uint(size.y) * dimensions + idx;
 }
 #endif
 

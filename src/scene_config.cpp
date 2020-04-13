@@ -1,18 +1,29 @@
 #include "scene_config.h"
 
-void loadScene(RenderGraph::Graph &       graph,
-               Renderer &                 renderer,
-               RenderGraph::AssetNode &   assetNode,
-               const std::string &        scene)
+void loadScene(RenderGraph::Graph &    graph,
+               Renderer &              renderer,
+               const char *            modulePath,
+               const char *            assetNodeName,
+               const std::string &     filename)
 {
-	if (!scene.empty()) assetNode.objects = geometryloader::load(scene, false);
+	String str;
+	str.format("%s/%s", modulePath, assetNodeName);
+	auto &assetNode = graph.getAssetNode(str.begin());
+	if (!filename.empty()) assetNode.objects = geometryloader::load(filename, false);
 
-	auto &posNode    = graph.getVertexAttributeNode("scene_geometry/position");
-	auto &normalNode = graph.getVertexAttributeNode("scene_geometry/normal");
-	auto &uvNode     = graph.getVertexAttributeNode("scene_geometry/uv");
-	auto &transformationNode =
-	    graph.getBufferNode("scene_geometry/transformations");
-	auto objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+	memset(str.begin(), '\0', str.capacity());
+	str.format("%s/position", modulePath);
+	auto &posNode = graph.getVertexAttributeNode(str.begin());
+	memset(str.begin(), '\0', str.capacity());
+	str.format("%s/normal", modulePath);
+	auto &normalNode = graph.getVertexAttributeNode(str.begin());
+	memset(str.begin(), '\0', str.capacity());
+	str.format("%s/uv", modulePath);
+	auto &uvNode = graph.getVertexAttributeNode(str.begin());
+	memset(str.begin(), '\0', str.capacity());
+	str.format("%s/transformations", modulePath);
+	auto &transformationNode = graph.getBufferNode(str.begin());
+	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&renderer);
 
@@ -94,13 +105,9 @@ void updateCameraBuffer(RenderGraph::Graph &graph,
 		glm::mat4 proj;
 	} ubo = {};
 
-	// convert LH to RH system
 	ubo.view = glm::inverse(cam.model);
-	ubo.proj =
-	    glm::perspective(glm::radians(cam.fov),
-	                     device.swapchain.width / float(device.swapchain.height),
-	                     0.1f,
-	                     100.f);
+	ubo.proj = glm::perspective(
+	    glm::radians(cam.fov), cam.res.x / float(cam.res.y), 0.1f, 100.f);
 
 	ubo.proj[1][1] *= -1.f;
 
@@ -116,7 +123,7 @@ vk::ImageView loadTexture(Renderer *          renderer,
                           const std::string & filepath,
                           std::vector<Image> &texture_storage)
 {
-	Texture    tx(filepath);
+	Texture    tx(filepath.c_str());
 	vk::Format format = (vk::Format)tx.format();
 
 	texture_storage.emplace_back(

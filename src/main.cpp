@@ -43,9 +43,11 @@ void update(RenderGraph::Graph &graph,
             uint32_t            idx,
             float               delta)
 {
+	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
 	app.reset |=
-	    app.state.mouse.moved || (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
-	                              glm::dot(app.cam.vel, app.cam.vel) > 0.001f);
+	    app.state.mouse.moved ||
+	    (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
+	     glm::dot(app.cameras[camIdx].vel, app.cameras[camIdx].vel) > 0.001f);
 
 	if (app.reset) {
 		app.commonGPUState.s = 0;
@@ -134,39 +136,39 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 	uint32_t i{0};
 	int initialIdx = 0;
 	for (const auto &desc : graph.descriptorSetNodes) {
-		if (StringView(desc.name.c_str()).contains("output")) {
+		if (desc.name.contains("output")) {
 			if (desc.name == "imgui/output") initialIdx = i;
-			images.add(desc.name.c_str());
+			images.add(desc.name.begin());
 			++i;
 		}
 	}
 
 	static int descIdx = initialIdx;
 
+	ImGui::Columns(3, nullptr, false);
 	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
-	if (ImGui::CollapsingHeader("Output")) {
-		static String filename;
-		ImGui::InputText("Filename", filename.begin(), filename.capacity());
-		filename.updateSize();
-		if (ImGui::Button("Save Image")) {
-			auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
-			auto &imageNode = graph.imageNodes[descNode.descriptors[0].idx];
-			auto &img       = graph.imageStore[imageNode.idx[0]];
-			if (img.info.format == vk::Format::eR32G32B32A32Sfloat) {
-				// auto buffer = downloadImage<float>(renderer, img);
-				// writeImage(filename.begin(), buffer, img.width, img.height);
-			}
-			if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
-				std::vector<uint32_t> buffer(img.width * img.height *
-				                             img.depth * 4);
-				downloadImage(renderer,
-				              img,
-				              buffer.data(),
-				              buffer.size() * sizeof(uint32_t));
-				writeImage(filename.begin(), buffer, img.width, img.height);
-			}
+	ImGui::NextColumn();
+	static String filename;
+	ImGui::InputText("Filename", filename.begin(), filename.capacity());
+	filename.updateSize();
+	ImGui::NextColumn();
+	if (ImGui::Button("Save Image")) {
+		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
+		auto &imageNode = graph.imageNodes[descNode.descriptors[0].idx];
+		auto &img       = graph.imageStore[imageNode.idx[0]];
+		if (img.info.format == vk::Format::eR32G32B32A32Sfloat) {
+			// auto buffer = downloadImage<float>(renderer, img);
+			// writeImage(filename.begin(), buffer, img.width, img.height);
+		}
+		if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
+			std::vector<uint32_t> buffer(img.width * img.height * img.depth *
+			                             4);
+			downloadImage(
+			    renderer, img, buffer.data(), buffer.size() * sizeof(uint32_t));
+			writeImage(filename.begin(), buffer, img.width, img.height);
 		}
 	}
+	ImGui::Columns(1);
 
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
@@ -202,7 +204,13 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 	px *= size;
 
 	px += glm::vec2(rect.Min);
-	drawList->AddText(px + glm::vec2(0, -20), IM_COL32(255, 255, 255, 255), label);
+
+	if (px.x < rect.Min.x || px.y < rect.Min.y || px.x >= rect.Max.x ||
+	    px.y >= rect.Max.y)
+		return false;
+
+	drawList->AddText(
+		px + glm::vec2(0, -20), IM_COL32(255, 255, 255, 255), label);
 
 	bool  hovered = false;
 	auto  color   = IM_COL32(255, 255, 255, 255);
@@ -225,12 +233,12 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 	return ImGui::IsMouseClicked(0) && hovered;
 }
 
-bool transform_3d_pos(const char *     label,
-                      const glm::mat4 &view,
-                      const glm::mat4 &proj,
-                      const ImRect &   rect,
-                      glm::mat4 *      mat,
-                      bool             active)
+bool transform_3d(const char *     label,
+                  const glm::mat4 &view,
+                  const glm::mat4 &proj,
+                  const ImRect &   rect,
+                  glm::mat4 *      mat,
+                  bool             active)
 {
 	if (active) {
 		int operation;
@@ -273,64 +281,81 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 	uint32_t height     = imageNode.height;
 	ImVec2   windowSize = ImGui::GetWindowSize();
 
-	float aspect = float(height) / width;
-	if (windowSize.x < width && aspect <= 1.f) {
-		height = windowSize.y;
-		width  = 1.f / aspect * height;
-	} else {
-		width  = windowSize.x;
-		height = aspect * width;
-	}
+	windowSize.y -= 200;
 
-	auto w = renderer.ctx.swapchain.width;
-	auto h = renderer.ctx.swapchain.height;
-	aspect = w / float(height);
+	glm::vec2 scale(windowSize.x / width, windowSize.y / height);
+
+	float final_scale = scale.x;
+	if (scale.x < scale.y) {
+		final_scale = scale.y;
+	} 
+	width *= final_scale;
+	height *= final_scale;
+
+	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	const auto &cam = app.cameras[camIdx];
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
-	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+	ImRect rect(ImGui::GetItemRectMin(),
+	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(cam.res) * final_scale);
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
 	ImGuizmo::SetDrawlist();
 
-	glm::mat4 proj =
-	    glm::perspective(glm::radians(app.cam.fov), aspect, 0.1f, 100.f);
+	auto *drawList = ImGui::GetWindowDrawList();
+	String str;
+	str.format("%s, scaled: (%i, %i) orginal: (%i, %i)",
+	           imageNode.name.begin(),
+	           width,
+	           height,
+	           imageNode.width,
+	           imageNode.height);
+	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
 
-	auto view = glm::inverse(app.cam.model);
+	float aspect = cam.res.x / float(cam.res.y);
+	glm::mat4   proj =
+	    glm::perspective(glm::radians(cam.fov), aspect, 0.1f, 100.f);
+
+	auto view = glm::inverse(cam.model);
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
 	glm::mat4 light_trans(1);
 	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
 
-	if (transform_3d_pos("Point Light",
-	                     view,
-	                     proj,
-	                     rect,
-	                     &light_trans,
-	                     app.current_selection == app.selection_idx)) {
+	if (transform_3d("Point Light",
+	                 view,
+	                 proj,
+	                 rect,
+	                 &light_trans,
+	                 app.current_selection == app.selection_idx)) {
 		app.current_selection = app.selection_idx;
 		clicked_something     = true;
-
 	}
 	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
 
 	{
-		auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-		auto &names     = sceneNode.objects.meshData.perObject.names;
+		String str;
+		str.format("%s/scene",
+		           app.scenes[app.active_scene].sceneModulePath.begin());
+		auto &assetNode = graph.getAssetNode(str.begin());
+		auto &names     = assetNode.objects.meshData.perObject.names;
 
-		auto &   transNode =
-			graph.getBufferNode("scene_geometry/transformations");
+		str.zero();
+		str.format("%s/transformations",
+		           app.scenes[app.active_scene].sceneModulePath.begin());
+		auto &       transNode = graph.getBufferNode(str.begin());
 		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < names.size(); ++i) {
 			++app.selection_idx;
 			auto *name = names[i].c_str();
-			if (transform_3d_pos(name,
-								view,
-								proj,
-								rect,
-								&data[i],
-								app.current_selection == app.selection_idx)) {
+			if (transform_3d(name,
+			                 view,
+			                 proj,
+			                 rect,
+			                 &data[i],
+			                 app.current_selection == app.selection_idx)) {
 				app.current_selection = app.selection_idx;
 				clicked_something     = true;
 			}
@@ -399,10 +424,7 @@ void init_simple_raymarcher(GLFWwindow *        window,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(graph,
-	          renderer,
-	          graph.getAssetNode("scene_geometry/scene"),
-	          cfg.geometry_file);
+	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 
 	auto &volumeImageNode = graph.getImageNode("volume");
 	auto &spherePipelineNode =
@@ -437,10 +459,7 @@ void init_rt_gbuffer(GLFWwindow *        window,
                      Renderer &          renderer,
                      const SceneConfig & cfg)
 {
-	loadScene(graph,
-	          renderer,
-	          graph.getAssetNode("scene_geometry/scene"),
-	          cfg.geometry_file);
+	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 }
 
 namespace
@@ -482,10 +501,7 @@ void init_rt_deferred_shadows(GLFWwindow *        window,
 		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
 	    });
 
-	loadScene(graph,
-	          renderer,
-	          graph.getAssetNode("scene_geometry/scene"),
-	          cfg.geometry_file);
+	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 }
 
 void init_experiment(GLFWwindow *        window,
@@ -566,7 +582,8 @@ glm::mat3 yawCamera(float value)
 
 glm::mat3 pitchCamera(float value)
 {
-	auto axis = app.cam.model[0].xyz();
+	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	auto axis = app.cameras[camIdx].model[0].xyz();
 
 	glm::mat3 rotation =
 	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
@@ -580,8 +597,9 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 	glfwGetCursorPos(window, &pos.x, &pos.y);
 	glm::vec2 newpos(pos);
 
-	glm::mat3 rotation(app.cam.model);
-	glm::vec4 translation = app.cam.model[3];
+	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	glm::mat3 rotation(app.cameras[camIdx].model);
+	glm::vec4 translation = app.cameras[camIdx].model[3];
 
 	app.state.mouse.moved = false;
 	if (app.state.mouse.captured) {
@@ -594,9 +612,9 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 		dist /= glm::vec2(size);
 		dist *= sensitivity;
 
-		auto yaw      = yawCamera(dist.x);
-		auto pitch    = pitchCamera(dist.y);
-		app.cam.model = yaw * pitch * rotation;
+		auto yaw                  = yawCamera(dist.x);
+		auto pitch                = pitchCamera(dist.y);
+		app.cameras[camIdx].model = yaw * pitch * rotation;
 	}
 
 	glm::vec3 x = rotation[0];
@@ -609,37 +627,40 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 
 	bool key_pressed = false;
 	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
-		app.cam.vel -= z;
+		app.cameras[camIdx].vel -= z;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_S]) {
-		app.cam.vel += z;
+		app.cameras[camIdx].vel += z;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_A]) {
-		app.cam.vel -= x;
+		app.cameras[camIdx].vel -= x;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_D]) {
-		app.cam.vel += x;
+		app.cameras[camIdx].vel += x;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
-		app.cam.vel -= y;
+		app.cameras[camIdx].vel -= y;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_E]) {
-		app.cam.vel += y;
+		app.cameras[camIdx].vel += y;
 		key_pressed = true;
 	}
 
 	if (!key_pressed)
-		app.cam.vel += app.cam.vel * -1.f * std::min(0.999999999f, 1.0f);
+		app.cameras[camIdx].vel +=
+		    app.cameras[camIdx].vel * -1.f * std::min(0.999999999f, 1.0f);
 
-	if (glm::length(app.cam.vel) > 10.f) app.cam.vel = glm::normalize(app.cam.vel) * 10.f;
+	if (glm::length(app.cameras[camIdx].vel) > 10.f)
+		app.cameras[camIdx].vel =
+		    glm::normalize(app.cameras[camIdx].vel) * 10.f;
 
-	translation += glm::vec4(app.cam.vel * delta, 0);
-	app.cam.model[3] = translation;
+	translation += glm::vec4(app.cameras[camIdx].vel * delta, 0);
+	app.cameras[camIdx].model[3] = translation;
 
 	app.state.mouse.pos = newpos;
 }
@@ -680,7 +701,7 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
 	float delta{0};
-	app.cam.vel = glm::vec3(0);
+	for (auto &cam : app.cameras) { cam.vel = glm::vec3(0); }
 	auto start = clock::now();
 	initKeyState();
 	while (!glfwWindowShouldClose(window)) {
@@ -688,7 +709,11 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		updateCamera(window, delta);
 
 		auto idx = renderer.prepareDraw();
-		updateCameraBuffer(graph, renderer, "scene_geometry/vp", app.cam, idx);
+		String str;
+		const auto &scene = app.scenes[app.active_scene];
+		str.format("%s/vp", scene.sceneModulePath.begin());
+		updateCameraBuffer(
+		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
 		update(graph, renderer, idx, delta);
 		imgui_update(window, graph, renderer, idx);
 		renderer.draw(idx);
@@ -735,15 +760,20 @@ int main(int argc, char **argv)
 
 	auto sceneConfig = load_scene_config(argv[1]);
 
-	app.cam.model = glm::inverse(
+	app.scenes.add(Scene());
+	app.scenes[0].sceneModulePath = "scene_geometry";
+	app.scenes[0].camIdx = 0;
+	app.cameras.add(Camera());
+	app.cameras[0].model = glm::inverse(
 	    glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
 	{
 		Renderer renderer;
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
 		renderer.init();
-		auto width  = renderer.ctx.swapchain.width;
-		auto height = renderer.ctx.swapchain.height;
+		auto width         = renderer.ctx.swapchain.width;
+		auto height        = renderer.ctx.swapchain.height;
+		app.cameras[0].res = glm::ivec2(width, height);
 
 		{
 			RenderGraph::Graph graph = load_graph(sceneConfig.rendergraph_file, width, height);

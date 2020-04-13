@@ -29,15 +29,7 @@ void main()
 	mat4 model    = trans[gl_DrawIDARB];
 
 	outPosition = model * vec4(inPosition, 1);
-	vec4 pos = viewproj * outPosition;
-
-	// vec2 jitter = (vec2(randFloat(0, commonState.s), randFloat(1, commonState.s)) - vec2(0.5)) * pos.w /
-	//               vec2(commonState.size);
-	vec2 jitter = vec2(0);
-	vec4 finalPosition = pos + vec4(jitter, vec2(0));
-	gl_Position = finalPosition;
-
-	outPosition = inverse(viewproj) * finalPosition;
+	gl_Position = viewproj * outPosition;
 
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
 	outUVs      = inUVs;

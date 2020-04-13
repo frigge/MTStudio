@@ -2,6 +2,9 @@
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
 
+[Hologram:hologram]
+	path = ../resources/egsr_logo.obj;
+
 [Object:ground_plane]
 	position = 0  -4 0;
 

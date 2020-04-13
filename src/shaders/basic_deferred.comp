@@ -26,7 +26,11 @@ void main()
 	if (idx > size.x * size.y) return;
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-	vec2  uv    = vec2(coord) / vec2(size);
+	vec2  uv    = vec2(coord) / vec2(textureSize(normalTx, 0).xy);
+	if (uv.x > 1.f || uv.y > 1.f) {
+		imageStore(outdiffuse, coord, vec4(0));
+		return;
+	}
 
 	vec4 normal = texture(normalTx, uv);
 	vec4 pos = texture(positionTx, uv);
@@ -39,6 +43,7 @@ void main()
 	directionalLight.dir.xyz =
 	    (normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
 
+	ivec2 materialIdx_coord = ivec2(uv * textureSize(normalTx, 0).xy);
 	uint materialIdx = imageLoad(objectIdx, coord).r;
 	Material mat = get_material(materialIdx);
 
@@ -53,5 +58,6 @@ void main()
 	vec3 shading = (1.f - fres) * lambert(directionalLight.dir.xyz, n) * color + specular * fres;
 	shading *= directionalLight.color;
 
-	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
+	// imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
+	imageStore(outdiffuse, coord, vec4(shading, 1));
 }

@@ -10,25 +10,62 @@ layout (local_size_x = 64) in;
 layout(binding = 3)          uniform sampler2D normalTx;
 layout(binding = 4)          uniform sampler2D positionTx;
 layout(binding = 5)          uniform sampler2D uvTx;
+layout(binding = 6)          uniform sampler2D nanostructureTx;
 
-layout(binding = 6, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 7, rgba32f) uniform image2D   outdiffuse;
+layout(binding = 7, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 8, rgba32f) uniform image2D   outdiffuse;
 
-layout(binding = 8, rgba32f) uniform image2D accumbuffer;
+layout(binding = 9, rgba32f) uniform image2D accumbuffer;
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 9
+#define MATERIAL_INPUTS_BINDING_OFFSET 10 
 #include "modules/material_inputs.glsl"
 
-layout (binding = 11) buffer Height {
-	float heights[];
+struct WaveOpticMaterial
+{
+	float scale;
+	float height;
 };
 
-layout (binding = 12) buffer Lights {
+layout (binding = 12) buffer Height {
+	WaveOpticMaterial wave_materials[];
+};
+
+layout (binding = 13) buffer Lights {
 	PointLight lights[];
 };
 
 #define WAVEFRONT_ACCUMULATION_BUFFER accumbuffer
 #include "modules/wave_optics.glsl"
+
+struct dUV_t
+{
+	vec2 s;
+	vec2 t;
+};
+
+dUV_t dUV(ivec2 coord, vec2 size)
+{
+	vec2 uv = texture(uvTx, vec2(coord) / vec2(size)).st;
+
+	return dUV_t(
+	    uv - texture(uvTx, vec2(coord.x - 1, coord.y) / vec2(size)).st,
+	    uv - texture(uvTx, vec2(coord.x, coord.y - 1) / vec2(size)).st);
+}
+
+struct dP_t
+{
+	vec3 s;
+	vec3 t;
+};
+
+dP_t dP(ivec2 coord, vec2 size)
+{
+	vec3 p = texture(positionTx, vec2(coord) / vec2(size)).xyz;
+
+	return dP_t(
+	    p - texture(positionTx, vec2(coord.x - 1, coord.y) / vec2(size)).xyz,
+	    p - texture(positionTx, vec2(coord.x, coord.y - 1) / vec2(size)).xyz);
+}
 
 void main()
 {
@@ -36,7 +73,7 @@ void main()
 	ivec2 size = imageSize(outdiffuse).xy;
 	if (idx > size.x * size.y) return;
 
-	int px_seed = computeSeed(int(commonState.s), N_RANDOM_DIMENSIONS, size);
+	uint px_seed = computeSeed(int(commonState.s), N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2  uv    = vec2(coord) / vec2(size);
@@ -46,13 +83,26 @@ void main()
 	vec4 pos = texture(positionTx, uv);
 
 	uint materialIdx = imageLoad(objectIdx, coord).r;
-	double height =
-	    turbulence(mod(texture(uvTx, uv).st * 32.f, vec2(1.f)), ivec2(16), 8) *
-	    heights[materialIdx];
-	// height = smoothstep(0.4f, .6f, height);
-	// height = pow(height, 3.f);
-	dvec3 hit = dvec3(pos.xyz);
-	hit += dvec3(n) * height;
+	float wave_mag = pow(10, 5);
+	double inv_wave_mag = 1. / double(wave_mag);
+
+	vec2 uvCoords = texture(uvTx, uv).st;
+	WaveOpticMaterial wave_mat = wave_materials[materialIdx];
+	// uvCoords += (randNormal(ivec2(px_seed, wang_hash(px_seed))) + vec2(1)) * 0.5f;
+	// float turbulence_noise = turbulence(mod(uvCoords, vec2(1.f)), ivec2(1.f/wave_mat.scale), 8);
+
+	vec2  rand = randNormal(ivec2(px_seed, wang_hash(px_seed)));
+	dUV_t duv  = dUV(coord, size);
+	dP_t  dp   = dP(coord, size);
+
+	uvCoords += duv.s * rand.x + duv.t * rand.y;
+	pos.xyz += dp.s * rand.x + dp.t * rand.y;
+
+	float nanostructure =
+	    texture(nanostructureTx,
+	            vec2(uvCoords * wave_mat.scale * inv_wave_mag))
+	        .r;
+	double height = nanostructure * wave_mat.height * inv_wave_mag;
 
 	mat4 normalMat = inverse(transpose(vp.view));
 	n = (normalMat * vec4(n, 0)).xyz;
@@ -71,20 +121,15 @@ void main()
 	Material mat = get_material(materialIdx);
 	vec3 color = mat.albedo.rgb;
 
-	// color = color * vec3(height / (height + 1));
-
 	vec3 eye = vec3(0, 0, -1);
 	vec3 h = normalize(-eye + -light.dir.xyz);
 	vec3 fres = fresnel(h, -eye, vec3(.1));
-	// float roughness = mat.roughness * float(height / (height + 1));
 	float roughness = mat.roughness;
+	// roughness *= turbulence_noise;
 	float specular =
-	    cook_torrance(light.dir.xyz, n, eye, mat.roughness);
+	    cook_torrance(light.dir.xyz, n, eye, roughness);
 
-
-	float wave_mag = pow(10, 5);
-	float inv_wave_mag = 1 / wave_mag;
-	float lambda = wavelength * inv_wave_mag;
+	float lambda = wavelength * float(inv_wave_mag);
 	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
 	                 float(height) / lambda;
 	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.d);

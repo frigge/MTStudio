@@ -1,14 +1,7 @@
- [Image:debug]
-	format = r32;
-	# size   = 256 256;
-
-[DescriptorSet:output_debug]
-	textures = debug:allgraphics;
-
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Image:phase_accumbuffer]
-	arraysize					 = 32;
+	arraysize					 = 8;
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
 	format                       = rgba32;
@@ -19,6 +12,9 @@
 	format                       = r32;
 	size                         = 256 256;
 	transfer_destination         = true;
+
+[DescriptorSet:aperture]
+	textures = aperture:allgraphics;
 
 [Image:phase_shift_tx]
 	per_swapchain_image          = false;
@@ -40,9 +36,6 @@
 
 [DescriptorSet:output_specle_accumulation]
 	textures = specle_accumulation:allgraphics;
-
-[DescriptorSet:aperture]
-	textures = aperture:allgraphics;
 
 [Image:accumulation]
 	inherit_swapchain_resolution = true;
@@ -84,6 +77,10 @@
 # 		dependencies = gbuffer/gbuffer;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
+	# [RenderPass:aperture_cdf/pdf_computation/rp] enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_u/rp] enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_v/rp] enabled = false;
+
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute aperture_cdf/pdf:compute;
 
@@ -95,15 +92,13 @@
 		storageimages = ray_direction:compute;
 
 [Buffer:waveoptic_settings] hostvisible = true;
-
-[Buffer:common_state] hostvisible = true;
-
-[Buffer:lights] hostvisible = true;
+[Buffer:common_state]       hostvisible = true;
+[Buffer:lights]             hostvisible = true;
 
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
-	
+
 [Image:raw_image]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
@@ -118,10 +113,13 @@
 		path = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
-		dependencies = specle/rp rt_shadows/raytracer aperture_cdf/cdf_computation/cdf_v/rp;
+		dependencies = specle/rp rt_shadows/raytracer
+		               aperture_cdf/cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
-		ubos           = scene_geometry/vp:compute common_state:compute waveoptic_settings:compute;
+		ubos           = scene_geometry/vp:compute
+		                 common_state:compute
+		                 waveoptic_settings:compute;
 		storagebuffers = lights:compute aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 raw_image:compute
@@ -133,9 +131,13 @@
 		                 rt_occlusion/hit:compute;
 		textures       = aperture_cdf/pdf:compute;
 
-[Module:accumulation] path = modules/accumulation.rg;
+# [Module:accumulation] path = modules/accumulation.rg;
+# 	[RenderPass:accumulation/compute/rp]
+# 		dependencies = hologram_deferred/rp aperture_diffraction/rp;
+
+[Module:accumulation] path = modules/xma.rg;
 	[RenderPass:accumulation/compute/rp]
-		dependencies = aperture_diffraction/rp;
+		dependencies = hologram_deferred/rp aperture_diffraction/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/vp:compute common_state:compute;
@@ -148,53 +150,116 @@
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;
 
-[Buffer:hologram_view]
+######## Hologram recording
+[Buffer:hologram_lights] hostvisible = true;
 
 [Module:hologram_geometry] path = modules/geometry.rg;
 
+[DescriptorSet:gbuffer_wire_desc]
+	ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
+	storagebuffers = scene_geometry/transformations:allgraphics;
+
+[Module:gbuffer_wire] path = modules/gbuffer_pipeline.rg;
+	[Pipeline:gbuffer_wire/pipeline]
+		assets         = scene_geometry/scene;
+		descriptorsets = gbuffer_wire_desc;
+		polygonmode    = line;
+
+
 [Module:hologram_view] path = modules/gbuffer.rg;
 	[DescriptorSet:hologram_view/desc]
-		ubos           = hologram_view:allgraphics common_state:vertex;
-		storagebuffers = scene_geometry/transformations:allgraphics;
+		ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
+		storagebuffers = hologram_geometry/transformations:allgraphics;
 
 	[Pipeline:hologram_view/pipeline]
 		assets = hologram_geometry/scene;
 
+	[RenderPass:hologram_view/gbuffer]
+		pipelines = gbuffer_wire/pipeline;
+		enabled   = false;
+
 [Module:hologram_materials] path = modules/materials.rg;
 
-[Module:deferred_compute] path = modules/compute.rg;
-	[Shader:deferred_compute/shader]
+[Module:hologram_deferred] path = modules/compute.rg;
+	[Shader:hologram_deferred/shader]
 		path = shaders/basic_deferred.comp.spv;
-	
-	[DescriptorSet:deferred_compute/desc]
-		ubos           = scene_geometry/vp:compute common_state:compute;
+
+	[DescriptorSet:hologram_deferred/desc]
+		ubos           = hologram_geometry/vp:compute common_state:compute;
 		textures       = hologram_view/normal:compute hologram_view/position:compute;
 		storageimages  = hologram_view/objectidx:compute raw_image:compute;
 		storagebuffers = hologram_materials/albedo:compute
 		                 hologram_materials/roughness:compute
-		                 lights:compute;
+		                 hologram_lights:compute;
 
-	[RenderPass:deferred_compute/rp]
+	[RenderPass:hologram_deferred/rp]
 		dependencies = hologram_view/gbuffer;
+		enabled      = false;
+
+[Image:hologram_sample_pdf]
+	size   = 1024 1024;
+	format = r32;
+
+[Image:hologram_sample_cdf]
+	size   = 1024 1025;
+	format = r32;
+
+[Image:hologram_sample_cdf_tmp]
+	size   = 1024 1025;
+	format = r32;
+
+[DescriptorSet:output_hologram_sample_pdf] textures = hologram_sample_pdf:allgraphics;
+[DescriptorSet:output_hologram_sample_cdf] textures = hologram_sample_cdf:allgraphics;
+
+[Module:hologram_geometry_pdf] path = modules/compute.rg;
+	[Shader:hologram_geometry_pdf/shader]
+		path = shaders/pdf_from_visible_geometry.comp.spv;
+
+	[DescriptorSet:hologram_geometry_pdf/desc]
+		storageimages = hologram_view/normal:compute
+		                hologram_sample_pdf:compute;
+
+	[RenderPass:hologram_geometry_pdf/rp]
+		dependencies = hologram_view/gbuffer;
+
+[Module:compute_hologram_geometry_cdf] path = modules/compute_cdf.rg;
+	[DescriptorSet:compute_hologram_geometry_cdf/cdf_u/desc]
+		storageimages = hologram_sample_cdf_tmp:compute
+		                hologram_sample_cdf:compute;
+
+	[DescriptorSet:compute_hologram_geometry_cdf/cdf_v/desc]
+		storageimages = hologram_sample_cdf_tmp:compute
+		                hologram_sample_cdf:compute;
+
+	[RenderPass:compute_hologram_geometry_cdf/cdf_u/rp]
+		dependencies = hologram_geometry_pdf/rp;
+		enabled = false;
+
+	[RenderPass:compute_hologram_geometry_cdf/cdf_v/rp]
+		enabled = false;
 
 [Module:specle] path = modules/compute.rg;
 	[Shader:specle/shader]
 		path = shaders/specle_aperture.comp.spv;
 
 	[DescriptorSet:specle/desc]
-		ubos           = hologram_view:compute
+		ubos           = hologram_geometry/vp:compute
 		                 common_state:compute
 		                 waveoptic_settings:compute;
 		storagebuffers = lights:compute aperture_settings:compute;
 		storageimages  = hologram_view/position:compute
 		                 hologram_view/normal:compute
 		                 specle_accumulation:compute
-		                 phase_shift_tx:compute;
+		                 phase_shift_tx:compute
+		                 hologram_sample_cdf:compute
+		                 hologram_sample_pdf:compute;
 
 	[RenderPass:specle/rp]
-		dependencies = hologram_view/gbuffer;
+		dependencies = hologram_view/gbuffer
+	                   compute_hologram_geometry_cdf/cdf_v/rp;
 		enabled      = false;
 
+######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = tonemapping/compute/rp;

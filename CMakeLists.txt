@@ -14,6 +14,7 @@ set(files
 
 set(shader_src
   src/shaders/gbuffer.vert
+  src/shaders/gbuffer_jittered.vert
   src/shaders/gbuffer.frag
   src/shaders/gbuffer_pos.frag
   src/shaders/deferred.vert
@@ -51,6 +52,9 @@ set(shader_src
   src/shaders/occlusion_ray_directions.comp
   src/shaders/tonemapping.comp
   src/shaders/accumulation.comp
+  src/shaders/xma.comp
+  src/shaders/turbulence.comp
+  src/shaders/sine.comp
   )
 
 set(imgui_files
@@ -73,6 +77,7 @@ set(shader_src ${shader_src}
   src/shaders/frauenhofer_diffraction.comp
   src/shaders/specle_aperture.comp
   src/shaders/surface_diffraction_deferred.comp
+  src/shaders/pdf_from_visible_geometry.comp
   )
 #=============================================================================
 

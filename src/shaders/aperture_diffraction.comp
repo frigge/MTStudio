@@ -13,7 +13,7 @@ layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
-#define MAX_PHASE_BINS 32
+#define MAX_PHASE_BINS 8
 layout(binding = 5,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
 #define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
@@ -102,7 +102,7 @@ void main()
 	if (idx > size.x * size.y) return;
 
 
-	int px_seed = computeSeed(int(commonState.s), N_RANDOM_DIMENSIONS, size);
+	uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
@@ -143,9 +143,10 @@ void main()
 									px_seed + RANDOM_APERTURE_POS_Y);
 
 			vec2 aperture_uv =
-			    vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
+			    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 
-			vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
+			vec2 sample_pos = aperture_uv;
+			// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
 			vec3 important_sample_pos = importance_sample_aperture(sample_pos);
 

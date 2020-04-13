@@ -30,14 +30,33 @@
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
 	format                       = rgba32;
-	
+
+[Image:aperture]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = r32;
+	size                         = 256 256;
+	transfer_destination         = true;
+
+[DescriptorSet:aperture]
+	textures = aperture:allgraphics;
+
+[Module:compute_turbulence] path = modules/compute.rg;
+	[Shader:compute_turbulence/shader] path = shaders/sine.comp.spv;
+	[DescriptorSet:compute_turbulence/desc] storageimages = aperture:compute;
+
 [Module:deferred_compute] path = modules/compute.rg;
 	[Shader:deferred_compute/shader]
 		path = shaders/surface_diffraction_deferred.comp.spv;
-	
+
 	[DescriptorSet:deferred_compute/desc]
-		ubos           = scene_geometry/vp:compute common_state:compute waveoptic_settings:compute;
-		textures       = gbuffer/normal:compute gbuffer/position:compute gbuffer/uv:compute;
+		ubos           = scene_geometry/vp:compute
+		                 common_state:compute
+		                 waveoptic_settings:compute;
+		textures       = gbuffer/normal:compute
+		                 gbuffer/position:compute
+		                 gbuffer/uv:compute
+		                 aperture:compute;
 		storageimages  = gbuffer/objectidx:compute
 		                 raw_image:compute
 		                 wavefront_accumulation:compute;
@@ -47,7 +66,7 @@
 		                 lights:compute;
 
 	[RenderPass:deferred_compute/rp]
-		dependencies = gbuffer/gbuffer;
+		dependencies = gbuffer/gbuffer compute_turbulence/rp;
 
 [Module:accumulation] path = modules/accumulation.rg;
 	[RenderPass:accumulation/compute/rp]

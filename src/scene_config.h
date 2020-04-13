@@ -9,6 +9,7 @@
 	operator glm::vec2() const { return glm::vec2(x, y); }
 
 #include "imgui.h"
+#include "imgui_internal.h"
 
 #include <string>
 #include <GLFW/glfw3.h>
@@ -19,9 +20,10 @@
 
 struct Camera
 {
-	glm::mat4 model{1};
-	glm::vec3 vel{0};
-	float     fov{45.f};
+	glm::mat4  model{1};
+	glm::vec3  vel{0};
+	float      fov{45.f};
+	glm::ivec2 res;
 };
 
 struct LightSettings
@@ -82,6 +84,12 @@ struct CommonGPUState
 
 #define MAX_LIGHTS 16;
 
+struct Scene
+{
+	String   sceneModulePath;
+	uint32_t camIdx;
+};
+
 struct App
 {
 	std::vector<
@@ -94,9 +102,12 @@ struct App
 	bool initialized{false};
 
 	InputState     state;
-	Camera         cam;
 	CommonSettings commonSettings;
 	bool reset{true};
+
+	Array<Scene> scenes;
+	Array<Camera> cameras;
+	uint32_t      active_scene{0};
 
 	int      current_selection{-1};
 	uint32_t selection_idx{0};
@@ -107,15 +118,23 @@ struct App
 
 extern App app;
 
+bool transform_3d(const char *     label,
+                  const glm::mat4 &view,
+                  const glm::mat4 &proj,
+                  const ImRect &   rect,
+                  glm::mat4 *      mat,
+                  bool             active);
+
 void downloadImage(const Renderer &renderer,
                    Image &         img,
                    void *          dst,
                    size_t          size);
 
-void loadScene(RenderGraph::Graph &       graph,
-               Renderer &                 renderer,
-               RenderGraph::AssetNode &   assetNode,
-               const std::string &        scene);
+void loadScene(RenderGraph::Graph &    graph,
+               Renderer &              renderer,
+               const char *            modulePath,
+               const char *            assetNodeName,
+               const std::string &     filename);
 
 void updateCameraBuffer(RenderGraph::Graph &graph,
                         Renderer &          renderer,

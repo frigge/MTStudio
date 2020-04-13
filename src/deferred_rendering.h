@@ -22,9 +22,13 @@ struct alignas(32) Material
 
 void material_gui(RenderGraph::Graph &graph,
                   Renderer &          renderer,
-                  const char *        name,
-                  glm::vec4 *         albedo,
-                  float *             roughness);
+                  const char *        asset_module_path,
+                  const char *        material_module_path);
+
+void create_and_init_materials(RenderGraph::Graph &graph,
+                               Renderer &          renderer,
+                               const char *        asset_module_path,
+                               const char *        material_module_path);
 
 void init_deferred_rendering(GLFWwindow *        window,
                              RenderGraph::Graph &graph,
