@@ -1090,6 +1090,19 @@ void init_double_slit_test(GLFWwindow *        window,
 
 		     if (ImGui::CollapsingHeader("hologram")) {
 			     static bool capture_specle = false;
+			     auto        &hologram_geo_wireframe_pipeline_node =
+			         graph.getPipelineNode("gbuffer_wire/pipeline");
+			     if (ImGui::Checkbox(
+			             "Show Hologram Geometry Wireframe",
+			             &hologram_geo_wireframe_pipeline_node.enabled)) {
+				     for (uint32_t i = 0;
+				          i < renderer.ctx.swapchain.images.size();
+				          ++i) {
+					     graph.getRenderPassNode("gbuffer/gbuffer")
+					         .fillCommandBuffer(&graph, &renderer, i);
+				     }
+					 app.reset = true;
+			     }
 			     if (ImGui::Checkbox("Capture Specle Pattern",
 			                         &capture_specle)) {
 				     app.reset = true;
@@ -1106,7 +1119,7 @@ void init_double_slit_test(GLFWwindow *        window,
 				     enable_hologram_cdf_computation(
 				         graph, renderer, capture_specle);
 			     }
-				 auto &descNodeIdx = graph.descriptorSetNodeMap["output_phase_shift_tx"];
+			     auto &descNodeIdx = graph.descriptorSetNodeMap["output_phase_shift_tx"];
 			     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
 			                  ImVec2(256, 256));
 
@@ -1116,7 +1129,7 @@ void init_double_slit_test(GLFWwindow *        window,
 			                                 0,
 			                                 MAX_HOLOGRAM_POINTS);
 		     }
-			 if (app.active_scene == 1  && app.reset) {
+		     if (app.active_scene == 1  && app.reset) {
 				 enable_hologram_cdf_computation(graph, renderer, true);
 			 }
 		     return true;
