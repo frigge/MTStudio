@@ -720,20 +720,6 @@ void reset_aperture_image(RenderGraph::Graph &graph,
 	    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 }
 
-void init_aperture_image(RenderGraph::Graph &graph,
-                         Renderer &          renderer,
-                         const char *        aperture_image_name)
-{
-	auto &apertureImageNode = graph.getImageNode(aperture_image_name);
-
-	aperture_tx = Texture{apertureImageNode.width,
-	                      apertureImageNode.height,
-	                      VK_FORMAT_R32_SFLOAT};
-
-	apertureImageNode.create(&graph, &renderer);
-	reset_aperture_image(graph, renderer, aperture_image_name, 0.f);
-}
-
 void aperture_image_gui(RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const char *        aperture_image_name)
