@@ -65,6 +65,9 @@ set(imgui_files
   lib/ImGuizmo/ImGuizmo.cpp
   )
 
+# add_subdirectory("lib/fmt")
+add_subdirectory(lib/vkrenderer)
+
 #EXPERIMENTS GO HERE
 #=============================================================================
 set(experiment_files
@@ -79,15 +82,41 @@ set(shader_src ${shader_src}
   src/shaders/surface_diffraction_deferred.comp
   src/shaders/pdf_from_visible_geometry.comp
   )
+
+set(ds_experiment_files 
+	src/deferred_rendering.cpp
+	src/double_slit_test.cpp)
+
+add_definitions("-fPIC")
+add_library(double_slit_experiment MODULE ${ds_experiment_files})
+set_property(TARGET double_slit_experiment PROPERTY CXX_STANDARD 17)
+
+target_link_libraries(double_slit_experiment PUBLIC
+  ${ASSIMP_LIBRARIES}
+  ${Vulkan_LIBRARIES}
+  # dl
+  vkr
+  pthread
+  glfw
+  stdc++fs
+  dl)
+
+target_include_directories(double_slit_experiment PUBLIC
+  lib/vkrenderer/src
+  lib/imgui/examples
+  lib/imgui
+  lib/ImGuizmo/
+  Vulkan::Vulkan
+  lib/vkrenderer/libs/VulkanMemoryAllocator/src
+  lib/vkrenderer/libs/include/container
+  # lib/fmt/include
+  )
 #=============================================================================
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   message("Debug Build")
   add_definitions("-O0 -DDEBUG")
 endif()
-
-add_subdirectory("lib/fmt")
-add_subdirectory(lib/vkrenderer)
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 
@@ -123,4 +152,4 @@ target_include_directories(mtstudio PUBLIC
   lib/imgui
   lib/ImGuizmo/
   Vulkan::Vulkan
-  libs/VulkanMemoryAllocator/src)
+  lib/VulkanMemoryAllocator/src)

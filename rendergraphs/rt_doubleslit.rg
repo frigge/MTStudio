@@ -20,7 +20,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 1024 1024;
+	size                         = 2048 2048;
 	transfer_destination         = true;
 	transfer_source              = true;
 
@@ -31,7 +31,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
-	size                         = 1024 1024;
+	size                         = 2048 2048;
 	transfer_destination         = true;
 
 [DescriptorSet:output_specle_accumulation]
@@ -197,15 +197,15 @@
 		enabled      = false;
 
 [Image:hologram_sample_pdf]
-	size   = 1024 1024;
+	size   = 2048 2048;
 	format = r32;
 
 [Image:hologram_sample_cdf]
-	size   = 1024 1025;
+	size   = 2048 2049;
 	format = r32;
 
 [Image:hologram_sample_cdf_tmp]
-	size   = 1024 1025;
+	size   = 2048 2049;
 	format = r32;
 
 [DescriptorSet:output_hologram_sample_pdf] textures = hologram_sample_pdf:allgraphics;
