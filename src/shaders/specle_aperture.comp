@@ -120,6 +120,7 @@ void main()
 	}
 
 	float res = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
-	res = res / (res + 1);
+	// res = res / (res + 1);
+	res = 1.f - exp(-res);
 	imageStore(phase_shift_tx, coord, vec4(res));
 }

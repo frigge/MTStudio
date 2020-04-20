@@ -78,8 +78,8 @@ vec2 compute_complex_intensity(float wavelength, float phase_shift, double len)
 	phase *= 2. * PI;
 	phase += phase_shift;
 
+	// return cx_exp(phase) * vec2(0, 1) * -1.f / float(lambda);
 	return cx_exp(phase);
-	// return cx.yx * vec2(1, -1) / (float(len) * float(lambda) * -1.f);
 }
 
 float sinc(float x)

@@ -10,28 +10,30 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 256 256;
+	size                         = 1024 1024;
 	transfer_destination         = true;
+
+[DescriptorSet:output_aperture]
+	textures = aperture:allgraphics;
 
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[Image:phase_shift_tx]
-	per_swapchain_image          = false;
-	inherit_swapchain_resolution = false;
-	format                       = r32;
-	size                         = 1024 1024;
-	transfer_destination         = true;
-	transfer_source              = true;
+# [Image:phase_shift_tx]
+# 	per_swapchain_image          = false;
+# 	inherit_swapchain_resolution = false;
+# 	format                       = r32;
+# 	size                         = 1024 1024;
+# 	transfer_destination         = true;
+# 	transfer_source              = true;
 
-[DescriptorSet:output_phase_shift_tx]
-	textures = phase_shift_tx:allgraphics;
+# [DescriptorSet:output_phase_shift_tx]
+# 	textures = phase_shift_tx:allgraphics;
 
 [Image:specle_accumulation]
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
-	size                         = 1024 1024;
 	transfer_destination         = true;
 
 [DescriptorSet:output_specle_accumulation]
@@ -83,6 +85,7 @@
 
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute aperture_cdf/pdf:compute;
+		# storageimages = phase_shift_tx:compute aperture_cdf/pdf:compute;
 
 [Module:occlusion_ray_directions] path = modules/compute.rg;
 	[Shader:occlusion_ray_directions/shader]
@@ -125,11 +128,11 @@
 		                 raw_image:compute
 		                 gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 aperture:compute
 		                 aperture_cdf/cdf:compute
-		                 phase_shift_tx:compute
+		                 # phase_shift_tx:compute
 		                 rt_occlusion/hit:compute;
-		textures       = aperture_cdf/pdf:compute;
+		textures       = aperture_cdf/pdf:compute
+		                 aperture:compute;
 
 # [Module:accumulation] path = modules/accumulation.rg;
 # 	[RenderPass:accumulation/compute/rp]
@@ -208,17 +211,9 @@
 		dependencies = hologram_view/gbuffer;
 		enabled      = false;
 
-[Image:hologram_sample_pdf]
-	size   = 1024 1024;
-	format = r32;
-
-[Image:hologram_sample_cdf]
-	size   = 1024 1025;
-	format = r32;
-
-[Image:hologram_sample_cdf_tmp]
-	size   = 1024 1025;
-	format = r32;
+[Image:hologram_sample_pdf]     format = r32;
+[Image:hologram_sample_cdf]     format = r32;
+[Image:hologram_sample_cdf_tmp] format = r32;
 
 [DescriptorSet:output_hologram_sample_pdf] textures = hologram_sample_pdf:allgraphics;
 [DescriptorSet:output_hologram_sample_cdf] textures = hologram_sample_cdf:allgraphics;
@@ -262,7 +257,8 @@
 		storageimages  = hologram_view/position:compute
 		                 hologram_view/normal:compute
 		                 specle_accumulation:compute
-		                 phase_shift_tx:compute
+		                 # phase_shift_tx:compute
+						 aperture:compute
 		                 hologram_sample_cdf:compute
 		                 hologram_sample_pdf:compute;
 

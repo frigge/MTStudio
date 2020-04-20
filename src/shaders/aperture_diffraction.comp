@@ -22,11 +22,12 @@ layout(binding = 5,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS
 layout(binding = 6,  rgba32f) uniform image2D   output_image;
 layout(binding = 7,  rgba16f) uniform image2D   position;
 layout(binding = 8,  rgba16f) uniform image2D   normal;
-layout(binding = 9,  r32f)    uniform image2D   aperture;
-layout(binding = 10, r32f)    uniform image2D   aperture_cdf;
-layout(binding = 11, r32f)    uniform image2D   phase_shift_tx;
-layout(binding = 12, r32f)    uniform image2D   light_visibility;
-layout(binding = 13)          uniform sampler2D aperture_pdf;
+layout(binding = 9, r32f)     uniform image2D   aperture_cdf;
+// layout(binding = 10, r32f)    uniform image2D   phase_shift_tx;
+layout(binding = 10, r32f)    uniform image2D   light_visibility;
+
+layout(binding = 11)          uniform sampler2D aperture_pdf;
+layout(binding = 12)          uniform sampler2D aperture;
 
 layout (binding = 4) buffer Apertures {
 	Aperture aperture_settings;
@@ -135,7 +136,7 @@ void main()
 
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < 1; ++j) {
+		for (int j = 0; j < settings.aperture_samples; ++j) {
 			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			px_seed = int(wang_hash(uint(px_seed)));
 
@@ -153,6 +154,7 @@ void main()
 			sample_pos = mix(sample_pos,
 			                 important_sample_pos.xy,
 			                 float(aperture_settings.importance_sampling));
+			aperture_uv = sample_pos;
 
 			dmat4 aperture_trans = dmat4(aperture_settings.right,
 			                             aperture_settings.up,
@@ -166,6 +168,7 @@ void main()
 			        .xyz;
 
 			float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
+			// inv_aperture_sample_prob *= aperture_size.x * aperture_size.y;
 			if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
 				inv_aperture_sample_prob = 0;
 
@@ -176,25 +179,26 @@ void main()
 			double len = l1.d + l2.d;
 			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
+			float aperture_value = texture(aperture, aperture_uv).r;
 			//phase modulation for hologram
-			float aperture_phase_shift =
-			    imageLoad(phase_shift_tx,
-			              ivec2(aperture_uv * imageSize(phase_shift_tx)))
-			        .r * 2.f * PI;
+			float aperture_phase_shift = aperture_value * 2.f * PI;
+
+			// vec2 new =
+			//     compute_complex_intensity(
+			//         wavelength, phase_shift + aperture_phase_shift, len) *
+			//     inclination *inv_aperture_sample_prob;
 
 			vec2 new =
 			    compute_complex_intensity(
-			        wavelength, phase_shift + aperture_phase_shift, len) *
+			        wavelength, phase_shift, len) *
 			    inclination *inv_aperture_sample_prob;
 
 			//amplitude modulation
 			vec2 unmodulated = new;
-			new *= 1.f - imageLoad(aperture,
-			                       ivec2(aperture_uv * imageSize(aperture)))
-			                 .r;
+			new *= 1.f - aperture_value;
 
-			new = mix(
-			    new, unmodulated, float(aperture_settings.importance_sampling));
+			// new = mix(
+			//     new, unmodulated, float(aperture_settings.importance_sampling));
 
 			//radiance is amplitude squared, thus we need to compensate for that here
 			new *= sqrt(lambert(vec3(l2.dir.xyz), n));

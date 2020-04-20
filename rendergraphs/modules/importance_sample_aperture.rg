@@ -1,17 +1,14 @@
 [Image:cdf]
 	format               = r32;
-	size                 = 256 257;
 	transfer_source      = true;
 	transfer_destination = true;
 
 [Image:tmp_cdf]
 	format               = r32;
-	size                 = 256 257;
 	transfer_destination = true;
 
 [Image:pdf]
 	format          = r32;
-	size            = 256 256;
 	transfer_source = true;
 
 [DescriptorSet:output_pdf]

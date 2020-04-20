@@ -28,6 +28,7 @@ layout(std430, binding = WAVE_OPTIC_INPUTS_BINDING_OFFSET) uniform Settings
 
 	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
 	int   n_hologram_points;
+	int   aperture_samples;
 }
 settings;
 

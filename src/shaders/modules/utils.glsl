@@ -92,6 +92,8 @@ vec3 wavelength_to_rgb(float wavelength, float intensity)
 	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
 }
 
+// #include "wavelength_cie_conversion.glsl"
+
 #ifdef IMPORTANCE_SAMPLE_IMAGE_NAME
 float binary_search(float x, int row)
 {

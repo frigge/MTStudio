@@ -173,9 +173,55 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
 
-void common_properties_gui()
+void pause_rendering(RenderGraph::Graph &graph, Renderer &renderer, bool pause)
 {
-	ImGui::Text("Sample: %i", app.commonGPUState.s);
+	if (pause == app.paused) return;
+	static Array<bool> was_enabled;
+	if (was_enabled.empty()) was_enabled.resize(renderer.passes.size());
+	if (pause && !app.paused) {
+		for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
+			was_enabled[i] = renderer.passes[i].enabled;
+		}
+	}
+
+	for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
+		if (pause) {
+			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
+				renderer.passes[i].enabled = false;
+			}
+		} else {
+			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
+				renderer.passes[i].enabled = was_enabled[i];
+			}
+		}
+	}
+	app.paused = pause;
+}
+
+void common_properties_gui(RenderGraph::Graph &graph, Renderer &renderer, float delta)
+{
+	static bool pause_at_powers_of_two{false};
+	if (pause_at_powers_of_two && !app.paused) {
+		uint32_t x = app.commonGPUState.s;
+		pause_rendering(graph, renderer, !(x & (x - 1)));
+	}
+
+	if (ImGui::Button("Reset Rendering")) {
+		app.reset = true;
+	}
+
+	ImGui::Checkbox("Pause at powers of two", &pause_at_powers_of_two);
+	if (ImGui::Button(app.paused ? "Continue" : "Pause")) {
+		pause_rendering(graph, renderer, !app.paused);
+	}
+	static float total_time = 0.f;
+	if (app.commonGPUState.s == 0) total_time = 0;
+	if (!app.paused) total_time += delta;
+	ImGui::Text("Sample: %i (%f ms)\nTotal: %f ms\nAverage: %f",
+	            app.commonGPUState.s,
+	            delta * 1000.f,
+	            total_time * 1000.f,
+	            total_time * 1000.f / (app.commonGPUState.s + 1));
 	if (ImGui::CollapsingHeader("Light")) {
 		app.reset |= ImGui::DragFloat3(
 		    "point_light_pos",
@@ -279,6 +325,17 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
+
+	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	const auto &cam = app.cameras[camIdx];
+
+	if (descriptorSetNode.name == "imgui/output") {
+		width  = cam.res.x;
+		height = cam.res.y;
+	}
+	uint32_t original_width  = width;
+	uint32_t original_height = height;
+
 	ImVec2   windowSize = ImGui::GetWindowSize();
 
 	windowSize.y -= 200;
@@ -289,11 +346,8 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 	if (scale.x < scale.y) {
 		final_scale = scale.y;
 	} 
-	width *= final_scale;
-	height *= final_scale;
-
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-	const auto &cam = app.cameras[camIdx];
+	width  = imageNode.width  * final_scale;
+	height = imageNode.height * final_scale;
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
@@ -308,8 +362,8 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 	           imageNode.name.begin(),
 	           width,
 	           height,
-	           imageNode.width,
-	           imageNode.height);
+	           original_width,
+	           original_height);
 	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
 
 	float aspect = cam.res.x / float(cam.res.y);
@@ -369,7 +423,8 @@ bool common_viewport_gui(RenderGraph::Graph &graph, Renderer &renderer)
 
 void drawGUI(RenderGraph::Graph &graph,
              Renderer &          renderer,
-             GLFWwindow *        window)
+             GLFWwindow *        window,
+             float               delta)
 {
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
@@ -391,7 +446,7 @@ void drawGUI(RenderGraph::Graph &graph,
 	}
 	ImGui::End();
 	ImGui::Begin("Properties");
-	common_properties_gui();
+	common_properties_gui(graph, renderer, delta);
 	for (auto cb : app.gui_callbacks) {
 		if(cb.type == GuiCallback::PROPERTIES) cb.cb();
 	}
@@ -406,10 +461,11 @@ void drawGUI(RenderGraph::Graph &graph,
 void imgui_update(GLFWwindow *        window,
                   RenderGraph::Graph &graph,
                   Renderer &          renderer,
+                  float               delta,
                   uint32_t            idx)
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(graph, renderer, window);
+		drawGUI(graph, renderer, window, delta);
 		renderImGui(graph, renderer, idx);
 	}
 }
@@ -715,9 +771,10 @@ void mainLoop(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 		updateCameraBuffer(
 		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
 		update(graph, renderer, idx, delta);
-		imgui_update(window, graph, renderer, idx);
+		imgui_update(window, graph, renderer, delta, idx);
 		renderer.draw(idx);
-		++app.commonGPUState.s;
+		if (!app.paused)
+			++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);

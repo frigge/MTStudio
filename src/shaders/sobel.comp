@@ -17,7 +17,9 @@ void main()
 	ivec2 size = imageSize(input_image).xy;
 	if (idx > size.x * size.y) return;
 
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	ivec2 input_coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	vec2 uv = vec2(input_coord) / vec2(size);
 
 	//gauss
 	float[] gauss_kernel = float[](0.05399096651318806,
@@ -31,28 +33,31 @@ void main()
 	float[] kernel = triangle_kernel;
 	vec2 sobel     = vec2(0.f);
 
-	if (coord.x < 2 || coord.x >= (size.x - 2) || coord.y < 2 ||
-	    coord.y >= (size.y - 2)) {
-		sobel = vec2(1.f - imageLoad(input_image, coord).x);
-	} else {
-		for (int y = -2; y < 3; y++) {
-			for (int x = -2; x < 3; x++) {
-				float px_horizontal =
-				    imageLoad(input_image, coord + ivec2(x, y)).r *
-				    kernel[x + 2] * float(x);
+	// if (coord.x < 2 || coord.x >= (size.x - 2) || coord.y < 2 ||
+	//     coord.y >= (size.y - 2)) {
+	// 	sobel = vec2(1.f - imageLoad(input_image, input_coord).x);
+	// } else {
+	// 	for (int y = -2; y < 3; y++) {
+	// 		for (int x = -2; x < 3; x++) {
+	// 			float px_horizontal =
+	// 			    imageLoad(input_image, input_coord + ivec2(x, y)).r *
+	// 			    kernel[x + 2] * float(x);
 
-				float px_vertical = imageLoad(input_image, coord + ivec2(x, y)).r *
-				                   kernel[y + 2] * float(y);
-				sobel += vec2(px_horizontal, px_vertical);
-			}
-		}
-		sobel /= 9.f;
-	}
+	// 			float px_vertical = imageLoad(input_image, input_coord + ivec2(x, y)).r *
+	// 			                   kernel[y + 2] * float(y);
+	// 			sobel += vec2(px_horizontal, px_vertical);
+	// 		}
+	// 	}
+	// 	sobel /= 9.f;
+	// }
 
-	float res = dot(sobel, sobel);
-	res += sum(imageLoad(input_image, coord)) == 0 ? 0.2f : 0.001f;
+	// float res = dot(sobel, sobel);
+	// res += sum(imageLoad(input_image, input_coord)) == 0 ? 0.2f : 0.001f;
+	float res = 1.f - imageLoad(input_image, input_coord).x;
 
 	// res /= size.x * size.y;
 
-	imageStore(output_image, coord, vec4(min(1.f, res)));
+	ivec2 output_coord = ivec2(uv * imageSize(output_image).xy);
+	// imageStore(output_image, output_coord, vec4(min(1.f, res)));
+	imageStore(output_image, output_coord, vec4(res));
 }

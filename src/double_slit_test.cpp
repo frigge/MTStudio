@@ -56,6 +56,7 @@ struct alignas(16) ShaderSettings
 
 	glm::vec4 hologram_pos[32];
 	int       n_hologram_points{0};
+	int       aperture_samples{1};
 };
 
 struct Settings
@@ -66,6 +67,7 @@ struct Settings
 	bool           cdf_cmd_buffers_initialized{false};
 	int            current_method{METHOD_MONTECARLO};
 	bool           hologram_mode{false};
+	bool           capture_speckle{false};
 } settings;
 
 void downloadData(const Renderer &renderer, Image &img, int row, float *data)
@@ -672,6 +674,36 @@ void init_aperture_image(RenderGraph::Graph &graph,
 	}
 	RenderGraph::uploadTexture(
 	    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
+
+	//init aperture cdf and tmp_cdf images
+	auto &pdfImageNode    = graph.getImageNode("aperture_cdf/pdf");
+	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf");
+	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/tmp_cdf");
+
+	auto &hologramPDFImageNode = graph.getImageNode("hologram_sample_pdf");
+	auto &hologramCDFImageNode = graph.getImageNode("hologram_sample_cdf");
+	auto &specleAccImageNode   = graph.getImageNode("specle_accumulation");
+	auto &hologramCDFTMPImageNode =
+	    graph.getImageNode("hologram_sample_cdf_tmp");
+
+	uint32_t w = apertureImageNode.width;
+	uint32_t h = apertureImageNode.height;
+
+	pdfImageNode.width     = w;
+	pdfImageNode.height    = h;
+	cdfImageNode.width     = w;
+	cdfImageNode.height    = h + 1;
+	tmpcdfImageNode.width  = w;
+	tmpcdfImageNode.height = h + 1;
+	specleAccImageNode.width  = w;
+	specleAccImageNode.height = h;
+
+	hologramPDFImageNode.width     = w;
+	hologramPDFImageNode.height    = h;
+	hologramCDFImageNode.width     = w;
+	hologramCDFImageNode.height    = h + 1;
+	hologramCDFTMPImageNode.width  = w;
+	hologramCDFTMPImageNode.height = h + 1;
 }
 
 void reset_aperture_image(RenderGraph::Graph &graph,
@@ -877,11 +909,14 @@ void init_double_slit_test(GLFWwindow *        window,
 	// 	settings.gpu.hologram_pos[i] = glm::vec4(0, 0, 0, 1);
 	// }
 
+	auto &specleImageNode = graph.getImageNode("aperture");
+
 	app.scenes.add(Scene());
 	app.scenes.last().sceneModulePath = "hologram_geometry";
 	app.scenes.last().camIdx = 1;
 	app.cameras.add(Camera());
-	app.cameras[1].res = glm::ivec2(1024, 1024);
+	app.cameras[1].res =
+	    glm::ivec2(specleImageNode.width, specleImageNode.height);
 	app.cameras[1].model = glm::inverse(
 	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
@@ -913,17 +948,28 @@ void init_double_slit_test(GLFWwindow *        window,
 		    graph, renderer, "hologram_geometry", "hologram_materials");
 	}
 
-	auto &specleImageNode = graph.getImageNode("phase_shift_tx");
-
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp")
 	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
 
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_v/rp")
 	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
 
-	auto &specle_pipeline = graph.getPipelineNode("specle/pipe");
-	specle_pipeline.compute_threads =
-	    specleImageNode.width * specleImageNode.height;
+	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
+	graph.getPipelineNode("specle/pipe").compute_threads = compute_threads;
+	graph.getPipelineNode("aperture_cdf/pdf_computation/pipe").compute_threads =
+	    compute_threads;
+	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_u/pipe")
+	    .compute_threads = compute_threads;
+	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_v/pipe")
+	    .compute_threads = compute_threads;
+	graph.getPipelineNode("compute_hologram_geometry_cdf/cdf_u/pipe")
+	    .compute_threads = compute_threads;
+	graph.getPipelineNode("compute_hologram_geometry_cdf/cdf_v/pipe")
+	    .compute_threads = compute_threads;
+	graph.getPipelineNode("hologram_deferred/pipe")
+	    .compute_threads = compute_threads;
+	graph.getPipelineNode("hologram_geometry_pdf/pipe")
+	    .compute_threads = compute_threads;
 
 	auto &hologram_view_rp  = graph.getRenderPassNode("hologram_view/gbuffer");
 	for (const uint32_t outputIdx : hologram_view_rp.outputs) {
@@ -980,18 +1026,18 @@ void init_double_slit_test(GLFWwindow *        window,
 				     app.reset = true;
 			     }
 		     }
-		     if (ImGui::CollapsingHeader("Slit/Aperture")) {
+		     if (ImGui::CollapsingHeader("Aperture")) {
 			     app.reset |= ImGui::Checkbox("symmetric_aperture",
 			                                  &settings.symmetric_aperture);
 			     app.reset |= ImGui::DragFloat(
-			         settings.symmetric_aperture ? "slit_size" : "slit_width",
+			         settings.symmetric_aperture ? "aperture_size" : "aperture_width",
 			         &settings.gpu_aperture_settings.width,
 			         0.01f,
 			         0.0f,
 			         100.f);
 			     if (!settings.symmetric_aperture) {
 				     app.reset |= ImGui::DragFloat(
-				         "slit_height",
+				         "aperture_height",
 				         &settings.gpu_aperture_settings.height,
 				         0.01f,
 				         0.0f,
@@ -1000,6 +1046,12 @@ void init_double_slit_test(GLFWwindow *        window,
 				     settings.gpu_aperture_settings.height =
 				         settings.gpu_aperture_settings.width;
 			     }
+
+			     app.reset |= ImGui::DragInt("Aperture Samples",
+			                                 &settings.gpu.aperture_samples,
+			                                 1,
+			                                 0,
+			                                 64);
 		     }
 
 		     // if (ImGui::CollapsingHeader("Method")) {
@@ -1023,6 +1075,12 @@ void init_double_slit_test(GLFWwindow *        window,
 				     stream.write((const char *)&settings, sizeof(settings));
 				     stream.write((const char *)&app.cameras[0],
 				                  sizeof(Camera));
+				     auto &apertureImageNode = graph.getImageNode("aperture");
+				     stream.write((const char *)&apertureImageNode.width,
+				                  sizeof(uint32_t));
+				     stream.write((const char *)&apertureImageNode.height,
+				                  sizeof(uint32_t));
+					 stream.write((const char*)aperture_tx.data(), aperture_tx.size());
 			     }
 
 			     static int    settings_filename_idx{-1};
@@ -1048,6 +1106,39 @@ void init_double_slit_test(GLFWwindow *        window,
 				         std::ostream::binary);
 				     stream.read((char *)&settings, sizeof(settings));
 				     stream.read((char *)&app.cameras[0], sizeof(Camera));
+				     auto &apertureImageNode = graph.getImageNode("aperture");
+					 uint32_t w, h;
+					 stream.read((char *)&w, sizeof(uint32_t));
+					 stream.read((char *)&h, sizeof(uint32_t));
+				     if (w == apertureImageNode.width &&
+				         h == apertureImageNode.height) {
+					     stream.read((char *)aperture_tx.data(),
+					                 aperture_tx.size());
+				     }
+					 else {
+						 Array<char> data;
+					     auto *aperture_tx_data = (float *)aperture_tx.data();
+					     data.resize(w * h * sizeof(float));
+					     stream.read((char*)data.begin(), data.size());
+						 auto *read_data = (float *)data.begin();
+					     for (uint32_t y = 0; y < apertureImageNode.height;
+					          ++y) {
+						     for (uint32_t x = 0; x < apertureImageNode.width;
+						          ++x) {
+							     glm::ivec2 coord(
+							         float(x) / apertureImageNode.width * w,
+							         float(y) / apertureImageNode.height * h);
+							     aperture_tx_data[y * apertureImageNode.width +
+							                      x] =
+							         read_data[coord.y * w + coord.x];
+						     }
+					     }
+				     }
+				     RenderGraph::uploadTexture(
+				         &renderer,
+				         aperture_tx,
+				         graph.imageStore[apertureImageNode.idx[0]]);
+
 				     app.reset = true;
 			     }
 		     }
@@ -1073,8 +1164,8 @@ void init_double_slit_test(GLFWwindow *        window,
 		     // }
 
 		     if (app.commonGPUState.s > 0) {
-			     enable_aperture_cdf_computation(graph, renderer, false);
-			     enable_hologram_cdf_computation(graph, renderer, false);
+			     enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
+			     enable_hologram_cdf_computation(graph, renderer, settings.capture_speckle);
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
@@ -1089,7 +1180,6 @@ void init_double_slit_test(GLFWwindow *        window,
 		     }
 
 		     if (ImGui::CollapsingHeader("hologram")) {
-			     static bool capture_specle = false;
 			     auto        &hologram_geo_wireframe_pipeline_node =
 			         graph.getPipelineNode("gbuffer_wire/pipeline");
 			     if (ImGui::Checkbox(
@@ -1104,12 +1194,12 @@ void init_double_slit_test(GLFWwindow *        window,
 					 app.reset = true;
 			     }
 			     if (ImGui::Checkbox("Capture Specle Pattern",
-			                         &capture_specle)) {
+			                         &settings.capture_speckle)) {
 				     app.reset = true;
 				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
-				         .enabled = capture_specle;
+				         .enabled = settings.capture_speckle;
 					 auto &wire_pipeline_node = graph.getPipelineNode("hologram_gbuffer_wire/pipeline");
-				     wire_pipeline_node.enabled = !capture_specle;
+				     wire_pipeline_node.enabled = !settings.capture_speckle;
 
 					 for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
 					     graph.getRenderPassNode("hologram_view/gbuffer")
@@ -1117,9 +1207,11 @@ void init_double_slit_test(GLFWwindow *        window,
 				     }
 
 				     enable_hologram_cdf_computation(
-				         graph, renderer, capture_specle);
+				         graph, renderer, settings.capture_speckle);
+				     enable_aperture_cdf_computation(
+				         graph, renderer, settings.capture_speckle);
 			     }
-			     auto &descNodeIdx = graph.descriptorSetNodeMap["output_phase_shift_tx"];
+			     auto &descNodeIdx = graph.descriptorSetNodeMap["aperture"];
 			     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
 			                  ImVec2(256, 256));
 

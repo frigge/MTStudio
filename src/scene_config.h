@@ -104,6 +104,7 @@ struct App
 	InputState     state;
 	CommonSettings commonSettings;
 	bool reset{true};
+	bool paused{false};
 
 	Array<Scene> scenes;
 	Array<Camera> cameras;
