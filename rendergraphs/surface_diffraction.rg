@@ -66,7 +66,8 @@
 		                 lights:compute;
 
 	[RenderPass:deferred_compute/rp]
-		dependencies = gbuffer/gbuffer compute_turbulence/rp;
+		# dependencies = gbuffer/gbuffer compute_turbulence/rp;
+		dependencies = gbuffer/gbuffer;
 
 [Module:accumulation] path = modules/accumulation.rg;
 	[RenderPass:accumulation/compute/rp]

@@ -720,6 +720,20 @@ void reset_aperture_image(RenderGraph::Graph &graph,
 	    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 }
 
+void init_aperture_image(RenderGraph::Graph &graph,
+                         Renderer &          renderer,
+                         const char *        aperture_image_name)
+{
+	auto &apertureImageNode = graph.getImageNode(aperture_image_name);
+
+	aperture_tx = Texture{apertureImageNode.width,
+	                      apertureImageNode.height,
+	                      VK_FORMAT_R32_SFLOAT};
+
+	apertureImageNode.create(&graph, &renderer);
+	reset_aperture_image(graph, renderer, aperture_image_name, 0.f);
+}
+
 void aperture_image_gui(RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const char *        aperture_image_name)
@@ -729,7 +743,7 @@ void aperture_image_gui(RenderGraph::Graph &graph,
 	static float fill_value = 0.f;
 	ImGui::DragFloat("Fill Value", &fill_value, 0.01f, 0.f, 1.0f);
 	if (ImGui::Button("Reset Image")) {
-		reset_aperture_image(graph, renderer, "aperture", fill_value);
+		reset_aperture_image(graph, renderer, aperture_image_name, fill_value);
 		if (settings.gpu_aperture_settings.importance_sampling)
 			enable_aperture_cdf_computation(graph, renderer, true);
 		app.reset = true;
@@ -983,6 +997,7 @@ void init_double_slit_test(GLFWwindow *        window,
 	hologram_view_rp.height = specleImageNode.height;
 
 	init_aperture_image(graph, renderer, "aperture");
+
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph]() {
 		     // static Camera tmp_cam;
@@ -1351,4 +1366,14 @@ void init_double_slit_test(GLFWwindow *        window,
 			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 		    }
 	    });
+}
+
+extern "C" {
+void init(GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg)
+{
+	init_double_slit_test(window, graph, renderer, cfg);
+}
 }
