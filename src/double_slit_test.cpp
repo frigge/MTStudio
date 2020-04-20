@@ -8,7 +8,11 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-#include <experimental/filesystem>
+#ifdef WIN32
+	#include <filesystem>
+#else
+	#include <experimental/filesystem>
+#endif
 #include <fstream>
 
 #include "defer.h"
@@ -847,9 +851,13 @@ void init_double_slit_test(GLFWwindow *        window,
 
 			     static int    settings_filename_idx{-1};
 			     Array<String> settings_filenames;
+			     #ifdef WIN32
+			     namespace fs = std::filesystem;
+			     #else
 			     namespace fs = std::experimental::filesystem;
+			     #endif
 			     for (auto &f : fs::directory_iterator(".")) {
-				     std::string filename = f.path();
+				     std::string filename = f.path().string();
 				     if (StringView(filename.c_str()).contains(".dss")) {
 					     settings_filenames.add(String(filename.c_str()));
 				     }

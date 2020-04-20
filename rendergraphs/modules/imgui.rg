@@ -21,7 +21,7 @@
 	transfer_destination = true;
 
 [DescriptorSet:imgui]
-	textures = fonts;
+	textures = fonts:allgraphics;
 
 [Pipeline:imgui]
 	assets              = asset;

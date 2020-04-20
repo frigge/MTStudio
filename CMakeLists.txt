@@ -8,6 +8,7 @@ project(mtstudio)
 set(files
   lib/vkrenderer/src/imgui_vkrenderer.cpp
   lib/vkrenderer/src/img_io.cpp
+  lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
   src/main.cpp)
@@ -76,9 +77,15 @@ set(shader_src ${shader_src}
   )
 #=============================================================================
 
+set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
+
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   message("Debug Build")
   add_definitions("-O0 -DDEBUG")
+endif()
+
+if (WIN32)
+	add_definitions(-DNOMINMAX)
 endif()
 
 add_subdirectory("lib/fmt")
@@ -97,20 +104,67 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
+
+if (WIN32)
+	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
+	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
+	include_directories(${GLFW_INCLUDE_DIR})
+	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
+	link_directories(${GLFW_LIBRARIES_PATH})
+	SET(GLFW_LIBRARIES glfw3)
+	
+elseif(UNIX)
+	find_package(glfw3 REQUIRED)
+	set(GLFW_LIBRARIES glfw)
+endif()
+
+include_directories(${GLFW_INCLUDE_DIR})
+link_directories(${GLFW_LIBRARIES_PATH})
+
+
+if (WIN32)
+	set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
+	SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
+	
+	set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
+	
+	set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
+	set(ASSIMP_IRRXML_NAME IrrXML.lib)
+	set(ASSIMP_ZLIB_NAME zlibstatic)
+
+	set(ASSIMP_LIBRARIES
+			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
+			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
+			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
+			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
+			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
+			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
+	
+elseif(UNIX)
+	find_package(assimp REQUIRED)
+endif(WIN32)
+
+include_directories(${ASSIMP_INCLUDE_DIR})
+link_directories(${ASSIMP_LIBRARY_DIRS})
+
+
+if (UNIX)
+	set(ADDITIONAL_LINUX_LIBS
+		pthread
+		stdc++fs
+		dl)
+endif()
+
+
 add_executable(mtstudio ${files} ${experiment_files} ${imgui_files} ${tracy_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
-
-link_directories(${ASSIMP_LIBRARY_DIRS})
 
 target_link_libraries(mtstudio PUBLIC
   ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
-  # dl
   vkr
-  pthread
-  glfw
-  stdc++fs
-  dl)
+  ${THREAD}
+  ${GLFW_LIBRARIES})
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src

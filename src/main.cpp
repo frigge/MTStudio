@@ -739,7 +739,9 @@ int main(int argc, char **argv)
 	    glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
 	{
-		Renderer renderer;
+		uint32_t     count;
+		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
+		Renderer renderer(glfwext, count);
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
 		renderer.init();
 		auto width  = renderer.ctx.swapchain.width;

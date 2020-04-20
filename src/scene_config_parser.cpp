@@ -7,12 +7,14 @@ namespace
 {
 enum NodeType
 {
-	NODETYPE_Scene
+	NODETYPE_Scene,
+	NODETYPE_Ignore
 };
 
 NodeType parse_node_type(const Node &node)
 {
 	if (node.type_string == "Scene") return NODETYPE_Scene;
+	return NODETYPE_Ignore;
 }
 
 void parse_scene(SceneConfig &config, std::vector<Node> &nodes)
