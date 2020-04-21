@@ -29,7 +29,7 @@
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute common_state:compute;
 		textures       = gbuffer/normal:compute gbuffer/position:compute;
-		storageimages  = gbuffer/objectidx:compute raw_image:compute;
+		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
 		                 lights:compute;
