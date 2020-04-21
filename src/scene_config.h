@@ -1,5 +1,15 @@
 #include "rendergraph.h"
 
+#ifdef linux
+#define MT_DLL_EXPORT /**/
+#elif defined(WIN32)
+#ifdef MT_CORE_LIB
+#define MT_DLL_EXPORT __declspec(dllexport)
+#else
+#define MT_DLL_EXPORT __declspec(dllimport)
+#endif
+#endif
+
 #define IM_VEC2_CLASS_EXTRA    \
 	ImVec2(const glm::vec2 &f) \
 	{                          \
@@ -18,7 +28,7 @@
 #define PI 3.14159265358979323846f
 #endif
 
-struct Camera
+struct MT_DLL_EXPORT Camera
 {
 	glm::mat4  model{1};
 	glm::vec3  vel{0};
@@ -26,40 +36,40 @@ struct Camera
 	glm::ivec2 res;
 };
 
-struct LightSettings
+struct MT_DLL_EXPORT LightSettings
 {
 	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
 	float     light_intensity{1.f};
 };
 
-struct PointLight
+struct MT_DLL_EXPORT PointLight
 {
 	glm::vec4 pos;
 	glm::vec4 color;
 };
 
-struct CommonSettings
+struct MT_DLL_EXPORT CommonSettings
 {
 	LightSettings lightSettings;
 };
 
-struct MouseState {
+struct MT_DLL_EXPORT MouseState {
 	glm::vec2 pos;
 	bool pressed{false};
 	bool captured{false};
 	bool moved;
 };
 
-struct KeyState {
+struct MT_DLL_EXPORT KeyState {
 	bool pressed[GLFW_KEY_LAST + 1];
 };
 
-struct InputState {
+struct MT_DLL_EXPORT InputState {
 	MouseState mouse;
 	KeyState keyboard;
 };
 
-struct GuiCallback
+struct MT_DLL_EXPORT GuiCallback
 {
 	std::function<bool()> cb;
 	enum CallbackType {
@@ -69,13 +79,13 @@ struct GuiCallback
 	} type;
 };
 
-enum class TransformationMode {
+enum class MT_DLL_EXPORT TransformationMode {
 	Translation,
 	Rotation,
 	Scale
 };
 
-struct CommonGPUState
+struct MT_DLL_EXPORT CommonGPUState
 {
 	glm::ivec2 size;
 	int s{0};
@@ -84,13 +94,13 @@ struct CommonGPUState
 
 #define MAX_LIGHTS 16;
 
-struct Scene
+struct MT_DLL_EXPORT Scene
 {
 	String   sceneModulePath;
 	uint32_t camIdx;
 };
 
-struct App
+struct MT_DLL_EXPORT App
 {
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
@@ -117,19 +127,19 @@ struct App
 	CommonGPUState commonGPUState;
 };
 
-void downloadImage(const Renderer &renderer,
-                   Image &         img,
-                   void *          dst,
-                   size_t          size);
+MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
+                                 Image &         img,
+                                 void *          dst,
+                                 size_t          size);
 
-void loadScene(RenderGraph::Graph &    graph,
-               Renderer &              renderer,
-               const char *            modulePath,
-               const char *            assetNodeName,
-               const std::string &     filename);
+MT_DLL_EXPORT void loadScene(RenderGraph::Graph &graph,
+                             Renderer &          renderer,
+                             const char *        modulePath,
+                             const char *        assetNodeName,
+                             const std::string & filename);
 
-void updateCameraBuffer(RenderGraph::Graph &graph,
-                        Renderer &          renderer,
-                        const char *        vpBufferNodeName,
-                        const Camera &      cam,
-                        uint32_t            idx);
+MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
+                                      Renderer &          renderer,
+                                      const char *        vpBufferNodeName,
+                                      const Camera &      cam,
+                                      uint32_t            idx);

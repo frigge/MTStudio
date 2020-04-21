@@ -514,17 +514,34 @@ void load_and_init_experiment(App &               app,
 	static Array<void*> lib_handles;
 #ifdef linux
 	void *lib = dlopen(experiment.begin(), RTLD_LAZY);
-	lib_handles.add(lib);
 	char *err = dlerror();
 	if (err) {
 		printf("ERROR: %s\n", err);
-		exit(0);
+		exit(EXIT_FAILURE);
 	}
 
+	lib_handles.add(lib);
+
 	init_fn_t init_fn = (init_fn_t)dlsym(lib, "init");
-	init_fn(app, window, graph, renderer, cfg);
+
 #elif defined(WIN32)
+	auto lib = LoadLibraryA(experiment.begin());
+	if (!handle) {
+		char *err = GetLastError();
+		printf("ERROR: %s\n", err);
+		exit(EXIT_FAILURE);
+	}
+
+	lib_handles.add(lib);
+
+	init_fn_t init_fn = (init_fn_t)GetProcAddress(lib, "init");
 #endif
+
+	if(!init_fn) {
+		printf("ERROR: couldn't load init function\n");
+		exit(EXIT_FAILURE);
+	}
+	init_fn(app, window, graph, renderer, cfg);
 }
 
 void init_experiment(App &               app,
