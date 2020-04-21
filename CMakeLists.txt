@@ -9,7 +9,8 @@ set(files
   lib/vkrenderer/src/imgui_vkrenderer.cpp
   lib/vkrenderer/src/img_io.cpp
   src/scene_config.cpp
-  src/scene_config_parser.cpp)
+  src/scene_config_parser.cpp
+  src/gui.cpp)
 
 set(shader_src
   src/shaders/gbuffer.vert

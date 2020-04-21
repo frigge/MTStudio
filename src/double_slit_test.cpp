@@ -2,9 +2,11 @@
 #include "rendergraph_parser.h"
 #include "scene_config.h"
 
-#include "ImGuizmo.h"
 #include "glm/gtc/type_ptr.hpp"
 #include "img_io.h"
+
+#include "ImGuizmo.h"
+#include "gui.h"
 
 #include <experimental/filesystem>
 #include <fstream>

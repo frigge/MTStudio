@@ -117,14 +117,6 @@ struct App
 	CommonGPUState commonGPUState;
 };
 
-bool transform_3d(App &            app,
-                  const char *     label,
-                  const glm::mat4 &view,
-                  const glm::mat4 &proj,
-                  const ImRect &   rect,
-                  glm::mat4 *      mat,
-                  bool             active);
-
 void downloadImage(const Renderer &renderer,
                    Image &         img,
                    void *          dst,
