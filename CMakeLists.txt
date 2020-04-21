@@ -9,8 +9,7 @@ set(files
   lib/vkrenderer/src/imgui_vkrenderer.cpp
   lib/vkrenderer/src/img_io.cpp
   src/scene_config.cpp
-  src/scene_config_parser.cpp
-  src/main.cpp)
+  src/scene_config_parser.cpp)
 
 set(shader_src
   src/shaders/gbuffer.vert
@@ -72,7 +71,6 @@ add_subdirectory(lib/vkrenderer)
 #=============================================================================
 set(experiment_files
   src/eikonal_renderer.cpp
-  src/double_slit_test.cpp
   src/deferred_rendering.cpp)
 
 set(shader_src ${shader_src}
@@ -91,15 +89,7 @@ add_definitions("-fPIC")
 add_library(double_slit_experiment MODULE ${ds_experiment_files})
 set_property(TARGET double_slit_experiment PROPERTY CXX_STANDARD 17)
 
-target_link_libraries(double_slit_experiment PUBLIC
-  ${ASSIMP_LIBRARIES}
-  ${Vulkan_LIBRARIES}
-  # dl
-  vkr
-  pthread
-  glfw
-  stdc++fs
-  dl)
+target_link_libraries(double_slit_experiment PUBLIC mtstudio_core)
 
 target_include_directories(double_slit_experiment PUBLIC
   lib/vkrenderer/src
@@ -131,12 +121,13 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
-add_executable(mtstudio ${files} ${experiment_files} ${imgui_files} ${tracy_files} ${shaders})
+add_library(mtstudio_core SHARED ${files} ${experiment_files} ${imgui_files} ${tracy_files})
+add_executable(mtstudio src/main.cpp ${experiment_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 link_directories(${ASSIMP_LIBRARY_DIRS})
 
-target_link_libraries(mtstudio PUBLIC
+target_link_libraries(mtstudio_core PUBLIC
   ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
   # dl
@@ -145,6 +136,16 @@ target_link_libraries(mtstudio PUBLIC
   glfw
   stdc++fs
   dl)
+
+target_link_libraries(mtstudio PUBLIC mtstudio_core)
+
+target_include_directories(mtstudio_core PUBLIC
+  lib/vkrenderer/src
+  lib/imgui/examples
+  lib/imgui
+  lib/ImGuizmo/
+  Vulkan::Vulkan
+  lib/VulkanMemoryAllocator/src)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src

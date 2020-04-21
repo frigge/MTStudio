@@ -143,8 +143,12 @@ bool intersect_plane(Ray r, glm::vec3 p, glm::vec3 n, glm::vec3 &hitp)
 }
 
 // http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
-void compute_rectangular_aperture_interference(
-    Array<float> &values, uint32_t w, uint32_t h, uint32_t y, float range)
+void compute_rectangular_aperture_interference(App &         app,
+                                               Array<float> &values,
+                                               uint32_t      w,
+                                               uint32_t      h,
+                                               uint32_t      y,
+                                               float         range)
 {
 	float     lambda = settings.gpu.light.wavelength_mean / pow(10, 5);
 	glm::mat4 invMv  = app.cameras[0].model;
@@ -574,7 +578,7 @@ void parse_objects(RenderGraph::Graph &graph,
 	}
 }
 
-void wave_optic_gui()
+void wave_optic_gui(App &app)
 {
 	if (ImGui::CollapsingHeader("Wave Light")) {
 		app.reset |= ImGui::DragFloat("phase_range",
@@ -657,7 +661,8 @@ void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
 	    .enabled = enable;
 }
 
-void init_aperture_image(RenderGraph::Graph &graph,
+void init_aperture_image(App &               app,
+                         RenderGraph::Graph &graph,
                          Renderer &          renderer,
                          const char *        aperture_image_name)
 {
@@ -720,7 +725,8 @@ void reset_aperture_image(RenderGraph::Graph &graph,
 	    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 }
 
-void aperture_image_gui(RenderGraph::Graph &graph,
+void aperture_image_gui(App &               app,
+                        RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const char *        aperture_image_name)
 {
@@ -811,7 +817,8 @@ void create_and_init_surface_height(RenderGraph::Graph &graph,
 	}
 }
 
-void init_surface_diffraction(GLFWwindow *        window,
+void init_surface_diffraction(App &               app,
+                              GLFWwindow *        window,
                               RenderGraph::Graph &graph,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
@@ -829,7 +836,7 @@ void init_surface_diffraction(GLFWwindow *        window,
 	    graph, renderer, "scene_geometry", "pbr_materials");
 	create_and_init_surface_height(graph, renderer);
 
-	init_aperture_image(graph, renderer, "aperture");
+	init_aperture_image(app, graph, renderer, "aperture");
 
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
@@ -838,8 +845,8 @@ void init_surface_diffraction(GLFWwindow *        window,
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
 	app.gui_callbacks.push_back(
-	    {[&renderer, &graph]() {
-			 wave_optic_gui();
+	    {[&renderer, &graph, &app]() {
+			 wave_optic_gui(app);
 		     auto idx = app.current_selection - 1;
 		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
 			     auto &heightsBufferNode = graph.getBufferNode("heights");
@@ -848,7 +855,7 @@ void init_surface_diffraction(GLFWwindow *        window,
 
 			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
 			     material_gui(
-			         graph, renderer, "scene_geometry", "pbr_materials");
+			         app, graph, renderer, "scene_geometry", "pbr_materials");
 
 			     app.reset |= ImGui::SliderFloat(
 			         "Height", &heightData[idx].height, 0.f, 10.f);
@@ -857,7 +864,7 @@ void init_surface_diffraction(GLFWwindow *        window,
 		     }
 
 		     if (ImGui::CollapsingHeader("Nanosurface")) {
-				 aperture_image_gui(graph, renderer, "aperture");
+				 aperture_image_gui(app, graph, renderer, "aperture");
 			 }
 		     return true;
 	     },
@@ -874,7 +881,8 @@ void init_surface_diffraction(GLFWwindow *        window,
 	    });
 }
 
-void init_double_slit_test(GLFWwindow *        window,
+void init_double_slit_test(App &               app,
+                           GLFWwindow *        window,
                            RenderGraph::Graph &graph,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
@@ -982,10 +990,10 @@ void init_double_slit_test(GLFWwindow *        window,
 	hologram_view_rp.width  = specleImageNode.width;
 	hologram_view_rp.height = specleImageNode.height;
 
-	init_aperture_image(graph, renderer, "aperture");
+	init_aperture_image(app, graph, renderer, "aperture");
 
 	app.gui_callbacks.push_back(
-	    {[&renderer, &graph]() {
+	    {[&renderer, &graph, &app]() {
 		     // static Camera tmp_cam;
 		     if (ImGui::CollapsingHeader("Camera")) {
 			     uint32_t hologramDeferredPassIdx =
@@ -1064,7 +1072,7 @@ void init_double_slit_test(GLFWwindow *        window,
 		     //                           sizeof(methods) / sizeof(const char
 		     //                           *));
 		     // }
-			 wave_optic_gui();
+			 wave_optic_gui(app);
 		     if (ImGui::CollapsingHeader("Settings IO")) {
 			     static String filename(".dss");
 			     ImGui::InputText(
@@ -1170,7 +1178,7 @@ void init_double_slit_test(GLFWwindow *        window,
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
-			     aperture_image_gui(graph, renderer, "aperture");
+			     aperture_image_gui(app, graph, renderer, "aperture");
 
 			     bool importance_sampling =
 			         settings.gpu_aperture_settings.importance_sampling;
@@ -1230,7 +1238,7 @@ void init_double_slit_test(GLFWwindow *        window,
 	     GuiCallback::PROPERTIES});
 
 	app.gui_callbacks.push_back(
-	    {[&renderer, &graph]() {
+	    {[&renderer, &graph, &app]() {
 		     ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
 		     auto   w = renderer.ctx.swapchain.width;
 		     auto   h = renderer.ctx.swapchain.height;
@@ -1259,7 +1267,8 @@ void init_double_slit_test(GLFWwindow *        window,
 			 //     }
 		     // }
 		     ++app.selection_idx;
-		     if (transform_3d("Hologram Camera",
+		     if (transform_3d(app,
+		                      "Hologram Camera",
 		                      view,
 		                      proj,
 		                      rect,
@@ -1355,11 +1364,12 @@ void init_double_slit_test(GLFWwindow *        window,
 }
 
 extern "C" {
-void init(GLFWwindow *        window,
+void init(App &               app,
+          GLFWwindow *        window,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	init_double_slit_test(window, graph, renderer, cfg);
+	init_double_slit_test(app, window, graph, renderer, cfg);
 }
 }

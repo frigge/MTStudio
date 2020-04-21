@@ -41,7 +41,8 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	}
 }
 
-void material_gui(RenderGraph::Graph &graph,
+void material_gui(App &               app,
+                  RenderGraph::Graph &graph,
                   Renderer &          renderer,
                   const char *        asset_module_path,
                   const char *        material_module_path)
@@ -80,7 +81,8 @@ namespace
 {
 }  // namespace
 
-void init_deferred_rendering(GLFWwindow *        window,
+void init_deferred_rendering(App &               app,
+                             GLFWwindow *        window,
                              RenderGraph::Graph &graph,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
@@ -94,8 +96,9 @@ void init_deferred_rendering(GLFWwindow *        window,
 	    graph, renderer, "scene_geometry", "pbr_materials");
 
 	app.gui_callbacks.push_back(
-	    {[&renderer, &graph]() {
-		     material_gui(graph, renderer, "scene_geometry", "pbr_materials");
+	    {[&renderer, &graph, &app]() {
+		     material_gui(
+		         app, graph, renderer, "scene_geometry", "pbr_materials");
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});

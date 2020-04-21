@@ -117,9 +117,8 @@ struct App
 	CommonGPUState commonGPUState;
 };
 
-extern App app;
-
-bool transform_3d(const char *     label,
+bool transform_3d(App &            app,
+                  const char *     label,
                   const glm::mat4 &view,
                   const glm::mat4 &proj,
                   const ImRect &   rect,
