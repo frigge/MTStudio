@@ -571,11 +571,13 @@ void init_experiment(App &               app,
 	static int exp_filename_idx{-1};
 	String     exp_filename;
 #ifdef WIN32
-	namespace fs        = std::filesystem;
-	const char *lib_ext = ".dll";
+	namespace fs         = std::filesystem;
+	const char *lib_pref = "";
+	const char *lib_ext  = ".dll";
 #else
-	namespace fs        = std::experimental::filesystem;
-	const char *lib_ext = ".so";
+	namespace fs         = std::experimental::filesystem;
+	const char *lib_pref = "lib";
+	const char *lib_ext  = ".so";
 #endif
 	for (auto &f : fs::directory_iterator(".")) {
 		String filename = f.path().string().c_str();
@@ -587,6 +589,15 @@ void init_experiment(App &               app,
 
 	if (!exp_filename.empty())
 		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
+	else {
+		fprintf(stderr,
+		        "ERROR: could not find module: %s (expected file: %s%s%s)\n",
+		        cfg.name.c_str(),
+		        lib_pref,
+		        cfg.name.c_str(),
+		        lib_ext);
+		exit(EXIT_FAILURE);
+	}
 
 	// if (cfg.name == "rt_deferred_shadows") {
 	// 	init_rt_deferred_shadows(app, window, graph, renderer, cfg);
@@ -821,15 +832,18 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
-		throw std::runtime_error("ERROR: Could not initialize GLFW");
+		fprintf(stderr, "ERROR: Could not initialize GLFW\n");
+		exit(EXIT_FAILURE);
 	}
 
 	if (!glfwVulkanSupported()) {
-		throw std::runtime_error("ERROR: GLFW does not support Vulkan");
+		fprintf(stderr, "ERROR: GLFW does not support Vulkan\n");
+		exit(EXIT_FAILURE);
 	}
 
 	if (argc < 2) {
-		throw std::runtime_error("you have to specify a filename ... for now");
+		fprintf(stderr, "you have to specify a filename ... for now\n");
+		exit(EXIT_FAILURE);
 	}
 
 	auto sceneConfig = load_scene_config(argv[1]);
@@ -861,7 +875,7 @@ int main(int argc, char **argv)
 				initImGui(window, graph, renderer);
 			} else {
 				graph.createRenderQueue(renderer.queue, graph.renderPassNodes.last().name);
-				glfwSetMouseCallback(window, mouseCallback);
+				glfwSetMouseButtonCallback(window, mousePressCallback);
 			}
 
 			init_common(graph, renderer);

@@ -140,30 +140,6 @@ target_compile_definitions(${target_name} PRIVATE -DMT_CORE_LIB -DVKR_LIB)
   set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
 endfunction()
 
-#EXPERIMENTS GO HERE
-#=============================================================================
-set(experiment_files
-  src/eikonal_renderer.cpp
-  src/deferred_rendering.cpp)
-
-set(shader_src ${shader_src}
-  src/shaders/aperture_diffraction.comp
-  src/shaders/frauenhofer_diffraction.comp
-  src/shaders/specle_aperture.comp
-  src/shaders/surface_diffraction_deferred.comp
-  src/shaders/pdf_from_visible_geometry.comp
-  )
-
-add_experiment(double_slit
-  src/deferred_rendering.cpp
-  src/double_slit_test.cpp)
-
-add_experiment(deferred_rendering
-  src/deferred_rendering.cpp
-  src/deferred_rendering_experiment.cpp)
-
-#=============================================================================
-
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -222,3 +198,27 @@ target_include_directories(mtstudio PUBLIC
   lib/ImGuizmo/
   Vulkan::Vulkan
   lib/VulkanMemoryAllocator/src)
+
+#EXPERIMENTS GO HERE
+#=============================================================================
+set(experiment_files
+  src/eikonal_renderer.cpp
+  src/deferred_rendering.cpp)
+
+set(shader_src ${shader_src}
+  src/shaders/aperture_diffraction.comp
+  src/shaders/frauenhofer_diffraction.comp
+  src/shaders/specle_aperture.comp
+  src/shaders/surface_diffraction_deferred.comp
+  src/shaders/pdf_from_visible_geometry.comp
+  )
+
+add_experiment(double_slit
+  src/deferred_rendering.cpp
+  src/double_slit_test.cpp)
+
+add_experiment(deferred_rendering
+  src/deferred_rendering.cpp
+  src/deferred_rendering_experiment.cpp)
+
+#=============================================================================

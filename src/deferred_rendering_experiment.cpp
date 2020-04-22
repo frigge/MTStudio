@@ -4,11 +4,11 @@
 #include "deferred_rendering.h"
 
 extern "C" {
-void init(App &               app,
-          GLFWwindow *        window,
-          RenderGraph::Graph &graph,
-          Renderer &          renderer,
-          const SceneConfig & cfg)
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg)
 {
 	init_deferred_rendering(app, window, graph, renderer, cfg);
 }
