@@ -571,11 +571,11 @@ void init_experiment(App &               app,
 	static int exp_filename_idx{-1};
 	String     exp_filename;
 #ifdef WIN32
-	namespace fs = std::filesystem;
+	namespace fs        = std::filesystem;
 	const char *lib_ext = ".dll";
 #else
-	namespace fs      = std::experimental::filesystem;
-	const char *lib_ext = ".dll";
+	namespace fs        = std::experimental::filesystem;
+	const char *lib_ext = ".so";
 #endif
 	for (auto &f : fs::directory_iterator(".")) {
 		String filename = f.path().string().c_str();
@@ -861,6 +861,7 @@ int main(int argc, char **argv)
 				initImGui(window, graph, renderer);
 			} else {
 				graph.createRenderQueue(renderer.queue, graph.renderPassNodes.last().name);
+				glfwSetMouseCallback(window, mouseCallback);
 			}
 
 			init_common(graph, renderer);

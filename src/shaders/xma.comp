@@ -8,7 +8,7 @@ layout (local_size_x = 64) in;
 layout (binding = 2, rgba32f) uniform image2D new_value;
 layout (binding = 3, rgba32f) uniform image2D accumulation;
 
-#define ALPHA 0.9f
+#define ALPHA 0.99f
 
 void main()
 {
@@ -23,6 +23,7 @@ void main()
 		alpha = 0.f;
 		old = vec4(0);
 	}
-	new_color = (old * alpha + new_color * (1.f - alpha));
+	// new_color = (old * alpha + new_color * (1.f - alpha));
+	new_color = mix(new_color, old, alpha);
 	imageStore(accumulation, coord, new_color);
 }

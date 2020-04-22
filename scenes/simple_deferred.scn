@@ -1,3 +1,4 @@
-[Scene:deferred_rendering]
-	geometry    = ../resources/cornell_box.dae;
+[Scene:deferred_rendering_experiment]
+	# geometry    = ../resources/cornell_box.dae;
+	geometry    = ../../dPt_dm/scenes/resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_deferred.rg;

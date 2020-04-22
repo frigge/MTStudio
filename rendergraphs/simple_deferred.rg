@@ -5,6 +5,9 @@
 		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
+	[Shader:gbuffer/vert]
+		path = shaders/gbuffer_jittered.vert.spv;
+
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
@@ -29,7 +32,7 @@
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute common_state:compute;
 		textures       = gbuffer/normal:compute gbuffer/position:compute;
-		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
 		                 lights:compute;
@@ -37,7 +40,7 @@
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;
 
-[Module:accumulation] path = modules/accumulation.rg;
+[Module:accumulation] path = modules/xma.rg;
 	[RenderPass:accumulation/compute/rp]
 		dependencies = deferred_compute/rp;
 

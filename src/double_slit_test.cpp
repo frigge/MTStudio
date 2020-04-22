@@ -1374,11 +1374,11 @@ void init_double_slit_test(App &               app,
 }
 
 extern "C" {
-void __declspec(dllexport) init(App &               app,
-          GLFWwindow *        window,
-          RenderGraph::Graph &graph,
-          Renderer &          renderer,
-          const SceneConfig & cfg)
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg)
 {
 	init_double_slit_test(app, window, graph, renderer, cfg);
 }
