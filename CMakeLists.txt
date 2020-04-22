@@ -135,7 +135,7 @@ function(add_experiment name)
 	lib/vkrenderer/libs/include/container
 	)
 
-target_compile_definitions(${target_name} PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
   set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
 endfunction()

@@ -3,7 +3,7 @@
 #ifdef linux
 #define MT_DLL_EXPORT /**/
 #elif defined(WIN32)
-#ifdef MT_CORE_LIB
+#if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)
 #define MT_DLL_EXPORT __declspec(dllexport)
 #else
 #define MT_DLL_EXPORT __declspec(dllimport)
