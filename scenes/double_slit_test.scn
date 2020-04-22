@@ -1,4 +1,4 @@
-[Scene:double_slit_test]
+[Scene:double_slit_experiment]
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
 

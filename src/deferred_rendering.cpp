@@ -31,7 +31,7 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 						roughnessBufferNode.buffers[0]);
 	auto *albedoData = (glm::vec4 *)albedoMapper.data;
 	auto *roughnessData = (float *)roughnessMapper.data;
-	for (uint32_t i = 0; i < assetNode.objectCount; ++i) {
+	for (uint32_t i = 0; i < objectCnt; ++i) {
 		uint32_t firstTriangle = assetNode.objects.meshData.perObject.firstIndex[i] / 3;
 		uint32_t matIdx = assetNode.objects.meshData.perTriangle.materials[firstTriangle];
 		albedoData[i] =

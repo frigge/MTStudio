@@ -555,33 +555,29 @@ void init_experiment(App &               app,
 		vpBufferNode.size  = sizeof(glm::mat4) * 2;
 	}
 
-	static int    exp_filename_idx{-1};
-	Array<String> exp_filenames;
+	static int exp_filename_idx{-1};
+	String     exp_filename;
 	namespace fs = std::experimental::filesystem;
 	for (auto &f : fs::directory_iterator(".")) {
-		std::string filename = f.path().string();
-		if (StringView(filename.c_str()).contains(".so")) {
-			exp_filenames.add(String(filename.c_str()));
+		String filename = f.path().string().c_str();
+		if (filename.contains(".so") && filename.contains(cfg.name.c_str())) {
+			exp_filename = filename;
+			break;
 		}
 	}
 
-	for (const String &exp : exp_filenames) {
-		load_and_init_experiment(app, window, graph, renderer, cfg, exp);
-	}
+	if (!exp_filename.empty())
+		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
 
-	if (cfg.name == "rt_deferred_shadows") {
-		init_rt_deferred_shadows(app, window, graph, renderer, cfg);
-	} else if (cfg.name == "rt_gbuffer") {
-		init_rt_gbuffer(app, window, graph, renderer, cfg);
-	} else if (cfg.name == "simple_deferred") {
-		init_deferred_rendering(app, window, graph, renderer, cfg);
-	} else if (cfg.name == "simple_raymarcher") {
-		init_simple_raymarcher(app, window, graph, renderer, cfg);
-	} else if (cfg.name == "eikonal_renderer") {
-		init_eikonal_renderer(app, window, graph, renderer, cfg);
-		// } else if (cfg.name == "double_slit_test") {
-		// 	init_double_slit_test(window, graph, renderer, cfg);
-	}
+	// if (cfg.name == "rt_deferred_shadows") {
+	// 	init_rt_deferred_shadows(app, window, graph, renderer, cfg);
+	// } else if (cfg.name == "rt_gbuffer") {
+	// 	init_rt_gbuffer(app, window, graph, renderer, cfg);
+	// } else if (cfg.name == "simple_raymarcher") {
+	// 	init_simple_raymarcher(app, window, graph, renderer, cfg);
+	// } else if (cfg.name == "eikonal_renderer") {
+	// 	init_eikonal_renderer(app, window, graph, renderer, cfg);
+	// }
 	// } else if (cfg.name == "surface_diffraction") {
 	// 	init_surface_diffraction(app, window, graph, renderer, cfg);
 	// }
