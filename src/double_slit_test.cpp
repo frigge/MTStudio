@@ -403,59 +403,6 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	}
 }
 
-void copy_image(vk::CommandBuffer cmd,
-                Image &           src,
-                Image &           dst,
-                vk::ImageLayout   layout)
-{
-	using StageFlags  = vk::PipelineStageFlagBits;
-	using AccessFlags = vk::AccessFlagBits;
-
-	auto srcBarrier = src.getMemoryBarrier();
-	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
-	    .setDstAccessMask(AccessFlags::eTransferRead)
-	    .setOldLayout(layout)
-	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
-	src.memoryBarrier(
-	    cmd, srcBarrier, StageFlags::eComputeShader, StageFlags::eTransfer);
-
-	auto dstBarrier = dst.getMemoryBarrier();
-	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
-	    .setOldLayout(layout)
-	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
-	dst.memoryBarrier(
-	    cmd, dstBarrier, StageFlags::eComputeShader, StageFlags::eTransfer);
-
-	vk::ImageCopy region;
-	region.setExtent({src.width, src.height, 1});
-	region.srcSubresource.setLayerCount(1).setAspectMask(
-	    vk::ImageAspectFlagBits::eColor);
-	region.dstSubresource.setLayerCount(1).setAspectMask(
-	    vk::ImageAspectFlagBits::eColor);
-	cmd.copyImage(src.image,
-	              vk::ImageLayout::eTransferSrcOptimal,
-	              dst.image,
-	              vk::ImageLayout::eTransferDstOptimal,
-	              1,
-	              &region);
-
-	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
-	    .setNewLayout(layout)
-	    .setSrcAccessMask(AccessFlags::eTransferWrite)
-	    .setDstAccessMask(AccessFlags::eShaderRead);
-
-	src.memoryBarrier(
-	    cmd, srcBarrier, StageFlags::eTransfer, StageFlags::eComputeShader);
-
-	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
-	    .setDstAccessMask(AccessFlags::eShaderRead)
-	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
-	    .setNewLayout(layout);
-
-	dst.memoryBarrier(
-	    cmd, dstBarrier, StageFlags::eTransfer, StageFlags::eComputeShader);
-}
-
 void compute_cdf_2d(RenderGraph::Graph &    graph,
                     Renderer &              renderer,
                     RenderGraph::ImageNode &srcImageNode,
@@ -489,10 +436,19 @@ void compute_cdf_2d(RenderGraph::Graph &    graph,
 		pipeline.bind(cmd);
 		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
 
-		copy_image(cmd, srcImage, dstImage, vk::ImageLayout::eGeneral);
-		for (uint32_t i = 0; i < ceil(log2(double(srcImage.width)));
-		     ++i) {
-			copy_image(cmd, dstImage, tmpImage, vk::ImageLayout::eGeneral);
+		copy_image(cmd,
+		           srcImage.image,
+		           dstImage.image,
+		           srcImage.width,
+		           srcImage.height,
+		           vk::ImageLayout::eGeneral);
+		for (uint32_t i = 0; i < ceil(log2(double(srcImage.width))); ++i) {
+			copy_image(cmd,
+			           dstImage.image,
+			           tmpImage.image,
+			           dstImage.width,
+			           dstImage.height,
+			           vk::ImageLayout::eGeneral);
 			cmd.pushConstants(*pipeline.pipelineLayout,
 			                  vk::ShaderStageFlagBits::eCompute,
 			                  0,
@@ -523,7 +479,12 @@ void compute_cdf_2d(RenderGraph::Graph &    graph,
 		for (uint32_t i = 0;
 		     i < ceil(log2(double(srcImage.height)));
 		     ++i) {
-			copy_image(cmd, dstImage, tmpImage, vk::ImageLayout::eGeneral);
+			copy_image(cmd,
+			           dstImage.image,
+			           tmpImage.image,
+			           dstImage.width,
+			           dstImage.height,
+			           vk::ImageLayout::eGeneral);
 			cmd.pushConstants(*pipeline.pipelineLayout,
 			                  vk::ShaderStageFlagBits::eCompute,
 			                  0,

@@ -53,7 +53,15 @@
 		dependencies = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute swapchain:compute;
+		storageimages = accumulation:compute output:compute;
+
+[Image:output]
+	format                       = rgba8;
+	inherit_swapchain_resolution = true;
+	transfer_source              = true;
+
+[RenderPass:output]
+	dependencies = tonemapping/compute/rp;
 
 # [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 # 	[RenderPass:imgui/imgui]

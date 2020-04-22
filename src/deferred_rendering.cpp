@@ -77,9 +77,104 @@ void material_gui(App &               app,
 	}
 }
 
-namespace
+void copy_image(vk::CommandBuffer cmd,
+                vk::Image &       src,
+                vk::Image &       dst,
+                uint32_t          width,
+                uint32_t          height,
+                vk::ImageLayout   oldLayout,
+                vk::ImageLayout   newLayout)
 {
-}  // namespace
+	using StageFlags  = vk::PipelineStageFlagBits;
+	using AccessFlags = vk::AccessFlagBits;
+
+	if (newLayout == vk::ImageLayout::eUndefined)
+		newLayout = oldLayout;
+
+	auto srcBarrier = Image::getMemoryBarrier(src, 1);
+	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
+	    .setDstAccessMask(AccessFlags::eTransferRead)
+	    .setOldLayout(oldLayout)
+	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
+
+	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	auto dstBarrier = Image::getMemoryBarrier(dst, 1);
+	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
+	    .setOldLayout(vk::ImageLayout::eUndefined)
+	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
+
+	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+
+	vk::ImageCopy region;
+	region.setExtent({width, height, 1});
+	region.srcSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	region.dstSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	cmd.copyImage(src,
+	              vk::ImageLayout::eTransferSrcOptimal,
+	              dst,
+	              vk::ImageLayout::eTransferDstOptimal,
+	              1,
+	              &region);
+
+	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
+	    .setNewLayout(oldLayout)
+	    .setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    StageFlags::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead)
+	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
+	    .setNewLayout(newLayout);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    vk::PipelineStageFlagBits::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+}
+
+void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	auto &outputNode = graph.getRenderPassNode("output");
+	outputNode.customDraw =
+	    [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
+		    auto &renderPassNode = graph->getRenderPassNode("output");
+		    auto cmd = renderPassNode.beginSubCommandBuffer(
+		        graph, renderer, idx);
+		    auto &outputImageNode = graph->getImageNode("output");
+			auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
+
+		    copy_image(cmd,
+		               outputImage.image,
+		               renderer->ctx.swapchain.images[idx],
+					   outputImage.width,
+					   outputImage.height,
+		               vk::ImageLayout::eGeneral,
+					   vk::ImageLayout::ePresentSrcKHR);
+		    cmd.end();
+	    };
+}
 
 void init_deferred_rendering(App &               app,
                              GLFWwindow *        window,
@@ -102,4 +197,8 @@ void init_deferred_rendering(App &               app,
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
+
+	if (!graph.renderPassNodeMap.contains("imgui/imgui")) {
+		init_no_imgui_output_pass(graph, renderer);
+	}
 }
