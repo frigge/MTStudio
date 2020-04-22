@@ -579,7 +579,7 @@ void init_experiment(App &               app,
 	const char *lib_pref = "lib";
 	const char *lib_ext  = ".so";
 #endif
-	for (auto &f : fs::directory_iterator(".")) {
+	for (auto &f : fs::directory_iterator("./modules")) {
 		String filename = f.path().string().c_str();
 		if (filename.contains(lib_ext) && filename.contains(cfg.name.c_str())) {
 			exp_filename = filename;

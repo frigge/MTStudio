@@ -137,7 +137,8 @@ function(add_experiment name)
 
 target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
-  set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
+set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
+set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
 endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
@@ -152,6 +153,7 @@ if (WIN32)
 endif()
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
 foreach(shader ${shader_src})
   get_filename_component(filename ${shader} NAME)
