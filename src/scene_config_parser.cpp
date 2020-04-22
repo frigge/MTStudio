@@ -1,3 +1,4 @@
+#include "scene_config.h"
 #include "scene_config_parser.h"
 #include "debug_helper.h"
 

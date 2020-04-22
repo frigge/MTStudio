@@ -11,13 +11,18 @@
 #include "glm_include.h"
 #include "glm/gtc/type_ptr.hpp"
 
+#ifdef WIN32
+#include <filesystem>
+#else
 #include <experimental/filesystem>
+#endif
 
 #include "debug_helper.h"
 
 #include "renderer.h"
 #include "rendergraph_parser.h"
 #include "scene_config.h"
+
 #include "scene_config_parser.h"
 
 #include "gui.h"
@@ -463,6 +468,15 @@ struct RtShadowSettings
 } rt_shadow_settings;
 }  // namespace
 
+void init_debug_normal(App &               app,
+                              GLFWwindow *        window,
+                              RenderGraph::Graph &graph,
+                              Renderer &          renderer,
+                              const SceneConfig & cfg)
+{
+	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+}
+
 void init_rt_deferred_shadows(App &               app,
                               GLFWwindow *        window,
                               RenderGraph::Graph &graph,
@@ -526,9 +540,8 @@ void load_and_init_experiment(App &               app,
 
 #elif defined(WIN32)
 	auto lib = LoadLibraryA(experiment.begin());
-	if (!handle) {
-		char *err = GetLastError();
-		printf("ERROR: %s\n", err);
+	if (!lib) {
+		GetLastError();
 		exit(EXIT_FAILURE);
 	}
 
@@ -557,10 +570,16 @@ void init_experiment(App &               app,
 
 	static int exp_filename_idx{-1};
 	String     exp_filename;
-	namespace fs = std::experimental::filesystem;
+#ifdef WIN32
+	namespace fs = std::filesystem;
+	const char *lib_ext = ".dll";
+#else
+	namespace fs      = std::experimental::filesystem;
+	const char *lib_ext = ".dll";
+#endif
 	for (auto &f : fs::directory_iterator(".")) {
 		String filename = f.path().string().c_str();
-		if (filename.contains(".so") && filename.contains(cfg.name.c_str())) {
+		if (filename.contains(lib_ext) && filename.contains(cfg.name.c_str())) {
 			exp_filename = filename;
 			break;
 		}
@@ -729,7 +748,7 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window =
-	    glfwCreateWindow(640, 480, name.c_str(), NULL, NULL);
+	    glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
 
 	if (!window) {
 		throw std::runtime_error("ERROR: Could not create GLFW Window");
@@ -771,7 +790,8 @@ void mainLoop(App &               app,
 		updateCameraBuffer(
 		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
 		update(app, graph, renderer, idx, delta);
-		imgui_update(app, window, graph, renderer, delta, idx);
+		if (graph.renderPassNodeMap.contains("imgui/imgui"))
+			imgui_update(app, window, graph, renderer, delta, idx);
 		renderer.draw(idx);
 		if (!app.paused)
 			++app.commonGPUState.s;
@@ -834,8 +854,14 @@ int main(int argc, char **argv)
 		{
 			RenderGraph::Graph graph =
 			    load_graph(sceneConfig.rendergraph_file, width, height);
-			graph.createRenderQueue(renderer.queue, "imgui/imgui");
-			initImGui(window, graph, renderer);
+			
+			//graph.createRenderQueue(renderer.queue, "gbuffer/gbuffer");
+			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
+				graph.createRenderQueue(renderer.queue, "imgui/imgui");
+				initImGui(window, graph, renderer);
+			} else {
+				graph.createRenderQueue(renderer.queue, graph.renderPassNodes.last().name);
+			}
 
 			init_common(graph, renderer);
 			init_experiment(app, window, graph, renderer, sceneConfig);

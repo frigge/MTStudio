@@ -10,4 +10,4 @@ struct SceneConfig
 	std::vector<cfg::Node> nodes;
 };
 
-SceneConfig load_scene_config(std::string filename);
+MT_DLL_EXPORT SceneConfig load_scene_config(std::string filename);

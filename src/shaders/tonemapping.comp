@@ -15,5 +15,6 @@ void main()
 	vec3 new_color = imageLoad(input_image, coord).rgb;
 	new_color = new_color / (new_color + vec3(1));
 	new_color = pow(new_color, 1.f/vec3(2.2));
-	imageStore(output_image, coord, vec4(new_color, 1));
+	//imageStore(output_image, coord, vec4(new_color, 1));
+	imageStore(output_image, coord, vec4(1));
 }

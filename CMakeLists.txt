@@ -5,152 +5,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 project(mtstudio)
 
-set(files
-  lib/vkrenderer/src/imgui_vkrenderer.cpp
-  lib/vkrenderer/src/img_io.cpp
-  lib/vkrenderer/src/assimploader.cpp
-  src/scene_config.cpp
-  src/scene_config_parser.cpp
-  src/gui.cpp)
-
-set(shader_src
-  src/shaders/gbuffer.vert
-  src/shaders/gbuffer_jittered.vert
-  src/shaders/gbuffer.frag
-  src/shaders/gbuffer_pos.frag
-  src/shaders/deferred.vert
-  src/shaders/deferred.frag
-  src/shaders/basic_deferred.frag
-  src/shaders/basic_deferred.comp
-  src/shaders/diffuse_forward.frag
-  src/shaders/diffuse_forward.vert
-  src/shaders/deferred_rt_shadows.comp
-  src/shaders/raymarcher.comp
-  src/shaders/memset_image.comp
-  src/shaders/eikonal_camera.comp
-  src/shaders/volume_vert.vert
-  src/shaders/wavefront_vert.vert
-  src/shaders/sphere_volume.comp
-  src/shaders/init_wavefront.comp
-  src/shaders/step_wavefront.comp
-  src/shaders/constant.frag
-  src/shaders/constant_color.frag
-  src/shaders/imgui.vert
-  src/shaders/imgui.frag
-  src/shaders/raygen.rgen
-  src/shaders/rt_gbuffer.rgen
-  src/shaders/rt_gbuffer.rchit
-  src/shaders/rt_gbuffer.rmiss
-  src/shaders/gbuffer.rgen
-  src/shaders/anyhit.rahit
-  src/shaders/miss.rmiss
-  src/shaders/reduce_rows.comp
-  src/shaders/reduce_columns.comp
-  src/shaders/sobel.comp
-  src/shaders/compute_cdf_u.comp
-  src/shaders/compute_cdf_v.comp
-  src/shaders/intersect_occlusion_rays.rgen
-  src/shaders/occlusion_ray_directions.comp
-  src/shaders/tonemapping.comp
-  src/shaders/accumulation.comp
-  src/shaders/xma.comp
-  src/shaders/turbulence.comp
-  src/shaders/sine.comp
-  )
-
-set(imgui_files
-  lib/imgui/imgui.cpp
-  lib/imgui/imgui_draw.cpp
-  lib/imgui/imgui_widgets.cpp
-  lib/imgui/examples/imgui_impl_glfw.cpp
-  lib/ImGuizmo/ImGuizmo.cpp
-  )
-
-add_subdirectory(lib/vkrenderer)
-
-function(add_experiment name)
-  set(target_name ${name}_experiment)
-  add_library(${target_name} MODULE ${ARGN})
-  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
-  target_link_libraries(${target_name} PUBLIC mtstudio_core)
-  target_include_directories(${target_name} PUBLIC
-	lib/vkrenderer/src
-	lib/imgui/examples
-	lib/imgui
-	lib/ImGuizmo/
-	Vulkan::Vulkan
-	lib/vkrenderer/libs/VulkanMemoryAllocator/src
-	lib/vkrenderer/libs/include/container
-	)
-
-  set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-endfunction()
-
-#EXPERIMENTS GO HERE
-#=============================================================================
-set(experiment_files
-  src/eikonal_renderer.cpp
-  src/deferred_rendering.cpp)
-
-set(shader_src ${shader_src}
-  src/shaders/aperture_diffraction.comp
-  src/shaders/frauenhofer_diffraction.comp
-  src/shaders/specle_aperture.comp
-  src/shaders/surface_diffraction_deferred.comp
-  src/shaders/pdf_from_visible_geometry.comp
-  )
-
-add_experiment(double_slit
-  src/deferred_rendering.cpp
-  src/double_slit_test.cpp)
-
-add_experiment(deferred_rendering
-  src/deferred_rendering.cpp
-  src/deferred_rendering_experiment.cpp)
-
-# set(ds_experiment_files 
-# 	src/deferred_rendering.cpp
-# 	src/double_slit_test.cpp)
-
-# add_library(double_slit_experiment MODULE ${ds_experiment_files})
-# set_property(TARGET double_slit_experiment PROPERTY CXX_STANDARD 17)
-
-# target_link_libraries(double_slit_experiment PUBLIC mtstudio_core)
-
-# target_include_directories(double_slit_experiment PUBLIC
-#   lib/vkrenderer/src
-#   lib/imgui/examples
-#   lib/imgui
-#   lib/ImGuizmo/
-#   Vulkan::Vulkan
-#   lib/vkrenderer/libs/VulkanMemoryAllocator/src
-#   lib/vkrenderer/libs/include/container
-#   )
-#=============================================================================
-
-set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  message("Debug Build")
-  add_definitions("-O0 -DDEBUG")
-endif()
-
-if (WIN32)
-	add_definitions(-DNOMINMAX)
-endif()
-
-file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
-
-foreach(shader ${shader_src})
-  get_filename_component(filename ${shader} NAME)
-  add_custom_command(
-	COMMAND glslc --target-env=vulkan1.1 ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	OUTPUT ${filename}.spv
-	MAIN_DEPENDENCY ${shader}
-	USES_TERMINAL)
-
-  list(APPEND shaders ${shader})
-endforeach(shader)
 
 if (WIN32)
 	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
@@ -202,9 +56,142 @@ if (UNIX)
 endif()
 
 
+set(files
+  lib/vkrenderer/src/img_io.cpp
+  lib/vkrenderer/src/assimploader.cpp
+  src/scene_config.cpp
+  src/scene_config_parser.cpp
+  src/gui.cpp)
+
+set(shader_src
+  src/shaders/gbuffer.vert
+  src/shaders/gbuffer_jittered.vert
+  src/shaders/gbuffer.frag
+  src/shaders/gbuffer_debug_normal.frag
+  src/shaders/gbuffer_pos.frag
+  src/shaders/deferred.vert
+  src/shaders/deferred.frag
+  src/shaders/basic_deferred.frag
+  src/shaders/basic_deferred.comp
+  src/shaders/diffuse_forward.frag
+  src/shaders/diffuse_forward.vert
+  src/shaders/deferred_rt_shadows.comp
+  src/shaders/raymarcher.comp
+  src/shaders/memset_image.comp
+  src/shaders/eikonal_camera.comp
+  src/shaders/volume_vert.vert
+  src/shaders/wavefront_vert.vert
+  src/shaders/sphere_volume.comp
+  src/shaders/init_wavefront.comp
+  src/shaders/step_wavefront.comp
+  src/shaders/constant.frag
+  src/shaders/constant_color.frag
+  src/shaders/imgui.vert
+  src/shaders/imgui.frag
+  src/shaders/raygen.rgen
+  src/shaders/rt_gbuffer.rgen
+  src/shaders/rt_gbuffer.rchit
+  src/shaders/rt_gbuffer.rmiss
+  src/shaders/gbuffer.rgen
+  src/shaders/anyhit.rahit
+  src/shaders/miss.rmiss
+  src/shaders/reduce_rows.comp
+  src/shaders/reduce_columns.comp
+  src/shaders/sobel.comp
+  src/shaders/compute_cdf_u.comp
+  src/shaders/compute_cdf_v.comp
+  src/shaders/intersect_occlusion_rays.rgen
+  src/shaders/occlusion_ray_directions.comp
+  src/shaders/tonemapping.comp
+  src/shaders/accumulation.comp
+  src/shaders/xma.comp
+  src/shaders/turbulence.comp
+  src/shaders/sine.comp
+  )
+
+set(imgui_files
+  lib/imgui/imgui.cpp
+  lib/imgui/imgui_draw.cpp
+  lib/imgui/imgui_widgets.cpp
+  lib/imgui/examples/imgui_impl_glfw.cpp
+  lib/ImGuizmo/ImGuizmo.cpp
+  lib/vkrenderer/src/imgui_vkrenderer.cpp
+  )
+
+add_subdirectory(lib/vkrenderer)
+
+function(add_experiment name)
+  set(target_name ${name}_experiment)
+  add_library(${target_name} MODULE ${ARGN})
+  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
+  target_link_libraries(${target_name} PUBLIC mtstudio_core)
+  target_include_directories(${target_name} PUBLIC
+	lib/vkrenderer/src
+	lib/imgui/examples
+	lib/imgui
+	lib/ImGuizmo/
+	Vulkan::Vulkan
+	lib/vkrenderer/libs/VulkanMemoryAllocator/src
+	lib/vkrenderer/libs/include/container
+	)
+
+  set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
+endfunction()
+
+#EXPERIMENTS GO HERE
+#=============================================================================
+set(experiment_files
+  src/eikonal_renderer.cpp
+  src/deferred_rendering.cpp)
+
+set(shader_src ${shader_src}
+  src/shaders/aperture_diffraction.comp
+  src/shaders/frauenhofer_diffraction.comp
+  src/shaders/specle_aperture.comp
+  src/shaders/surface_diffraction_deferred.comp
+  src/shaders/pdf_from_visible_geometry.comp
+  )
+
+add_experiment(double_slit
+  src/deferred_rendering.cpp
+  src/double_slit_test.cpp)
+
+add_experiment(deferred_rendering
+  src/deferred_rendering.cpp
+  src/deferred_rendering_experiment.cpp)
+
+#=============================================================================
+
+set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  message("Debug Build")
+  add_definitions("-O0 -DDEBUG")
+endif()
+
+if (WIN32)
+	add_definitions(-DNOMINMAX)
+endif()
+
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
+
+foreach(shader ${shader_src})
+  get_filename_component(filename ${shader} NAME)
+  add_custom_command(
+	COMMAND glslc --target-env=vulkan1.1 ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	OUTPUT ${filename}.spv
+	MAIN_DEPENDENCY ${shader}
+	USES_TERMINAL)
+
+  list(APPEND shaders ${shader})
+endforeach(shader)
+
+
 add_library(mtstudio_core SHARED ${files} ${experiment_files} ${imgui_files} ${tracy_files})
 add_executable(mtstudio src/main.cpp ${experiment_files} ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
+
+target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
 
 
 target_link_libraries(mtstudio PUBLIC mtstudio_core)

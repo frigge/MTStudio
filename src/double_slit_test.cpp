@@ -1374,7 +1374,7 @@ void init_double_slit_test(App &               app,
 }
 
 extern "C" {
-void init(App &               app,
+void __declspec(dllexport) init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
           Renderer &          renderer,

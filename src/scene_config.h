@@ -10,6 +10,8 @@
 #endif
 #endif
 
+#define IMGUI_API MT_DLL_EXPORT
+
 #define IM_VEC2_CLASS_EXTRA    \
 	ImVec2(const glm::vec2 &f) \
 	{                          \
