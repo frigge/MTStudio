@@ -25,16 +25,30 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 	
+[Image:albedo_textures]
+	format    = rgba32;
+	arraysize = 256;
+
+[Image:specular_textures]
+	format    = rgba32;
+	arraysize = 256;
+
+[Buffer:texture_indices]
+
 [Module:deferred_compute] path = modules/compute.rg;
 	[Shader:deferred_compute/shader]
 		path = shaders/basic_deferred.comp.spv;
 	
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute common_state:compute;
-		textures       = gbuffer/normal:compute gbuffer/position:compute;
+		textures       = gbuffer/normal:compute
+		                 gbuffer/position:compute
+		                 albedo_textures:compute
+		                 specular_textures:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
+						 texture_indices:compute
 		                 lights:compute;
 
 	[RenderPass:deferred_compute/rp]
