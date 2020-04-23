@@ -573,12 +573,21 @@ void init_experiment(App &               app,
 	namespace fs         = std::filesystem;
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
+
+#ifdef DEBUG
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug"
+#else
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release"
+#endif
 #else
 	namespace fs         = std::experimental::filesystem;
 	const char *lib_pref = "lib";
 	const char *lib_ext  = ".so";
+
+#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
-	for (auto &f : fs::recursive_directory_iterator("./modules")) {
+
+	for (auto &f : fs::directory_iterator("./modules" MT_DLL_PATH_DEBUG_OR_RELEASE)) {
 		String filename = f.path().string().c_str();
 		if (filename.contains(lib_ext) && filename.contains(cfg.name.c_str())) {
 			exp_filename = filename;

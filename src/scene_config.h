@@ -8,6 +8,9 @@
 #else
 #define MT_DLL_EXPORT __declspec(dllimport)
 #endif
+#ifndef NDEBUG
+#define DEBUG
+#endif
 #endif
 
 #define IMGUI_API MT_DLL_EXPORT
