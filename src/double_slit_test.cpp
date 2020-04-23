@@ -1,6 +1,8 @@
 #include "renderer.h"
 #include "rendergraph_parser.h"
+
 #include "scene_config.h"
+#include "scene_config_parser.h"
 
 #include "glm/gtc/type_ptr.hpp"
 #include "img_io.h"

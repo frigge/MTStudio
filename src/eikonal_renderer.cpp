@@ -7,6 +7,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
+#include "glm/ext/matrix_transform.hpp"
 #include "eikonal_renderer.h"
 
 struct Light

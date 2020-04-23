@@ -3,7 +3,8 @@
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
 		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
-		storagebuffers = scene_geometry/transformations:allgraphics;
+		storagebuffers = scene_geometry/transformations:allgraphics texture_indices:allgraphics;
+		textures       = albedo_textures:allgraphics specular_textures:allgraphics;
 
 	[Shader:gbuffer/vert]
 		path = shaders/gbuffer_jittered.vert.spv;
@@ -64,11 +65,7 @@
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute swapchain:compute;
-
-[Image:output]
-	format                       = rgba8;
-	inherit_swapchain_resolution = true;
-	transfer_source              = true;
+		# storageimages = accumulation:compute imgui/output:compute;
 
 [RenderPass:output]
 	dependencies = tonemapping/compute/rp;
@@ -76,4 +73,4 @@
 # [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 # 	[RenderPass:imgui/imgui]
 # 		dependencies = tonemapping/compute/rp;
-		# dependencies = deferred_compute/rp;
+# 		dependencies = deferred_compute/rp;

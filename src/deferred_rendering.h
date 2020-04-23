@@ -1,7 +1,5 @@
 #pragma once
 
-#include "scene_config_parser.h"
-
 class GLFWwindow;
 namespace RenderGraph
 {

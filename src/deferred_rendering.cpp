@@ -1,6 +1,9 @@
 #include "glm_include.h"
 #include "rendergraph.h"
+
 #include "scene_config.h"
+#include "scene_config_parser.h"
+
 #include "deferred_rendering.h"
 
 void create_and_init_materials(RenderGraph::Graph &graph,
@@ -188,6 +191,7 @@ void init_deferred_rendering(App &               app,
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
 	app.commonSettings.lightSettings.point_light_pos = glm::vec4(0, 20, 0, 1);
+	app.commonSettings.lightSettings.light_intensity = 0.f;
 
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");
@@ -203,4 +207,26 @@ void init_deferred_rendering(App &               app,
 	if (!graph.renderPassNodeMap.contains("imgui/imgui")) {
 		// init_no_imgui_output_pass(graph, renderer);
 	}
+
+	app.commonGPUState.numLights = 4;
+	app.update_callbacks.push_back([](RenderGraph::Graph &graph,
+	                                  Renderer &          renderer,
+	                                  uint32_t            i,
+	                                  float               delta) {
+		if (graph.bufferNodeMap.contains("lights")) {
+			auto &       lightBufferNode = graph.getBufferNode("lights");
+			BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
+
+			auto *data  = (PointLight *)mapper.data;
+			static float phase = 0;
+			phase += delta * 2.f * PI / 4.f;
+			data[1].pos   = glm::vec4(sin(phase) * 20, cos(phase) * 20, 0, 1.f);
+			data[1].color = glm::vec4(glm::vec3(abs(sin(phase)), abs(cos(phase)), 1.f), 1);
+			data[2].pos   = glm::vec4(0, sin(phase) * 20, cos(phase) * 20, 1.f);
+			data[2].color = glm::vec4(glm::vec3(.0), 1);
+
+			data[3].pos   = glm::vec4(sin(phase) * 20, 10, cos(phase) * 20, 1.f);
+			data[3].color = glm::vec4(glm::vec3(.5), 1);
+		}
+	});
 }

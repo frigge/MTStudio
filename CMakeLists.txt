@@ -139,6 +139,7 @@ target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
 set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
+set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
 endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
@@ -167,11 +168,12 @@ foreach(shader ${shader_src})
 endforeach(shader)
 
 
-add_library(mtstudio_core SHARED ${files} ${experiment_files} ${imgui_files} ${tracy_files})
-add_executable(mtstudio src/main.cpp ${experiment_files} ${shaders})
+add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+add_executable(mtstudio src/main.cpp ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 
 target_link_libraries(mtstudio PUBLIC mtstudio_core)
@@ -203,10 +205,6 @@ target_include_directories(mtstudio PUBLIC
 
 #EXPERIMENTS GO HERE
 #=============================================================================
-set(experiment_files
-  src/eikonal_renderer.cpp
-  src/deferred_rendering.cpp)
-
 set(shader_src ${shader_src}
   src/shaders/aperture_diffraction.comp
   src/shaders/frauenhofer_diffraction.comp
@@ -223,4 +221,16 @@ add_experiment(deferred_rendering
   src/deferred_rendering.cpp
   src/deferred_rendering_experiment.cpp)
 
+add_experiment(eikonal_rendering
+  src/eikonal_renderer.cpp
+  src/eikonal_renderer_experiment.cpp)
+
+add_experiment(rt_deferred_shadows
+  src/rt_deferred_shadows_experiment.cpp)
+
+add_experiment(rt_gbuffer
+  src/rt_gbuffer_experiment.cpp)
+
+add_experiment(simple_raymarcher
+  src/simple_raymarcher_experiment.cpp)
 #=============================================================================

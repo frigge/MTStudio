@@ -116,5 +116,6 @@ float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 	float d = ggx(l, n, v, roughness);
 	float g = geometric(ndotv, ndotl, roughness);
 	float ret   = d * g / (4.f * ndotl * ndotv);
+	ret = max(0, ret);
 	return ret;
 }

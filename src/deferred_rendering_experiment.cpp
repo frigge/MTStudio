@@ -1,6 +1,9 @@
 #include "glm_include.h"
 #include "rendergraph.h"
+
 #include "scene_config.h"
+#include "scene_config_parser.h"
+
 #include "deferred_rendering.h"
 
 extern "C" {

@@ -1,3 +1,4 @@
+#include "glm_include.h"
 #include "scene_config.h"
 
 void initTextures(RenderGraph::Graph &     graph,
@@ -17,14 +18,10 @@ void initTextures(RenderGraph::Graph &     graph,
 	Array<TextureIdx> textureIndices;
 	textureIndices.resize(objCnt);
 	std::memset(
-	    textureIndices.begin(), ~0, sizeof(TextureIdx) * textureIndices.size());
+	    textureIndices.begin(), ~0u, sizeof(TextureIdx) * textureIndices.size());
 
-	Array<uint32_t> materialToObjectMapping;
+	Array<Array<uint32_t>> materialToObjectMapping;
 	materialToObjectMapping.resize(assetNode.objects.textures.size());
-
-	std::memset(materialToObjectMapping.begin(),
-	            ~0u,
-	            sizeof(uint32_t) * materialToObjectMapping.size());
 
 	for (int i = 0; i < objCnt; ++i) {
 		auto matIdx =
@@ -33,7 +30,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		                   3];
 
 		if (matIdx < materialToObjectMapping.size())
-			materialToObjectMapping[matIdx] = i;
+			materialToObjectMapping[matIdx].add(i);
 	}
 
 	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
@@ -41,7 +38,6 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 		const auto &tx     = assetNode.objects.textures[i];
-		auto        objIdx = materialToObjectMapping[i];
 		if (!tx.albedo.empty()) {
 			Texture host_tx(tx.albedo.c_str());
 			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
@@ -70,8 +66,10 @@ void initTextures(RenderGraph::Graph &     graph,
 			uint32_t firstIdx = albedoTexturesNode.idx[0];
 			auto &   image    = graph.imageStore.last();
 			RenderGraph::uploadTexture(&renderer, host_tx, image);
-			textureIndices[objIdx].albedo =
-			    graph.imageStore.size() - firstIdx - 1;
+			for (uint32_t objIdx : materialToObjectMapping[i]) {
+				textureIndices[objIdx].albedo =
+				    graph.imageStore.size() - firstIdx - 1;
+			}
 		}
 	}
 
@@ -88,7 +86,6 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 	    const auto &tx     = assetNode.objects.textures[i];
-	    auto        objIdx = materialToObjectMapping[i];
 	    if (!tx.specular.empty()) {
 		    Texture host_tx(tx.specular.c_str());
 		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
@@ -117,8 +114,10 @@ void initTextures(RenderGraph::Graph &     graph,
 		    uint32_t firstIdx = specularTexturesNode.idx[0];
 		    auto &   image    = graph.imageStore.last();
 		    RenderGraph::uploadTexture(&renderer, host_tx, image);
-		    textureIndices[objIdx].specular =
-		        graph.imageStore.size() - firstIdx - 1;
+			for (uint32_t objIdx : materialToObjectMapping[i]) {
+				textureIndices[objIdx].specular =
+				    graph.imageStore.size() - firstIdx - 1;
+			}
 	    }
     }
     for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {

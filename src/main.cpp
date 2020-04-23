@@ -1,12 +1,10 @@
-#include "rendergraph_parser.h"
-
 #include <vector>
 
 #include <chrono>
 #include <thread>
 
-#include <GLFW/glfw3.h>
 #include <vulkan/vulkan.hpp>
+#include <GLFW/glfw3.h>
 
 #include "glm_include.h"
 #include "glm/gtc/type_ptr.hpp"
@@ -26,24 +24,6 @@
 #include "scene_config_parser.h"
 
 #include "gui.h"
-
-#include "ImGuizmo.h"
-#include "imgui_internal.h"
-#include "imgui_vkrenderer.h"
-#include "img_io.h"
-
-//EXPERMIENTS
-#include "eikonal_renderer.h"
-#include "double_slit_test.h"
-#include "deferred_rendering.h"
-
-void captureMouse(App &app, GLFWwindow *window)
-{
-	app.state.mouse.pressed  = false;
-	app.state.mouse.captured = true;
-	app.current_selection    = ~0;
-	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-}
 
 void update(App &               app,
             RenderGraph::Graph &graph,
@@ -77,437 +57,6 @@ void update(App &               app,
 	}
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
-}
-
-void initDockLayout(App &app)
-{
-	ImGui::DockBuilderRemoveNode(app.dockspace_id);
-	ImGui::DockBuilderAddNode(app.dockspace_id, ImGuiDockNodeFlags_DockSpace);
-	ImGui::DockBuilderSetNodeSize(app.dockspace_id,
-	                              ImGui::GetCurrentWindow()->Size);
-	ImGuiID dock_main_id = app.dockspace_id;
-	ImGuiID dock_id_prob = ImGui::DockBuilderSplitNode(
-		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
-	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
-	ImGui::DockBuilderDockWindow("Properties", dock_id_prob);
-}
-
-bool drawMainWindow(App &app)
-{
-	auto viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos(viewport->Pos);
-	ImGui::SetNextWindowSize(viewport->Size);
-	ImGui::SetNextWindowViewport(viewport->ID);
-
-	bool open{true};
-	ImGuiWindowFlags flags = 0;
-	// flags |= ImGuiWindowFlags_NoResize;
-	flags |= ImGuiWindowFlags_MenuBar;
-	flags |= ImGuiWindowFlags_AlwaysAutoResize;
-	flags |= ImGuiWindowFlags_NoMove;
-	flags |= ImGuiWindowFlags_NoCollapse;
-	flags |= ImGuiWindowFlags_NoNav;
-	flags |= ImGuiWindowFlags_NoTitleBar;
-	flags |= ImGuiWindowFlags_NoDocking;
-	// flags |= ImGuiWindowFlags_ChildWindow;
-
-	ImGui::Begin("Hello World", &open, flags);
-	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
-
-	app.dockspace_id = ImGui::GetID("MyDockSpace");
-	ImGui::DockSpace(app.dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
-
-	if (!app.initialized) {
-		app.initialized = true;
-		initDockLayout(app);
-	}
-	ImGui::DockBuilderFinish(app.dockspace_id);
-
-	if (ImGui::BeginMenuBar()) {
-		if (ImGui::BeginMenu("File")) {
-			if (ImGui::MenuItem("Exit", "E", false, true)) {
-				return false;
-			}
-			ImGui::EndMenu();
-		}
-		ImGui::EndMenuBar();
-	}
-
-	ImGui::End();
-	return true;
-}
-
-uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	Array<const char*> images;
-	uint32_t i{0};
-	int initialIdx = 0;
-	for (const auto &desc : graph.descriptorSetNodes) {
-		if (desc.name.contains("output")) {
-			if (desc.name == "imgui/output") initialIdx = i;
-			images.add(desc.name.begin());
-			++i;
-		}
-	}
-
-	static int descIdx = initialIdx;
-
-	ImGui::Columns(3, nullptr, false);
-	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
-	ImGui::NextColumn();
-	static String filename;
-	ImGui::InputText("Filename", filename.begin(), filename.capacity());
-	filename.updateSize();
-	ImGui::NextColumn();
-	if (ImGui::Button("Save Image")) {
-		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
-		auto &imageNode = graph.imageNodes[descNode.descriptors[0].idx];
-		auto &img       = graph.imageStore[imageNode.idx[0]];
-		if (img.info.format == vk::Format::eR32G32B32A32Sfloat) {
-			// auto buffer = downloadImage<float>(renderer, img);
-			// writeImage(filename.begin(), buffer, img.width, img.height);
-		}
-		if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
-			std::vector<uint32_t> buffer(img.width * img.height * img.depth *
-			                             4);
-			downloadImage(
-			    renderer, img, buffer.data(), buffer.size() * sizeof(uint32_t));
-			writeImage(filename.begin(), buffer, img.width, img.height);
-		}
-	}
-	ImGui::Columns(1);
-
-	return graph.descriptorSetNodeMap[images[descIdx]];
-}
-
-void pause_rendering(App &               app,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     bool                pause)
-{
-	if (pause == app.paused) return;
-	static Array<bool> was_enabled;
-	if (was_enabled.empty()) was_enabled.resize(renderer.passes.size());
-	if (pause && !app.paused) {
-		for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-			was_enabled[i] = renderer.passes[i].enabled;
-		}
-	}
-
-	for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-		if (pause) {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = false;
-			}
-		} else {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = was_enabled[i];
-			}
-		}
-	}
-	app.paused = pause;
-}
-
-void common_properties_gui(App &               app,
-                           RenderGraph::Graph &graph,
-                           Renderer &          renderer,
-                           float               delta)
-{
-	static bool pause_at_powers_of_two{false};
-	if (pause_at_powers_of_two && !app.paused) {
-		uint32_t x = app.commonGPUState.s;
-		pause_rendering(app, graph, renderer, !(x & (x - 1)));
-	}
-
-	if (ImGui::Button("Reset Rendering")) {
-		app.reset = true;
-	}
-
-	ImGui::Checkbox("Pause at powers of two", &pause_at_powers_of_two);
-	if (ImGui::Button(app.paused ? "Continue" : "Pause")) {
-		pause_rendering(app, graph, renderer, !app.paused);
-	}
-	static float total_time = 0.f;
-	if (app.commonGPUState.s == 0) total_time = 0;
-	if (!app.paused) total_time += delta;
-	ImGui::Text("Sample: %i (%f ms)\nTotal: %f ms\nAverage: %f",
-	            app.commonGPUState.s,
-	            delta * 1000.f,
-	            total_time * 1000.f,
-	            total_time * 1000.f / (app.commonGPUState.s + 1));
-	if (ImGui::CollapsingHeader("Light")) {
-		app.reset |= ImGui::DragFloat3(
-		    "point_light_pos",
-		    (float *)&app.commonSettings.lightSettings.point_light_pos,
-		    0.01f);
-		app.reset |=
-		    ImGui::DragFloat("light intensity",
-		                     &app.commonSettings.lightSettings.light_intensity,
-		                     0.001f,
-		                     .001f,
-		                     100.f);
-	}
-}
-
-bool common_viewport_gui(App &               app,
-                         RenderGraph::Graph &graph,
-                         Renderer &          renderer)
-{
-	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
-	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
-	auto &   imageNode = graph.imageNodes[descriptorSetNode.descriptors[0].idx];
-
-	uint32_t width      = imageNode.width;
-	uint32_t height     = imageNode.height;
-
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-	const auto &cam = app.cameras[camIdx];
-
-	if (descriptorSetNode.name == "imgui/output") {
-		width  = cam.res.x;
-		height = cam.res.y;
-	}
-	uint32_t original_width  = width;
-	uint32_t original_height = height;
-
-	ImVec2   windowSize = ImGui::GetWindowSize();
-
-	windowSize.y -= 200;
-
-	glm::vec2 scale(windowSize.x / width, windowSize.y / height);
-
-	float final_scale = scale.x;
-	if (scale.x < scale.y) {
-		final_scale = scale.y;
-	} 
-	width  = imageNode.width  * final_scale;
-	height = imageNode.height * final_scale;
-
-	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
-	             ImVec2(width, height));
-	ImRect rect(ImGui::GetItemRectMin(),
-	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(cam.res) * final_scale);
-	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
-	ImGuizmo::SetDrawlist();
-
-	auto *drawList = ImGui::GetWindowDrawList();
-	String str;
-	str.format("%s, scaled: (%i, %i) orginal: (%i, %i)",
-	           imageNode.name.begin(),
-	           width,
-	           height,
-	           original_width,
-	           original_height);
-	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
-
-	float aspect = cam.res.x / float(cam.res.y);
-	glm::mat4   proj =
-	    glm::perspective(glm::radians(cam.fov), aspect, 0.1f, 100.f);
-
-	auto view = glm::inverse(cam.model);
-	bool clicked_something{false};
-	app.selection_idx = 0;
-
-	glm::mat4 light_trans(1);
-	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
-
-	if (transform_3d(app,
-	                 "Point Light",
-	                 view,
-	                 proj,
-	                 rect,
-	                 &light_trans,
-	                 app.current_selection == app.selection_idx)) {
-		app.current_selection = app.selection_idx;
-		clicked_something     = true;
-	}
-	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
-
-	{
-		String str;
-		str.format("%s/scene",
-		           app.scenes[app.active_scene].sceneModulePath.begin());
-		auto &assetNode = graph.getAssetNode(str.begin());
-		auto &names     = assetNode.objects.meshData.perObject.names;
-
-		str.zero();
-		str.format("%s/transformations",
-		           app.scenes[app.active_scene].sceneModulePath.begin());
-		auto &       transNode = graph.getBufferNode(str.begin());
-		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
-		auto *       data = (glm::mat4 *)mapper.data;
-		for (uint32_t i = 0; i < names.size(); ++i) {
-			++app.selection_idx;
-			auto *name = names[i].c_str();
-			if (transform_3d(app,
-			                 name,
-			                 view,
-			                 proj,
-			                 rect,
-			                 &data[i],
-			                 app.current_selection == app.selection_idx)) {
-				app.current_selection = app.selection_idx;
-				clicked_something     = true;
-			}
-		}
-	}
-
-	app.reset |= ImGuizmo::IsUsing();
-
-	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
-}
-
-void drawGUI(App &               app,
-             RenderGraph::Graph &graph,
-             Renderer &          renderer,
-             GLFWwindow *        window,
-             float               delta)
-{
-	ImGui_ImplGlfw_NewFrame();
-	ImGui::NewFrame();
-	drawMainWindow(app);
-	ImGuizmo::BeginFrame();
-	ImGuizmo::Enable(true);
-	ImGui::Begin("Viewport");
-	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallback::VIEWPORT)
-			viewport_clicked = !cb.cb() && viewport_clicked;
-	}
-
-	if (viewport_clicked) {
-		if (app.current_selection < ~0u)
-			app.current_selection = ~0u;
-		else
-			captureMouse(app, window);
-	}
-	ImGui::End();
-	ImGui::Begin("Properties");
-	common_properties_gui(app, graph, renderer, delta);
-	for (auto cb : app.gui_callbacks) {
-		if(cb.type == GuiCallback::PROPERTIES) cb.cb();
-	}
-	ImGui::End();
-
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallback::CUSTOM) cb.cb();
-	}
-	ImGui::EndFrame();
-}
-
-void imgui_update(App &               app,
-                  GLFWwindow *        window,
-                  RenderGraph::Graph &graph,
-                  Renderer &          renderer,
-                  float               delta,
-                  uint32_t            idx)
-{
-	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(app, graph, renderer, window, delta);
-		renderImGui(graph, renderer, idx);
-	}
-}
-
-namespace
-{
-bool sphere_computed{false};
-}  // namespace
-
-void init_simple_raymarcher(App &               app,
-                            GLFWwindow *        window,
-                            RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            const SceneConfig & cfg)
-{
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-
-	auto &volumeImageNode = graph.getImageNode("volume");
-	auto &spherePipelineNode =
-		graph.getPipelineNode("sphere_volume/pipe");
-	spherePipelineNode.compute_threads =
-	    volumeImageNode.width * volumeImageNode.height * volumeImageNode.depth;
-
-	RenderQueueElement computeQueue;
-	graph.createRenderQueue(computeQueue, "sphere_volume/rp");
-	app.update_callbacks.push_back(
-	    [computeQueue](RenderGraph::Graph &graph,
-	                   Renderer &          renderer,
-	                   uint32_t            idx,
-	                   float) {
-		    if (!sphere_computed) {
-			    // create sphere volume
-
-			    {
-				    OneShotCommandBuffer cmd{*renderer.ctx.dev,
-				                             *renderer.ctx.commandPool,
-				                             renderer.ctx.graphicsQueue};
-
-					renderer.executeQueue(cmd.cmd, computeQueue, idx);
-			    }
-			    sphere_computed = true;
-		    }
-	    });
-}
-
-void init_rt_gbuffer(App &               app,
-                     GLFWwindow *        window,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     const SceneConfig & cfg)
-{
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-}
-
-namespace
-{
-struct RtShadowSettings
-{
-	glm::vec4 direction{-1, -1, 0, 0};
-	glm::vec4 color{1};
-} rt_shadow_settings;
-}  // namespace
-
-void init_debug_normal(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg)
-{
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-}
-
-void init_rt_deferred_shadows(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg)
-{
-	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-	settingsNode.size += sizeof(rt_shadow_settings);
-
-	app.gui_callbacks.push_back(
-	    {[]() {
-		     ImGui::DragFloat3("direction",
-		                       (float *)&rt_shadow_settings.direction,
-		                       0.01f,
-		                       -1.f,
-		                       1.f);
-		     rt_shadow_settings.direction = glm::vec4(
-		         glm::normalize(rt_shadow_settings.direction.xyz()), 0);
-		     ImGui::ColorEdit3("color", (float *)&rt_shadow_settings.color);
-			 return true;
-	     },
-	     GuiCallback::PROPERTIES});
-
-	app.update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &       settingsNode = graph.getBufferNode("waveoptic_settings");
-		    BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[idx]);
-		    std::memcpy(
-		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
-	    });
-
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 }
 
 typedef void (*init_fn_t)(App &               app,
@@ -606,19 +155,6 @@ void init_experiment(App &               app,
 		        lib_ext);
 		exit(EXIT_FAILURE);
 	}
-
-	// if (cfg.name == "rt_deferred_shadows") {
-	// 	init_rt_deferred_shadows(app, window, graph, renderer, cfg);
-	// } else if (cfg.name == "rt_gbuffer") {
-	// 	init_rt_gbuffer(app, window, graph, renderer, cfg);
-	// } else if (cfg.name == "simple_raymarcher") {
-	// 	init_simple_raymarcher(app, window, graph, renderer, cfg);
-	// } else if (cfg.name == "eikonal_renderer") {
-	// 	init_eikonal_renderer(app, window, graph, renderer, cfg);
-	// }
-	// } else if (cfg.name == "surface_diffraction") {
-	// 	init_surface_diffraction(app, window, graph, renderer, cfg);
-	// }
 }
 
 App app;
@@ -674,7 +210,7 @@ glm::mat3 yawCamera(float value)
 glm::mat3 pitchCamera(float value)
 {
 	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-	auto     axis   = app.cameras[camIdx].model[0].xyz();
+	auto     axis   = glm::vec3(app.cameras[camIdx].model[0]);
 
 	glm::mat3 rotation =
 	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
@@ -810,7 +346,7 @@ void mainLoop(App &               app,
 		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
 		update(app, graph, renderer, idx, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			imgui_update(app, window, graph, renderer, delta, idx);
+			gui_update(app, window, graph, renderer, delta, idx);
 		renderer.draw(idx);
 		if (!app.paused)
 			++app.commonGPUState.s;
@@ -875,12 +411,12 @@ int main(int argc, char **argv)
 
 		{
 			RenderGraph::Graph graph =
-			    load_graph(sceneConfig.rendergraph_file, width, height);
+			    cfg::load_render_graph(sceneConfig.rendergraph_file, width, height);
 			
 			//graph.createRenderQueue(renderer.queue, "gbuffer/gbuffer");
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue(renderer.queue, "imgui/imgui");
-				initImGui(window, graph, renderer);
+				gui_init(window, graph, renderer);
 			} else {
 				graph.createRenderQueue(renderer.queue, graph.renderPassNodes.last().name);
 				glfwSetMouseButtonCallback(window, mousePressCallback);

@@ -11,7 +11,32 @@ layout (location = 1) in vec4 inNormal;
 layout (location = 2) in vec2 inUV;
 layout (location = 3) flat in int inDrawID;
 
+#define FRAGMENT
+#include "modules/random.glsl"
+
+#include "modules/common_inputs.glsl"
+
+struct TextureIdx
+{
+	uint albedo;
+	uint specular;
+};
+
+layout (binding = 3) buffer TextureIndices {
+	TextureIdx textureIdx[];
+};
+
+layout(binding = 4) uniform sampler2D albedoTx[256];
+layout(binding = 5) uniform sampler2D specularTx[256];
+
 void main() {
+	TextureIdx txIdx = textureIdx[inDrawID];
+	vec4 albedo = texture(albedoTx[txIdx.albedo], inUV);
+	if (albedo.a < randFloat(commonState.s))
+	{
+		discard;
+	}
+
 	outPosition = vec4(inPosition.xyz, 1.0);
 	outNormal   = vec4(inNormal.xyz, 1.0);
 	objectidx   = inDrawID;
