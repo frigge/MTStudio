@@ -40,5 +40,6 @@ void main()
 	// outPosition = inverse(viewproj) * finalPosition;
 
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
-	outUVs      = inUVs;
+	vec2 uv     = vec2(inUVs.x, 1.f - inUVs.y);
+	outUVs      = uv;
 }

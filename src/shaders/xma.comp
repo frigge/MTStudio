@@ -8,7 +8,7 @@ layout (local_size_x = 64) in;
 layout (binding = 2, rgba32f) uniform image2D new_value;
 layout (binding = 3, rgba32f) uniform image2D accumulation;
 
-#define ALPHA 0.99f
+#define ALPHA 0.9f
 
 void main()
 {

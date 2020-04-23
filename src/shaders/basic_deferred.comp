@@ -6,18 +6,20 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 8
+#define MATERIAL_INPUTS_BINDING_OFFSET 9
 #include "modules/material_inputs.glsl"
 
 layout(binding = 2)          uniform sampler2D normalTx;
 layout(binding = 3)          uniform sampler2D positionTx;
-layout(binding = 4)          uniform sampler2D albedoTx[256];
-layout(binding = 5)          uniform sampler2D specularTx[256];
+layout(binding = 4)          uniform sampler2D uvTx;
 
-layout(binding = 6, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 7, rgba32f) uniform image2D   outdiffuse;
+layout(binding = 5)          uniform sampler2D albedoTx[256];
+layout(binding = 6)          uniform sampler2D specularTx[256];
 
-layout (binding = 10) buffer Lights {
+layout(binding = 7, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 8, rgba32f) uniform image2D   outdiffuse;
+
+layout (binding = 12) buffer Lights {
 	PointLight lights[];
 };
 
@@ -49,17 +51,40 @@ void main()
 	uint materialIdx = imageLoad(objectIdx, coord).r;
 	Material mat = get_material(materialIdx);
 
+	vec2 txUV = texture(uvTx, uv).xy; 
 	vec3 color = mat.albedo;
 
-	vec3 eye = vec3(0, 0, -1);
+	TextureIdx txIdx = textureIdx[materialIdx];
+	if (txIdx.albedo < ~0u)
+		color = texture(albedoTx[txIdx.albedo], txUV).rgb;
+
+	vec3 eye = normalize((vp.view * pos).xyz);
 	vec3 h = normalize(-eye + -directionalLight.dir.xyz);
-	vec3 fres = fresnel(h, -eye, vec3(.1));
+
+	float roughness = mat.roughness;
+	float metalness = 0;
+	float occlusion = 1.f;
+	if (txIdx.specular < ~0) {
+		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
+		occlusion = pbr.r;
+		roughness = pbr.g;
+		metalness = pbr.b;
+	}
+
 	float specular =
-	    cook_torrance(directionalLight.dir.xyz, n, eye, mat.roughness);
+	    cook_torrance(directionalLight.dir.xyz, n, eye, roughness).r;
 
-	vec3 shading = (1.f - fres) * lambert(directionalLight.dir.xyz, n) * color + specular * fres;
+	float diffuse = lambert(directionalLight.dir.xyz, n);
+
+	vec3 dielectric_fres = fresnel(h, -eye, vec3(.2));
+	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * color + specular * dielectric_fres;
+	vec3 electric_fres = fresnel(h, -eye, color);
+	vec3 electric_shading = specular * electric_fres;
+
+	vec3 shading = mix(dielectric_shading, electric_shading, metalness);
 	shading *= directionalLight.color;
+	shading += occlusion * vec3(0.01, 0.03, 0.05);
 
-	// imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
-	imageStore(outdiffuse, coord, vec4(shading, 1));
+	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
+	// imageStore(outdiffuse, coord, vec4(color, 1));
 }

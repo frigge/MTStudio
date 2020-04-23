@@ -76,8 +76,7 @@ void update(App &               app,
 		data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
 	}
 
-	for (auto fn : app.update_callbacks) {
-		fn(graph, renderer, idx, delta); }
+	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 }
 
 void initDockLayout(App &app)

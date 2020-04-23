@@ -1,12 +1,5 @@
 #include "scene_config.h"
 
-#define MAX_TEXTURES 256
-struct TextureIndices
-{
-	uint32_t albedo[MAX_TEXTURES];
-	uint32_t specular[MAX_TEXTURES];
-};
-
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
                   RenderGraph::AssetNode & assetNode,
@@ -14,14 +7,24 @@ void initTextures(RenderGraph::Graph &     graph,
                   RenderGraph::ImageNode & specularTexturesNode,
                   RenderGraph::BufferNode &txIndicesBufferNode)
 {
-	TextureIndices textureIndices;
-	std::memset(&textureIndices, ~0, sizeof(TextureIndices));
-
 	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
-	std::vector<uint32_t> material_to_object_mapping(objCnt);
-	std::memset(material_to_object_mapping.data(),
-	            0,
-	            sizeof(uint32_t) * material_to_object_mapping.size());
+
+	struct TextureIdx
+	{
+		uint32_t albedo;
+		uint32_t specular;
+	};
+	Array<TextureIdx> textureIndices;
+	textureIndices.resize(objCnt);
+	std::memset(
+	    textureIndices.begin(), ~0, sizeof(TextureIdx) * textureIndices.size());
+
+	Array<uint32_t> materialToObjectMapping;
+	materialToObjectMapping.resize(assetNode.objects.textures.size());
+
+	std::memset(materialToObjectMapping.begin(),
+	            ~0u,
+	            sizeof(uint32_t) * materialToObjectMapping.size());
 
 	for (int i = 0; i < objCnt; ++i) {
 		auto matIdx =
@@ -29,35 +32,111 @@ void initTextures(RenderGraph::Graph &     graph,
 		        .materials[assetNode.objects.meshData.perObject.firstIndex[i] /
 		                   3];
 
-		if (matIdx < material_to_object_mapping.size())
-			material_to_object_mapping[matIdx] = i;
+		if (matIdx < materialToObjectMapping.size())
+			materialToObjectMapping[matIdx] = i;
 	}
 
-	uint32_t i = 0;
-	for (const auto &tx : assetNode.objects.textures) {
-		auto objIdx = material_to_object_mapping[i];
+	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+		albedoTexturesNode.idx.push_back(graph.imageStore.size());
+	}
+	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
+		const auto &tx     = assetNode.objects.textures[i];
+		auto        objIdx = materialToObjectMapping[i];
 		if (!tx.albedo.empty()) {
-			Texture    host_tx(tx.albedo.c_str());
+			Texture host_tx(tx.albedo.c_str());
+			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+			                           *renderer.ctx.dev,
+			                           host_tx.width(),
+			                           host_tx.height(),
+			                           1,
+			                           host_tx.levels(),
+			                           (vk::Format)host_tx.format(),
+			                           vk::ImageUsageFlagBits::eSampled |
+			                               vk::ImageUsageFlagBits::eTransferDst,
+			                           vk::ImageAspectFlagBits::eColor));
+#ifdef DEBUG
+			String debugName;
+			debugName.format(
+			    "%s%i",
+			    albedoTexturesNode.name.begin(),
+			    graph.imageStore.size() - albedoTexturesNode.idx[0]);
+			vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
+			    vk::ObjectType::eImage,
+			    (uint64_t)VkImage(graph.imageStore.last().image),
+			    albedoTexturesNode.name.begin());
+			renderer.ctx.dev->setDebugUtilsObjectNameEXT(objectNameInfo,
+			                                             renderer.ctx.dldi);
+#endif
 			uint32_t firstIdx = albedoTexturesNode.idx[0];
-			auto &image = graph.imageStore[firstIdx + i];
+			auto &   image    = graph.imageStore.last();
 			RenderGraph::uploadTexture(&renderer, host_tx, image);
-			textureIndices.albedo[objIdx] = i;
+			textureIndices[objIdx].albedo =
+			    graph.imageStore.size() - firstIdx - 1;
 		}
-		if (!tx.specular.empty()) {
-			Texture    host_tx(tx.specular.c_str());
-			uint32_t firstIdx = specularTexturesNode.idx[0];
-			auto &image = graph.imageStore[firstIdx + i];
-			RenderGraph::uploadTexture(&renderer, host_tx, image);
-			textureIndices.specular[objIdx] = i;
-		}
-		++i;
 	}
 
-	txIndicesBufferNode.size = sizeof(TextureIndices);
+	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+		for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
+			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+			                             albedoTexturesNode.idx[0] + j);
+			albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
+		}
+	}
+
+	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+		specularTexturesNode.idx.push_back(graph.imageStore.size());
+	}
+    for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
+	    const auto &tx     = assetNode.objects.textures[i];
+	    auto        objIdx = materialToObjectMapping[i];
+	    if (!tx.specular.empty()) {
+		    Texture host_tx(tx.specular.c_str());
+		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+		                               *renderer.ctx.dev,
+		                               host_tx.width(),
+		                               host_tx.height(),
+		                               1,
+		                               host_tx.levels(),
+		                               (vk::Format)host_tx.format(),
+		                               vk::ImageUsageFlagBits::eSampled |
+		                                   vk::ImageUsageFlagBits::eTransferDst,
+		                               vk::ImageAspectFlagBits::eColor));
+#ifdef DEBUG
+		    String debugName;
+		    debugName.format(
+		        "%s%i",
+		        specularTexturesNode.name.begin(),
+		        graph.imageStore.size() - specularTexturesNode.idx[0]);
+		    vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
+		        vk::ObjectType::eImage,
+		        (uint64_t)VkImage(graph.imageStore.last().image),
+		        debugName.begin());
+		    renderer.ctx.dev->setDebugUtilsObjectNameEXT(objectNameInfo,
+		                                                 renderer.ctx.dldi);
+#endif
+		    uint32_t firstIdx = specularTexturesNode.idx[0];
+		    auto &   image    = graph.imageStore.last();
+		    RenderGraph::uploadTexture(&renderer, host_tx, image);
+		    textureIndices[objIdx].specular =
+		        graph.imageStore.size() - firstIdx - 1;
+	    }
+    }
+    for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+	    for (int j = 0; j < specularTexturesNode.array_size; ++j) {
+			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+			                             specularTexturesNode.idx[0] + j);
+			specularTexturesNode.views.push_back(
+			    graph.imageStore[imageIdx].view);
+		}
+	}
+
+	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&renderer);
 	{
 		BufferMapper mapper(*renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
-		std::memcpy(mapper.data, &textureIndices, sizeof(TextureIndices));
+		std::memcpy(mapper.data,
+		            textureIndices.begin(),
+		            sizeof(TextureIdx) * textureIndices.size());
 	}
 }
 

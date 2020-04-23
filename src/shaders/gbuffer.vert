@@ -32,5 +32,6 @@ void main()
 	gl_Position = viewproj * outPosition;
 
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
-	outUVs      = inUVs;
+	vec2 uv     = vec2(inUVs.x, 1.f - inUVs.y);
+	outUVs      = uv;
 }

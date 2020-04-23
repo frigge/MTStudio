@@ -13,9 +13,14 @@ layout (binding = MATERIAL_INPUTS_BINDING_OFFSET + 1) buffer Roughness {
 	float roughness[];
 };
 
+struct TextureIdx
+{
+	uint albedo;
+	uint specular;
+};
+	
 layout (binding = MATERIAL_INPUTS_BINDING_OFFSET + 2) buffer TextureIndices {
-	int albedoIdx[];
-	int specularIdx[];
+	TextureIdx textureIdx[];
 };
 
 struct Material

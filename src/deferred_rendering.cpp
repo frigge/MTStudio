@@ -187,6 +187,8 @@ void init_deferred_rendering(App &               app,
 	app.cameras[camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
+	app.commonSettings.lightSettings.point_light_pos = glm::vec4(0, 20, 0, 1);
+
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");
 
@@ -199,6 +201,6 @@ void init_deferred_rendering(App &               app,
 	     GuiCallback::PROPERTIES});
 
 	if (!graph.renderPassNodeMap.contains("imgui/imgui")) {
-		init_no_imgui_output_pass(graph, renderer);
+		// init_no_imgui_output_pass(graph, renderer);
 	}
 }

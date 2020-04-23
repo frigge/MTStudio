@@ -108,12 +108,12 @@ float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 	vec3 v = normalize(-eye);
 	l =  normalize(-l);
 	n = normalize(n);
-	float ndotl = dot(n, l);
-	float ndotv = dot(n, v);
-	if (dot(n, l) < 0) return 0.f;
+	// float ndotl = dot(n, l);
+	// float ndotv = dot(n, v);
+	float ndotv = max(0, dot(n, v));
+	float ndotl = max(0, dot(n, l));
+	if (ndotl < 0) return 0.f;
 	float d = ggx(l, n, v, roughness);
-	// float ndotv = max(0, dot(n, v));
-	// float ndotl = max(0, dot(n, l));
 	float g = geometric(ndotv, ndotl, roughness);
 	float ret   = d * g / (4.f * ndotl * ndotv);
 	return ret;
