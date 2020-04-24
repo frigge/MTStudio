@@ -1,4 +1,4 @@
 [Scene:deferred_rendering_experiment]
 	# geometry    = ../resources/cornell/cornell_box.dae;
-	geometry    = ../../cuda_raytracer/scenes/resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_deferred.rg;
