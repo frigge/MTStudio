@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 project(mtstudio)
 
+option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
+set(EXCLUSIVE_EXPERIMENT "" CACHE STRNG "Build only one experiment and statically link against it")
 
 if (WIN32)
 	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
@@ -50,7 +52,6 @@ link_directories(${ASSIMP_LIBRARY_DIRS})
 
 if (UNIX)
 	set(ADDITIONAL_LINUX_LIBS
-		pthread
 		stdc++fs
 		dl)
 endif()
@@ -122,7 +123,16 @@ add_subdirectory(lib/vkrenderer)
 
 function(add_experiment name)
   set(target_name ${name}_experiment)
-  add_library(${target_name} MODULE ${ARGN})
+  if (EXCLUSIVE_EXPERIMENT)
+	add_library(${target_name} STATIC ${ARGN})
+  else()
+	add_library(${target_name} MODULE ${ARGN})
+	target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
+
+	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
+	set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
+	set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
+  endif()
   set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
   target_link_libraries(${target_name} PUBLIC mtstudio_core)
   target_include_directories(${target_name} PUBLIC
@@ -134,12 +144,6 @@ function(add_experiment name)
 	lib/vkrenderer/libs/VulkanMemoryAllocator/src
 	lib/vkrenderer/libs/include/container
 	)
-
-target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
-
-set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
-set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
 endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
@@ -167,10 +171,6 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach(shader)
 
-
-option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
-set(EXCLUSIVE_EXPERIMENT "" CACHE PATH "Build only one experiment and statically link against it")
-
 if (SHARED_MTCORE)
 	add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
 else()
@@ -185,11 +185,15 @@ if (EXCLUSIVE_EXPERIMENT)
   target_compile_definitions(mtstudio_core PUBLIC -DEXCLUSIVE_EXPERIMENT)
 else()
   target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+  set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 endif()
-set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 
 target_link_libraries(mtstudio PUBLIC mtstudio_core)
+
+if (UNIX)
+  set_target_properties(mtstudio PROPERTIES COMPILE_FLAGS -pthread LINK_FLAGS -pthread)
+endif()
 
 target_link_libraries(mtstudio_core PUBLIC
   ${ASSIMP_LIBRARIES}
@@ -226,9 +230,29 @@ set(shader_src ${shader_src}
   src/shaders/pdf_from_visible_geometry.comp
   )
 
+add_experiment(double_slit
+  src/deferred_rendering.cpp
+  src/double_slit_test.cpp)
+
+add_experiment(deferred_rendering
+  src/deferred_rendering.cpp
+  src/deferred_rendering_experiment.cpp)
+
+add_experiment(eikonal_rendering
+  src/eikonal_renderer.cpp
+  src/eikonal_renderer_experiment.cpp)
+
+add_experiment(rt_deferred_shadows
+  src/rt_deferred_shadows_experiment.cpp)
+
+add_experiment(rt_gbuffer
+  src/rt_gbuffer_experiment.cpp)
+
+add_experiment(simple_raymarcher
+  src/simple_raymarcher_experiment.cpp)
+
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
-  add_library(${target_name} STATIC src/deferred_rendering.cpp src/deferred_rendering_experiment.cpp)
   set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
   target_link_libraries(${target_name} PUBLIC mtstudio_core)
   target_include_directories(${target_name} PUBLIC
@@ -243,26 +267,5 @@ if (EXCLUSIVE_EXPERIMENT)
 
   target_link_libraries(mtstudio PUBLIC ${target_name})
   target_compile_definitions(${target_name} PUBLIC -DEXCLUSIVE_EXPERIMENT)
-else()
-  add_experiment(double_slit
-	src/deferred_rendering.cpp
-	src/double_slit_test.cpp)
-
-  add_experiment(deferred_rendering
-	src/deferred_rendering.cpp
-	src/deferred_rendering_experiment.cpp)
-
-  add_experiment(eikonal_rendering
-	src/eikonal_renderer.cpp
-	src/eikonal_renderer_experiment.cpp)
-
-  add_experiment(rt_deferred_shadows
-	src/rt_deferred_shadows_experiment.cpp)
-
-  add_experiment(rt_gbuffer
-	src/rt_gbuffer_experiment.cpp)
-
-  add_experiment(simple_raymarcher
-	src/simple_raymarcher_experiment.cpp)
 endif()
 #=============================================================================
