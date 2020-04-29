@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 project(mtstudio)
 
 option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
-set(EXCLUSIVE_EXPERIMENT "" CACHE STRNG "Build only one experiment and statically link against it")
+set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
 if (WIN32)
 	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
@@ -154,7 +154,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 if (WIN32)
-	add_definitions(-DNOMINMAX /MP)
+	add_definitions(-DNOMINMAX -DWIN32_LEAN_AND_MEAN /MP)
 endif()
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)

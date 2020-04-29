@@ -64,13 +64,13 @@
 		dependencies = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute swapchain:compute;
-		# storageimages = accumulation:compute imgui/output:compute;
+		# storageimages = accumulation:compute swapchain:compute;
+		storageimages = accumulation:compute imgui/output:compute;
 
 [RenderPass:output]
 	dependencies = tonemapping/compute/rp;
 
-# [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-# 	[RenderPass:imgui/imgui]
-# 		dependencies = tonemapping/compute/rp;
-# 		dependencies = deferred_compute/rp;
+[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+	[RenderPass:imgui/imgui]
+		dependencies = tonemapping/compute/rp;
+		dependencies = deferred_compute/rp;

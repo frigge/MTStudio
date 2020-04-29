@@ -8,6 +8,9 @@
 #else
 #define MT_DLL_EXPORT __declspec(dllimport)
 #endif
+#endif
+
+#ifdef WIN32
 #ifndef NDEBUG
 #define DEBUG
 #endif
