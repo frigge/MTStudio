@@ -104,6 +104,16 @@ void load_and_init_experiment(App &               app,
 	}
 	init_fn(app, window, graph, renderer, cfg);
 }
+#ifdef EXCLUSIVE_EXPERIMENT
+
+extern "C" {
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg);
+}
+#endif
 
 void init_experiment(App &               app,
                      GLFWwindow *        window,
@@ -115,6 +125,11 @@ void init_experiment(App &               app,
 		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
 		vpBufferNode.size  = sizeof(glm::mat4) * 2;
 	}
+
+#ifdef EXCLUSIVE_EXPERIMENT
+	init(app, window, graph, renderer, cfg);
+	return;
+#endif
 
 	static int exp_filename_idx{-1};
 	String     exp_filename;

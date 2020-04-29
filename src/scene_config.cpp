@@ -36,6 +36,8 @@ void initTextures(RenderGraph::Graph &     graph,
 	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
 		albedoTexturesNode.idx.push_back(graph.imageStore.size());
 	}
+
+	uint32_t imageStoreSize = graph.imageStore.size();
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 		const auto &tx     = assetNode.objects.textures[i];
 		if (!tx.albedo.empty()) {
@@ -72,12 +74,24 @@ void initTextures(RenderGraph::Graph &     graph,
 			}
 		}
 	}
+	if (graph.imageStore.size() == imageStoreSize) {
+		txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
+		txIndicesBufferNode.create(&renderer);
+		{
+			BufferMapper mapper(*renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
+			std::memcpy(mapper.data,
+						textureIndices.begin(),
+						sizeof(TextureIdx) * textureIndices.size());
+		}
+		return;
+	}
 
 	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
 		for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
 			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
 			                             albedoTexturesNode.idx[0] + j);
-			albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
+			if (imageIdx < graph.imageStore.size())
+				albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
 		}
 	}
 

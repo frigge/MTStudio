@@ -1,6 +1,6 @@
 #include "rendergraph.h"
 
-#ifdef linux
+#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
 #define MT_DLL_EXPORT /**/
 #elif defined(WIN32)
 #if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)

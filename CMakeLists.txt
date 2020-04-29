@@ -168,11 +168,24 @@ foreach(shader ${shader_src})
 endforeach(shader)
 
 
-add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
+set(EXCLUSIVE_EXPERIMENT "" CACHE PATH "Build only one experiment and statically link against it")
+
+if (SHARED_MTCORE)
+	add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+else()
+	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
+endif()
+
 add_executable(mtstudio src/main.cpp ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
-target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+if (EXCLUSIVE_EXPERIMENT)
+  target_compile_definitions(mtstudio PUBLIC -DEXCLUSIVE_EXPERIMENT)
+  target_compile_definitions(mtstudio_core PUBLIC -DEXCLUSIVE_EXPERIMENT)
+else()
+  target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+endif()
 set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 
@@ -213,24 +226,43 @@ set(shader_src ${shader_src}
   src/shaders/pdf_from_visible_geometry.comp
   )
 
-add_experiment(double_slit
-  src/deferred_rendering.cpp
-  src/double_slit_test.cpp)
+if (EXCLUSIVE_EXPERIMENT)
+  set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
+  add_library(${target_name} STATIC src/deferred_rendering.cpp src/deferred_rendering_experiment.cpp)
+  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
+  target_link_libraries(${target_name} PUBLIC mtstudio_core)
+  target_include_directories(${target_name} PUBLIC
+	lib/vkrenderer/src
+	lib/imgui/examples
+	lib/imgui
+	lib/ImGuizmo/
+	Vulkan::Vulkan
+	lib/vkrenderer/libs/VulkanMemoryAllocator/src
+	lib/vkrenderer/libs/include/container
+	)
 
-add_experiment(deferred_rendering
-  src/deferred_rendering.cpp
-  src/deferred_rendering_experiment.cpp)
+  target_link_libraries(mtstudio PUBLIC ${target_name})
+  target_compile_definitions(${target_name} PUBLIC -DEXCLUSIVE_EXPERIMENT)
+else()
+  add_experiment(double_slit
+	src/deferred_rendering.cpp
+	src/double_slit_test.cpp)
 
-add_experiment(eikonal_rendering
-  src/eikonal_renderer.cpp
-  src/eikonal_renderer_experiment.cpp)
+  add_experiment(deferred_rendering
+	src/deferred_rendering.cpp
+	src/deferred_rendering_experiment.cpp)
 
-add_experiment(rt_deferred_shadows
-  src/rt_deferred_shadows_experiment.cpp)
+  add_experiment(eikonal_rendering
+	src/eikonal_renderer.cpp
+	src/eikonal_renderer_experiment.cpp)
 
-add_experiment(rt_gbuffer
-  src/rt_gbuffer_experiment.cpp)
+  add_experiment(rt_deferred_shadows
+	src/rt_deferred_shadows_experiment.cpp)
 
-add_experiment(simple_raymarcher
-  src/simple_raymarcher_experiment.cpp)
+  add_experiment(rt_gbuffer
+	src/rt_gbuffer_experiment.cpp)
+
+  add_experiment(simple_raymarcher
+	src/simple_raymarcher_experiment.cpp)
+endif()
 #=============================================================================
