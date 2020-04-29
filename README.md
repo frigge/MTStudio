@@ -13,7 +13,7 @@ Download and install [CMake](https://cmake.org/download/).
 ### Not included third-party libraries
 (GLM, GLFW, Assimp)
 
-*Windows*: Download [ZIP file](https://graphics.tu-bs.de/gospel/download/thirdparty.php?zip=mtstudio_windows) and extract inside the `mtstudio/` directory.
+*Windows*: Download [ZIP file](https://graphics.tu-bs.de/gospel/download/ftp.php?f=grogorick/ECG/ThirdPartyLibraries_mtstudio_windows.zip) and extract inside the `mtstudio/` directory.
 
 *Unix*: Install using your preferred package manager.
 
@@ -23,3 +23,6 @@ Start `cmake-gui`
 - Where to build the binaries: `<PATH-TO->/mtstudio/build`
 - Press `Configure` and select your IDE (i.e. Visual Studio 16 2019)
 - If no errors occur, press `Generate` and `Open Project`
+
+### Resource files
+Download [ZIP file](https://graphics.tu-bs.de/gospel/download/ftp.php?f=grogorick/ECG/ECG_Resources.zip) and extract 3D models inside the `ecg_exercises00/` directory.

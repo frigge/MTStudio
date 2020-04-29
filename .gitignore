@@ -1,4 +1,9 @@
+resources/
+lib/assimp/
+lib/glfw/
+
 build/
 .vs/
-resources/
+
+*.bat
 *.spv
