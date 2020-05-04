@@ -28,9 +28,9 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	albedoBufferNode.create(&renderer);
 	roughnessBufferNode.create(&renderer);
 
-	BufferMapper albedoMapper(*renderer.ctx.dev,
+	BufferMapper albedoMapper(renderer.ctx.dev,
 						albedoBufferNode.buffers[0]);
-	BufferMapper roughnessMapper(*renderer.ctx.dev,
+	BufferMapper roughnessMapper(renderer.ctx.dev,
 						roughnessBufferNode.buffers[0]);
 	auto *albedoData = (glm::vec4 *)albedoMapper.data;
 	auto *roughnessData = (float *)roughnessMapper.data;
@@ -63,9 +63,9 @@ void material_gui(App &               app,
 		str.format("%s/roughness", material_module_path);
 		auto &roughnessBufferNode = graph.getBufferNode(str.begin());
 
-		BufferMapper albedoMapper(*renderer.ctx.dev,
+		BufferMapper albedoMapper(renderer.ctx.dev,
 							albedoBufferNode.buffers[0]);
-		BufferMapper roughnessMapper(*renderer.ctx.dev,
+		BufferMapper roughnessMapper(renderer.ctx.dev,
 							roughnessBufferNode.buffers[0]);
 		auto &names = assetNode.objects.meshData.perObject.names;
 
@@ -215,7 +215,7 @@ void init_deferred_rendering(App &               app,
 	                                  float               delta) {
 		if (graph.bufferNodeMap.contains("lights")) {
 			auto &       lightBufferNode = graph.getBufferNode("lights");
-			BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
+			BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 
 			auto *data  = (PointLight *)mapper.data;
 			static float phase = 0;

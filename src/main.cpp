@@ -43,13 +43,13 @@ void update(App &               app,
 	}
 	if (graph.bufferNodeMap.contains("common_state")) {
 		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(*renderer.ctx.dev, stateBufferNode.buffers[idx]);
+		BufferMapper mapper(renderer.ctx.dev, stateBufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 	}
 
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &       lightBufferNode = graph.getBufferNode("lights");
-		BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 
 		auto *data = (PointLight*) mapper.data;
 		data->pos   = app.commonSettings.lightSettings.point_light_pos;
@@ -325,7 +325,7 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	}
 
 	VkResult err = glfwCreateWindowSurface(
-	    *ctx.instance,
+	    ctx.instance,
 	    window,
 	    nullptr,
 	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
@@ -428,7 +428,6 @@ int main(int argc, char **argv)
 			RenderGraph::Graph graph =
 			    cfg::load_render_graph(sceneConfig.rendergraph_file, width, height);
 			
-			//graph.createRenderQueue(renderer.queue, "gbuffer/gbuffer");
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue(renderer.queue, "imgui/imgui");
 				gui_init(window, graph, renderer);

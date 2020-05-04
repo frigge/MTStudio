@@ -347,7 +347,7 @@ bool common_viewport_gui(App &               app,
 		str.format("%s/transformations",
 		           app.scenes[app.active_scene].sceneModulePath.begin());
 		auto &       transNode = graph.getBufferNode(str.begin());
-		BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < names.size(); ++i) {
 			++app.selection_idx;

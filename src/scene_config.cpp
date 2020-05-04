@@ -43,7 +43,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		if (!tx.albedo.empty()) {
 			Texture host_tx(tx.albedo.c_str());
 			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-			                           *renderer.ctx.dev,
+			                           renderer.ctx.dev,
 			                           host_tx.width(),
 			                           host_tx.height(),
 			                           1,
@@ -62,7 +62,7 @@ void initTextures(RenderGraph::Graph &     graph,
 			    vk::ObjectType::eImage,
 			    (uint64_t)VkImage(graph.imageStore.last().image),
 			    albedoTexturesNode.name.begin());
-			renderer.ctx.dev->setDebugUtilsObjectNameEXT(objectNameInfo,
+			renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
 			                                             renderer.ctx.dldi);
 #endif
 			uint32_t firstIdx = albedoTexturesNode.idx[0];
@@ -78,7 +78,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 		txIndicesBufferNode.create(&renderer);
 		{
-			BufferMapper mapper(*renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
+			BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
 			std::memcpy(mapper.data,
 						textureIndices.begin(),
 						sizeof(TextureIdx) * textureIndices.size());
@@ -103,7 +103,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	    if (!tx.specular.empty()) {
 		    Texture host_tx(tx.specular.c_str());
 		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-		                               *renderer.ctx.dev,
+		                               renderer.ctx.dev,
 		                               host_tx.width(),
 		                               host_tx.height(),
 		                               1,
@@ -122,7 +122,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		        vk::ObjectType::eImage,
 		        (uint64_t)VkImage(graph.imageStore.last().image),
 		        debugName.begin());
-		    renderer.ctx.dev->setDebugUtilsObjectNameEXT(objectNameInfo,
+		    renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
 		                                                 renderer.ctx.dldi);
 #endif
 		    uint32_t firstIdx = specularTexturesNode.idx[0];
@@ -146,7 +146,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&renderer);
 	{
-		BufferMapper mapper(*renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
 		std::memcpy(mapper.data,
 		            textureIndices.begin(),
 		            sizeof(TextureIdx) * textureIndices.size());
@@ -181,7 +181,7 @@ void loadScene(RenderGraph::Graph &    graph,
 	transformationNode.create(&renderer);
 
 	if (transformationNode.buffers.size() > 0){
-		BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			// data[i] = glm::mat4(1);
@@ -256,7 +256,7 @@ void updateCameraBuffer(RenderGraph::Graph &graph,
 
 	{
 		auto &uboNode = graph.getBufferNode(vpBufferNodeName);
-		auto device = *renderer.ctx.dev;
+		auto device = renderer.ctx.dev;
 		BufferMapper mapper(device, uboNode.buffers[idx]);
 		std::memcpy(mapper.data, &ubo, sizeof(ubo));
 	}
@@ -270,8 +270,8 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 	                     Buffer::host_visible_flags);
 
 	{
-		OneShotCommandBuffer cmd{*renderer.ctx.dev,
-		                         *renderer.ctx.commandPool,
+		OneShotCommandBuffer cmd{renderer.ctx.dev,
+		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
 		auto                 prev_layout = img.layout;
 		img.setLayout(cmd.cmd, vk::ImageLayout::eTransferSrcOptimal);
@@ -288,7 +288,7 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 		img.setLayout(cmd.cmd, prev_layout);
 	}
 	{
-		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
+		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
 		std::memcpy(dst, mapper.data, stagingBuffer.info.size);
 	}
 }

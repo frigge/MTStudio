@@ -32,8 +32,8 @@ void init_simple_raymarcher(App &               app,
 			    // create sphere volume
 
 			    {
-				    OneShotCommandBuffer cmd{*renderer.ctx.dev,
-				                             *renderer.ctx.commandPool,
+				    OneShotCommandBuffer cmd{renderer.ctx.dev,
+				                             renderer.ctx.commandPool,
 				                             renderer.ctx.graphicsQueue};
 
 					renderer.executeQueue(cmd.cmd, computeQueue, idx);

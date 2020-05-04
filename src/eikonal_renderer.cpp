@@ -79,7 +79,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 	    glm::vec3(0), glm::normalize(glm::vec3(-1, -1, 0)), glm::vec3(0, 1, 0));
 
 	{
-		BufferMapper mapper(*renderer.ctx.dev, lightViewNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, lightViewNode.buffers[0]);
 		std::memcpy(mapper.data, &light_view, sizeof(light_view));
 	}
 
@@ -88,7 +88,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 	settingsNode.create(&renderer);
 
 	{
-		BufferMapper mapper(*renderer.ctx.dev, settingsNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[0]);
 		std::memcpy(mapper.data, &eikonal_settings, sizeof(eikonal_settings));
 	}
 }
@@ -97,8 +97,8 @@ void step_eikonal_wavefront(RenderGraph::Graph &graph,
                             Renderer &          renderer,
                             uint32_t            idx)
 {
-	OneShotCommandBuffer cmd{*renderer.ctx.dev,
-	                         *renderer.ctx.commandPool,
+	OneShotCommandBuffer cmd{renderer.ctx.dev,
+	                         renderer.ctx.commandPool,
 	                         renderer.ctx.graphicsQueue};
 }
 
@@ -145,8 +145,8 @@ void init_eikonal_renderer(App &               app,
 	                                  uint32_t            idx,
 	                                  float               delta) {
 		if (idx == 0 && !eikonal_initialized) {
-			OneShotCommandBuffer cmd{*renderer.ctx.dev,
-			                         *renderer.ctx.commandPool,
+			OneShotCommandBuffer cmd{renderer.ctx.dev,
+			                         renderer.ctx.commandPool,
 			                         renderer.ctx.graphicsQueue};
 
 			RenderQueueElement e;
@@ -161,8 +161,8 @@ void init_eikonal_renderer(App &               app,
 		if (idx == 0 && (step_eikonal ||
 		                 (animate_eikonal_wavefront && (int(time) % 1) == 0 &&
 		                  int(time) != last_step_time))) {
-			OneShotCommandBuffer cmd{*renderer.ctx.dev,
-			                         *renderer.ctx.commandPool,
+			OneShotCommandBuffer cmd{renderer.ctx.dev,
+			                         renderer.ctx.commandPool,
 			                         renderer.ctx.graphicsQueue};
 			// for (int i = 0; i < 500; ++i) {
 			vk::BufferMemoryBarrier barrier;

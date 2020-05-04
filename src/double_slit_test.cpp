@@ -87,8 +87,8 @@ void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 	                     Buffer::host_visible_flags);
 
 	{
-		OneShotCommandBuffer cmd{*renderer.ctx.dev,
-		                         *renderer.ctx.commandPool,
+		OneShotCommandBuffer cmd{renderer.ctx.dev,
+		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
 		auto                 prev_layout = img.layout;
 		img.setLayout(cmd.cmd, vk::ImageLayout::eTransferSrcOptimal);
@@ -106,7 +106,7 @@ void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 		img.setLayout(cmd.cmd, prev_layout);
 	}
 	{
-		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
+		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
 		for (uint32_t i = 0; i < img.width; ++i) {
 			glm::vec4 px = ((glm::vec4 *)mapper.data)[i];
 			data[i]      = (px.x + px.y + px.z) / 3.f;
@@ -363,8 +363,8 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	                            instanceDataBuffer.buffers[0].ref.size);
 
 	{
-		BufferMapper mapper(*renderer.ctx.dev, stagingBuffer);
-		BufferMapper transformMapper(*renderer.ctx.dev,
+		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
+		BufferMapper transformMapper(renderer.ctx.dev,
 		                             transformationNode.buffers[0]);
 
 		auto *instanceData  = (VkGeometryInstanceNV *)mapper.data;
@@ -372,7 +372,7 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 
 		for (uint32_t i = 0; i < accelNode.bottomLevels.size(); ++i) {
 			uint64_t accelHandle{0};
-			renderer.ctx.dev->getAccelerationStructureHandleNV(
+			renderer.ctx.dev.getAccelerationStructureHandleNV(
 			    accelNode.bottomLevels[i].structure,
 			    sizeof(accelHandle),
 			    &accelHandle,
@@ -395,10 +395,10 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 		}
 	}
 	{
-		OneShotCommandBuffer cmd{*renderer.ctx.dev,
-		                         *renderer.ctx.commandPool,
+		OneShotCommandBuffer cmd{renderer.ctx.dev,
+		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
-		renderer.ctx.copyBuffer(
+		copyBuffer(
 		    cmd.cmd, stagingBuffer.ref, instanceDataBuffer.buffers[0].ref);
 		accelNode.buildAccelerationStructure(
 		    cmd.cmd, &graph, &renderer, true, true);
@@ -520,7 +520,7 @@ void parse_objects(RenderGraph::Graph &graph,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	BufferMapper mapper(*renderer.ctx.dev, transformationNode.buffers[0]);
+	BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 	auto *       data = (glm::mat4 *)mapper.data;
 
 	for (auto &node : cfg.nodes) {
@@ -776,7 +776,7 @@ void create_and_init_surface_height(RenderGraph::Graph &graph,
 	auto &heightsBufferNode = graph.getBufferNode("heights");
 	heightsBufferNode.size  = sizeof(WaveOpticMaterial) * objectCnt;
 	heightsBufferNode.create(&renderer);
-	BufferMapper heightMapper(*renderer.ctx.dev,
+	BufferMapper heightMapper(renderer.ctx.dev,
 						heightsBufferNode.buffers[0]);
 	auto *wave_materials = (WaveOpticMaterial *)heightMapper.data;
 
@@ -819,7 +819,7 @@ void init_surface_diffraction(App &               app,
 		     auto idx = app.current_selection - 1;
 		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
 			     auto &heightsBufferNode = graph.getBufferNode("heights");
-			     BufferMapper heightMapper(*renderer.ctx.dev,
+			     BufferMapper heightMapper(renderer.ctx.dev,
 			                               heightsBufferNode.buffers[0]);
 
 			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
@@ -843,7 +843,7 @@ void init_surface_diffraction(App &               app,
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 		    {
-			    BufferMapper mapper(*renderer.ctx.dev,
+			    BufferMapper mapper(renderer.ctx.dev,
 			                        settingsNode.buffers[idx]);
 			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 		    }
@@ -870,7 +870,7 @@ void init_double_slit_test(App &               app,
 	lightBufferNode.create(&renderer);
 
 	{
-		BufferMapper mapper(*renderer.ctx.dev, lightBufferNode.buffers[0]);
+		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 		PointLight * data = (PointLight *)mapper.data;
 		data->pos         = glm::vec4(0.f, 2.f, 0.f, 1.f);
 		data->color       = glm::vec4(1);
@@ -1305,7 +1305,7 @@ void init_double_slit_test(App &               app,
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
 			    auto &names     = sceneNode.objects.meshData.perObject.names;
-			    BufferMapper mapper(*renderer.ctx.dev, transNode.buffers[0]);
+			    BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
 			    auto *       data = (glm::mat4 *)mapper.data;
 			    for (uint32_t i = 0; i < names.size(); ++i) {
 				    if (names[i] == "aperture") {
@@ -1320,7 +1320,7 @@ void init_double_slit_test(App &               app,
 		    {
 			    auto &apertureSettingsNode =
 			        graph.getBufferNode("aperture_settings");
-			    BufferMapper mapper(*renderer.ctx.dev,
+			    BufferMapper mapper(renderer.ctx.dev,
 			                        apertureSettingsNode.buffers[0]);
 			    std::memcpy(mapper.data,
 			                &settings.gpu_aperture_settings,
@@ -1329,7 +1329,7 @@ void init_double_slit_test(App &               app,
 
 		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 		    {
-			    BufferMapper mapper(*renderer.ctx.dev,
+			    BufferMapper mapper(renderer.ctx.dev,
 			                        settingsNode.buffers[idx]);
 			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 		    }
