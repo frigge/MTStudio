@@ -102,10 +102,18 @@ struct MT_DLL_EXPORT CommonGPUState
 
 #define MAX_LIGHTS 16;
 
+struct SceObject
+{
+	String    name;
+	glm::mat4 trans;
+	uint32_t  parent;
+};
+
 struct MT_DLL_EXPORT Scene
 {
-	String   sceneModulePath;
-	uint32_t camIdx;
+	String          modulePath;
+	Array<uint32_t> objects;
+	uint32_t        camIdx;
 };
 
 struct MT_DLL_EXPORT App
@@ -124,9 +132,13 @@ struct MT_DLL_EXPORT App
 	bool reset{true};
 	bool paused{false};
 
-	Array<Scene> scenes;
-	Array<Camera> cameras;
-	uint32_t      active_scene{0};
+	Array<Scene>              scenes;
+	Array<Camera>             cameras;
+
+	Array<SceObject>          objects;
+	hashmap<String, uint32_t> objectMap;
+
+	uint32_t         active_scene{0};
 
 	int      current_selection{-1};
 	uint32_t selection_idx{0};
@@ -151,3 +163,6 @@ MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
                                       const char *        vpBufferNodeName,
                                       const Camera &      cam,
                                       uint32_t            idx);
+
+void MT_DLL_EXPORT add_object(App &app, String name);
+void MT_DLL_EXPORT remove_object(App &app, uint32_t i);

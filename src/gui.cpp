@@ -99,10 +99,13 @@ void initDockLayout(App &app)
 	ImGui::DockBuilderSetNodeSize(app.dockspace_id,
 	                              ImGui::GetCurrentWindow()->Size);
 	ImGuiID dock_main_id = app.dockspace_id;
-	ImGuiID dock_id_prob = ImGui::DockBuilderSplitNode(
+	ImGuiID dock_id_prop = ImGui::DockBuilderSplitNode(
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
+	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
+		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
 	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
-	ImGui::DockBuilderDockWindow("Properties", dock_id_prob);
+	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
+	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
 }
 
 bool drawMainWindow(App &app)
@@ -321,31 +324,15 @@ bool common_viewport_gui(App &               app,
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
-	glm::mat4 light_trans(1);
-	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
-
-	if (transform_3d(app,
-	                 "Point Light",
-	                 view,
-	                 proj,
-	                 rect,
-	                 &light_trans,
-	                 app.current_selection == app.selection_idx)) {
-		app.current_selection = app.selection_idx;
-		clicked_something     = true;
-	}
-	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
-
+	auto &scene = app.scenes[app.active_scene];
 	{
 		String str;
-		str.format("%s/scene",
-		           app.scenes[app.active_scene].sceneModulePath.begin());
+		str.format("%s/scene", scene.modulePath.begin());
 		auto &assetNode = graph.getAssetNode(str.begin());
 		auto &names     = assetNode.objects.meshData.perObject.names;
 
 		str.zero();
-		str.format("%s/transformations",
-		           app.scenes[app.active_scene].sceneModulePath.begin());
+		str.format("%s/transformations", scene.modulePath.begin());
 		auto &       transNode = graph.getBufferNode(str.begin());
 		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
 		auto *       data = (glm::mat4 *)mapper.data;
@@ -365,6 +352,36 @@ bool common_viewport_gui(App &               app,
 		}
 	}
 
+	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
+		++app.selection_idx;
+		auto &object = app.objects[scene.objects[i]];
+		if (transform_3d(app,
+		                 object.name.begin(),
+		                 view,
+		                 proj,
+		                 rect,
+		                 &object.trans,
+		                 app.current_selection == app.selection_idx)) {
+			app.current_selection = app.selection_idx;
+			clicked_something     = true;
+		}
+	}
+
+	glm::mat4 light_trans(1);
+	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
+
+	if (transform_3d(app,
+	                 "Point Light",
+	                 view,
+	                 proj,
+	                 rect,
+	                 &light_trans,
+	                 app.current_selection == app.selection_idx)) {
+		app.current_selection = app.selection_idx;
+		clicked_something     = true;
+	}
+	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
+
 	app.reset |= ImGuizmo::IsUsing();
 
 	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
@@ -376,6 +393,51 @@ void captureMouse(App &app, GLFWwindow *window)
 	app.state.mouse.captured = true;
 	app.current_selection    = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+}
+
+void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
+{
+	auto &scene = app.scenes[app.active_scene];
+	auto &sceneAssetNode = graph.getAssetNode(
+	    (StringBuilder() + scene.modulePath + "/scene").build().begin());
+	auto &meshData = sceneAssetNode.objects.meshData;
+
+	ImGui::Text("Scene: %s", scene.modulePath.begin());
+
+	if (ImGui::Button("Add Empty")) {
+		add_object(app, "Empty");
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Remove Empty")) {
+		if (app.current_selection > meshData.perObject.names.size())
+			remove_object(app, app.current_selection);
+	}
+
+	static String filter;
+	ImGui::InputText("Filter", filter.begin(), filter.capacity());
+	filter.updateSize();
+	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
+		auto &object = app.objects[scene.objects[i]];
+		if (!filter.empty()) {
+			if (!object.name.contains(filter)) { continue; }
+		}
+
+		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
+		                           ImGuiTreeNodeFlags_OpenOnDoubleClick;
+		if (i == app.current_selection) { flags |= ImGuiTreeNodeFlags_Selected; }
+
+		bool node_open = ImGui::TreeNodeEx(
+		    object.name.begin(), flags);
+
+		if (ImGui::IsItemClicked()) {
+			app.current_selection = i;
+		}
+
+		if (node_open) { ImGui::TreePop(); }
+	}
+	
+	static bool show_demo_window = true;
+	ImGui::ShowDemoWindow(&show_demo_window);
 }
 
 void drawGUI(App &               app,
@@ -402,6 +464,9 @@ void drawGUI(App &               app,
 		else
 			captureMouse(app, window);
 	}
+	ImGui::End();
+	ImGui::Begin("Outliner");
+	draw_outliner(app, graph, renderer);
 	ImGui::End();
 	ImGui::Begin("Properties");
 	common_properties_gui(app, graph, renderer, delta);

@@ -356,7 +356,7 @@ void mainLoop(App &               app,
 		auto idx = renderer.prepareDraw();
 		String str;
 		const auto &scene = app.scenes[app.active_scene];
-		str.format("%s/vp", scene.sceneModulePath.begin());
+		str.format("%s/vp", scene.modulePath.begin());
 		updateCameraBuffer(
 		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
 		update(app, graph, renderer, idx, delta);
@@ -408,7 +408,7 @@ int main(int argc, char **argv)
 	auto sceneConfig = load_scene_config(argv[1]);
 
 	app.scenes.add(Scene());
-	app.scenes[0].sceneModulePath = "scene_geometry";
+	app.scenes[0].modulePath = "scene_geometry";
 	app.scenes[0].camIdx          = 0;
 	app.cameras.add(Camera());
 	app.cameras[0].model = glm::inverse(
@@ -419,6 +419,7 @@ int main(int argc, char **argv)
 		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
 		Renderer renderer(glfwext, count);
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
+		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.init();
 		auto width         = renderer.ctx.swapchain.width;
 		auto height        = renderer.ctx.swapchain.height;
@@ -440,7 +441,6 @@ int main(int argc, char **argv)
 			init_experiment(app, window, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
-			glfwSetKeyCallback(window, keyboardCallback);
 			mainLoop(app, window, graph, renderer);
 		}
 	}

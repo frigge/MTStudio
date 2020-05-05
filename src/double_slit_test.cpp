@@ -889,7 +889,7 @@ void init_double_slit_test(App &               app,
 	auto &specleImageNode = graph.getImageNode("aperture");
 
 	app.scenes.add(Scene());
-	app.scenes.last().sceneModulePath = "hologram_geometry";
+	app.scenes.last().modulePath = "hologram_geometry";
 	app.scenes.last().camIdx = 1;
 	app.cameras.add(Camera());
 	app.cameras[1].res =

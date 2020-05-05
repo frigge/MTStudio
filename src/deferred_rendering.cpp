@@ -186,8 +186,15 @@ void init_deferred_rendering(App &               app,
                              const SceneConfig & cfg)
 {
 	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-	uint32_t camIdx           = app.scenes[app.active_scene].camIdx;
-	app.cameras[camIdx].model = glm::inverse(glm::lookAt(
+	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &meshData = sceneAssetNode.objects.meshData;
+
+	auto &scene = app.scenes[app.active_scene];
+	// for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
+	// 	add_object(app, meshData.perObject.names[i].c_str());
+	// }
+
+	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
 	app.commonSettings.lightSettings.point_light_pos = glm::vec4(0, 20, 0, 1);
@@ -203,10 +210,6 @@ void init_deferred_rendering(App &               app,
 		     return true;
 	     },
 	     GuiCallback::PROPERTIES});
-
-	if (!graph.renderPassNodeMap.contains("imgui/imgui")) {
-		// init_no_imgui_output_pass(graph, renderer);
-	}
 
 	app.commonGPUState.numLights = 4;
 	app.update_callbacks.push_back([](RenderGraph::Graph &graph,

@@ -293,3 +293,22 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 	}
 }
 
+void add_object(App &app, String name)
+{
+	auto &scene = app.scenes[app.active_scene];
+
+	String final_name = name;
+	final_name.reserve(128);
+	for (uint32_t i = 0; app.objectMap.contains(final_name); ++i) {
+		final_name.format("%s%i", name.begin(), i);
+	}
+
+	scene.objects.add(app.objects.size());
+	app.objectMap.insert(final_name, app.objects.size());
+	app.objects.add({final_name, glm::mat4(1), ~0u});
+}
+
+void remove_object(App &app, uint32_t i)
+{
+	auto &scene = app.scenes[app.active_scene];
+}
