@@ -293,22 +293,70 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 	}
 }
 
-void add_object(App &app, String name)
+void add_object(App &app, const String &name, uint32_t meshIdx)
 {
 	auto &scene = app.scenes[app.active_scene];
 
 	String final_name = name;
 	final_name.reserve(128);
-	for (uint32_t i = 0; app.objectMap.contains(final_name); ++i) {
+	for (uint32_t i = 0; scene.objectMap.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}
 
-	scene.objects.add(app.objects.size());
-	app.objectMap.insert(final_name, app.objects.size());
-	app.objects.add({final_name, glm::mat4(1), ~0u});
+	bool isLeaf = meshIdx == ~0u;
+
+	SceObject obj;
+	obj.parentIdx = ~0u;
+	obj.meshIdx   = meshIdx;
+	if (meshIdx != ~0u) {
+		obj.nameIdx           = ~0u;
+		obj.transformationIdx = ~0u;
+	}
+	else {
+		obj.nameIdx           = scene.names.size();
+		obj.transformationIdx = scene.transformations.size();
+		scene.names.add(final_name);
+		scene.transformations.add(glm::mat4(1));
+	}
+	scene.objectMap.insert(final_name, scene.objects.size());
+	scene.objects.add(obj);
 }
 
-void remove_object(App &app, uint32_t i)
+void remove_object(App &app, const String &name)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &   scene  = app.scenes[app.active_scene];
+	uint32_t objIdx = scene.objectMap[name];
+	{
+		auto &obj = scene.objects[objIdx];
+
+		if (obj.parentIdx < ~0u) return;
+
+		if (obj.meshIdx == ~0) {
+			scene.names.remove(objIdx);
+			scene.transformations.remove(objIdx);
+		}
+		scene.objectMap.remove(name);
+	}
+	scene.objects.remove(objIdx);
+}
+
+void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
+{
+	auto &scene  = app.scenes[app.active_scene];
+	auto &child  = scene.objects[childIdx];
+
+	//remove from previous parent
+	if (child.parentIdx < ~0u) {
+		auto &parent = scene.objects[child.parentIdx];
+		uint32_t idx = 0;
+		while (idx < parent.children.size() && parent.children[idx] != childIdx)
+			++idx;
+		if (idx < parent.children.size()) parent.children.remove(idx);
+	}
+	child.parentIdx = parentIdx;
+
+	if (parentIdx < ~0u) {
+		auto &parent = scene.objects[parentIdx];
+		parent.children.add(childIdx);
+	}
 }

@@ -104,18 +104,21 @@ struct MT_DLL_EXPORT CommonGPUState
 
 struct SceObject
 {
-	String    name;
-	glm::mat4 trans;
-	uint32_t  parent;
-
-	Array<uint32_t, 9> children;
+	Array<uint32_t> children;
+	uint32_t        nameIdx;
+	uint32_t        parentIdx;
+	uint32_t        meshIdx;
+	uint32_t        transformationIdx;
 };
 
 struct Scene
 {
-	String          modulePath;
-	Array<uint32_t> objects;
-	uint32_t        camIdx;
+	String                    modulePath;
+	Array<SceObject>          objects;
+	Array<String>             names;
+	Array<glm::mat4>          transformations;
+	hashmap<String, uint32_t> objectMap;
+	uint32_t                  camIdx;
 };
 
 struct App
@@ -136,9 +139,6 @@ struct App
 
 	Array<Scene>  scenes;
 	Array<Camera> cameras;
-
-	Array<SceObject>          objects;
-	hashmap<String, uint32_t> objectMap;
 
 	uint32_t active_scene{0};
 
@@ -166,5 +166,6 @@ MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
                                       const Camera &      cam,
                                       uint32_t            idx);
 
-void MT_DLL_EXPORT add_object(App &app, String name);
-void MT_DLL_EXPORT remove_object(App &app, uint32_t i);
+MT_DLL_EXPORT void add_object(App &app, const String &name, uint32_t meshIdx=~0u);
+MT_DLL_EXPORT void remove_object(App &app, const String &name);
+MT_DLL_EXPORT void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx=~0u);

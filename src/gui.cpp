@@ -353,13 +353,13 @@ bool common_viewport_gui(App &               app,
 	}
 
 	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-		auto &object = app.objects[scene.objects[i]];
+		auto &object = scene.objects[i];
 		if (transform_3d(app,
-		                 object.name.begin(),
+		                 scene.names[object.nameIdx].begin(),
 		                 view,
 		                 proj,
 		                 rect,
-		                 &object.trans,
+		                 &scene.transformations[object.transformationIdx],
 		                 app.current_selection == app.selection_idx)) {
 			app.current_selection = app.selection_idx;
 			clicked_something     = true;
@@ -397,6 +397,10 @@ void captureMouse(App &app, GLFWwindow *window)
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
+void draw_child()
+{
+}
+
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 {
 	auto &scene = app.scenes[app.active_scene];
@@ -412,23 +416,48 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
 		if (app.current_selection > meshData.perObject.names.size())
-			remove_object(app, app.current_selection);
+			remove_object(app, scene.names[app.current_selection]);
 	}
 
+	ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
+	                               ImGuiTreeNodeFlags_NoTreePushOnOpen |
+	                               ImGuiTreeNodeFlags_Bullet;
+
+	ImGuiIO &io      = ImGui::GetIO();
 	uint32_t meshCnt = meshData.perObject.names.size();
 	ImGui::SameLine();
 	if (ImGui::Button("Add Child")) {
 		ImGui::OpenPopup("add_child_list_popup");
 	}
 	if (ImGui::BeginPopup("add_child_list_popup")) {
+		static String filter;
+		ImGui::PushID(0);
+		ImGui::InputText("Filter", filter.begin(), filter.capacity());
+		ImGui::PopID();
+		filter.updateSize();
+
+		static hashset<uint32_t> selection;
+		static uint32_t hovered_item{~0u};
 		for (uint32_t i = 0; i < meshCnt; ++i) {
-			ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf |
-			                           ImGuiTreeNodeFlags_NoTreePushOnOpen |
-			                           ImGuiTreeNodeFlags_Bullet;
+			ImGuiTreeNodeFlags flags = leafFlags;
 			String name(meshData.perObject.names[i].c_str());
+			if (selection.contains(i)) {
+				flags |= ImGuiTreeNodeFlags_Selected;
+			}
+
+			if (!filter.empty() && !name.contains(filter)) { continue; }
 			ImGui::TreeNodeEx(name.begin(), flags);
-			if (ImGui::IsItemClicked()) {
-				ImGui::CloseCurrentPopup();
+			if (ImGui::IsMouseDown(0) && ImGui::IsItemHovered() && i != hovered_item) {
+				hovered_item = i;
+				if (io.KeyCtrl) {
+					if (selection.contains(i))
+						selection.remove(i);
+					else
+						selection.insert(i);
+				}
+				else {
+					ImGui::CloseCurrentPopup();
+				}
 			}
 		}
 		ImGui::EndPopup();
@@ -439,13 +468,9 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 	filter.updateSize();
 	for (uint32_t i = 0; i < meshCnt; ++i) {
 		String name(meshData.perObject.names[i].c_str());
-		if (!filter.empty()) {
-			if (!name.contains(filter)) { continue; }
-		}
+		if ((!filter.empty() && !name.contains(filter))) { continue; }
 
-		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf |
-		                           ImGuiTreeNodeFlags_NoTreePushOnOpen |
-		                           ImGuiTreeNodeFlags_Bullet;
+		ImGuiTreeNodeFlags flags = leafFlags;
 		if (i == app.current_selection) {
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
@@ -458,9 +483,9 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 	}
 
 	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-		auto &object = app.objects[scene.objects[i]];
+		auto &object = scene.objects[i];
 		if (!filter.empty()) {
-			if (!object.name.contains(filter)) { continue; }
+			if (!scene.names[object.nameIdx].contains(filter)) { continue; }
 		}
 
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
@@ -469,8 +494,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
 
-		bool node_open = ImGui::TreeNodeEx(
-		    object.name.begin(), flags);
+		bool node_open =
+		    ImGui::TreeNodeEx(scene.names[object.nameIdx].begin(), flags);
 
 		if (ImGui::IsItemClicked()) {
 			app.current_selection = i + meshCnt;
