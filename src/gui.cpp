@@ -337,7 +337,6 @@ bool common_viewport_gui(App &               app,
 		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < names.size(); ++i) {
-			++app.selection_idx;
 			auto *name = names[i].c_str();
 			if (transform_3d(app,
 			                 name,
@@ -349,11 +348,11 @@ bool common_viewport_gui(App &               app,
 				app.current_selection = app.selection_idx;
 				clicked_something     = true;
 			}
+			++app.selection_idx;
 		}
 	}
 
 	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-		++app.selection_idx;
 		auto &object = app.objects[scene.objects[i]];
 		if (transform_3d(app,
 		                 object.name.begin(),
@@ -365,6 +364,7 @@ bool common_viewport_gui(App &               app,
 			app.current_selection = app.selection_idx;
 			clicked_something     = true;
 		}
+		++app.selection_idx;
 	}
 
 	glm::mat4 light_trans(1);
@@ -380,6 +380,8 @@ bool common_viewport_gui(App &               app,
 		app.current_selection = app.selection_idx;
 		clicked_something     = true;
 	}
+	++app.selection_idx;
+
 	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
 
 	app.reset |= ImGuizmo::IsUsing();
@@ -413,9 +415,48 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 			remove_object(app, app.current_selection);
 	}
 
+	uint32_t meshCnt = meshData.perObject.names.size();
+	ImGui::SameLine();
+	if (ImGui::Button("Add Child")) {
+		ImGui::OpenPopup("add_child_list_popup");
+	}
+	if (ImGui::BeginPopup("add_child_list_popup")) {
+		for (uint32_t i = 0; i < meshCnt; ++i) {
+			ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf |
+			                           ImGuiTreeNodeFlags_NoTreePushOnOpen |
+			                           ImGuiTreeNodeFlags_Bullet;
+			String name(meshData.perObject.names[i].c_str());
+			ImGui::TreeNodeEx(name.begin(), flags);
+			if (ImGui::IsItemClicked()) {
+				ImGui::CloseCurrentPopup();
+			}
+		}
+		ImGui::EndPopup();
+	}
+
 	static String filter;
 	ImGui::InputText("Filter", filter.begin(), filter.capacity());
 	filter.updateSize();
+	for (uint32_t i = 0; i < meshCnt; ++i) {
+		String name(meshData.perObject.names[i].c_str());
+		if (!filter.empty()) {
+			if (!name.contains(filter)) { continue; }
+		}
+
+		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf |
+		                           ImGuiTreeNodeFlags_NoTreePushOnOpen |
+		                           ImGuiTreeNodeFlags_Bullet;
+		if (i == app.current_selection) {
+			flags |= ImGuiTreeNodeFlags_Selected;
+		}
+
+		ImGui::TreeNodeEx(name.begin(), flags);
+
+		if (ImGui::IsItemClicked()) {
+			app.current_selection = i;
+		}
+	}
+
 	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 		auto &object = app.objects[scene.objects[i]];
 		if (!filter.empty()) {
@@ -424,13 +465,15 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
 		                           ImGuiTreeNodeFlags_OpenOnDoubleClick;
-		if (i == app.current_selection) { flags |= ImGuiTreeNodeFlags_Selected; }
+		if ((i + meshCnt) == app.current_selection) {
+			flags |= ImGuiTreeNodeFlags_Selected;
+		}
 
 		bool node_open = ImGui::TreeNodeEx(
 		    object.name.begin(), flags);
 
 		if (ImGui::IsItemClicked()) {
-			app.current_selection = i;
+			app.current_selection = i + meshCnt;
 		}
 
 		if (node_open) { ImGui::TreePop(); }

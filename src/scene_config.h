@@ -107,16 +107,18 @@ struct SceObject
 	String    name;
 	glm::mat4 trans;
 	uint32_t  parent;
+
+	Array<uint32_t, 9> children;
 };
 
-struct MT_DLL_EXPORT Scene
+struct Scene
 {
 	String          modulePath;
 	Array<uint32_t> objects;
 	uint32_t        camIdx;
 };
 
-struct MT_DLL_EXPORT App
+struct App
 {
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
@@ -129,22 +131,22 @@ struct MT_DLL_EXPORT App
 
 	InputState     state;
 	CommonSettings commonSettings;
-	bool reset{true};
-	bool paused{false};
+	bool           reset{true};
+	bool           paused{false};
 
-	Array<Scene>              scenes;
-	Array<Camera>             cameras;
+	Array<Scene>  scenes;
+	Array<Camera> cameras;
 
 	Array<SceObject>          objects;
 	hashmap<String, uint32_t> objectMap;
 
-	uint32_t         active_scene{0};
+	uint32_t active_scene{0};
 
 	int      current_selection{-1};
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
-	CommonGPUState commonGPUState;
+	CommonGPUState     commonGPUState;
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,

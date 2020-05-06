@@ -190,9 +190,6 @@ void init_deferred_rendering(App &               app,
 	auto &meshData = sceneAssetNode.objects.meshData;
 
 	auto &scene = app.scenes[app.active_scene];
-	// for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
-	// 	add_object(app, meshData.perObject.names[i].c_str());
-	// }
 
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
