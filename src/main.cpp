@@ -363,6 +363,7 @@ void mainLoop(App &               app,
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
 			gui_update(app, window, graph, renderer, delta, idx);
 		renderer.draw(idx);
+		renderer.present(idx);
 		if (!app.paused)
 			++app.commonGPUState.s;
 		auto end = clock::now();
