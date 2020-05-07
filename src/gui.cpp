@@ -17,6 +17,8 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 	glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
 
 	glm::vec4 screen_pos = vp * pos;
+	if (screen_pos.w < 0.f) return false;
+
 	screen_pos /= screen_pos.w;
 	glm::vec2 px =
 	    (glm::vec2(screen_pos.x, screen_pos.y) + glm::vec2(1)) * 0.5f;
@@ -29,15 +31,13 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 	    px.y >= rect.Max.y)
 		return false;
 
-	drawList->AddText(
-		px + glm::vec2(0, -20), IM_COL32(255, 255, 255, 255), label);
-
 	bool  hovered = false;
 	auto  color   = IM_COL32(255, 255, 255, 255);
 	float radius  = 4.f;
 	if (selected) {
 		color  = IM_COL32(150, 150, 150, 255);
 		radius = 3.f;
+		drawList->AddText(px + glm::vec2(0, -20), color, label);
 	} else {
 		float dist = glm::distance(px, mousePos);
 
@@ -46,6 +46,7 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 		if (hovered) {
 			radius = click_radius;
 			color  = IM_COL32(170, 170, 255, 255);
+			drawList->AddText(px + glm::vec2(0, -20), color, label);
 		}
 	}
 	drawList->AddCircleFilled(px, radius, color);
@@ -265,6 +266,37 @@ void common_properties_gui(App &               app,
 	}
 }
 
+void apply_transforms_to_leafs(App &      app,
+                               uint32_t   objIdx,
+                               glm::mat4 *gpuTransformations,
+                               glm::mat4  trans = glm::mat4(1))
+{
+	Scene &scene = app.scenes[app.active_scene];
+	auto &object = scene.objects[objIdx];
+	auto &objectTrans = scene.transformations[object.transformationIdx];
+
+	//TODO if this is a leaf node, update the object.meshIdx'th gpu
+	//transformation directly;
+	/*
+	???
+	*/
+	//@EXERCISE delete this ==>
+	if (object.meshIdx != ~0u) { gpuTransformations[object.meshIdx] = trans; }
+	// until here <==
+
+	//TODO as the function name suggests
+	/*
+	???
+	*/
+
+	//@EXERCISE delete this ==>
+	trans = trans * objectTrans;
+	for (uint32_t childIdx : object.children) {
+		apply_transforms_to_leafs(app, childIdx, gpuTransformations, trans);
+	}
+	// until here <==
+}
+
 bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)
@@ -338,26 +370,32 @@ bool common_viewport_gui(App &               app,
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
-			const char *name;
-			glm::mat4 *trans;
+			const char *name = nullptr;
+			glm::mat4 &trans = scene.transformations[object.transformationIdx];
 			if (object.meshIdx < ~0u) {
-				name  = names[object.meshIdx].c_str();
-				trans = &data[object.meshIdx];
+				name = names[object.meshIdx].c_str();
 			} else {
-				name  = scene.names[object.nameIdx].begin();
-				trans = &scene.transformations[object.transformationIdx];
+				name = scene.names[object.nameIdx].begin();
 			}
+
 			if (transform_3d(app,
 			                 name,
 			                 view,
 			                 proj,
 			                 rect,
-			                 trans,
+			                 &trans,
 			                 app.current_selection == app.selection_idx)) {
 				app.current_selection = app.selection_idx;
 				clicked_something     = true;
+
 			}
-			//TODO update transformations of all children if this wasn't a leaf
+			if (ImGuizmo::IsUsing()) {
+				if (object.meshIdx == ~0u) {
+					apply_transforms_to_leafs(app, i, data);
+				} else {
+					data[object.meshIdx] = trans;
+				}
+			}
 
 			++app.selection_idx;
 		}
@@ -434,14 +472,14 @@ void draw_outliner_nodes(App &                  app,
 
 		if (ImGui::IsItemClicked()) { app.current_selection = i; }
 
-		if (node_open && !object.children.empty()) {
+		if (node_open) {
 			draw_outliner_nodes(app, graph, object.children, filter);
 			ImGui::TreePop();
 		}
 	}
 }
 
-void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
+void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &scene = app.scenes[app.active_scene];
 	auto &sceneAssetNode = graph.getAssetNode(
@@ -479,6 +517,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 		ImGui::PopStyleVar();
 	}
 
+	static hashset<uint32_t> popup_selection;
+	static uint32_t popup_hovered_item{~0u};
 	if (ImGui::BeginPopup("add_child_list_popup")) {
 		static String filter;
 		ImGui::PushID(0);
@@ -486,35 +526,55 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 		ImGui::PopID();
 		filter.updateSize();
 
-		static hashset<uint32_t> selection;
-		static uint32_t hovered_item{~0u};
-		for (uint32_t i = 0; i < meshCnt; ++i) {
+		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			ImGuiTreeNodeFlags flags = leafFlags;
-			String name(meshData.perObject.names[i].c_str());
-			if (selection.contains(i)) flags |= ImGuiTreeNodeFlags_Selected;
+			auto &object = scene.objects[i];
+			String name;
+			if (object.meshIdx < ~0u) {
+				name = String(meshData.perObject.names[i].c_str());
+			}
+			else {
+				name = scene.names[object.nameIdx];
+			}
+			if (popup_selection.contains(i)) flags |= ImGuiTreeNodeFlags_Selected;
 
 			if ((!filter.empty() && !name.contains(filter))) { continue; }
 			ImGui::TreeNodeEx(name.begin(), flags);
+			if (!ImGui::IsMouseDown(0)) popup_hovered_item = ~0u;
 			if (ImGui::IsMouseDown(0) && ImGui::IsItemHovered() &&
-			    i != hovered_item) {
-				hovered_item = i;
+			    i != popup_hovered_item) {
+				popup_hovered_item = i;
 				if (io.KeyCtrl) {
-					if (selection.contains(i))
-						selection.remove(i);
+					if (popup_selection.contains(i))
+						popup_selection.remove(i);
 					else
-						selection.insert(i);
+						popup_selection.insert(i);
 				}
 			} else if (ImGui::IsKeyReleased(GLFW_KEY_ENTER)) {
-				for (uint32_t item : selection) {
-					set_parent(app, item, app.current_selection);
-				}
-
+				filter.zero();
 				ImGui::CloseCurrentPopup();
+				break;
 			} else if (ImGui::IsKeyReleased(GLFW_KEY_ESCAPE)) {
+				popup_selection.clear();
+				filter.zero();
 				ImGui::CloseCurrentPopup();
+				break;
 			}
 		}
 		ImGui::EndPopup();
+	}
+	if (popup_selection.size() > 0 && ImGui::IsKeyReleased(GLFW_KEY_ENTER)) {
+		String str;
+		str.format("%s/transformations", scene.modulePath.begin());
+		auto &       transNode = graph.getBufferNode(str.begin());
+		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
+		auto *       data = (glm::mat4 *)mapper.data;
+
+		for (uint32_t item : popup_selection) {
+			set_parent(app, item, app.current_selection);
+			apply_transforms_to_leafs(app, item, data);
+		}
+		popup_selection.clear();
 	}
 
 	static String filter;

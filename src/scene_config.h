@@ -166,6 +166,10 @@ MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
                                       const Camera &      cam,
                                       uint32_t            idx);
 
-MT_DLL_EXPORT void add_object(App &app, const String &name, uint32_t meshIdx=~0u);
+MT_DLL_EXPORT void add_object(App &         app,
+                              const String &name,
+                              uint32_t      meshIdx = ~0u,
+                              glm::mat4     trans = glm::mat4(1));
+
 MT_DLL_EXPORT void remove_object(App &app, const String &name);
 MT_DLL_EXPORT void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx=~0u);

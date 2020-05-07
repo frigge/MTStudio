@@ -188,10 +188,12 @@ void init_deferred_rendering(App &               app,
 	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	auto &meshData = sceneAssetNode.objects.meshData;
-
 	auto &scene = app.scenes[app.active_scene];
+
 	for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
-		add_object(app, meshData.perObject.names[i].c_str(), i);
+		auto &trans =
+		    sceneAssetNode.objects.meshData.perObject.transformations[i];
+		add_object(app, meshData.perObject.names[i].c_str(), i, trans);
 	}
 
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
@@ -205,9 +207,11 @@ void init_deferred_rendering(App &               app,
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
-		     material_gui(
-		         app, graph, renderer, "scene_geometry", "pbr_materials");
-		     return true;
+		     if (ImGui::CollapsingHeader("Material")) {
+			     material_gui(
+			         app, graph, renderer, "scene_geometry", "pbr_materials");
+			     return true;
+		     }
 	     },
 	     GuiCallback::PROPERTIES});
 

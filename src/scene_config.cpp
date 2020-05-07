@@ -184,8 +184,8 @@ void loadScene(RenderGraph::Graph &    graph,
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			// data[i] = glm::mat4(1);
 			data[i] = assetNode.objects.meshData.perObject.transformations[i];
+			// data[i] = glm::mat4(1);
 		}
 	}
 	
@@ -293,7 +293,7 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 	}
 }
 
-void add_object(App &app, const String &name, uint32_t meshIdx)
+void add_object(App &app, const String &name, uint32_t meshIdx, glm::mat4 trans)
 {
 	auto &scene = app.scenes[app.active_scene];
 
@@ -306,17 +306,15 @@ void add_object(App &app, const String &name, uint32_t meshIdx)
 	bool isLeaf = meshIdx == ~0u;
 
 	SceObject obj;
-	obj.parentIdx = ~0u;
-	obj.meshIdx   = meshIdx;
+	obj.parentIdx         = ~0u;
+	obj.meshIdx           = meshIdx;
+	obj.transformationIdx = scene.transformations.size();
+	scene.transformations.add(trans);
 	if (meshIdx != ~0u) {
-		obj.nameIdx           = ~0u;
-		obj.transformationIdx = ~0u;
-	}
-	else {
-		obj.nameIdx           = scene.names.size();
-		obj.transformationIdx = scene.transformations.size();
+		obj.nameIdx = ~0u;
+	} else {
+		obj.nameIdx = scene.names.size();
 		scene.names.add(final_name);
-		scene.transformations.add(glm::mat4(1));
 	}
 	scene.objectMap.insert(final_name, scene.objects.size());
 	scene.objects.add(obj);
@@ -345,18 +343,64 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 	auto &scene  = app.scenes[app.active_scene];
 	auto &child  = scene.objects[childIdx];
 
-	//remove from previous parent
 	if (child.parentIdx < ~0u) {
 		auto &parent = scene.objects[child.parentIdx];
+		//TODO remove child from previous parent
+		/*
+		???
+		*/
+		//@EXERCISE delete this ==>
 		uint32_t idx = 0;
 		while (idx < parent.children.size() && parent.children[idx] != childIdx)
 			++idx;
 		if (idx < parent.children.size()) parent.children.remove(idx);
+		//until here <==
 	}
-	child.parentIdx = parentIdx;
-
 	if (parentIdx < ~0u) {
-		auto &parent = scene.objects[parentIdx];
+		auto &parent     = scene.objects[parentIdx];
+		auto &trans      = scene.transformations[parent.transformationIdx];
+		auto &childTrans = scene.transformations[child.transformationIdx];
+
+		//TODO setting the parent means the transformation is now
+		//relative to the parent's coordinate system. If the new parent
+		//already has a transformation, this leads to a unexpected
+		//jump. Compensate for this effect.
+		/*
+		???
+		*/
+		//@EXERCISE delete this ==>
+		scene.transformations[child.transformationIdx] =
+		    glm::inverse(trans) * childTrans;
+		//until here <==
+
+		//TODO add this child to new list of children of the new parent
+		/*
+		???
+		*/
+		//@EXERCISE delete this ==>
 		parent.children.add(childIdx);
+		//until here <==
+	} else if (child.parentIdx < ~0u) {
+		auto &parent     = scene.objects[child.parentIdx];
+		auto &trans      = scene.transformations[parent.transformationIdx];
+		auto &childTrans = scene.transformations[child.transformationIdx];
+
+		//TODO removing the parent means again changing the realtion
+		//of our coordinate system. Compensate for any unexpected
+		//effect similar to above.
+		/*
+		???
+		*/
+		//@EXERCISE delete this ==>
+		scene.transformations[child.transformationIdx] = trans * childTrans;
+		// until here <==
 	}
+
+	//TODO set the parent
+	/*
+	???
+	*/
+	//@EXERCISE delete this ==>
+	child.parentIdx = parentIdx;
+	// until here <==
 }
