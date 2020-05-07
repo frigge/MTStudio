@@ -52,10 +52,11 @@ void material_gui(App &               app,
 {
 	auto idx = app.current_selection - 1;
 
-	if (idx >= 0) {
-		String str;
-		str.format("%s/scene", asset_module_path);
-		auto &assetNode = graph.getAssetNode(str.begin());
+	String str;
+	str.format("%s/scene", asset_module_path);
+	auto &assetNode = graph.getAssetNode(str.begin());
+	auto &names = assetNode.objects.meshData.perObject.names;
+	if (idx >= 0 && idx < names.size()) {
 		str.zero();
 		str.format("%s/albedo", material_module_path);
 		auto &albedoBufferNode = graph.getBufferNode(str.begin());
@@ -67,7 +68,6 @@ void material_gui(App &               app,
 							albedoBufferNode.buffers[0]);
 		BufferMapper roughnessMapper(renderer.ctx.dev,
 							roughnessBufferNode.buffers[0]);
-		auto &names = assetNode.objects.meshData.perObject.names;
 
 		auto *albedoData = (glm::vec4 *)albedoMapper.data;
 		auto *roughnessData = (float *)roughnessMapper.data;
@@ -190,6 +190,9 @@ void init_deferred_rendering(App &               app,
 	auto &meshData = sceneAssetNode.objects.meshData;
 
 	auto &scene = app.scenes[app.active_scene];
+	for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
+		add_object(app, meshData.perObject.names[i].c_str(), i);
+	}
 
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
