@@ -439,7 +439,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 	ImGuiIO &io      = ImGui::GetIO();
 	uint32_t meshCnt = meshData.perObject.names.size();
 	ImGui::SameLine();
-	if (ImGui::Button("Add Child")) {
+	if (ImGui::Button("Add Child(ren)")) {
 		ImGui::OpenPopup("add_child_list_popup");
 	}
 	if (ImGui::BeginPopup("add_child_list_popup")) {
@@ -469,6 +469,9 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &render)
 						selection.insert(i);
 				}
 				else {
+					for (uint32_t item : selection) {
+						set_parent(app, item, app.current_selection);
+					}
 					ImGui::CloseCurrentPopup();
 				}
 			}
