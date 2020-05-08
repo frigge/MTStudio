@@ -264,6 +264,20 @@ void common_properties_gui(App &               app,
 	}
 }
 
+glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
+{
+	auto &    scene  = app.scenes[app.active_scene];
+	auto &    object = scene.objects[objIdx];
+	glm::mat4 localToWorld(1);
+
+	for (; object.parentIdx != ~0u; object = scene.objects[object.parentIdx]) {
+		auto &parent = scene.objects[object.parentIdx];
+		localToWorld =
+		    scene.transformations[parent.transformationIdx] * localToWorld;
+	}
+	return localToWorld;
+}
+
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
@@ -370,7 +384,11 @@ bool common_viewport_gui(App &               app,
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
-			const char *name = nullptr;
+			auto &      trans = scene.transformations[object.transformationIdx];
+			auto localToWorld = compute_local_to_world_space_trans(app, i);
+
+			trans = localToWorld * trans;
+			const char *name  = nullptr;
 			if (object.meshIdx < ~0u) {
 				name = names[object.meshIdx].c_str();
 			} else {
@@ -382,12 +400,15 @@ bool common_viewport_gui(App &               app,
 			                 view,
 			                 proj,
 			                 rect,
-			                 &scene.transformations[object.transformationIdx],
+			                 &trans,
 			                 app.current_selection == app.selection_idx)) {
 				app.current_selection = app.selection_idx;
 				clicked_something     = true;
 			}
 			if (ImGuizmo::IsUsing() && i == app.current_selection) {
+				trans = glm::inverse(localToWorld) * trans;
+				scene.transformations[object.transformationIdx] = trans;
+
 				apply_transforms_to_leafs(app, i, data);
 			}
 
