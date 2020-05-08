@@ -357,9 +357,9 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 		//until here <==
 	}
 	if (parentIdx < ~0u) {
-		auto &parent     = scene.objects[parentIdx];
-		auto &trans      = scene.transformations[parent.transformationIdx];
-		auto &childTrans = scene.transformations[child.transformationIdx];
+		auto &parent      = scene.objects[parentIdx];
+		auto &parentTrans = scene.transformations[parent.transformationIdx];
+		auto &childTrans  = scene.transformations[child.transformationIdx];
 
 		//TODO setting the parent means the transformation is now
 		//relative to the parent's coordinate system. If the new parent
@@ -370,7 +370,7 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 		*/
 		//@EXERCISE delete this ==>
 		scene.transformations[child.transformationIdx] =
-		    glm::inverse(trans) * childTrans;
+		    glm::inverse(parentTrans) * childTrans;
 		//until here <==
 
 		//TODO add this child to new list of children of the new parent
@@ -381,9 +381,9 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 		parent.children.add(childIdx);
 		//until here <==
 	} else if (child.parentIdx < ~0u) {
-		auto &parent     = scene.objects[child.parentIdx];
-		auto &trans      = scene.transformations[parent.transformationIdx];
-		auto &childTrans = scene.transformations[child.transformationIdx];
+		auto &parent      = scene.objects[child.parentIdx];
+		auto &parentTrans = scene.transformations[parent.transformationIdx];
+		auto &childTrans  = scene.transformations[child.transformationIdx];
 
 		//TODO removing the parent means again changing the realtion
 		//of our coordinate system. Compensate for any unexpected
@@ -392,7 +392,7 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 		???
 		*/
 		//@EXERCISE delete this ==>
-		scene.transformations[child.transformationIdx] = trans * childTrans;
+		scene.transformations[child.transformationIdx] = parentTrans * childTrans;
 		// until here <==
 	}
 

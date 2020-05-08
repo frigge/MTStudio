@@ -79,10 +79,8 @@ bool transform_3d(App &            app,
 		ImGuizmo::Manipulate(glm::value_ptr(view),
 		                     glm::value_ptr(proj),
 							 (ImGuizmo::OPERATION)operation,
-		                     ImGuizmo::WORLD,
-		                     (float*)mat,
-		                     NULL,
-		                     NULL);
+		                     ImGuizmo::LOCAL,
+		                     (float*)mat);
 		glm::vec4 pos = (*mat)[3];
 		draw_3d_pos(label, proj * view, rect, pos, true);
 	}
@@ -275,8 +273,12 @@ void apply_transforms_to_leafs(App &      app,
 	auto &object = scene.objects[objIdx];
 	auto &objectTrans = scene.transformations[object.transformationIdx];
 
+	//TODO update passed through transformation to gather all
+	//transformations of the chain
+	trans = trans * objectTrans;
+
 	//TODO if this is a leaf node, update the object.meshIdx'th gpu
-	//transformation directly;
+	//transformation.
 	/*
 	???
 	*/
@@ -284,13 +286,12 @@ void apply_transforms_to_leafs(App &      app,
 	if (object.meshIdx != ~0u) { gpuTransformations[object.meshIdx] = trans; }
 	// until here <==
 
-	//TODO as the function name suggests
+	//TODO recursively pass updated transformation to all children
 	/*
 	???
 	*/
 
 	//@EXERCISE delete this ==>
-	trans = trans * objectTrans;
 	for (uint32_t childIdx : object.children) {
 		apply_transforms_to_leafs(app, childIdx, gpuTransformations, trans);
 	}
@@ -333,8 +334,7 @@ bool common_viewport_gui(App &               app,
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
-	ImRect rect(ImGui::GetItemRectMin(),
-	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(cam.res) * final_scale);
+	ImRect rect(ImGui::GetItemRectMin(), glm::vec2(width, height));
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
 	ImGuizmo::SetDrawlist();
 
@@ -371,7 +371,6 @@ bool common_viewport_gui(App &               app,
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
 			const char *name = nullptr;
-			glm::mat4 &trans = scene.transformations[object.transformationIdx];
 			if (object.meshIdx < ~0u) {
 				name = names[object.meshIdx].c_str();
 			} else {
@@ -383,18 +382,13 @@ bool common_viewport_gui(App &               app,
 			                 view,
 			                 proj,
 			                 rect,
-			                 &trans,
+			                 &scene.transformations[object.transformationIdx],
 			                 app.current_selection == app.selection_idx)) {
 				app.current_selection = app.selection_idx;
 				clicked_something     = true;
-
 			}
-			if (ImGuizmo::IsUsing()) {
-				if (object.meshIdx == ~0u) {
-					apply_transforms_to_leafs(app, i, data);
-				} else {
-					data[object.meshIdx] = trans;
-				}
+			if (ImGuizmo::IsUsing() && i == app.current_selection) {
+				apply_transforms_to_leafs(app, i, data);
 			}
 
 			++app.selection_idx;
@@ -572,7 +566,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 		for (uint32_t item : popup_selection) {
 			set_parent(app, item, app.current_selection);
-			apply_transforms_to_leafs(app, item, data);
+			apply_transforms_to_leafs(app, app.current_selection, data);
 		}
 		popup_selection.clear();
 	}
