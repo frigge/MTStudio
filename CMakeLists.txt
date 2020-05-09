@@ -148,11 +148,14 @@ function(add_experiment name)
 endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
+set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
+set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   message("Debug Build")
   add_definitions("-O0 -DDEBUG")
 endif()
+
 
 if (WIN32)
 	add_definitions(-DNOMINMAX -DWIN32_LEAN_AND_MEAN /MP)
@@ -178,7 +181,7 @@ else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
 
-add_executable(mtstudio src/main.cpp ${shaders})
+add_executable(mtstudio src/main.cpp src/exercise.cpp ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)

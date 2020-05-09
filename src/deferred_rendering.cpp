@@ -212,6 +212,7 @@ void init_deferred_rendering(App &               app,
 			         app, graph, renderer, "scene_geometry", "pbr_materials");
 			     return true;
 		     }
+			 return true;
 	     },
 	     GuiCallback::PROPERTIES});
 

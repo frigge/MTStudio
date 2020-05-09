@@ -1,3 +1,4 @@
+#pragma once
 #include "rendergraph.h"
 
 #if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
@@ -16,7 +17,9 @@
 #endif
 #endif
 
+#ifndef IMGUI_API
 #define IMGUI_API MT_DLL_EXPORT
+#endif
 
 #define IM_VEC2_CLASS_EXTRA    \
 	ImVec2(const glm::vec2 &f) \

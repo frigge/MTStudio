@@ -264,53 +264,14 @@ void common_properties_gui(App &               app,
 	}
 }
 
-glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
-{
-	auto &    scene  = app.scenes[app.active_scene];
-	auto &    object = scene.objects[objIdx];
-	glm::mat4 localToWorld(1);
+//ex 3
+glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx);
 
-	for (; object.parentIdx != ~0u; object = scene.objects[object.parentIdx]) {
-		auto &parent = scene.objects[object.parentIdx];
-		localToWorld =
-		    scene.transformations[parent.transformationIdx] * localToWorld;
-	}
-	return localToWorld;
-}
-
+//ex 3
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
-                               glm::mat4  trans = glm::mat4(1))
-{
-	Scene &scene = app.scenes[app.active_scene];
-	auto &object = scene.objects[objIdx];
-	auto &objectTrans = scene.transformations[object.transformationIdx];
-
-	//TODO update passed through transformation to gather all
-	//transformations of the chain
-	trans = trans * objectTrans;
-
-	//TODO if this is a leaf node, update the object.meshIdx'th gpu
-	//transformation.
-	/*
-	???
-	*/
-	//@EXERCISE delete this ==>
-	if (object.meshIdx != ~0u) { gpuTransformations[object.meshIdx] = trans; }
-	// until here <==
-
-	//TODO recursively pass updated transformation to all children
-	/*
-	???
-	*/
-
-	//@EXERCISE delete this ==>
-	for (uint32_t childIdx : object.children) {
-		apply_transforms_to_leafs(app, childIdx, gpuTransformations, trans);
-	}
-	// until here <==
-}
+                               glm::mat4  trans = glm::mat4(1));
 
 bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
@@ -384,10 +345,10 @@ bool common_viewport_gui(App &               app,
 		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
-			auto &      trans = scene.transformations[object.transformationIdx];
-			auto localToWorld = compute_local_to_world_space_trans(app, i);
+			auto        &trans = scene.transformations[object.transformationIdx];
 
-			trans = localToWorld * trans;
+			auto localToWorld = compute_local_to_world_space_trans(app, i);
+			// trans = localToWorld * trans;
 			const char *name  = nullptr;
 			if (object.meshIdx < ~0u) {
 				name = names[object.meshIdx].c_str();
@@ -406,9 +367,6 @@ bool common_viewport_gui(App &               app,
 				clicked_something     = true;
 			}
 			if (ImGuizmo::IsUsing() && i == app.current_selection) {
-				trans = glm::inverse(localToWorld) * trans;
-				scene.transformations[object.transformationIdx] = trans;
-
 				apply_transforms_to_leafs(app, i, data);
 			}
 
@@ -502,7 +460,9 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &meshData = sceneAssetNode.objects.meshData;
 
 	ImGui::Text("Scene: %s", scene.modulePath.begin());
-	if (ImGui::Button("Add Empty")) add_object(app, "Empty");
+	if (ImGui::Button("Add Empty")) {
+		add_object(app, "Empty");
+	}
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
