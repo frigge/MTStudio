@@ -408,12 +408,10 @@ void draw_outliner_nodes(App &                  app,
                          const Array<uint32_t> &nodes,
                          const String &         filter)
 {
-	auto &scene = app.scenes[app.active_scene];
-	auto &sceneAssetNode = graph.getAssetNode(
-	    (StringBuilder() + scene.modulePath + "/scene").build().begin());
+	const auto &scene = app.scenes[app.active_scene];
 	for (uint32_t i : nodes) {
-		auto &   object = scene.objects[i];
-		StringView name = scene.names[object.nameIdx];
+		const auto &object = scene.objects[i];
+		StringView  name   = scene.names[object.nameIdx];
 
 		ImGuiTreeNodeFlags flags  = innerFlags;
 		if (object.meshIdx < ~0u) {
@@ -426,12 +424,12 @@ void draw_outliner_nodes(App &                  app,
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
 
-		String labelname;
-		labelname.format("%s: %d", name.begin(), i);
+		ImGui::PushID(i);
 		bool node_open =
-		    ImGui::TreeNodeEx(labelname.begin(), flags) && object.meshIdx == ~0u;
+		    ImGui::TreeNodeEx(name.begin(), flags) && object.meshIdx == ~0u;
 
 		if (ImGui::IsItemClicked()) { app.current_selection = i; }
+		ImGui::PopID();
 
 		if (node_open) {
 			draw_outliner_nodes(app, graph, object.children, filter);
@@ -442,7 +440,7 @@ void draw_outliner_nodes(App &                  app,
 
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes[app.active_scene];
+	const auto &scene = app.scenes[app.active_scene];
 	auto &sceneAssetNode = graph.getAssetNode(
 	    (StringBuilder() + scene.modulePath + "/scene").build().begin());
 	auto &meshData = sceneAssetNode.objects.meshData;
@@ -483,14 +481,14 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	static uint32_t popup_hovered_item{~0u};
 	if (ImGui::BeginPopup("add_child_list_popup")) {
 		static String filter;
-		ImGui::PushID(0);
+		ImGui::PushID(filter.begin());
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		ImGui::PopID();
 		filter.updateSize();
 
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			ImGuiTreeNodeFlags flags = leafFlags;
-			auto &object = scene.objects[i];
+			const auto &object = scene.objects[i];
 			StringView name = scene.names[object.nameIdx];
 			if (popup_selection.contains(i)) flags |= ImGuiTreeNodeFlags_Selected;
 
@@ -539,8 +537,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 	ImGui::BeginChild("Outliner/List");
 	static Array<uint32_t> objects;
-	if (objects.size() != scene.objects.size()) {
-		objects.reserve(scene.objects.size());
+	if (objects.capacity() != scene.objects.capacity()) {
+		objects.reserve(scene.objects.capacity());
 		objects.freeze_storage(true);
 	}
 	objects.clear();

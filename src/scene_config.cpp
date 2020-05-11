@@ -303,8 +303,6 @@ void add_object(App &app, const String &name, uint32_t meshIdx, glm::mat4 trans)
 		final_name.format("%s%i", name.begin(), i);
 	}
 
-	bool isLeaf = meshIdx == ~0u;
-
 	SceObject obj;
 	obj.parentIdx         = ~0u;
 	obj.meshIdx           = meshIdx;

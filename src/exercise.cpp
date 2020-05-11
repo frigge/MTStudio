@@ -5,7 +5,7 @@
 glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 {
 	auto &    scene  = app.scenes[app.active_scene];
-	auto &    object = scene.objects[objIdx];
+	auto *    object = &scene.objects[objIdx];
 	glm::mat4 localToWorld(1);
 
 	//TODO go up the parent chain and compute the complete matrix
@@ -13,8 +13,8 @@ glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 	//system
 
 	//@EXERCISE delete this ==>
-	for (; object.parentIdx != ~0u; object = scene.objects[object.parentIdx]) {
-		auto &parent = scene.objects[object.parentIdx];
+	for (; object->parentIdx != ~0u; object = &scene.objects[object->parentIdx]) {
+		auto &parent = scene.objects[object->parentIdx];
 		localToWorld =
 		    scene.transformations[parent.transformationIdx] * localToWorld;
 	}
@@ -58,6 +58,7 @@ void apply_transforms_to_leafs(App &      app,
 
 void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
+	assert(childIdx != parentIdx);
 	auto &scene  = app.scenes[app.active_scene];
 	auto &child  = scene.objects[childIdx];
 
