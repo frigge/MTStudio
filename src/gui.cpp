@@ -334,11 +334,6 @@ bool common_viewport_gui(App &               app,
 	auto &scene = app.scenes[app.active_scene];
 	{
 		String str;
-		str.format("%s/scene", scene.modulePath.begin());
-		auto &assetNode = graph.getAssetNode(str.begin());
-		auto &names     = assetNode.objects.meshData.perObject.names;
-
-		str.zero();
 		str.format("%s/transformations", scene.modulePath.begin());
 		auto &       transNode = graph.getBufferNode(str.begin());
 		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
@@ -349,12 +344,7 @@ bool common_viewport_gui(App &               app,
 
 			auto localToWorld = compute_local_to_world_space_trans(app, i);
 			// trans = localToWorld * trans;
-			const char *name  = nullptr;
-			if (object.meshIdx < ~0u) {
-				name = names[object.meshIdx].c_str();
-			} else {
-				name = scene.names[object.nameIdx].begin();
-			}
+			const char *name = scene.names[object.nameIdx].begin();
 
 			if (transform_3d(app,
 			                 name,
@@ -421,17 +411,13 @@ void draw_outliner_nodes(App &                  app,
 	auto &scene = app.scenes[app.active_scene];
 	auto &sceneAssetNode = graph.getAssetNode(
 	    (StringBuilder() + scene.modulePath + "/scene").build().begin());
-	auto &meshData = sceneAssetNode.objects.meshData;
 	for (uint32_t i : nodes) {
-		StringView name;
+		auto &   object = scene.objects[i];
+		StringView name = scene.names[object.nameIdx];
 
-		auto &             object = scene.objects[i];
 		ImGuiTreeNodeFlags flags  = innerFlags;
 		if (object.meshIdx < ~0u) {
-			name = StringView(meshData.perObject.names[object.meshIdx].c_str());
 			flags = leafFlags;
-		} else {
-			name = scene.names[object.nameIdx];
 		}
 		if (!filter.empty() && !name.contains(filter)) {
 			continue;
@@ -440,8 +426,10 @@ void draw_outliner_nodes(App &                  app,
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
 
+		String labelname;
+		labelname.format("%s: %d", name.begin(), i);
 		bool node_open =
-		    ImGui::TreeNodeEx(name.begin(), flags) && object.meshIdx == ~0u;
+		    ImGui::TreeNodeEx(labelname.begin(), flags) && object.meshIdx == ~0u;
 
 		if (ImGui::IsItemClicked()) { app.current_selection = i; }
 
@@ -470,8 +458,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			remove_object(app, scene.names[app.current_selection]);
 	}
 
-	ImGuiIO &io      = ImGui::GetIO();
-	uint32_t meshCnt = meshData.perObject.names.size();
+	ImGuiIO &io = ImGui::GetIO();
 
 	bool noValidItemSelected =
 	    app.current_selection == ~0u ||
@@ -504,13 +491,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			ImGuiTreeNodeFlags flags = leafFlags;
 			auto &object = scene.objects[i];
-			String name;
-			if (object.meshIdx < ~0u) {
-				name = String(meshData.perObject.names[i].c_str());
-			}
-			else {
-				name = scene.names[object.nameIdx];
-			}
+			StringView name = scene.names[object.nameIdx];
 			if (popup_selection.contains(i)) flags |= ImGuiTreeNodeFlags_Selected;
 
 			if ((!filter.empty() && !name.contains(filter))) { continue; }
@@ -555,18 +536,19 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	static String filter;
 	ImGui::InputText("Filter", filter.begin(), filter.capacity());
 	filter.updateSize();
-	bool node_open = false;
+
+	ImGui::BeginChild("Outliner/List");
 	static Array<uint32_t> objects;
 	if (objects.size() != scene.objects.size()) {
 		objects.reserve(scene.objects.size());
 		objects.freeze_storage(true);
 	}
-
 	objects.clear();
 	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 		if (scene.objects[i].parentIdx == ~0u) { objects.add(i); }
 	}
 	draw_outliner_nodes(app, graph, objects, filter);
+	ImGui::EndChild();
 
 	static bool show_demo_window = true;
 	ImGui::ShowDemoWindow(&show_demo_window);

@@ -50,13 +50,14 @@ void material_gui(App &               app,
                   const char *        asset_module_path,
                   const char *        material_module_path)
 {
-	auto idx = app.current_selection - 1;
+	auto idx = app.current_selection;
 
 	String str;
 	str.format("%s/scene", asset_module_path);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	auto &names = assetNode.objects.meshData.perObject.names;
-	if (idx >= 0 && idx < names.size()) {
+	auto &scene     = app.scenes[app.active_scene];
+	auto &object    = scene.objects[idx];
+	if (object.meshIdx != ~0u) {
 		str.zero();
 		str.format("%s/albedo", material_module_path);
 		auto &albedoBufferNode = graph.getBufferNode(str.begin());
@@ -72,7 +73,7 @@ void material_gui(App &               app,
 		auto *albedoData = (glm::vec4 *)albedoMapper.data;
 		auto *roughnessData = (float *)roughnessMapper.data;
 
-		ImGui::Text(names[idx].c_str());
+		ImGui::Text(scene.names[object.nameIdx].begin());
 		app.reset |= ImGui::ColorEdit3(
 			"Albedo", (float *)&albedoData[idx], ImGuiColorEditFlags_Float);
 

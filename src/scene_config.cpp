@@ -310,12 +310,8 @@ void add_object(App &app, const String &name, uint32_t meshIdx, glm::mat4 trans)
 	obj.meshIdx           = meshIdx;
 	obj.transformationIdx = scene.transformations.size();
 	scene.transformations.add(trans);
-	if (meshIdx != ~0u) {
-		obj.nameIdx = ~0u;
-	} else {
-		obj.nameIdx = scene.names.size();
-		scene.names.add(final_name);
-	}
+	obj.nameIdx = scene.names.size();
+	scene.names.add(final_name);
 	scene.objectMap.insert(final_name, scene.objects.size());
 	scene.objects.add(obj);
 }
