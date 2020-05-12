@@ -297,22 +297,17 @@ void apply_transforms_to_leafs(App &      app,
 
 	//TODO update passed through transformation to gather all
 	//transformations of the chain
+	//@EXERCISE delete this ==>
 	trans = trans * objectTrans;
+	// until here <==
 
 	//TODO if this is a leaf node, update the object.meshIdx'th gpu
 	//transformation.
-	/*
-	???
-	*/
 	//@EXERCISE delete this ==>
 	if (object.meshIdx != ~0u) { gpuTransformations[object.meshIdx] = trans; }
 	// until here <==
 
 	//TODO recursively pass updated transformation to all children
-	/*
-	???
-	*/
-
 	//@EXERCISE delete this ==>
 	for (uint32_t childIdx : object.children) {
 		apply_transforms_to_leafs(app, childIdx, gpuTransformations, trans);
