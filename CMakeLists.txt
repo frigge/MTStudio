@@ -8,7 +8,7 @@ project(mtstudio)
 option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
-if (WIN32)
+f (WIN32)
 	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
 	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
 	include_directories(${GLFW_INCLUDE_DIR})
