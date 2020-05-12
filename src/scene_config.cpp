@@ -332,5 +332,57 @@ void remove_object(App &app, const String &name)
 	scene.objects.remove(objIdx);
 }
 
-void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx);
+//@EXERCISE_FN
+void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
+{
+	assert(childIdx != parentIdx);
+	auto &scene  = app.scenes[app.active_scene];
+	auto &child  = scene.objects[childIdx];
 
+	if (child.parentIdx < ~0u) {
+		auto &parent      = scene.objects[child.parentIdx];
+		auto &parentTrans = scene.transformations[parent.transformationIdx];
+		auto &childTrans  = scene.transformations[child.transformationIdx];
+
+		//TODO remove child from previous parent
+		//@EXERCISE
+		uint32_t idx = 0;
+		while (idx < parent.children.size() && parent.children[idx] != childIdx)
+			++idx;
+		if (idx < parent.children.size()) parent.children.remove(idx);
+		//until here <==
+
+		// TODO removing the parent means the transformation is no longer
+		// relative to the parent's coordinate system. If the old parent
+		// had a transformation, this leads to an unexpected jump.
+		// Compensate for this effect.
+		//@EXERCISE
+		scene.transformations[child.transformationIdx] =
+		    parentTrans * childTrans;
+		// until here <==
+	}
+
+	if (parentIdx < ~0u) {
+		auto &parent      = scene.objects[parentIdx];
+		auto &parentTrans = scene.transformations[parent.transformationIdx];
+		auto &childTrans  = scene.transformations[child.transformationIdx];
+
+		// TODO setting the parent means again changing the relation
+		// of our coordinate system. Compensate for any unexpected
+		// effect similar to above.
+		//@EXERCISE delete this ==>
+		scene.transformations[child.transformationIdx] =
+		    glm::inverse(parentTrans) * childTrans;
+		//until here <==
+
+		//TODO add this child to new list of children of the new parent
+		//@EXERCISE delete this ==>
+		parent.children.add(childIdx);
+		//until here <==
+	}
+
+	//TODO set the parent
+	//@EXERCISE delete this ==>
+	child.parentIdx = parentIdx;
+	// until here <==
+}

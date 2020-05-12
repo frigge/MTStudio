@@ -264,14 +264,61 @@ void common_properties_gui(App &               app,
 	}
 }
 
-//ex 3
-glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx);
+//@EXERCISE_FN
+glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
+{
+	auto &    scene  = app.scenes[app.active_scene];
+	auto *    object = &scene.objects[objIdx];
+	glm::mat4 localToWorld(1);
 
-//ex 3
+	//TODO go up the parent chain and compute the complete matrix
+	//transforming from the objects local to the world coordinate
+	//system
+
+	//@EXERCISE delete this ==>
+	for (; object->parentIdx != ~0u; object = &scene.objects[object->parentIdx]) {
+		auto &parent = scene.objects[object->parentIdx];
+		localToWorld =
+		    scene.transformations[parent.transformationIdx] * localToWorld;
+	}
+	// until here <==
+	return localToWorld;
+}
+
+//@EXERCISE_FN
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
-                               glm::mat4  trans = glm::mat4(1));
+                               glm::mat4  trans = glm::mat4(1))
+{
+	Scene &scene = app.scenes[app.active_scene];
+	auto &object = scene.objects[objIdx];
+	auto &objectTrans = scene.transformations[object.transformationIdx];
+
+	//TODO update passed through transformation to gather all
+	//transformations of the chain
+	trans = trans * objectTrans;
+
+	//TODO if this is a leaf node, update the object.meshIdx'th gpu
+	//transformation.
+	/*
+	???
+	*/
+	//@EXERCISE delete this ==>
+	if (object.meshIdx != ~0u) { gpuTransformations[object.meshIdx] = trans; }
+	// until here <==
+
+	//TODO recursively pass updated transformation to all children
+	/*
+	???
+	*/
+
+	//@EXERCISE delete this ==>
+	for (uint32_t childIdx : object.children) {
+		apply_transforms_to_leafs(app, childIdx, gpuTransformations, trans);
+	}
+	// until here <==
+}
 
 bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,

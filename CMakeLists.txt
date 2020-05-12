@@ -8,7 +8,7 @@ project(mtstudio)
 option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
-f (WIN32)
+if (WIN32)
 	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
 	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
 	include_directories(${GLFW_INCLUDE_DIR})
@@ -181,7 +181,7 @@ else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
 
-add_executable(mtstudio src/main.cpp src/exercise.cpp ${shaders})
+add_executable(mtstudio src/main.cpp ${shaders})
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)
