@@ -332,7 +332,7 @@ void remove_object(App &app, const String &name)
 	scene.objects.remove(objIdx);
 }
 
-//@EXERCISE_FN
+//@EXERCISE_FN 03
 void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
 	assert(childIdx != parentIdx);

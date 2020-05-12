@@ -264,7 +264,7 @@ void common_properties_gui(App &               app,
 	}
 }
 
-//@EXERCISE_FN
+//@EXERCISE_FN 03
 glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 {
 	auto &    scene  = app.scenes[app.active_scene];
@@ -285,7 +285,7 @@ glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 	return localToWorld;
 }
 
-//@EXERCISE_FN
+//@EXERCISE_FN 03
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
