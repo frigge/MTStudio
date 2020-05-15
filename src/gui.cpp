@@ -10,8 +10,11 @@
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
 
+//@EXERCISE_FN 04
 bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected)
 {
+	//TODO implement this
+	//@EXERCISE
 	glm::vec2 mousePos = ImGui::GetMousePos();
 	auto * drawList = ImGui::GetWindowDrawList();
 	glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
@@ -24,16 +27,24 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 	    (glm::vec2(screen_pos.x, screen_pos.y) + glm::vec2(1)) * 0.5f;
 	px = glm::vec2(px.x, 1.f - px.y);
 	px *= size;
+	// <==
 
+	//image pixel coordinate to screen pixel offset
 	px += glm::vec2(rect.Min);
 
+	//TODO check if pixel is inside image rect
+	//@EXERCISE
 	if (px.x < rect.Min.x || px.y < rect.Min.y || px.x >= rect.Max.x ||
 	    px.y >= rect.Max.y)
 		return false;
+	// <==
 
 	bool  hovered = false;
 	auto  color   = IM_COL32(255, 255, 255, 255);
 	float radius  = 4.f;
+
+	//TODO draw the points using the imgui drawlist api
+	//@EXERCISE
 	if (selected) {
 		color  = IM_COL32(150, 150, 150, 255);
 		radius = 3.f;
@@ -50,10 +61,12 @@ bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bo
 		}
 	}
 	drawList->AddCircleFilled(px, radius, color);
+	// <==
 
 	return ImGui::IsMouseClicked(0) && hovered;
 }
 
+//@EXERCISE_FN 04
 bool transform_3d(App &            app,
                   const char *     label,
                   const glm::mat4 &view,
@@ -315,6 +328,7 @@ void apply_transforms_to_leafs(App &      app,
 	// until here <==
 }
 
+//@EXERCISE_FN 04
 bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)
@@ -351,7 +365,8 @@ bool common_viewport_gui(App &               app,
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
-	ImRect rect(ImGui::GetItemRectMin(), glm::vec2(width, height));
+	ImRect rect(ImGui::GetItemRectMin(),
+	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(width, height));
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
 	ImGuizmo::SetDrawlist();
 
@@ -378,8 +393,15 @@ bool common_viewport_gui(App &               app,
 		String str;
 		str.format("%s/transformations", scene.modulePath.begin());
 		auto &       transNode = graph.getBufferNode(str.begin());
+
+		//TODO use the BufferMapper struct to map transNode.buffers[0]
+		//into host memory.
+		//@EXERCISE
 		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
+		// <==
+		//Data now contains the gpu transformations
 		auto *       data = (glm::mat4 *)mapper.data;
+
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
 			auto        &trans = scene.transformations[object.transformationIdx];

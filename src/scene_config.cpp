@@ -234,6 +234,7 @@ void loadScene(RenderGraph::Graph &    graph,
 				 graph.getBufferNode("texture_indices"));
 }
 
+//@EXERCISE_FN 04
 void updateCameraBuffer(RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const char *        vpBufferNodeName,

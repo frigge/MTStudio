@@ -12,6 +12,7 @@ layout(location = 3) out int  outDrawID;
 
 #include "modules/common_inputs.glsl"
 
+//this is the contents of the transformation buffer we filled last time
 layout (binding = 2) buffer Transformation {
 	mat4 trans[];
 };
@@ -25,13 +26,39 @@ void main()
 
 	uint seed = wang_hash(commonState.s);
 
+	//TODO remember vkDrawIndexedIndirect? turns out, the benefit of
+	//it is, that we get a variable here, called "gl_DrawIDARB" that
+	//contains the index of the currently drawn object. This is
+	//convenient for us since trans contains all model matrices for
+	//all objects. Retrieve the corresponding model matrix for the current object.
+	//@EXERCISE
+	mat4 model = trans[gl_DrawIDARB];
+	//<==
+
+	// TODO get the model and view transformation from the vp variable
+	// (see modules/common_inputs.glsl).
+	//@EXERCISE
 	mat4 viewproj = vp.proj * vp.view;
-	mat4 model    = trans[gl_DrawIDARB];
 
+
+	// TODO transform "inPosition" to world space and store the result in "outPosition"
+	// @EXERCISE
 	outPosition = model * vec4(inPosition, 1);
-	gl_Position = viewproj * outPosition;
+	//<==
 
+	//TODO transform the outPosition using the view and projection
+	//matrix to NDC space and store the result in "gl_Position"
+	// @EXERCISE
+	gl_Position = viewproj * outPosition;
+	//<==
+
+	//TODO transform the "inNormal" to world space and store the
+	//result in "outNormal". Remember how to handle normals from one
+	//of the previous lectures.
+	//@EXERCISE
 	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
+	//<==
+
 	vec2 uv     = vec2(inUVs.x, 1.f - inUVs.y);
 	outUVs      = uv;
 }
