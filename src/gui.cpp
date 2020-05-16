@@ -4,11 +4,12 @@
 
 #include "glm/gtc/type_ptr.hpp"
 
-#include "gui.h"
 #include "ImGuizmo.h"
 #include "imgui_internal.h"
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
+
+#include "gui.h"
 
 //@EXERCISE_FN 04
 bool draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected)

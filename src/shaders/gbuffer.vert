@@ -17,9 +17,6 @@ layout (binding = 2) buffer Transformation {
 	mat4 trans[];
 };
 
-#define VERTEX
-#include "modules/random.glsl"
-
 //@EXERCISE_FN 04
 void main()
 {
