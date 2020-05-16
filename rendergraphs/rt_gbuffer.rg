@@ -1,6 +1,6 @@
 [Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:rt_gbuffer] path = ../rendergraphs/modules/raytraced_gbuffer.rg;
+[Module:rt_gbuffer] path = modules/raytraced_gbuffer.rg;
 	[DescriptorSet:rt_gbuffer/descset]
 		ubos           = scene_geometry/vp:raygen;
 		storagebuffers = scene_geometry/position:closesthit
