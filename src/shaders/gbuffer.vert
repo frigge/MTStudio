@@ -22,8 +22,6 @@ void main()
 {
 	outDrawID   = gl_DrawIDARB;
 
-	uint seed = wang_hash(commonState.s);
-
 	//TODO remember vkDrawIndexedIndirect? turns out, the benefit of
 	//it is, that we get a variable here, called "gl_DrawIDARB" that
 	//contains the index of the currently drawn object. This is
@@ -37,6 +35,7 @@ void main()
 	// (see modules/common_inputs.glsl).
 	//@EXERCISE
 	mat4 viewproj = vp.proj * vp.view;
+	//<==
 
 
 	// TODO transform "inPosition" to world space and store the result in "outPosition"
