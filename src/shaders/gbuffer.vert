@@ -20,6 +20,7 @@ layout (binding = 2) buffer Transformation {
 #define VERTEX
 #include "modules/random.glsl"
 
+//@EXERCISE_FN 04
 void main()
 {
 	outDrawID   = gl_DrawIDARB;
