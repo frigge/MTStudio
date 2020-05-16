@@ -6,9 +6,6 @@
 		storagebuffers = scene_geometry/transformations:allgraphics texture_indices:allgraphics;
 		textures       = albedo_textures:allgraphics specular_textures:allgraphics;
 
-	[Shader:gbuffer/vert]
-		path = shaders/gbuffer_jittered.vert.spv;
-
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
 
