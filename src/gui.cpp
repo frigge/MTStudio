@@ -304,7 +304,7 @@ glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
-                               glm::mat4  trans = glm::mat4(1))
+                               glm::mat4  trans)
 {
 	Scene &scene = app.scenes[app.active_scene];
 	auto &object = scene.objects[objIdx];
