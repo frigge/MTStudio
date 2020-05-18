@@ -5,6 +5,7 @@
 #include "glm/gtc/type_ptr.hpp"
 
 #include "ImGuizmo.h"
+#include "imgui.h"
 #include "imgui_internal.h"
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
@@ -623,7 +624,7 @@ void drawGUI(App &               app,
              GLFWwindow *        window,
              float               delta)
 {
-	ImGui_ImplGlfw_NewFrame();
+	newFrame();
 	ImGui::NewFrame();
 	drawMainWindow(app);
 	ImGuizmo::BeginFrame();
