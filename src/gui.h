@@ -1,5 +1,8 @@
 #pragma once
 
+uint32_t MT_DLL_EXPORT imageComboBox(RenderGraph::Graph &graph, Renderer &renderer);
+glm::mat4 MT_DLL_EXPORT compute_local_to_world_space_trans(App &app, uint32_t objIdx);
+
 bool MT_DLL_EXPORT transform_3d(App &            app,
                                 const char *     label,
                                 const glm::mat4 &view,
