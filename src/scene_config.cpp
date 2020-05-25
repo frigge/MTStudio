@@ -75,15 +75,17 @@ void initTextures(RenderGraph::Graph &     graph,
 		}
 	}
 	if (graph.imageStore.size() == imageStoreSize) {
-		txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
-		txIndicesBufferNode.create(&renderer);
-		{
-			BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
-			std::memcpy(mapper.data,
-						textureIndices.begin(),
-						sizeof(TextureIdx) * textureIndices.size());
-		}
-		return;
+		graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+		                           renderer.ctx.dev,
+		                           2,
+		                           2,
+		                           1,
+		                           1,
+		                           vk::Format::eR8G8B8A8Unorm,
+		                           vk::ImageUsageFlagBits::eSampled |
+		                               vk::ImageUsageFlagBits::eTransferDst,
+		                           vk::ImageAspectFlagBits::eColor));
+		imageStoreSize++;
 	}
 
 	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
@@ -134,6 +136,13 @@ void initTextures(RenderGraph::Graph &     graph,
 			}
 	    }
     }
+
+	if (graph.imageStore.size() == imageStoreSize) {
+		for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+			specularTexturesNode.idx[i] = imageStoreSize - 1;
+		}
+	}
+
     for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
 	    for (int j = 0; j < specularTexturesNode.array_size; ++j) {
 			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
