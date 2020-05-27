@@ -314,9 +314,9 @@ void apply_transforms_to_leafs(App &      app,
 
 bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale)
 {
-	glm::vec2 cursor = ImGui::GetMousePos();
+	glm::vec2 px = ImGui::GetMousePos();
 	glm::vec2 viewport_origin = ImGui::GetItemRectMin();
-	cursor -= viewport_origin;
+	glm::vec2 cursor = px - viewport_origin;
 	auto objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
 	auto &objectIdxImg = graph.imageStore[objectIdxImageNode.idx[0]];
 	cursor *= 1.f/scale;
@@ -332,9 +332,17 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 	              glm::ivec2(1));
 
 	ImGuiIO &io = ImGui::GetIO();
-	if (ImGui::IsItemClicked() && io.KeyCtrl) {
-		app.commonGPUState.current_selection = objectIdx[0];
-		return true;
+	if (io.KeyCtrl) {
+		const auto &scene = app.scenes[app.active_scene];
+		const auto &object = scene.objects[objectIdx[0]];
+		const char *name = scene.names[object.nameIdx].begin();
+		auto *      drawList = ImGui::GetWindowDrawList();
+		auto        color    = IM_COL32(170, 170, 255, 255);
+		drawList->AddText(px + glm::vec2(0, -20), color, name);
+		if (ImGui::IsItemClicked()) {
+			app.commonGPUState.current_selection = objectIdx[0];
+			return true;
+		}
 	}
 	return false;
 }

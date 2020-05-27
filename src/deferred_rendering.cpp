@@ -228,9 +228,10 @@ void init_deferred_rendering(App &               app,
 
 			auto *data  = (PointLight *)mapper.data;
 			static float phase = 0;
-			phase += delta * 2.f * PI / 4.f;
+			phase += delta * 2.f * PI * .01f;
+			phase = fmodf(phase, 2.f * PI);
 			data[1].pos   = glm::vec4(sin(phase) * 20, cos(phase) * 20, 0, 1.f);
-			data[1].color = glm::vec4(glm::vec3(abs(sin(phase)), abs(cos(phase)), 1.f), 1);
+			data[1].color = glm::vec4(glm::vec3(abs(sin(phase * .2f)), abs(cos(phase * .2f)), 1.f), 1);
 			data[2].pos   = glm::vec4(0, sin(phase) * 20, cos(phase) * 20, 1.f);
 			data[2].color = glm::vec4(glm::vec3(.0), 1);
 
