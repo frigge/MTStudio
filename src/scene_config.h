@@ -176,3 +176,5 @@ MT_DLL_EXPORT void add_object(App &         app,
 
 MT_DLL_EXPORT void remove_object(App &app, const String &name);
 MT_DLL_EXPORT void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx=~0u);
+
+glm::mat4 MT_DLL_EXPORT compute_local_to_world_space_trans(App &app, uint32_t objIdx);

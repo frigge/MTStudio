@@ -343,6 +343,27 @@ void remove_object(App &app, const String &name)
 }
 
 //@EXERCISE_FN 03
+glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
+{
+	auto &    scene  = app.scenes[app.active_scene];
+	auto *    object = &scene.objects[objIdx];
+	glm::mat4 localToWorld(1);
+
+	//TODO go up the parent chain and compute the complete matrix
+	//transforming from the objects local to the world coordinate
+	//system
+
+	//@EXERCISE delete this ==>
+	for (; object->parentIdx != ~0u; object = &scene.objects[object->parentIdx]) {
+		auto &parent = scene.objects[object->parentIdx];
+		localToWorld =
+		    scene.transformations[parent.transformationIdx] * localToWorld;
+	}
+	// until here <==
+	return localToWorld;
+}
+
+//@EXERCISE_FN 03
 void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
 	assert(childIdx != parentIdx);
@@ -350,9 +371,11 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 	auto &child  = scene.objects[childIdx];
 
 	if (child.parentIdx < ~0u) {
-		auto &parent      = scene.objects[child.parentIdx];
-		auto &parentTrans = scene.transformations[parent.transformationIdx];
-		auto &childTrans  = scene.transformations[child.transformationIdx];
+		auto &parent       = scene.objects[child.parentIdx];
+		auto  localToWorld =
+		    compute_local_to_world_space_trans(app, child.parentIdx) *
+		    scene.transformations[parent.transformationIdx];
+		auto &childTrans = scene.transformations[child.transformationIdx];
 
 		//TODO remove child from previous parent
 		//@EXERCISE
@@ -368,21 +391,22 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 		// Compensate for this effect.
 		//@EXERCISE
 		scene.transformations[child.transformationIdx] =
-		    parentTrans * childTrans;
+		    localToWorld * childTrans;
 		// until here <==
 	}
 
 	if (parentIdx < ~0u) {
-		auto &parent      = scene.objects[parentIdx];
-		auto &parentTrans = scene.transformations[parent.transformationIdx];
-		auto &childTrans  = scene.transformations[child.transformationIdx];
+		auto &parent       = scene.objects[parentIdx];
+		auto localToWorld = compute_local_to_world_space_trans(app, parentIdx) *
+		                    scene.transformations[parent.transformationIdx];
+		auto &childTrans = scene.transformations[child.transformationIdx];
 
 		// TODO setting the parent means again changing the relation
 		// of our coordinate system. Compensate for any unexpected
 		// effect similar to above.
 		//@EXERCISE delete this ==>
 		scene.transformations[child.transformationIdx] =
-		    glm::inverse(parentTrans) * childTrans;
+		    glm::inverse(localToWorld) * childTrans;
 		//until here <==
 
 		//TODO add this child to new list of children of the new parent

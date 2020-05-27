@@ -1,7 +1,6 @@
 #pragma once
 
 uint32_t MT_DLL_EXPORT imageComboBox(RenderGraph::Graph &graph, Renderer &renderer);
-glm::mat4 MT_DLL_EXPORT compute_local_to_world_space_trans(App &app, uint32_t objIdx);
 
 void MT_DLL_EXPORT apply_transforms_to_leafs(App &      app,
                                              uint32_t   objIdx,

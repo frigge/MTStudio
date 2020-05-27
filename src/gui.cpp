@@ -280,27 +280,6 @@ void common_properties_gui(App &               app,
 }
 
 //@EXERCISE_FN 03
-glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
-{
-	auto &    scene  = app.scenes[app.active_scene];
-	auto *    object = &scene.objects[objIdx];
-	glm::mat4 localToWorld(1);
-
-	//TODO go up the parent chain and compute the complete matrix
-	//transforming from the objects local to the world coordinate
-	//system
-
-	//@EXERCISE delete this ==>
-	for (; object->parentIdx != ~0u; object = &scene.objects[object->parentIdx]) {
-		auto &parent = scene.objects[object->parentIdx];
-		localToWorld =
-		    scene.transformations[parent.transformationIdx] * localToWorld;
-	}
-	// until here <==
-	return localToWorld;
-}
-
-//@EXERCISE_FN 03
 void apply_transforms_to_leafs(App &      app,
                                uint32_t   objIdx,
                                glm::mat4 *gpuTransformations,
