@@ -406,12 +406,13 @@ bool common_viewport_gui(App &               app,
 
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
-			auto        &trans = scene.transformations[object.transformationIdx];
+			auto        trans  = scene.transformations[object.transformationIdx];
 
 			auto localToWorld = compute_local_to_world_space_trans(app, i);
-			// trans = localToWorld * trans;
+			trans = localToWorld * trans;
 			const char *name = scene.names[object.nameIdx].begin();
 
+			glm::mat4 deltaTrans = trans;
 			if (transform_3d(app,
 			                 name,
 			                 view,
@@ -423,7 +424,9 @@ bool common_viewport_gui(App &               app,
 				clicked_something     = true;
 			}
 			if (ImGuizmo::IsUsing() && i == app.current_selection) {
-				apply_transforms_to_leafs(app, i, data);
+				deltaTrans = glm::inverse(deltaTrans) * trans;
+				scene.transformations[object.transformationIdx] *= deltaTrans;
+				apply_transforms_to_leafs(app, i, data, localToWorld);
 			}
 
 			++app.selection_idx;
