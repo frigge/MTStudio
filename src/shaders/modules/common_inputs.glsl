@@ -14,8 +14,10 @@ layout(binding = COMMON_INPUTS_BINDING_OFFSET) uniform ViewProjection
 layout(binding = COMMON_INPUTS_BINDING_OFFSET + 1) uniform CommonState
 {
 	ivec2 size;
-	int s;
-	int numLights;
-} commonState;
+	uint  s;
+	uint  numLights;
+	uint  current_selection;
+}
+commonState;
 
 #endif // COMMON_INPUTS

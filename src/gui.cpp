@@ -198,11 +198,14 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 			// writeImage(filename.begin(), buffer, img.width, img.height);
 		}
 		if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
-			std::vector<uint32_t> buffer(img.width * img.height * img.depth *
-			                             4);
-			downloadImage(
-			    renderer, img, buffer.data(), buffer.size() * sizeof(uint32_t));
-			writeImage(filename.begin(), buffer, img.width, img.height);
+			Array<uint32_t> buffer;
+			buffer.resize(img.width * img.height * img.depth * 4);
+			downloadImage(renderer,
+			              img,
+			              buffer.begin(),
+			              glm::ivec2(0),
+			              glm::ivec2(img.width, img.height));
+			writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 		}
 	}
 	ImGui::Columns(1);
@@ -309,6 +312,33 @@ void apply_transforms_to_leafs(App &      app,
 	// until here <==
 }
 
+bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale)
+{
+	glm::vec2 cursor = ImGui::GetMousePos();
+	glm::vec2 viewport_origin = ImGui::GetItemRectMin();
+	cursor -= viewport_origin;
+	auto objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
+	auto &objectIdxImg = graph.imageStore[objectIdxImageNode.idx[0]];
+	cursor *= 1.f/scale;
+	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
+	    cursor.y >= objectIdxImg.height)
+		return false;
+	Array<uint16_t> objectIdx;
+	objectIdx.resize(1);
+	downloadImage(renderer,
+	              objectIdxImg,
+	              objectIdx.begin(),
+	              glm::ivec2(cursor),
+	              glm::ivec2(1));
+
+	ImGuiIO &io = ImGui::GetIO();
+	if (ImGui::IsItemClicked() && io.KeyCtrl) {
+		app.commonGPUState.current_selection = objectIdx[0];
+		return true;
+	}
+	return false;
+}
+
 //@EXERCISE_FN 04
 bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
@@ -369,6 +399,7 @@ bool common_viewport_gui(App &               app,
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
+	clicked_something = picking(app, graph, renderer, final_scale);
 	auto &scene = app.scenes[app.active_scene];
 	{
 		String str;
@@ -392,17 +423,20 @@ bool common_viewport_gui(App &               app,
 			const char *name = scene.names[object.nameIdx].begin();
 
 			glm::mat4 deltaTrans = trans;
-			if (transform_3d(app,
+			bool      show_handle = object.meshIdx == ~0u ||
+			                   app.commonGPUState.current_selection == app.selection_idx;
+			if (show_handle &&
+			    transform_3d(app,
 			                 name,
 			                 view,
 			                 proj,
 			                 rect,
 			                 &trans,
-			                 app.current_selection == app.selection_idx)) {
-				app.current_selection = app.selection_idx;
+			                 app.commonGPUState.current_selection == app.selection_idx)) {
+				app.commonGPUState.current_selection = app.selection_idx;
 				clicked_something     = true;
 			}
-			if (ImGuizmo::IsUsing() && i == app.current_selection) {
+			if (ImGuizmo::IsUsing() && i == app.commonGPUState.current_selection) {
 				deltaTrans = glm::inverse(deltaTrans) * trans;
 				scene.transformations[object.transformationIdx] *= deltaTrans;
 				apply_transforms_to_leafs(app, i, data, localToWorld);
@@ -421,8 +455,8 @@ bool common_viewport_gui(App &               app,
 	                 proj,
 	                 rect,
 	                 &light_trans,
-	                 app.current_selection == app.selection_idx)) {
-		app.current_selection = app.selection_idx;
+	                 app.commonGPUState.current_selection == app.selection_idx)) {
+		app.commonGPUState.current_selection = app.selection_idx;
 		clicked_something     = true;
 	}
 	++app.selection_idx;
@@ -438,7 +472,7 @@ void captureMouse(App &app, GLFWwindow *window)
 {
 	app.state.mouse.pressed  = false;
 	app.state.mouse.captured = true;
-	app.current_selection    = ~0;
+	app.commonGPUState.current_selection    = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 
@@ -468,7 +502,7 @@ void draw_outliner_nodes(App &                  app,
 		if (!filter.empty() && !name.contains(filter)) {
 			continue;
 		}
-		if (i == app.current_selection) {
+		if (i == app.commonGPUState.current_selection) {
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
 
@@ -476,7 +510,7 @@ void draw_outliner_nodes(App &                  app,
 		bool node_open =
 		    ImGui::TreeNodeEx(name.begin(), flags) && object.meshIdx == ~0u;
 
-		if (ImGui::IsItemClicked()) { app.current_selection = i; }
+		if (ImGui::IsItemClicked()) { app.commonGPUState.current_selection = i; }
 		ImGui::PopID();
 
 		if (node_open) {
@@ -500,15 +534,15 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
-		if (app.current_selection > meshData.perObject.names.size())
-			remove_object(app, scene.names[app.current_selection]);
+		if (app.commonGPUState.current_selection > meshData.perObject.names.size())
+			remove_object(app, scene.names[app.commonGPUState.current_selection]);
 	}
 
 	ImGuiIO &io = ImGui::GetIO();
 
 	bool noValidItemSelected =
-	    app.current_selection == ~0u ||
-	    scene.objects[app.current_selection].meshIdx < ~0u;
+	    app.commonGPUState.current_selection == ~0u ||
+	    scene.objects[app.commonGPUState.current_selection].meshIdx < ~0u;
 
 	if (noValidItemSelected) {
 		ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
@@ -573,8 +607,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		auto *       data = (glm::mat4 *)mapper.data;
 
 		for (uint32_t item : popup_selection) {
-			set_parent(app, item, app.current_selection);
-			apply_transforms_to_leafs(app, app.current_selection, data);
+			set_parent(app, item, app.commonGPUState.current_selection);
+			apply_transforms_to_leafs(app, app.commonGPUState.current_selection, data);
 		}
 		popup_selection.clear();
 	}
@@ -619,8 +653,8 @@ void drawGUI(App &               app,
 	}
 
 	if (viewport_clicked) {
-		if (app.current_selection < ~0u)
-			app.current_selection = ~0u;
+		if (app.commonGPUState.current_selection < ~0u)
+			app.commonGPUState.current_selection = ~0u;
 		else
 			captureMouse(app, window);
 	}

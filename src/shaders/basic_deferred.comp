@@ -108,6 +108,8 @@ void main()
 		shading += compute_shading(mat, directionalLight, pos, n);
 	}
 
+	vec3 selection_color = vec3(1, 1, 0);
+	shading = mix(shading, selection_color, float(materialIdx == commonState.current_selection) * 0.5f);
 	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);
 	// imageStore(outdiffuse, coord, vec4(color, 1));
 }

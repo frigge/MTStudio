@@ -272,10 +272,33 @@ void updateCameraBuffer(RenderGraph::Graph &graph,
 	}
 }
 
-void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
+void downloadImage(const Renderer &renderer,
+                   Image &         img,
+                   void *          dst,
+                   glm::ivec2      offset,
+                   glm::ivec2      size)
 {
+	size_t size_per_pixel = 0;
+	switch((VkFormat)img.info.format) {
+		case VK_FORMAT_R8G8B8A8_SNORM:
+			size_per_pixel = sizeof(char) * 4;
+			break;
+		case VK_FORMAT_R8G8B8A8_UNORM:
+			size_per_pixel = sizeof(char) * 4;
+			break;
+		case VK_FORMAT_R32G32B32A32_SFLOAT:
+			size_per_pixel = sizeof(float) * 4;
+			break;
+		case VK_FORMAT_R32_SFLOAT:
+			size_per_pixel = sizeof(float) * 1;
+			break;
+		case VK_FORMAT_R16_UINT:
+			size_per_pixel = sizeof(uint16_t) * 1;
+			break;
+	}
+
 	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
-	                     size,
+	                     size.x * size.y * size_per_pixel,
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
 
@@ -288,7 +311,8 @@ void downloadImage(const Renderer &renderer, Image &img, void *dst, size_t size)
 
 		vk::BufferImageCopy copyRegion;
 		copyRegion.setBufferOffset(0)
-		    .setImageExtent({img.width, img.height, 1})
+			.setImageOffset({offset.x, offset.y, 0})
+		    .setImageExtent({size.x, size.y, 1})
 		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
 		    .setLayerCount(1);
 

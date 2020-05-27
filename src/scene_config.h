@@ -99,8 +99,9 @@ enum class MT_DLL_EXPORT TransformationMode {
 struct MT_DLL_EXPORT CommonGPUState
 {
 	glm::ivec2 size;
-	int s{0};
-	int numLights{1};
+	uint32_t   s{0};
+	uint32_t   numLights{1};
+	uint32_t   current_selection{~0u};
 };
 
 #define MAX_LIGHTS 16;
@@ -145,7 +146,6 @@ struct App
 
 	uint32_t active_scene{0};
 
-	int      current_selection{-1};
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
@@ -155,7 +155,8 @@ struct App
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  Image &         img,
                                  void *          dst,
-                                 size_t          size);
+                                 glm::ivec2      offset,
+                                 glm::ivec2      size);
 
 MT_DLL_EXPORT void loadScene(RenderGraph::Graph &graph,
                              Renderer &          renderer,

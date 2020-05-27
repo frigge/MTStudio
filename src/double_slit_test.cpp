@@ -816,7 +816,7 @@ void init_surface_diffraction(App &               app,
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 			 wave_optic_gui(app);
-		     auto idx = app.current_selection - 1;
+		     auto idx = app.commonGPUState.current_selection - 1;
 		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
 			     auto &heightsBufferNode = graph.getBufferNode("heights");
 			     BufferMapper heightMapper(renderer.ctx.dev,
@@ -1234,8 +1234,8 @@ void init_double_slit_test(App &               app,
 			 //             proj,
 			 //             rect,
 			 //             &settings.gpu.hologram_pos[i],
-			 //             app.current_selection == app.selection_idx)) {
-			 // 	     app.current_selection = app.selection_idx;
+			 //             app.commonGPUState.current_selection == app.selection_idx)) {
+			 // 	     app.commonGPUState.current_selection = app.selection_idx;
 			 // 	     clicked_something     = true;
 			 //     }
 		     // }
@@ -1246,9 +1246,9 @@ void init_double_slit_test(App &               app,
 		                      proj,
 		                      rect,
 		                      &app.cameras[app.scenes[1].camIdx].model,
-		                      app.current_selection == app.selection_idx)) {
+		                      app.commonGPUState.current_selection == app.selection_idx)) {
 			     // vp->view = glm::inverse(trans);
-			     app.current_selection = app.selection_idx;
+			     app.commonGPUState.current_selection = app.selection_idx;
 			     clicked_something     = true;
 		     }
 
