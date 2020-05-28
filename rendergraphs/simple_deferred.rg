@@ -1,6 +1,7 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
+	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 	[DescriptorSet:gbuffer/desc]
 		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics texture_indices:allgraphics;
@@ -28,6 +29,10 @@
 
 [Buffer:texture_indices] hostvisible = true;
 
+[Image:sky]
+	format               = rgba32;
+	transfer_destination = true;
+
 [Module:deferred_compute] path = modules/compute.rg;
 	[Shader:deferred_compute/shader]
 		path = shaders/basic_deferred.comp.spv;
@@ -38,7 +43,8 @@
 		                 gbuffer/position:compute
 		                 gbuffer/uv:compute
 		                 albedo_textures:compute
-		                 specular_textures:compute;
+		                 specular_textures:compute
+						 sky:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute

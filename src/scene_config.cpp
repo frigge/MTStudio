@@ -41,7 +41,8 @@ void initTextures(RenderGraph::Graph &     graph,
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 		const auto &tx     = assetNode.objects.textures[i];
 		if (!tx.albedo.empty()) {
-			Texture host_tx(tx.albedo.c_str());
+			Texture host_tx;
+			host_tx.load(tx.albedo.c_str());
 			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 			                           renderer.ctx.dev,
 			                           host_tx.width(),
@@ -103,7 +104,8 @@ void initTextures(RenderGraph::Graph &     graph,
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 	    const auto &tx     = assetNode.objects.textures[i];
 	    if (!tx.specular.empty()) {
-		    Texture host_tx(tx.specular.c_str());
+		    Texture host_tx;
+			host_tx.load(tx.specular.c_str());
 		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 		                               renderer.ctx.dev,
 		                               host_tx.width(),

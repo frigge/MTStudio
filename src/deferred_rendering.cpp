@@ -240,4 +240,23 @@ void init_deferred_rendering(App &               app,
 			data[3].color = glm::vec4(glm::vec3(.5), 1);
 		}
 	});
+
+	const char *skyFileName;
+	for (const auto &node : cfg.nodes) {
+		if (node.type == 0) {
+			for (const auto &kv : node.settings) {
+				if (kv.key == "sky") {
+					skyFileName = kv.value.c_str();
+				}
+			}
+		}
+	}
+	Texture skytx;
+	skytx.load(skyFileName, 4);
+	auto &skyImageNode  = graph.getImageNode("sky");
+	skyImageNode.width = skytx.width();
+	skyImageNode.height = skytx.height();
+	skyImageNode.create(&graph, &renderer);
+	RenderGraph::uploadTexture(
+	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);
 }

@@ -2,3 +2,4 @@
 	# geometry    = ../resources/cornell_box.dae;
 	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_deferred.rg;
+	sky         = ../resources/skies/Bistro_Exterior.hdr;
