@@ -17,6 +17,7 @@ layout(binding = COMMON_INPUTS_BINDING_OFFSET + 1) uniform CommonState
 	uint  s;
 	uint  numLights;
 	uint  current_selection;
+	uint  object_under_mouse;
 }
 commonState;
 

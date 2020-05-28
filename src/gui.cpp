@@ -321,8 +321,10 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 	auto &objectIdxImg = graph.imageStore[objectIdxImageNode.idx[0]];
 	cursor *= 1.f/scale;
 	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
-	    cursor.y >= objectIdxImg.height)
+	    cursor.y >= objectIdxImg.height) {
+		app.commonGPUState.object_under_mouse = ~0u;
 		return false;
+	}
 	Array<uint16_t> objectIdx;
 	objectIdx.resize(1);
 	downloadImage(renderer,
@@ -339,10 +341,13 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 		auto *      drawList = ImGui::GetWindowDrawList();
 		auto        color    = IM_COL32(170, 170, 255, 255);
 		drawList->AddText(px + glm::vec2(0, -20), color, name);
+		app.commonGPUState.object_under_mouse = objectIdx[0];
 		if (ImGui::IsItemClicked()) {
 			app.commonGPUState.current_selection = objectIdx[0];
 			return true;
 		}
+	} else {
+		app.commonGPUState.object_under_mouse = ~0u;
 	}
 	return false;
 }

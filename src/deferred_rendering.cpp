@@ -51,6 +51,7 @@ void material_gui(App &               app,
                   const char *        material_module_path)
 {
 	auto idx = app.commonGPUState.current_selection;
+	if (idx == ~0u) return;
 
 	String str;
 	str.format("%s/scene", asset_module_path);

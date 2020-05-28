@@ -102,6 +102,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	uint32_t   s{0};
 	uint32_t   numLights{1};
 	uint32_t   current_selection{~0u};
+	uint32_t   object_under_mouse{~0u};
 };
 
 #define MAX_LIGHTS 16;

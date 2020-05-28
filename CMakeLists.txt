@@ -108,6 +108,7 @@ set(shader_src
   src/shaders/xma.comp
   src/shaders/turbulence.comp
   src/shaders/sine.comp
+  src/shaders/overlay.comp
   )
 
 set(imgui_files

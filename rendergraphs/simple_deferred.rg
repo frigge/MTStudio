@@ -64,10 +64,22 @@
 		# storageimages = accumulation:compute swapchain:compute;
 		storageimages = accumulation:compute imgui/output:compute;
 
+[Module:overlay] path = modules/compute.rg;
+	[Shader:overlay/shader] path = shaders/overlay.comp.spv;
+
+	[DescriptorSet:overlay/desc]
+		ubos          = scene_geometry/vp:compute common_state:compute;
+		textures      = gbuffer/position:compute gbuffer/normal:compute;
+		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+
+	[RenderPass:overlay/rp]
+		dependencies = tonemapping/compute/rp;
+
 [RenderPass:output]
 	dependencies = tonemapping/compute/rp;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]
+		dependencies = overlay/rp;
 		dependencies = tonemapping/compute/rp;
 		dependencies = deferred_compute/rp;
