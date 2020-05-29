@@ -3,6 +3,7 @@
 
 layout (local_size_x = 64) in;
 
+#include "modules/random.glsl"
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
@@ -57,10 +58,20 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 	return pbr_mat;
 }
 
+vec3 lookup_envmap(vec3 dir)
+{
+	vec2 skyUV;
+	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
+	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
+	return texture(sky, skyUV).rgb;
+}
+
 vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 
 {
 	vec3 eye = normalize((vp.view * pos).xyz);
 	vec3 h = normalize(-eye + -directionalLight.dir.xyz);
+
+	vec3 reflection = reflect(eye, n);
 
 	float specular =
 	    cook_torrance(directionalLight.dir.xyz, n, eye, mat.roughness).r;
@@ -101,19 +112,33 @@ void main()
 	uint materialIdx = imageLoad(objectIdx, coord).r;
 	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
 	vec3 shading = vec3(mat.occlusion * vec3(0.2, 0.1, 0.3) * mat.albedo);
-	for (int i = 0; i < commonState.numLights; ++i) {
-		Light directionalLight = standard_light(lights[i], pos.xyz);
-		directionalLight.dir.xyz =
-			(normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
+	for (int i = 0; i < commonState.numLights + 1; ++i) {
+		float prob = 1;
+		Light directionalLight;
+		if (i == commonState.numLights) {
+			//envmap
+			vec3 eye = normalize((vp.view * pos).xyz);
+			uint seed = computeSeed(commonState.s, 2, size);
+			directionalLight.dir = vec4(
+			    sample_ggx(
+			        eye,
+			        n,
+			        randFloat2(ivec2(wang_hash(seed), wang_hash(seed + 1))),
+			        mat.roughness,
+			        prob),
+			    1);
+			directionalLight.color = lookup_envmap(directionalLight.dir.xyz);
+		} else {
+			directionalLight = standard_light(lights[i], pos.xyz);
+			directionalLight.dir.xyz =
+			    (normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
+		}
 
-		shading += compute_shading(mat, directionalLight, pos, n);
+		shading += compute_shading(mat, directionalLight, pos, n) / prob;
 	}
 	if (normal.a < 0.5) {
-		vec2 skyUV;
 		Ray ray = createCameraRay(vec2(coord) + 0.5f, size, inverse(vp.view), inverse(vp.proj));
-		skyUV.s = (atan(ray.dir.x, ray.dir.z) + PI) / (2 * PI);
-		skyUV.t = max(0.f, min(1.f, acos(ray.dir.y) / PI));
-		shading = texture(sky, skyUV).rgb;
+		shading = lookup_envmap(ray.dir);
 	}
 
 	imageStore(outdiffuse, coord, vec4(shading, 1));

@@ -54,7 +54,7 @@
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;
 
-[Module:accumulation] path = modules/xma.rg;
+[Module:accumulation] path = modules/accumulation.rg;
 	[RenderPass:accumulation/compute/rp]
 		dependencies = deferred_compute/rp;
 
