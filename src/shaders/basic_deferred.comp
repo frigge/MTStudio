@@ -110,9 +110,9 @@ void main()
 	}
 	if (normal.a < 0.5) {
 		vec2 skyUV;
-		vec3 eye = normalize((vp.view * pos).xyz);
-		skyUV.s = (atan(eye.x, eye.z) + PI) / (2 * PI);
-		skyUV.t = max(0.f, min(1.f, acos(eye.y) / PI));
+		Ray ray = createCameraRay(vec2(coord) + 0.5f, size, inverse(vp.view), inverse(vp.proj));
+		skyUV.s = (atan(ray.dir.x, ray.dir.z) + PI) / (2 * PI);
+		skyUV.t = max(0.f, min(1.f, acos(ray.dir.y) / PI));
 		shading = texture(sky, skyUV).rgb;
 	}
 
