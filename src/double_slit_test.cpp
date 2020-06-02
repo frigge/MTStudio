@@ -1168,7 +1168,7 @@ void init_double_slit_test(App &               app,
 			             "Show Hologram Geometry Wireframe",
 			             &hologram_geo_wireframe_pipeline_node.enabled)) {
 				     for (uint32_t i = 0;
-				          i < renderer.ctx.swapchain.images.size();
+				          i < renderer.MAX_FRAMES_IN_FLIGHT;
 				          ++i) {
 					     graph.getRenderPassNode("gbuffer/gbuffer")
 					         .fillCommandBuffer(&graph, &renderer, i);
@@ -1183,7 +1183,7 @@ void init_double_slit_test(App &               app,
 					 auto &wire_pipeline_node = graph.getPipelineNode("hologram_gbuffer_wire/pipeline");
 				     wire_pipeline_node.enabled = !settings.capture_speckle;
 
-					 for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+					 for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 					     graph.getRenderPassNode("hologram_view/gbuffer")
 					         .fillCommandBuffer(&graph, &renderer, i);
 				     }
@@ -1261,7 +1261,7 @@ void init_double_slit_test(App &               app,
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    if (!settings.cdf_cmd_buffers_initialized) {
-			    for (uint32_t i = 0; i < renderer.ctx.swapchain.images.size();
+			    for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT;
 			         ++i) {
 				    {
 						auto &aperturePDFImageNode =

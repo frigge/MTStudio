@@ -21,8 +21,9 @@ void init_simple_raymarcher(App &               app,
 	spherePipelineNode.compute_threads =
 	    volumeImageNode.width * volumeImageNode.height * volumeImageNode.depth;
 
-	RenderQueueElement computeQueue;
-	graph.createRenderQueue(computeQueue, "sphere_volume/rp");
+	uint32_t queueIdx     = graph.createRenderQueue("sphere_volume/rp");
+	auto &   computeQueue = graph.queues[queueIdx];
+
 	app.update_callbacks.push_back(
 	    [computeQueue](RenderGraph::Graph &graph,
 	                   Renderer &          renderer,

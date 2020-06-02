@@ -33,7 +33,7 @@ void initTextures(RenderGraph::Graph &     graph,
 			materialToObjectMapping[matIdx].add(i);
 	}
 
-	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 		albedoTexturesNode.idx.push_back(graph.imageStore.size());
 	}
 
@@ -89,7 +89,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		imageStoreSize++;
 	}
 
-	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 		for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
 			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
 			                             albedoTexturesNode.idx[0] + j);
@@ -98,7 +98,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		}
 	}
 
-	for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 		specularTexturesNode.idx.push_back(graph.imageStore.size());
 	}
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
@@ -140,12 +140,12 @@ void initTextures(RenderGraph::Graph &     graph,
     }
 
 	if (graph.imageStore.size() == imageStoreSize) {
-		for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+		for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 			specularTexturesNode.idx[i] = imageStoreSize - 1;
 		}
 	}
 
-    for (int i = 0; i < renderer.ctx.swapchain.images.size(); ++i) {
+    for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 	    for (int j = 0; j < specularTexturesNode.array_size; ++j) {
 			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
 			                             specularTexturesNode.idx[0] + j);

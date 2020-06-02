@@ -358,11 +358,11 @@ void mainLoop(App &               app,
 		const auto &scene = app.scenes[app.active_scene];
 		str.format("%s/vp", scene.modulePath.begin());
 		updateCameraBuffer(
-		    graph, renderer, str.begin(), app.cameras[scene.camIdx], idx);
-		update(app, graph, renderer, idx, delta);
+		    graph, renderer, str.begin(), app.cameras[scene.camIdx], renderer.currentFrame);
+		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			gui_update(app, window, graph, renderer, delta, idx);
-		renderer.draw(idx);
+			gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+		renderer.draw(graph.queues[0], renderer.currentFrame);
 		renderer.present(idx);
 		if (!app.paused)
 			++app.commonGPUState.s;
@@ -431,10 +431,10 @@ int main(int argc, char **argv)
 			    cfg::load_render_graph(sceneConfig.rendergraph_file, width, height);
 			
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-				graph.createRenderQueue(renderer.queue, "imgui/imgui");
+				graph.createRenderQueue("imgui/imgui");
 				gui_init(window, graph, renderer);
 			} else {
-				graph.createRenderQueue(renderer.queue, graph.renderPassNodes.last().name);
+				graph.createRenderQueue(graph.renderPassNodes.last().name);
 				glfwSetMouseButtonCallback(window, mousePressCallback);
 			}
 
@@ -443,6 +443,7 @@ int main(int argc, char **argv)
 
 			graph.configureRenderer(&renderer);
 			mainLoop(app, window, graph, renderer);
+			renderer.ctx.dev.waitIdle();
 		}
 	}
 	glfwTerminate();
