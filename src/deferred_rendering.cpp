@@ -3,6 +3,7 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include "cdf_computation.h"
 
 #include "deferred_rendering.h"
 
@@ -82,83 +83,6 @@ void material_gui(App &               app,
 	}
 }
 
-void copy_image(vk::CommandBuffer cmd,
-                vk::Image &       src,
-                vk::Image &       dst,
-                uint32_t          width,
-                uint32_t          height,
-                vk::ImageLayout   oldLayout,
-                vk::ImageLayout   newLayout)
-{
-	using StageFlags  = vk::PipelineStageFlagBits;
-	using AccessFlags = vk::AccessFlagBits;
-
-	if (newLayout == vk::ImageLayout::eUndefined)
-		newLayout = oldLayout;
-
-	auto srcBarrier = Image::getMemoryBarrier(src, 1);
-	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
-	    .setDstAccessMask(AccessFlags::eTransferRead)
-	    .setOldLayout(oldLayout)
-	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
-
-	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
-	                    StageFlags::eTransfer,
-	                    {},
-	                    {},
-	                    {},
-	                    {srcBarrier});
-
-	auto dstBarrier = Image::getMemoryBarrier(dst, 1);
-	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
-	    .setOldLayout(vk::ImageLayout::eUndefined)
-	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
-
-	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
-	                    StageFlags::eTransfer,
-	                    {},
-	                    {},
-	                    {},
-	                    {dstBarrier});
-
-	vk::ImageCopy region;
-	region.setExtent({width, height, 1});
-	region.srcSubresource.setLayerCount(1).setAspectMask(
-	    vk::ImageAspectFlagBits::eColor);
-	region.dstSubresource.setLayerCount(1).setAspectMask(
-	    vk::ImageAspectFlagBits::eColor);
-	cmd.copyImage(src,
-	              vk::ImageLayout::eTransferSrcOptimal,
-	              dst,
-	              vk::ImageLayout::eTransferDstOptimal,
-	              1,
-	              &region);
-
-	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
-	    .setNewLayout(oldLayout)
-	    .setSrcAccessMask(AccessFlags::eTransferWrite)
-	    .setDstAccessMask(AccessFlags::eShaderRead);
-
-	cmd.pipelineBarrier(StageFlags::eTransfer,
-	                    StageFlags::eAllCommands,
-	                    {},
-	                    {},
-	                    {},
-	                    {srcBarrier});
-
-	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
-	    .setDstAccessMask(AccessFlags::eShaderRead)
-	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
-	    .setNewLayout(newLayout);
-
-	cmd.pipelineBarrier(StageFlags::eTransfer,
-	                    vk::PipelineStageFlagBits::eAllCommands,
-	                    {},
-	                    {},
-	                    {},
-	                    {dstBarrier});
-}
-
 void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &outputNode = graph.getRenderPassNode("output");
@@ -179,6 +103,32 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 					   vk::ImageLayout::ePresentSrcKHR);
 		    cmd.end();
 	    };
+}
+
+void init_sky_cdf(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	static bool initialized = false;
+	if (!initialized) {
+		initialized = true;
+		auto &pdfImageNode = graph.getImageNode("sky_cdf_images/pdf");
+		auto &cdfNode      = graph.getImageNode("sky_cdf_images/cdf");
+		auto &tmpCDFNode   = graph.getImageNode("sky_cdf_images/cdf_tmp");
+
+		compute_cdf_2d(
+		    graph, renderer, pdfImageNode, cdfNode, tmpCDFNode, "sky_cdf");
+
+		uint32_t queueIdx = graph.createRenderQueue("sky_cdf/cdf_v/rp");
+		//update transitions
+		graph.fillCommandBuffers(&renderer);
+		{
+			OneShotCommandBuffer cmd(
+				renderer.ctx.dev, renderer.ctx.commandPool, renderer.ctx.graphicsQueue);
+			renderer.executeQueue(cmd.cmd, graph.queues[queueIdx], 0);
+		}
+		//restore previous transitions
+		create_layout_transitions(graph, graph.queues[0]);
+		graph.fillCommandBuffers(&renderer);
+	}
 }
 
 void init_deferred_rendering(App &               app,
@@ -223,6 +173,9 @@ void init_deferred_rendering(App &               app,
 	                                  Renderer &          renderer,
 	                                  uint32_t            i,
 	                                  float               delta) {
+		if (graph.imageNodeMap.contains("sky")) {
+			init_sky_cdf(graph, renderer);
+		}
 		if (graph.bufferNodeMap.contains("lights")) {
 			auto &       lightBufferNode = graph.getBufferNode("lights");
 			BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
@@ -251,11 +204,29 @@ void init_deferred_rendering(App &               app,
 			}
 		}
 	}
+
 	Texture skytx;
 	skytx.load(skyFileName, 4);
 	auto &skyImageNode  = graph.getImageNode("sky");
 	skyImageNode.width = skytx.width();
 	skyImageNode.height = skytx.height();
+
+	auto &skypdfPipelineNode  = graph.getPipelineNode("sky_pdf/pipe");
+	auto &skycdfuPipelineNode = graph.getPipelineNode("sky_cdf/cdf_u/pipe");
+	auto &skycdfvPipelineNode = graph.getPipelineNode("sky_cdf/cdf_v/pipe");
+	skypdfPipelineNode.compute_threads  = skytx.width() * skytx.height();
+	skycdfuPipelineNode.compute_threads = skytx.width() * skytx.height();
+	skycdfvPipelineNode.compute_threads = skytx.width() * skytx.height();
+	auto &skypdfImageNode  = graph.getImageNode("sky_cdf_images/pdf");
+	auto &skycdfNode       = graph.getImageNode("sky_cdf_images/cdf");
+	auto &skytmpCDFNode    = graph.getImageNode("sky_cdf_images/cdf_tmp");
+	skypdfImageNode.width  = skytx.width();
+	skypdfImageNode.height = skytx.height();
+	skycdfNode.width       = skytx.width();
+	skycdfNode.height      = skytx.height() + 1;
+	skytmpCDFNode.width    = skytx.width();
+	skytmpCDFNode.height   = skytx.height() + 1;
+
 	skyImageNode.create(&graph, &renderer);
 	RenderGraph::uploadTexture(
 	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);

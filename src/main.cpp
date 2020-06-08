@@ -357,8 +357,10 @@ void mainLoop(App &               app,
 		String str;
 		const auto &scene = app.scenes[app.active_scene];
 		str.format("%s/vp", scene.modulePath.begin());
-		updateCameraBuffer(
-		    graph, renderer, str.begin(), app.cameras[scene.camIdx], renderer.currentFrame);
+		if (graph.bufferNodeMap.contains(str)) {
+			updateCameraBuffer(
+				graph, renderer, str.begin(), app.cameras[scene.camIdx], renderer.currentFrame);
+		}
 		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
 			gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
@@ -421,6 +423,7 @@ int main(int argc, char **argv)
 		Renderer renderer(glfwext, count);
 		auto *window = createWindow(renderer.ctx, sceneConfig.name);
 		glfwSetKeyCallback(window, keyboardCallback);
+		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
 		auto width         = renderer.ctx.swapchain.width;
 		auto height        = renderer.ctx.swapchain.height;

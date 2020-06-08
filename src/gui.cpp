@@ -10,6 +10,7 @@
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
 
+#include "node_editor.h"
 #include "gui.h"
 
 //@EXERCISE_FN 04
@@ -117,6 +118,7 @@ void initDockLayout(App &app)
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
+	ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
 	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
 	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
 	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
@@ -141,7 +143,7 @@ bool drawMainWindow(App &app)
 	flags |= ImGuiWindowFlags_NoDocking;
 	// flags |= ImGuiWindowFlags_ChildWindow;
 
-	ImGui::Begin("Hello World", &open, flags);
+	ImGui::Begin("Main Window", &open, flags);
 	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
 
 	app.dockspace_id = ImGui::GetID("MyDockSpace");
@@ -412,7 +414,9 @@ bool common_viewport_gui(App &               app,
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
-	clicked_something = picking(app, graph, renderer, final_scale);
+	if (graph.imageNodeMap.contains("gbuffer/objectidx")) {
+		clicked_something = picking(app, graph, renderer, final_scale);
+	}
 	auto &scene = app.scenes[app.active_scene];
 	{
 		String str;
@@ -536,8 +540,13 @@ void draw_outliner_nodes(App &                  app,
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	const auto &scene = app.scenes[app.active_scene];
-	auto &sceneAssetNode = graph.getAssetNode(
-	    (StringBuilder() + scene.modulePath + "/scene").build().begin());
+	String scene_path = (StringBuilder() + scene.modulePath + "/scene").build();
+	if (!graph.assetNodeMap.contains(scene_path)) {
+		return;
+	}
+	ImGui::Begin("Outliner");
+
+	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
 	auto &meshData = sceneAssetNode.objects.meshData;
 
 	ImGui::Text("Scene: %s", scene.modulePath.begin());
@@ -642,9 +651,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	}
 	draw_outliner_nodes(app, graph, objects, filter);
 	ImGui::EndChild();
-
-	static bool show_demo_window = true;
-	ImGui::ShowDemoWindow(&show_demo_window);
+	ImGui::End();
 }
 
 void drawGUI(App &               app,
@@ -672,9 +679,10 @@ void drawGUI(App &               app,
 			captureMouse(app, window);
 	}
 	ImGui::End();
-	ImGui::Begin("Outliner");
+	draw_node_graph(app, graph, renderer);
+
 	draw_outliner(app, graph, renderer);
-	ImGui::End();
+
 	ImGui::Begin("Properties");
 	common_properties_gui(app, graph, renderer, delta);
 	for (auto cb : app.gui_callbacks) {

@@ -18,14 +18,6 @@ struct alignas(32) Material
 };
 }  // namespace pbr
 
-void copy_image(vk::CommandBuffer cmd,
-                vk::Image &       src,
-                vk::Image &       dst,
-                uint32_t          width,
-                uint32_t          height,
-                vk::ImageLayout   oldlayout,
-                vk::ImageLayout   newLayout = vk::ImageLayout::eUndefined);
-
 void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer);
 
 void material_gui(App &               app,

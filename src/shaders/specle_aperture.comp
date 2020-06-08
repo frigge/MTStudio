@@ -42,7 +42,7 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = vec2(coord) / vec2(size);
 
-	int i = commonState.s;
+	uint i = commonState.s;
 	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	int   phase_bin;

@@ -19,6 +19,8 @@
 
 #include "defer.h"
 #include "deferred_rendering.h"
+#include "cdf_computation.h"
+
 #include "double_slit_test.h"
 
 namespace
@@ -402,99 +404,6 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 		    cmd.cmd, stagingBuffer.ref, instanceDataBuffer.buffers[0].ref);
 		accelNode.buildAccelerationStructure(
 		    cmd.cmd, &graph, &renderer, true, true);
-	}
-}
-
-void compute_cdf_2d(RenderGraph::Graph &    graph,
-                    Renderer &              renderer,
-                    RenderGraph::ImageNode &srcImageNode,
-                    RenderGraph::ImageNode &dstImageNode,
-                    RenderGraph::ImageNode &tmpImageNode,
-                    const char *            cdf_module_path,
-                    uint32_t                idx)
-{
-	auto & srcImage = graph.imageStore[srcImageNode.idx[idx]];
-	auto & dstImage = graph.imageStore[dstImageNode.idx[idx]];
-	auto & tmpImage = graph.imageStore[tmpImageNode.idx[idx]];
-	String str;
-
-	{
-		str.format("%s/cdf_u/pipe", cdf_module_path);
-		auto &cdfPipelineNode =
-		    graph.getPipelineNode(str.begin());
-		str.zero();
-		str.format("%s/cdf_u/rp", cdf_module_path);
-		auto &cdfRenderPassNode =
-		    graph.getRenderPassNode(str.begin());
-		str.zero();
-		auto cmd =
-		    cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, idx);
-		Deferred destroy_cmd([&cmd]() { cmd.end(); });
-
-		cdfRenderPassNode.preTransitions(&graph, &renderer, idx);
-
-		uint32_t threadCnt = srcImage.width * (srcImage.height + 1) + 64;
-		auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
-		pipeline.bind(cmd);
-		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
-
-		copy_image(cmd,
-		           srcImage.image,
-		           dstImage.image,
-		           srcImage.width,
-		           srcImage.height,
-		           vk::ImageLayout::eGeneral);
-		for (uint32_t i = 0; i < ceil(log2(double(srcImage.width))); ++i) {
-			copy_image(cmd,
-			           dstImage.image,
-			           tmpImage.image,
-			           dstImage.width,
-			           dstImage.height,
-			           vk::ImageLayout::eGeneral);
-			cmd.pushConstants(*pipeline.pipelineLayout,
-			                  vk::ShaderStageFlagBits::eCompute,
-			                  0,
-			                  sizeof(uint32_t),
-			                  &i);
-			cmd.dispatch(threadCnt / 64, 1, 1);
-		}
-	}
-	{
-		str.format("%s/cdf_v/pipe", cdf_module_path);
-		auto &cdfPipelineNode =
-		    graph.getPipelineNode(str.begin());
-		str.zero();
-		str.format("%s/cdf_v/rp", cdf_module_path);
-		auto &cdfRenderPassNode =
-		    graph.getRenderPassNode(str.begin());
-		str.zero();
-
-		auto cmd =
-		    cdfRenderPassNode.beginSubCommandBuffer(&graph, &renderer, idx);
-		Deferred destroy_cmd([&cmd]() { cmd.end(); });
-
-		uint32_t threadCnt = srcImage.width + 64;
-		auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
-		pipeline.bind(cmd);
-		cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);
-
-		for (uint32_t i = 0;
-		     i < ceil(log2(double(srcImage.height)));
-		     ++i) {
-			copy_image(cmd,
-			           dstImage.image,
-			           tmpImage.image,
-			           dstImage.width,
-			           dstImage.height,
-			           vk::ImageLayout::eGeneral);
-			cmd.pushConstants(*pipeline.pipelineLayout,
-			                  vk::ShaderStageFlagBits::eCompute,
-			                  0,
-			                  sizeof(uint32_t),
-			                  &i);
-			cmd.dispatch(threadCnt / 64, 1, 1);
-		}
-		cdfRenderPassNode.postTransitions(&graph, &renderer, idx);
 	}
 }
 
@@ -1261,41 +1170,36 @@ void init_double_slit_test(App &               app,
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    if (!settings.cdf_cmd_buffers_initialized) {
-			    for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT;
-			         ++i) {
-				    {
-						auto &aperturePDFImageNode =
-							graph.getImageNode("aperture_cdf/pdf");
-						auto &apertureCDFNode =
-							graph.getImageNode("aperture_cdf/cdf");
-						auto &tmpCDFNode =
-							graph.getImageNode("aperture_cdf/tmp_cdf");
+			    {
+				    auto &aperturePDFImageNode =
+				        graph.getImageNode("aperture_cdf/pdf");
+				    auto &apertureCDFNode =
+				        graph.getImageNode("aperture_cdf/cdf");
+				    auto &tmpCDFNode =
+				        graph.getImageNode("aperture_cdf/tmp_cdf");
 
-						compute_cdf_2d(graph,
-									   renderer,
-									   aperturePDFImageNode,
-									   apertureCDFNode,
-									   tmpCDFNode,
-									   "aperture_cdf/cdf_computation",
-									   i);
-					}
-					
-				    {
-						auto &hologramPDFImageNode =
-							graph.getImageNode("hologram_sample_pdf");
-						auto &hologramCDFNode =
-							graph.getImageNode("hologram_sample_cdf");
-						auto &tmpCDFNode =
-							graph.getImageNode("hologram_sample_cdf_tmp");
+				    compute_cdf_2d(graph,
+				                   renderer,
+				                   aperturePDFImageNode,
+				                   apertureCDFNode,
+				                   tmpCDFNode,
+				                   "aperture_cdf/cdf_computation");
+			    }
 
-						compute_cdf_2d(graph,
-									   renderer,
-									   hologramPDFImageNode,
-									   hologramCDFNode,
-									   tmpCDFNode,
-									   "compute_hologram_geometry_cdf",
-									   i);
-					}
+			    {
+				    auto &hologramPDFImageNode =
+				        graph.getImageNode("hologram_sample_pdf");
+				    auto &hologramCDFNode =
+				        graph.getImageNode("hologram_sample_cdf");
+				    auto &tmpCDFNode =
+				        graph.getImageNode("hologram_sample_cdf_tmp");
+
+				    compute_cdf_2d(graph,
+				                   renderer,
+				                   hologramPDFImageNode,
+				                   hologramCDFNode,
+				                   tmpCDFNode,
+				                   "compute_hologram_geometry_cdf");
 			    }
 			    settings.cdf_cmd_buffers_initialized = true;
 		    }

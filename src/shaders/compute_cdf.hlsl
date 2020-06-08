@@ -1,14 +1,20 @@
 [[vk::binding(0)]] RWTexture2D<float> input_image;
 [[vk::binding(1)]] RWTexture2D<float> output_image;
 
-[[vk::push_constant]] int invocation;
+struct PushConstant
+{
+	int invocation;
+};
 
+[[vk::push_constant]] ConstantBuffer<PushConstant> _;
+
+[numthreads(64, 1, 1)]
 void cdf_u(uint3 GlobalInvocationID : SV_DispatchThreadID)
 {
 	uint idx = GlobalInvocationID.x;
 	int2 size;
 	input_image.GetDimensions(size.x, size.y);
-	int dist = 1 << invocation;
+	int dist = 1 << _.invocation;
 	int2 coord = int2(int(idx % size.x), int(idx / size.x));
 
 	if (idx >= size.x * (size.y - 1) || (coord.x - dist) < 0) return;
@@ -19,6 +25,7 @@ void cdf_u(uint3 GlobalInvocationID : SV_DispatchThreadID)
 	output_image[coord] = value + neighbour_value;
 }
 
+[numthreads(64, 1, 1)]
 void cdf_v(uint3 GlobalInvocationID : SV_DispatchThreadID)
 {
 	uint idx = GlobalInvocationID.x;
@@ -26,7 +33,7 @@ void cdf_v(uint3 GlobalInvocationID : SV_DispatchThreadID)
 	input_image.GetDimensions(size.x, size.y);
 	if (idx > size.x) return;
 
-	int dist = 1 << invocation;
+	int dist = 1 << _.invocation;
 
 	int2 coord = int2(idx, size.y - 1);
 	if (idx - dist < 0) {

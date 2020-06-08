@@ -21,13 +21,23 @@
 #define IMGUI_API MT_DLL_EXPORT
 #endif
 
-#define IM_VEC2_CLASS_EXTRA    \
-	ImVec2(const glm::vec2 &f) \
-	{                          \
-		x = f.x;               \
-		y = f.y;               \
-	}                          \
-	operator glm::vec2() const { return glm::vec2(x, y); }
+#include "vec.h"
+
+#define IM_VEC2_CLASS_EXTRA                                \
+	ImVec2(const glm::vec2 &f)                             \
+	{                                                      \
+		x = f.x;                                           \
+		y = f.y;                                           \
+	}                                                      \
+                                                           \
+	ImVec2(const Vec2f &f)                                 \
+	{                                                      \
+		x = f.x;                                           \
+		y = f.y;                                           \
+	}                                                      \
+                                                           \
+	operator glm::vec2() const { return glm::vec2(x, y); } \
+	operator Vec2f() const { return Vec2f{x, y}; }
 
 #include "imgui.h"
 #include "imgui_internal.h"

@@ -29,7 +29,7 @@ void main()
 	ivec2 size = imageSize(accumbuffer).xy;
 	if (idx > size.x * size.y) return;
 
-	int i = commonState.s;
+	uint i = commonState.s;
 	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
