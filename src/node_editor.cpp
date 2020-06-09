@@ -14,7 +14,8 @@ struct Rect
 	Vec2f br;
 };
 
-Array<Vec2f>  nodePositions;
+hashmap<String, uint32_t> nodeMap;
+Array<Vec2f>              nodePositions;
 
 Rect get_inner_node_rect(int i)
 {
@@ -109,9 +110,12 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		const auto &queue = graph.queues[i];
 		for (uint32_t j = 0; j < queue.queue.size(); ++j) {
 			const auto &rpNode = graph.renderPassNodes[j];
+			nodeMap.insert(rpNode.name, nodePositions.size());
 			nodePositions.add(
 			    {100 + (columnwidth * 2) * i, 200 + (outerNodeSize.y + 30) * j});
 			for (uint32_t k = 0; k < rpNode.pipelines.size(); ++k) {
+				cosnt auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[k]];
+				nodeMap.insert(rpNode.name, nodePositions.size());
 				nodePositions.add({100 + (columnwidth * 2 + columnwidth) * i,
 				                   200 + (outerNodeSize.y + 30) * j});
 			}
