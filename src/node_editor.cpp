@@ -114,7 +114,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			nodePositions.add(
 			    {100 + (columnwidth * 2) * i, 200 + (outerNodeSize.y + 30) * j});
 			for (uint32_t k = 0; k < rpNode.pipelines.size(); ++k) {
-				cosnt auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[k]];
+				const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[k]];
 				nodeMap.insert(rpNode.name, nodePositions.size());
 				nodePositions.add({100 + (columnwidth * 2 + columnwidth) * i,
 				                   200 + (outerNodeSize.y + 30) * j});

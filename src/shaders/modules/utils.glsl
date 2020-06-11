@@ -70,6 +70,7 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
+	r.dir.y *= -1;
 	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
 
 	return r;
