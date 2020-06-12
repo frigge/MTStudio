@@ -237,12 +237,14 @@ void loadScene(RenderGraph::Graph &    graph,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
 
-	initTextures(graph,
-	             renderer,
-	             assetNode,
-	             graph.getImageNode("albedo_textures"),
-	             graph.getImageNode("specular_textures"),
-				 graph.getBufferNode("texture_indices"));
+	if (graph.bufferNodeMap.contains("texture_indices")) {
+		initTextures(graph,
+					 renderer,
+					 assetNode,
+					 graph.getImageNode("albedo_textures"),
+					 graph.getImageNode("specular_textures"),
+					 graph.getBufferNode("texture_indices"));
+	}
 }
 
 //@EXERCISE_FN 04

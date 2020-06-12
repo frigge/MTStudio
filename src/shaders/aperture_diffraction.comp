@@ -14,7 +14,7 @@ layout (binding = 3) buffer Lights {
 };
 
 #define MAX_PHASE_BINS 8
-layout(binding = 5,  rgba32f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
+layout(binding = 5,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
 #define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
 #include "modules/wave_optics.glsl"
@@ -23,11 +23,10 @@ layout(binding = 6,  rgba32f) uniform image2D   output_image;
 layout(binding = 7,  rgba16f) uniform image2D   position;
 layout(binding = 8,  rgba16f) uniform image2D   normal;
 layout(binding = 9, r32f)     uniform image2D   aperture_cdf;
-// layout(binding = 10, r32f)    uniform image2D   phase_shift_tx;
-layout(binding = 10, r32f)    uniform image2D   light_visibility;
+// layout(binding = 10, r32f)    uniform image2D   light_visibility;
 
-layout(binding = 11)          uniform sampler2D aperture_pdf;
-layout(binding = 12)          uniform sampler2D aperture;
+layout(binding = 10)          uniform sampler2D aperture_pdf;
+layout(binding = 11)          uniform sampler2D aperture;
 
 layout (binding = 4) buffer Apertures {
 	Aperture aperture_settings;
@@ -120,15 +119,15 @@ void main()
 		}
 	}
 
-	float wavelength_scale = 1.f / pow(10, 5);
+	float wavelength_scale = 1.f / pow(10, 2);
 
 	vec4 p = imageLoad(position, coord);
 	vec3 new_color = vec3(0);
 
 	vec3 aperture_normal = aperture_settings.normal.xyz * -1.f;
 
+	vec3 n = imageLoad(normal, coord).xyz;
 	if (p.a > 0.f) {
-		vec3 n    = imageLoad(normal, coord).xyz;
 		vec3 hitp = p.xyz;
 
 		vec2 aperture_size =
@@ -208,7 +207,8 @@ void main()
 		Light std_point_light = standard_light(
 		    PointLight(vec4(point_light.pos, 1), vec4(point_light.color, 1)), hitp);
 
-		float light_vis = 1.f - imageLoad(light_visibility, coord).r;
+		// float light_vis = 1.f - imageLoad(light_visibility, coord).r;
+		float light_vis = 1;
 
 		float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
 		                        (std_point_light.dir.w * std_point_light.dir.w);

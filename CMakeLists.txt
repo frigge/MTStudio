@@ -70,12 +70,14 @@ set(shader_src
   src/shaders/gbuffer.vert
   src/shaders/gbuffer_jittered.vert
   src/shaders/gbuffer.frag
+  src/shaders/gbuffer_no_textures.frag
   src/shaders/gbuffer_debug_normal.frag
   src/shaders/gbuffer_pos.frag
   src/shaders/deferred.vert
   src/shaders/deferred.frag
   src/shaders/basic_deferred.frag
   src/shaders/basic_deferred.comp
+  src/shaders/pbr_deferred.comp
   src/shaders/diffuse_forward.frag
   src/shaders/diffuse_forward.vert
   src/shaders/deferred_rt_shadows.comp

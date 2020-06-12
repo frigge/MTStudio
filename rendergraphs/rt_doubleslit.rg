@@ -4,7 +4,7 @@
 	arraysize					 = 8;
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
-	format                       = rgba32;
+	format                       = rgba16;
 
 [Image:aperture]
 	per_swapchain_image          = false;
@@ -47,8 +47,11 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics common_state:vertex;
+		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
+
+	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
+	[Shader:gbuffer/frag] path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
@@ -57,16 +60,16 @@
 	inherit_swapchain_resolution = true;
 	format                       = rgba32;
 
-[Module:rt_occlusion] path = modules/raytraced_occlusion.rg;
-	[AccelerationStructure:rt_occlusion/accel]
-		asset = scene_geometry/scene;
+# [Module:rt_occlusion] path = modules/raytraced_occlusion.rg;
+# 	[AccelerationStructure:rt_occlusion/accel]
+# 		asset = scene_geometry/scene;
 
-	[DescriptorSet:rt_occlusion/raytracing]
-		storageimages = gbuffer/position:raygen #ray origin
-		                ray_direction:raygen;
+# 	[DescriptorSet:rt_occlusion/raytracing]
+# 		storageimages = gbuffer/position:raygen #ray origin
+# 		                ray_direction:raygen;
 
-	[RenderPass:rt_shadows/raytracer]
-		dependencies = gbuffer/gbuffer;
+# 	[RenderPass:rt_shadows/raytracer]
+# 		dependencies = gbuffer/gbuffer;
 
 # [Module:rt_shadows] path = modules/raytraced_shadows.rg;
 # 	[AccelerationStructure:rt_shadows/accel]
@@ -116,7 +119,8 @@
 		path = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
-		dependencies = specle/rp rt_shadows/raytracer
+		dependencies = specle/rp
+		               gbuffer/gbuffer
 		               aperture_cdf/cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
@@ -128,9 +132,9 @@
 		                 raw_image:compute
 		                 gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 aperture_cdf/cdf:compute
+		                 aperture_cdf/cdf:compute;
 		                 # phase_shift_tx:compute
-		                 rt_occlusion/hit:compute;
+		                 # rt_occlusion/hit:compute;
 		textures       = aperture_cdf/pdf:compute
 		                 aperture:compute;
 
@@ -159,7 +163,7 @@
 [Module:hologram_geometry] path = modules/geometry.rg;
 
 [DescriptorSet:hologram_gbuffer_wire_desc]
-	ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
+	ubos           = hologram_geometry/vp:allgraphics common_state:allgraphics;
 	storagebuffers = scene_geometry/transformations:allgraphics;
 
 [DescriptorSet:gbuffer_wire_desc]
@@ -167,12 +171,16 @@
 	storagebuffers = hologram_geometry/transformations:allgraphics;
 
 [Module:gbuffer_wire] path = modules/gbuffer_pipeline.rg;
+	[Shader:gbuffer_wire/frag] path = shaders/gbuffer_no_textures.frag.spv;
+
 	[Pipeline:gbuffer_wire/pipeline]
 		assets         = hologram_geometry/scene;
 		descriptorsets = gbuffer_wire_desc;
 		polygonmode    = line;
 
 [Module:hologram_gbuffer_wire] path = modules/gbuffer_pipeline.rg;
+	[Shader:hologram_gbuffer_wire/frag] path = shaders/gbuffer_no_textures.frag.spv;
+
 	[Pipeline:hologram_gbuffer_wire/pipeline]
 		assets         = scene_geometry/scene;
 		descriptorsets = hologram_gbuffer_wire_desc;
@@ -182,6 +190,8 @@
 		pipelines = gbuffer_wire/pipeline;
 
 [Module:hologram_view] path = modules/gbuffer.rg;
+	[Shader:hologram_view/frag] path = shaders/gbuffer_no_textures.frag.spv;
+
 	[DescriptorSet:hologram_view/desc]
 		ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
 		storagebuffers = hologram_geometry/transformations:allgraphics;
@@ -201,7 +211,8 @@
 
 	[DescriptorSet:hologram_deferred/desc]
 		ubos           = hologram_geometry/vp:compute common_state:compute;
-		textures       = hologram_view/normal:compute hologram_view/position:compute;
+		textures       = hologram_view/normal:compute
+		                 hologram_view/position:compute;
 		storageimages  = hologram_view/objectidx:compute raw_image:compute;
 		storagebuffers = hologram_materials/albedo:compute
 		                 hologram_materials/roughness:compute
@@ -211,9 +222,18 @@
 		dependencies = hologram_view/gbuffer;
 		enabled      = false;
 
-[Image:hologram_sample_pdf]     format = r32;
-[Image:hologram_sample_cdf]     format = r32;
-[Image:hologram_sample_cdf_tmp] format = r32;
+[Image:hologram_sample_pdf]
+	transfer_source = true;
+	format = r32;
+
+[Image:hologram_sample_cdf]
+	transfer_destination = true;
+	transfer_source = true;
+	format = r32;
+
+[Image:hologram_sample_cdf_tmp]
+	transfer_destination = true;
+	format = r32;
 
 [DescriptorSet:output_hologram_sample_pdf] textures = hologram_sample_pdf:allgraphics;
 [DescriptorSet:output_hologram_sample_cdf] textures = hologram_sample_cdf:allgraphics;

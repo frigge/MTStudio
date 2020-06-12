@@ -60,7 +60,7 @@
 
 [Module:deferred_compute] path = modules/compute.rg;
 	[Shader:deferred_compute/shader]
-		path = shaders/basic_deferred.comp.spv;
+		path = shaders/pbr_deferred.comp.spv;
 	
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute common_state:compute;
@@ -79,7 +79,7 @@
 	[RenderPass:deferred_compute/rp]
 		dependencies = gbuffer/gbuffer;
 
-[Module:accumulation] path = modules/accumulation.rg;
+[Module:accumulation] path = modules/xma.rg;
 	[RenderPass:accumulation/compute/rp]
 		dependencies = deferred_compute/rp;
 
