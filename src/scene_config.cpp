@@ -223,14 +223,18 @@ void loadScene(RenderGraph::Graph &    graph,
 	    assetNode.objects.meshData.perVertex.positions,
 	    posBufferNode.buffers[0]);
 
-	RenderGraph::AssetNode::uploadData(
-	    &renderer,
-	    assetNode.objects.meshData.perVertex.normals,
-	    normalBufferNode.buffers[0]);
-
-	RenderGraph::AssetNode::uploadData(&renderer,
-	                                   assetNode.objects.meshData.perVertex.uvs,
-	                                   uvBufferNode.buffers[0]);
+	if (!normalBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.normals,
+			normalBufferNode.buffers[0]);
+	}
+	
+	if (!uvBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(&renderer,
+										assetNode.objects.meshData.perVertex.uvs,
+										uvBufferNode.buffers[0]);
+	}
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,

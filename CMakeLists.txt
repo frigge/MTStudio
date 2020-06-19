@@ -287,6 +287,9 @@ add_experiment(rt_gbuffer
 add_experiment(simple_raymarcher
   src/simple_raymarcher_experiment.cpp)
 
+add_experiment(forward_rendering
+  src/forward_rendering_experiment.cpp)
+
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
   set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)

@@ -414,9 +414,10 @@ bool common_viewport_gui(App &               app,
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
-	if (graph.imageNodeMap.contains("gbuffer/objectidx")) {
-		clicked_something = picking(app, graph, renderer, final_scale);
+	if (!graph.imageNodeMap.contains("gbuffer/objectidx")) {
+		return ImGui::IsItemClicked(0);
 	}
+	clicked_something = picking(app, graph, renderer, final_scale);
 	auto &scene = app.scenes[app.active_scene];
 	{
 		String str;
