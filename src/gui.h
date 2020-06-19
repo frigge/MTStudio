@@ -28,4 +28,6 @@ void MT_DLL_EXPORT gui_update(App &               app,
 
 void MT_DLL_EXPORT captureMouse(App &app, GLFWwindow *window);
 
-bool MT_DLL_EXPORT picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale)
+bool MT_DLL_EXPORT draw_3d_pos(const char *label, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected);
+
+bool MT_DLL_EXPORT picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale);
