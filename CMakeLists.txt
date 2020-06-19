@@ -61,7 +61,6 @@ set(files
   lib/vkrenderer/src/img_io.cpp
   lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
-  src/cdf_computation.cpp
   src/scene_config_parser.cpp
   src/gui.cpp
   src/node_editor.cpp)
@@ -271,6 +270,7 @@ add_experiment(double_slit
   src/double_slit_test.cpp)
 
 add_experiment(deferred_rendering
+  src/cdf_computation.cpp
   src/deferred_rendering.cpp
   src/deferred_rendering_experiment.cpp)
 
