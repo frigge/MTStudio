@@ -10,7 +10,7 @@
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
 
-#include "node_editor.h"
+// #include "node_editor.h"
 #include "gui.h"
 
 //@EXERCISE_FN 04
@@ -118,7 +118,7 @@ void initDockLayout(App &app)
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
-	ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
+	// ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
 	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
 	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
 	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
@@ -680,7 +680,7 @@ void drawGUI(App &               app,
 			captureMouse(app, window);
 	}
 	ImGui::End();
-	draw_node_graph(app, graph, renderer);
+	// draw_node_graph(app, graph, renderer);
 
 	draw_outliner(app, graph, renderer);
 
