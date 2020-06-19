@@ -94,13 +94,13 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 		    auto &outputImageNode = graph->getImageNode("output");
 			auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
 
-		    copy_image(cmd,
-		               outputImage.image,
-		               renderer->ctx.swapchain.images[idx],
-					   outputImage.width,
-					   outputImage.height,
-		               vk::ImageLayout::eGeneral,
-					   vk::ImageLayout::ePresentSrcKHR);
+		    // copy_image(cmd,
+		    //            outputImage.image,
+		    //            renderer->ctx.swapchain.images[idx],
+			// 		   outputImage.width,
+			// 		   outputImage.height,
+		    //            vk::ImageLayout::eGeneral,
+			// 		   vk::ImageLayout::ePresentSrcKHR);
 		    cmd.end();
 	    };
 }
