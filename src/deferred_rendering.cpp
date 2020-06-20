@@ -88,11 +88,11 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 	auto &outputNode = graph.getRenderPassNode("output");
 	outputNode.customDraw =
 	    [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
-		    auto &renderPassNode = graph->getRenderPassNode("output");
-		    auto cmd = renderPassNode.beginSubCommandBuffer(
-		        graph, renderer, idx);
+		    auto &renderPass =
+		        renderer->passes[graph->renderPassNodeMap["output"]];
+		    auto  cmd             = renderPass.beginSubCommandBuffer(idx);
 		    auto &outputImageNode = graph->getImageNode("output");
-			auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
+		    auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
 
 		    copy_image(cmd,
 		               outputImage.image,
