@@ -18,16 +18,10 @@ layout (binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-//@EXERCISE_FN 06
 void main()
 {
 	vec4 normal = vec4(inNormal, 0);
 	mat4 normalMat = inverse(transpose(vp.view));
-	//TODO implement a simple blinn-phong based plastic shader and
-	//store the result in 'outdiffuse'. For debugging purposes, you
-	//can start out with something rather simple and improve from
-	//there.
-	//@EXERCISE
 	vec4 viewLight = vec4(
 	    vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
 	outdiffuse = viewLight;
@@ -37,5 +31,4 @@ void main()
 			vec4(vec3(max(0, dot(normal.xyz, lightDir))) * lights[i].color.xyz, 1);
 		outdiffuse += directionalLight;
 	}
-	//<==
 }
