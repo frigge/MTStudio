@@ -1,11 +1,16 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Shader:vert] path = shaders/diffuse_forward.vert.spv;
-[Shader:frag] path = shaders/diffuse_forward.frag.spv;
+[Shader:vert] path = shaders/forward.vert.spv;
+[Shader:frag] path = shaders/forward.frag.spv;
+
+[Buffer:lights] hostvisible = true;
+[Buffer:common_state] hostvisible = true;
 
 [DescriptorSet:desc]
-	ubos           = scene_geometry/vp;
-	storagebuffers = scene_geometry/transformations;
+	ubos           = scene_geometry/vp:allgraphics
+	                 common_state:allgraphics;
+	storagebuffers = scene_geometry/transformations:allgraphics
+	                 lights:allgraphics;
 
 [Pipeline:pipeline]
 	assets         = scene_geometry/scene;

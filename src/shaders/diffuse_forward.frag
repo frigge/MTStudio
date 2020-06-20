@@ -3,26 +3,39 @@
 
 layout (location = 0) out vec4 outdiffuse;
 
-//TODO get the interpolated positions and normals from the vertex shader
-//@EXERCISE
 layout (location = 0) in vec3 inPosition;
 layout (location = 1) in vec3 inNormal;
-// <==
 
-layout (binding = 0) uniform UniformBufferObject {
-	mat4 view;
-	mat4 proj;
-} vp;
+#include "modules/common_inputs.glsl"
 
+struct PointLight
+{
+	vec4 pos;
+	vec4 color;
+};
+
+layout (binding = 1) buffer Lights {
+	PointLight lights[];
+};
+
+//@EXERCISE_FN 06
 void main()
 {
 	vec4 normal = vec4(inNormal, 0);
-	vec4 lightDir  = vec4(-1, -1, 0, 0);
 	mat4 normalMat = inverse(transpose(vp.view));
+	//TODO implement a simple blinn-phong based plastic shader and
+	//store the result in 'outdiffuse'. For debugging purposes, you
+	//can start out with something rather simple and improve from
+	//there.
+	//@EXERCISE
 	vec4 viewLight = vec4(
 	    vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
-	vec4 directionalLight =
-	    vec4(vec3(max(0, dot(normal, -lightDir))) * 0.8, 1);
-
-	outdiffuse = viewLight + directionalLight;
+	outdiffuse = viewLight;
+	for (int i = 0; i < commonState.numLights; ++i) {
+		vec3 lightDir = normalize(lights[i].pos.xyz - inPosition);
+		vec4 directionalLight =
+			vec4(vec3(max(0, dot(normal.xyz, lightDir))) * lights[i].color.xyz, 1);
+		outdiffuse += directionalLight;
+	}
+	//<==
 }
