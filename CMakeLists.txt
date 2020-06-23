@@ -79,6 +79,8 @@ set(shader_src
   src/shaders/pbr_deferred.comp
   src/shaders/diffuse_forward.frag
   src/shaders/diffuse_forward.vert
+  src/shaders/forward.frag
+  src/shaders/forward.vert
   src/shaders/deferred_rt_shadows.comp
   src/shaders/raymarcher.comp
   src/shaders/memset_image.comp

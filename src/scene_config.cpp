@@ -320,7 +320,7 @@ void downloadImage(const Renderer &renderer,
 		vk::BufferImageCopy copyRegion;
 		copyRegion.setBufferOffset(0)
 			.setImageOffset({offset.x, offset.y, 0})
-		    .setImageExtent({size.x, size.y, 1})
+		    .setImageExtent({uint32_t(size.x), uint32_t(size.y), 1})
 		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
 		    .setLayerCount(1);
 
