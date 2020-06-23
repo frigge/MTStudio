@@ -110,7 +110,7 @@ void main()
 	float phase_shift;
 	float wavelength;
 	vec4  oldCx;
-	DoublePointLight point_light = init_spectral_settings(
+	PointLight point_light = init_spectral_settings(
 	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
 
 	if (commonState.s == 0) {
@@ -155,13 +155,13 @@ void main()
 			                 float(aperture_settings.importance_sampling));
 			aperture_uv = sample_pos;
 
-			dmat4 aperture_trans = dmat4(aperture_settings.right,
+			mat4 aperture_trans = mat4(aperture_settings.right,
 			                             aperture_settings.up,
 			                             aperture_settings.normal,
 			                             aperture_settings.pos);
 
-			dvec3 aperture_p =
-			    (aperture_trans * dvec4(random_sample_rectangular_slit(
+			vec3 aperture_p =
+			    (aperture_trans * vec4(random_sample_rectangular_slit(
 			                                sample_pos, aperture_size),
 			                            1))
 			        .xyz;
@@ -171,11 +171,11 @@ void main()
 			if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
 				inv_aperture_sample_prob = 0;
 
-			DoubleLight l1 = standard_double_light(point_light, aperture_p);
-			DoubleLight l2 = standard_double_light(
-			    DoublePointLight(aperture_p, point_light.color), hitp);
+			Light l1 = standard_light(point_light, aperture_p.xyz);
+			Light l2 = standard_light(
+			    PointLight(vec4(aperture_p, 1), point_light.color), hitp);
 
-			double len = l1.d + l2.d;
+			float len = l1.dir.w + l2.dir.w;
 			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
 			float aperture_value = texture(aperture, aperture_uv).r;
@@ -189,7 +189,7 @@ void main()
 
 			vec2 new =
 			    compute_complex_intensity(
-			        wavelength, phase_shift, len) *
+			        wavelength, phase_shift + randFloat(wang_hash(px_seed)), len) *
 			    inclination *inv_aperture_sample_prob;
 
 			//amplitude modulation
@@ -198,14 +198,12 @@ void main()
 
 			// new = mix(
 			//     new, unmodulated, float(aperture_settings.importance_sampling));
-
-			//radiance is amplitude squared, thus we need to compensate for that here
 			new *= sqrt(lambert(vec3(l2.dir.xyz), n));
+
 			float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
 			value = (value * j + newvalue) / (j + 1);
 		}
-		Light std_point_light = standard_light(
-		    PointLight(vec4(point_light.pos, 1), vec4(point_light.color, 1)), hitp);
+		Light std_point_light = standard_light(point_light, hitp);
 
 		// float light_vis = 1.f - imageLoad(light_visibility, coord).r;
 		float light_vis = 1;
@@ -217,7 +215,7 @@ void main()
 		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
 		value     = mix(diffuse_shading, value, light_vis);
-		new_color = value * point_light.color;
+		new_color = value * point_light.color.xyz;
 		// new_color = vec3(diffuse_shading) * point_light.color;
 	}
 	else {

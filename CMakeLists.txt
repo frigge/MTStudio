@@ -266,6 +266,7 @@ target_include_directories(mtstudio PUBLIC
 #EXPERIMENTS GO HERE
 #=============================================================================
 add_experiment(double_slit
+  src/cdf_computation.cpp
   src/deferred_rendering.cpp
   src/double_slit_test.cpp)
 

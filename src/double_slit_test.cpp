@@ -869,7 +869,7 @@ void init_double_slit_test(App &               app,
 			     app.reset |= ImGui::DragInt("Aperture Samples",
 			                                 &settings.gpu.aperture_samples,
 			                                 1,
-			                                 0,
+			                                 1,
 			                                 64);
 		     }
 

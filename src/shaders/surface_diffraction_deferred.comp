@@ -111,9 +111,9 @@ void main()
 	float phase_shift;
 	float wavelength;
 	vec4  oldCx;
-	DoublePointLight point_light = init_spectral_settings(
+	PointLight point_light = init_spectral_settings(
 	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
-	DoubleLight light = standard_double_light(point_light, pos.xyz);
+	Light light = standard_light(point_light, pos.xyz);
 
 	// Light pointLight = standard_light(lights[0], pos.xyz);
 	light.dir.xyz = (normalMat * vec4(light.dir.xyz, 0)).xyz;
@@ -132,7 +132,7 @@ void main()
 	float lambda = wavelength * float(inv_wave_mag);
 	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
 	                 float(height) / lambda;
-	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.d);
+	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.dir.w);
 
 	// vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS) + ivec2(1, 2));
 	// float height = randGauss.x * randGauss.y;

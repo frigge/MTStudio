@@ -69,11 +69,11 @@ vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 	return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
 }
 
-vec2 compute_complex_intensity(float wavelength, float phase_shift, double len)
+vec2 compute_complex_intensity(float wavelength, float phase_shift, float len)
 {
 	float wave_mag = pow(10, 2);
 	float inv_wave_mag = 1 / wave_mag;
-	double lambda = double(wavelength * inv_wave_mag);
+	float lambda = wavelength * inv_wave_mag;
 	float phase = float(mod(len, lambda) / lambda);
 	phase *= 2. * PI;
 	phase += phase_shift;
@@ -108,7 +108,7 @@ float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float la
 }
 
 #ifdef WAVEFRONT_ACCUMULATION_BUFFER
-DoublePointLight init_spectral_settings(uint      px_seed,
+PointLight init_spectral_settings(uint      px_seed,
                                         ivec2     coord,
                                         ivec2     size,
                                         out vec4  oldCx,
@@ -136,11 +136,11 @@ DoublePointLight init_spectral_settings(uint      px_seed,
 	               settings.light.wavelength_deviation;
 	float rand = gauss2d.x;
 
-	DoublePointLight point_light;
-	point_light.pos  = lights[0].pos.xyz;
+	PointLight point_light;
+	point_light.pos  = lights[0].pos;
 	wavelength       = settings.light.wavelength_mean + rand;
 	point_light.color =
-	    wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color));
+	    vec4(wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color)), 1);
 
 	return point_light;
 }
