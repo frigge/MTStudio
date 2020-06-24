@@ -19,8 +19,8 @@
 
 #include "renderer.h"
 #include "rendergraph_parser.h"
-#include "scene_config.h"
 
+#include "scene_config.h"
 #include "scene_config_parser.h"
 
 #include "gui.h"
@@ -47,63 +47,26 @@ void update(App &               app,
 		std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 	}
 
-	if (graph.bufferNodeMap.contains("lights")) {
-		auto &       lightBufferNode = graph.getBufferNode("lights");
-		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+	// if (graph.bufferNodeMap.contains("lights")) {
+	// 	auto &       lightBufferNode = graph.getBufferNode("lights");
+	// 	BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 
-		auto *data = (PointLight*) mapper.data;
-		data->pos   = app.commonSettings.lightSettings.point_light_pos;
-		data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
-	}
+	// 	auto *data = (PointLight*) mapper.data;
+	// 	// data->pos   = app.commonSettings.lightSettings.point_light_pos;
+	// 	// data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
+	// }
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
+
+	for (auto &experiment : app.experiments) {
+		if (experiment.load_time != experiment.last_written())
+			experiment.reload();
+
+		experiment.update(graph, renderer, idx, delta);
+	}
 }
 
-typedef void (*init_fn_t)(App &               app,
-                          GLFWwindow *        window,
-                          RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          const SceneConfig & cfg);
 
-void load_and_init_experiment(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg,
-                              const String &      experiment)
-{
-	if (!experiment.contains("experiment")) return;
-	static Array<void*> lib_handles;
-#ifdef linux
-	void *lib = dlopen(experiment.begin(), RTLD_LAZY);
-	char *err = dlerror();
-	if (err) {
-		printf("ERROR: %s\n", err);
-		exit(EXIT_FAILURE);
-	}
-
-	lib_handles.add(lib);
-
-	init_fn_t init_fn = (init_fn_t)dlsym(lib, "init");
-
-#elif defined(WIN32)
-	auto lib = LoadLibraryA(experiment.begin());
-	if (!lib) {
-		GetLastError();
-		exit(EXIT_FAILURE);
-	}
-
-	lib_handles.add(lib);
-
-	init_fn_t init_fn = (init_fn_t)GetProcAddress(lib, "init");
-#endif
-
-	if(!init_fn) {
-		printf("ERROR: couldn't load init function\n");
-		exit(EXIT_FAILURE);
-	}
-	init_fn(app, window, graph, renderer, cfg);
-}
 #ifdef EXCLUSIVE_EXPERIMENT
 
 extern "C" {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "parser_base.h"
+#include "scene_config.h"
 
 struct SceneConfig
 {

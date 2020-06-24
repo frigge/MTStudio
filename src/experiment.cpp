@@ -1,0 +1,163 @@
+
+#ifdef WIN32
+#include <filesystem>
+#else
+#include <experimental/filesystem>
+#endif
+
+#include <cassert>
+#include <dlfcn.h>
+
+#include "scene_config.h"
+#include "experiment.h"
+
+typedef void (*init_fn_t)(App &               app,
+                          GLFWwindow *        window,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          const SceneConfig & cfg);
+
+Experiment::Experiment(const String &filename_) :
+    filename(filename_)
+{
+    handle = try_load();
+	if (!handle) {
+		fprintf(stderr, "ERROR: could not load experiment\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+}
+
+Experiment::~Experiment() { close(); }
+
+Experiment::Experiment(Experiment &&other) :
+    filename(other.filename),
+    handle(other.handle),
+    init_fn(other.init_fn),
+    update_fn(other.update_fn),
+    load_time(other.load_time)
+{
+	other.handle = nullptr;
+}
+
+Experiment Experiment::operator=(Experiment &&other)
+{
+	filename     = other.filename;
+	init_fn      = other.init_fn;
+	update_fn    = other.update_fn;
+	handle       = other.handle;
+	load_time    = other.load_time;
+	other.handle = nullptr;
+}
+
+void Experiment::close()
+{
+	if (!handle) return;
+
+#ifdef linux
+	dlclose(handle);
+#elif defined(WIN32)
+// TODO implement for windows
+#endif
+	handle    = nullptr;
+	update_fn = nullptr;
+}
+
+void Experiment::init(App &               app,
+                      GLFWwindow *        window,
+                      RenderGraph::Graph &graph,
+                      Renderer &          renderer,
+                      const SceneConfig & cfg)
+{
+	init_fn(app, window, graph, renderer, cfg);
+}
+
+void Experiment::update(RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        uint32_t            idx,
+                        float               delta)
+{
+	if (update_fn) update_fn(graph, renderer, idx, delta);
+}
+
+void *Experiment::try_load()
+{
+	void *new_handle{nullptr};
+	uint64_t old_load_time = load_time;
+#ifdef linux
+	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
+	char *err = dlerror();
+	if (err) {
+		printf("ERROR: %s\n", err);
+		if(new_handle) dlclose(new_handle);
+		return nullptr;
+	}
+
+	init_fn = (init_fn_t)dlsym(new_handle, "init");
+	if (!init_fn) {
+		if (new_handle) dlclose(new_handle);
+		fprintf(stderr, "ERROR: couldn't load init function\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+	update_fn = (update_fn_t)dlsym(new_handle, "update");
+
+#elif defined(WIN32)
+	new_handle = LoadLibraryA(experiment.begin());
+	if (!new_handle) {
+		GetLastError();
+		return nullptr;
+	}
+
+	init_fn = (init_fn_t)GetProcAddress(new_handle, "init");
+	update_fn = (update_fn_t)GetProcAddress(new_handle, "update");
+#endif
+	load_time = last_written();
+	if (load_time == old_load_time) {
+		dlclose(new_handle);
+		return nullptr;
+	}
+	printf("loaded experiment\n");
+	return new_handle;
+}
+
+uint64_t Experiment::last_written()
+{
+#ifdef WIN32
+	namespace fs = std::filesystem;
+#else
+	namespace fs = std::experimental::filesystem;
+#endif
+	try {
+		auto ftime = fs::last_write_time(filename.begin());
+		return ftime.time_since_epoch().count();
+	} catch (fs::filesystem_error &e) {
+		return load_time;
+	}
+}
+
+void Experiment::reload()
+{
+	void *new_handle = try_load();
+	if (new_handle) {
+		printf("reloading experiment ...\n");
+		handle = new_handle;
+	}
+}
+
+void load_and_init_experiment(App &               app,
+                              GLFWwindow *        window,
+                              RenderGraph::Graph &graph,
+                              Renderer &          renderer,
+                              const SceneConfig & cfg,
+                              const String &      experiment)
+{
+	if (!experiment.contains("experiment")) return;
+	app.update_callbacks.push_back([&app](RenderGraph::Graph &graph,
+	                                      Renderer &          renderer,
+	                                      uint32_t            i,
+	                                      float               delta) {
+	});
+	app.experiments.add(experiment);
+	app.experiments.last().init(app, window, graph, renderer, cfg);
+}

@@ -62,6 +62,7 @@ set(files
   lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
+  src/experiment.cpp
   src/gui.cpp
   src/node_editor.cpp)
 

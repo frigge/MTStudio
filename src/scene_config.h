@@ -1,5 +1,6 @@
 #pragma once
 #include "rendergraph.h"
+#include "experiment.h"
 
 #if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
 #define MT_DLL_EXPORT /**/
@@ -138,6 +139,8 @@ struct Scene
 
 struct App
 {
+	Array<Experiment> experiments;
+
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
 	                         update_callbacks;
