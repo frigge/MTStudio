@@ -14,7 +14,7 @@ struct PointLight
 	vec4 color;
 };
 
-layout (binding = 2) buffer Lights {
+layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
@@ -35,7 +35,7 @@ void main()
 	for (int i = 0; i < commonState.numLights; ++i) {
 		vec3 lightDir = (normalMat * normalize(lights[i].pos - vec4(inPosition, 1))).xyz;
 		vec4 directionalLight =
-			vec4(vec3(max(0, dot((normalMat * normal).xyz, lightDir))), 1);
+			vec4(vec3(max(0, dot((normalMat * normal).xyz, lightDir))), 0);
 		outdiffuse += directionalLight;
 	}
 	//<==
