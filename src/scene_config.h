@@ -176,7 +176,7 @@ MT_DLL_EXPORT void loadScene(RenderGraph::Graph &graph,
                              Renderer &          renderer,
                              const char *        modulePath,
                              const char *        assetNodeName,
-                             const std::string & filename);
+                             const String &      filename);
 
 MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
                                       Renderer &          renderer,

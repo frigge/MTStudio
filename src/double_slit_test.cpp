@@ -738,12 +738,12 @@ void init_double_slit_test(App &               app,
 	app.cameras[1].model = glm::inverse(
 	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
 
-	std::string hologramGeometryFile;
+	String hologramGeometryFile;
 	for (const auto &node : cfg.nodes) {
 		if (parse_node_type(node) == NODETYPE_Hologram) {
 			for (const auto &kv : node.settings) {
 				if (kv.key == "path") {
-					hologramGeometryFile = kv.value;
+					hologramGeometryFile = kv.value.c_str();
 				}
 			}
 		}

@@ -23,10 +23,14 @@ void parse_scene(SceneConfig &config, std::vector<Node> &nodes)
 	for (auto &node : nodes) {
 		if (node.type != NODETYPE_Scene) continue;
 
-		config.name = node.name;
+		config.name = node.name.c_str();
 		for (auto &kv : node.settings) {
-			if (kv.key == "geometry") { config.geometry_file = kv.value; }
-			if (kv.key == "rendergraph") { config.rendergraph_file = kv.value; }
+			if (kv.key == "geometry") {
+				config.geometry_file = kv.value.c_str();
+			}
+			if (kv.key == "rendergraph") {
+				config.rendergraph_file = kv.value.c_str();
+			}
 		}
 	}
 }

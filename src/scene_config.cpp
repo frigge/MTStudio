@@ -164,16 +164,17 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void loadScene(RenderGraph::Graph &    graph,
-               Renderer &              renderer,
-               const char *            modulePath,
-               const char *            assetNodeName,
-               const std::string &     filename)
+void loadScene(RenderGraph::Graph &graph,
+               Renderer &          renderer,
+               const char *        modulePath,
+               const char *        assetNodeName,
+               const String &      filename)
 {
 	String str;
 	str.format("%s/%s", modulePath, assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	if (!filename.empty()) assetNode.objects = geometryloader::load(filename, false);
+	if (!filename.empty())
+		assetNode.objects = geometryloader::load(filename.begin(), false);
 
 	memset(str.begin(), '\0', str.capacity());
 	str.format("%s/position", modulePath);

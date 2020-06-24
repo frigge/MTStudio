@@ -61,6 +61,7 @@ void Experiment::close()
 #endif
 	handle    = nullptr;
 	update_fn = nullptr;
+	init_fn   = nullptr;
 }
 
 void Experiment::init(App &               app,
@@ -138,6 +139,7 @@ uint64_t Experiment::last_written()
 
 void Experiment::reload()
 {
+	close();
 	void *new_handle = try_load();
 	if (new_handle) {
 		printf("reloading experiment ...\n");

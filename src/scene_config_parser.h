@@ -5,9 +5,9 @@
 
 struct SceneConfig
 {
-	std::string            name;
-	std::string            geometry_file;
-	std::string            rendergraph_file;
+	String                 name;
+	String                 geometry_file;
+	String                 rendergraph_file;
 	std::vector<cfg::Node> nodes;
 };
 

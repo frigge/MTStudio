@@ -9,12 +9,6 @@
 #include "glm_include.h"
 #include "glm/gtc/type_ptr.hpp"
 
-#ifdef WIN32
-#include <filesystem>
-#else
-#include <experimental/filesystem>
-#endif
-
 #include "debug_helper.h"
 
 #include "renderer.h"
@@ -97,7 +91,6 @@ void init_experiment(App &               app,
 	static int exp_filename_idx{-1};
 	String     exp_filename;
 #ifdef WIN32
-	namespace fs         = std::filesystem;
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
 
@@ -107,30 +100,25 @@ void init_experiment(App &               app,
 #define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release"
 #endif
 #else
-	namespace fs         = std::experimental::filesystem;
 	const char *lib_pref = "lib";
 	const char *lib_ext  = ".so";
 
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
-	for (auto &f : fs::directory_iterator("./modules" MT_DLL_PATH_DEBUG_OR_RELEASE)) {
-		String filename = f.path().string().c_str();
-		if (filename.contains(lib_ext) && filename.contains(cfg.name.c_str())) {
-			exp_filename = filename;
-			break;
-		}
-	}
+	exp_filename.format("%s%s%s%s",
+	                    "./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE,
+	                    lib_pref,
+	                    cfg.name.begin(),
+	                    lib_ext);
 
 	if (!exp_filename.empty())
 		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
 	else {
 		fprintf(stderr,
-		        "ERROR: could not find module: %s (expected file: %s%s%s)\n",
-		        cfg.name.c_str(),
-		        lib_pref,
-		        cfg.name.c_str(),
-		        lib_ext);
+		        "ERROR: could not find module: %s (expected file: %s)\n",
+		        cfg.name.begin(),
+		        exp_filename.begin());
 		exit(EXIT_FAILURE);
 	}
 }
@@ -384,7 +372,7 @@ int main(int argc, char **argv)
 		uint32_t     count;
 		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
 		Renderer renderer(glfwext, count);
-		auto *window = createWindow(renderer.ctx, sceneConfig.name);
+		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
@@ -393,9 +381,9 @@ int main(int argc, char **argv)
 		app.cameras[0].res = glm::ivec2(width, height);
 
 		{
-			RenderGraph::Graph graph =
-			    cfg::load_render_graph(sceneConfig.rendergraph_file, width, height);
-			
+			RenderGraph::Graph graph = cfg::load_render_graph(
+			    sceneConfig.rendergraph_file.begin(), width, height);
+
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
 				gui_init(window, graph, renderer);
