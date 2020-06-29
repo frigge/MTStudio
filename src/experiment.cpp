@@ -9,6 +9,7 @@
 #include <dlfcn.h>
 
 #include "scene_config.h"
+#include "scene_config_parser.h"
 #include "experiment.h"
 
 typedef void (*init_fn_t)(App &               app,
@@ -162,4 +163,66 @@ void load_and_init_experiment(App &               app,
 	});
 	app.experiments.add(experiment);
 	app.experiments.last().init(app, window, graph, renderer, cfg);
+}
+
+#ifdef EXCLUSIVE_EXPERIMENT
+
+extern "C" {
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg);
+}
+#endif
+
+void init_experiment(App &               app,
+                     GLFWwindow *        window,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     const SceneConfig & cfg)
+{
+	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
+		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
+		vpBufferNode.size  = sizeof(glm::mat4) * 2;
+	}
+
+#ifdef EXCLUSIVE_EXPERIMENT
+	init(app, window, graph, renderer, cfg);
+	return;
+#endif
+
+	static int exp_filename_idx{-1};
+	String     exp_filename;
+#ifdef WIN32
+	const char *lib_pref = "";
+	const char *lib_ext  = ".dll";
+
+#ifdef DEBUG
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug"
+#else
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release"
+#endif
+#else
+	const char *lib_pref = "lib";
+	const char *lib_ext  = ".so";
+
+#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+#endif
+
+	exp_filename.format("%s%s%s%s",
+	                    "./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE,
+	                    lib_pref,
+	                    cfg.name.begin(),
+	                    lib_ext);
+
+	if (!exp_filename.empty())
+		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
+	else {
+		fprintf(stderr,
+		        "ERROR: could not find module: %s (expected file: %s)\n",
+		        cfg.name.begin(),
+		        exp_filename.begin());
+		exit(EXIT_FAILURE);
+	}
 }

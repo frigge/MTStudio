@@ -8,6 +8,8 @@ struct SceneConfig
 	String                 name;
 	String                 geometry_file;
 	String                 rendergraph_file;
+	bool                   hot_reloadable;
+	Array<String>          modules;
 	std::vector<cfg::Node> nodes;
 };
 

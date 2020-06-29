@@ -52,9 +52,8 @@ struct Experiment
 	uint64_t    load_time{0};
 };
 
-void load_and_init_experiment(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg,
-                              const String &      experiment);
+void init_experiment(App &               app,
+                     GLFWwindow *        window,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     const SceneConfig & cfg);
