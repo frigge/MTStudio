@@ -219,6 +219,7 @@ endforeach()
 
 if (SHARED_MTCORE)
 	add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+	target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
 else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
