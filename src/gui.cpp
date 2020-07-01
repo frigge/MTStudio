@@ -699,7 +699,9 @@ void drawGUI(App &               app,
 	ImGui::EndFrame();
 }
 
+#ifdef WIN32
 extern "C" {
+#endif //WIN32
 void gui_update(App &               app,
                 GLFWwindow *        window,
                 RenderGraph::Graph &graph,
@@ -725,4 +727,6 @@ void captureMouse(App &app, GLFWwindow *window)
 	app.commonGPUState.current_selection = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
+#ifdef WIN32
 }
+#endif //WIN32
