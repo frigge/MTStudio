@@ -270,17 +270,17 @@ void common_properties_gui(App &               app,
 	            delta * 1000.f,
 	            total_time * 1000.f,
 	            total_time * 1000.f / (app.commonGPUState.s + 1));
-	if (graph.bufferNodeMap.contains("lights") && ImGui::CollapsingHeader("Lights")) {
-		auto &lightBuffer = graph.getBufferNode("lights");
-		BufferMapper mapper(renderer.ctx.dev, lightBuffer.buffers[0]);
-		auto *lightData = (PointLight*) mapper.data;
-		for (uint32_t i = 0; i < app.commonGPUState.numLights; ++i) {
-			String lightName;
-			lightName.format("Point Light %i", i);
-			app.reset |= ImGui::ColorEdit3(lightName.begin(),
-			                               (float *)&lightData[i].color,
-			                               ImGuiColorEditFlags_Float);
-		}
+	if (ImGui::CollapsingHeader("Light")) {
+		app.reset |= ImGui::DragFloat3(
+		    "point_light_pos",
+		    (float *)&app.commonSettings.lightSettings.point_light_pos,
+		    0.01f);
+		app.reset |=
+		    ImGui::DragFloat("light intensity",
+		                     &app.commonSettings.lightSettings.light_intensity,
+		                     0.001f,
+		                     .001f,
+		                     100.f);
 	}
 }
 
@@ -464,33 +464,23 @@ bool common_viewport_gui(App &               app,
 		}
 	}
 
-	if (graph.bufferNodeMap.contains("lights")) {
-		auto &lightBuffer = graph.getBufferNode("lights");
-		BufferMapper mapper(renderer.ctx.dev, lightBuffer.buffers[0]);
-		auto *lightData = (PointLight*) mapper.data;
-		for (uint32_t i = 0; i < app.commonGPUState.numLights; ++i) {
-			glm::mat4 light_trans(1);
-			light_trans[3] = lightData[i].pos;
-			String lightName;
-			lightName.format("Point Light %i", i);
-			bool light_selected = app.commonGPUState.current_selection == app.selection_idx;
-			if (transform_3d(app,
-							 lightName.begin(),
-							 view,
-							 proj,
-							 rect,
-							 &light_trans,
-							 light_selected)) {
-				app.commonGPUState.current_selection = app.selection_idx;
-				clicked_something     = true;
-			}
-			++app.selection_idx;
+	glm::mat4 light_trans(1);
+	light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
 
-			if (ImGuizmo::IsUsing() && light_selected)
-				lightData[i].pos = light_trans[3];
-		}
+	if (transform_3d(app,
+	                 "Point Light",
+	                 view,
+	                 proj,
+	                 rect,
+	                 &light_trans,
+	                 app.commonGPUState.current_selection == app.selection_idx)) {
+		app.commonGPUState.current_selection = app.selection_idx;
+		clicked_something     = true;
 	}
-	
+	++app.selection_idx;
+
+	app.commonSettings.lightSettings.point_light_pos = light_trans[3];
+
 	app.reset |= ImGuizmo::IsUsing();
 
 	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());

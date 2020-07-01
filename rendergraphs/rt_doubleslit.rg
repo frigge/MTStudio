@@ -142,6 +142,21 @@
 # 	[RenderPass:accumulation/compute/rp]
 # 		dependencies = hologram_deferred/rp aperture_diffraction/rp;
 
+[Module:accumulation] path = modules/xma.rg;
+	[RenderPass:accumulation/compute/rp]
+		dependencies = hologram_deferred/rp aperture_diffraction/rp;
+
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/vp:compute common_state:compute;
+		storageimages = raw_image:compute accumulation:compute;
+
+[Module:tonemapping] path = modules/tonemapping.rg;
+	[RenderPass:tonemapping/compute/rp]
+		dependencies = accumulation/compute/rp;
+
+	[DescriptorSet:tonemapping/compute/desc]
+		storageimages = accumulation:compute imgui/output:compute;
+
 ######## Hologram recording
 [Buffer:hologram_lights] hostvisible = true;
 
@@ -271,32 +286,6 @@
 		dependencies = hologram_view/gbuffer
 	                   compute_hologram_geometry_cdf/cdf_v/rp;
 		enabled      = false;
-
-[Module:accumulation] path = modules/xma.rg;
-	[RenderPass:accumulation/compute/rp]
-		dependencies = hologram_deferred/rp aperture_diffraction/rp;
-
-	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
-		storageimages = raw_image:compute accumulation:compute;
-
-[Module:tonemapping] path = modules/tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
-		dependencies = accumulation/compute/rp;
-
-	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
-
-[Module:overlay] path = modules/compute.rg;
-	[Shader:overlay/shader] path = shaders/overlay.comp.spv;
-
-	[DescriptorSet:overlay/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
-
-	[RenderPass:overlay/rp]
-		dependencies = tonemapping/compute/rp;
 
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;

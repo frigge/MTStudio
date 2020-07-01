@@ -215,8 +215,8 @@ void main()
 		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
 		value     = mix(diffuse_shading, value, light_vis);
-		// new_color = value * point_light.color.xyz;
-		new_color = vec3(diffuse_shading);
+		new_color = value * point_light.color.xyz;
+		// new_color = vec3(diffuse_shading) * point_light.color;
 	}
 	else {
 		new_color = vec3(0.1); //background
