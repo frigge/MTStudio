@@ -3,6 +3,8 @@ lib/assimp/
 lib/glfw/
 
 build/
+build_win/
+build_ubuntu/
 .vs/
 
 *.bat

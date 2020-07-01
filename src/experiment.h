@@ -29,8 +29,8 @@ struct Experiment
 
 	~Experiment();
 
-	Experiment operator=(const Experiment &other) = delete;
-	Experiment operator                           =(Experiment &&other);
+	Experiment & operator=(const Experiment &other) = delete;
+	Experiment & operator=(Experiment &&other);
 
 	void     close();
 	void     init(App &               app,

@@ -3,10 +3,10 @@
 #include <filesystem>
 #else
 #include <experimental/filesystem>
+#include <dlfcn.h>
 #endif
 
 #include <cassert>
-#include <dlfcn.h>
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
@@ -41,7 +41,7 @@ Experiment::Experiment(Experiment &&other) :
 	other.handle = nullptr;
 }
 
-Experiment Experiment::operator=(Experiment &&other)
+Experiment & Experiment::operator=(Experiment &&other)
 {
 	filename     = other.filename;
 	init_fn      = other.init_fn;
@@ -49,6 +49,7 @@ Experiment Experiment::operator=(Experiment &&other)
 	handle       = other.handle;
 	load_time    = other.load_time;
 	other.handle = nullptr;
+	return *this;
 }
 
 void Experiment::close()
@@ -105,18 +106,22 @@ void *Experiment::try_load()
 	update_fn = (update_fn_t)dlsym(new_handle, "update");
 
 #elif defined(WIN32)
-	new_handle = LoadLibraryA(experiment.begin());
+	new_handle = LoadLibraryA(filename.begin());
 	if (!new_handle) {
 		GetLastError();
 		return nullptr;
 	}
 
-	init_fn = (init_fn_t)GetProcAddress(new_handle, "init");
-	update_fn = (update_fn_t)GetProcAddress(new_handle, "update");
+	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
+	update_fn = (update_fn_t)GetProcAddress((HMODULE)new_handle, "update");
 #endif
 	load_time = last_written();
 	if (load_time == old_load_time) {
+#ifdef linux
 		dlclose(new_handle);
+#elif defined(WIN32)
+		// TODO
+#endif
 		return nullptr;
 	}
 	printf("loaded experiment\n");
