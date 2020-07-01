@@ -170,15 +170,14 @@ void load_and_init_experiment(App &               app,
 	app.experiments.last().init(app, window, graph, renderer, cfg);
 }
 
-#ifdef EXCLUSIVE_EXPERIMENT
-
 extern "C" {
+
+#ifdef EXCLUSIVE_EXPERIMENT
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg);
-}
 #endif
 
 void init_experiment(App &               app,
@@ -230,4 +229,5 @@ void init_experiment(App &               app,
 		        exp_filename.begin());
 		exit(EXIT_FAILURE);
 	}
+}
 }

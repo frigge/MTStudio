@@ -486,14 +486,6 @@ bool common_viewport_gui(App &               app,
 	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
 }
 
-void captureMouse(App &app, GLFWwindow *window)
-{
-	app.state.mouse.pressed  = false;
-	app.state.mouse.captured = true;
-	app.commonGPUState.current_selection    = ~0;
-	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-}
-
 namespace
 {
 ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
@@ -697,6 +689,7 @@ void drawGUI(App &               app,
 	ImGui::EndFrame();
 }
 
+extern "C" {
 void gui_update(App &               app,
                 GLFWwindow *        window,
                 RenderGraph::Graph &graph,
@@ -713,4 +706,13 @@ void gui_update(App &               app,
 void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	initImGui(window, graph, renderer);
+}
+
+void captureMouse(App &app, GLFWwindow *window)
+{
+	app.state.mouse.pressed              = false;
+	app.state.mouse.captured             = true;
+	app.commonGPUState.current_selection = ~0;
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+}
 }
