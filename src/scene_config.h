@@ -139,9 +139,9 @@ struct App
 
 	bool initialized{false};
 
-	InputState     state;
-	bool           reset{true};
-	bool           paused{false};
+	InputState state;
+	bool       reset{true};
+	bool       paused{false};
 
 	Array<Scene>  scenes;
 	Array<Camera> cameras;
