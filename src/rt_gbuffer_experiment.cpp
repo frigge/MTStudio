@@ -12,7 +12,7 @@ void init_rt_gbuffer(App &               app,
                      Renderer &          renderer,
                      const SceneConfig & cfg)
 {
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 }
 
 extern "C" {

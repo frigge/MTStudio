@@ -11,7 +11,7 @@ void init_forward_rendering(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 	//The lights buffer is filled with enough space for MAX_LIGHTS lights
 	//here we can specify how many light sources we want. Make sure to stay below MAX_LIGHTS + 1.
 	//This value is passed to the shader as 'commonState.numLights'.

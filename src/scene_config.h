@@ -58,21 +58,10 @@ struct MT_DLL_EXPORT Camera
 	glm::ivec2 res;
 };
 
-struct MT_DLL_EXPORT LightSettings
-{
-	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
-	float     light_intensity{1.f};
-};
-
 struct MT_DLL_EXPORT PointLight
 {
 	glm::vec4 pos;
 	glm::vec4 color;
-};
-
-struct MT_DLL_EXPORT CommonSettings
-{
-	LightSettings lightSettings;
 };
 
 struct MT_DLL_EXPORT MouseState {
@@ -151,7 +140,6 @@ struct App
 	bool initialized{false};
 
 	InputState     state;
-	CommonSettings commonSettings;
 	bool           reset{true};
 	bool           paused{false};
 
@@ -172,7 +160,8 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
 
-MT_DLL_EXPORT void loadScene(RenderGraph::Graph &graph,
+MT_DLL_EXPORT void loadScene(App &               app,
+                             RenderGraph::Graph &graph,
                              Renderer &          renderer,
                              const char *        modulePath,
                              const char *        assetNodeName,
