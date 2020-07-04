@@ -139,7 +139,13 @@ void init_deferred_rendering(App &               app,
 {
 	auto &scene = app.scenes[app.active_scene];
 
-	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(app,
+	          graph,
+	          renderer,
+	          "scene_geometry",
+	          "scene",
+	          cfg.geometry_file,
+	          true);
 
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));

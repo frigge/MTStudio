@@ -69,11 +69,8 @@ vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 	return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
 }
 
-vec2 compute_complex_intensity(float wavelength, float phase_shift, float len)
+vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
 {
-	float wave_mag = pow(10, 2);
-	float inv_wave_mag = 1 / wave_mag;
-	float lambda = wavelength * inv_wave_mag;
 	float phase = float(mod(len, lambda) / lambda);
 	phase *= 2. * PI;
 	phase += phase_shift;

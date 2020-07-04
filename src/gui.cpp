@@ -336,7 +336,8 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 	              glm::ivec2(1));
 
 	ImGuiIO &io = ImGui::GetIO();
-	if (io.KeyCtrl) {
+	if (io.KeyCtrl && objectIdx[0]) {
+		objectIdx[0] -= 1;
 		const auto &scene = app.scenes[app.active_scene];
 		const auto &object = scene.objects[objectIdx[0]];
 		const char *name = scene.names[object.nameIdx].begin();

@@ -169,13 +169,15 @@ void loadScene(App &               app,
                Renderer &          renderer,
                const char *        modulePath,
                const char *        assetNodeName,
-               const String &      filename)
+               const String &      filename,
+               bool                renormalize_origins)
 {
 	String str;
 	str.format("%s/%s", modulePath, assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
 	if (!filename.empty())
-		assetNode.objects = geometryloader::load(filename.begin(), false);
+		assetNode.objects =
+		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
 	memset(str.begin(), '\0', str.capacity());
 	str.format("%s/position", modulePath);

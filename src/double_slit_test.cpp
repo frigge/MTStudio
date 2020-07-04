@@ -52,6 +52,7 @@ struct alignas(16) SpectralLightSettings
 {
 	int   phase_bins{1};
 	int   phase_samples{0};
+	int   wave_magnitude{0};
 
 	float phase_range{0.f};
 	float wavelength_mean{.65};  // red
@@ -353,7 +354,8 @@ NodeType parse_node_type(const cfg::Node &node)
 	return NODETYPE_Ignore;
 }
 
-void parse_objects(RenderGraph::Graph &graph,
+void parse_objects(App &app,
+				   RenderGraph::Graph &graph,
                    Renderer &          renderer,
                    SceneConfig         cfg)
 {
@@ -361,16 +363,18 @@ void parse_objects(RenderGraph::Graph &graph,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
+	auto &scene = app.scenes[app.active_scene];
+
 	BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 	auto *       data = (glm::mat4 *)mapper.data;
 
 	for (auto &node : cfg.nodes) {
 		if (parse_node_type(node) != NODETYPE_Object) continue;
 
-		auto &objectMap = assetNode.objects.meshData.objectMap;
 		for (auto &kv : node.settings) {
-			if (!objectMap.contains(node.name.c_str())) continue;
-			uint32_t objIdx = objectMap[node.name.c_str()];
+			const char* name = node.name.c_str();
+			if (!scene.objectMap.contains(name)) continue;
+			uint32_t objIdx = scene.objectMap[node.name.c_str()];
 
 			glm::mat4 trans(1);
 			if (kv.key == "position") {
@@ -383,6 +387,7 @@ void parse_objects(RenderGraph::Graph &graph,
 					trans[3][i] = component;
 				}
 				data[objIdx] = trans;
+				scene.transformations[objIdx] = trans;
 			}
 		}
 	}
@@ -403,6 +408,11 @@ void wave_optic_gui(App &app)
 		                            1.f,
 		                            0,
 		                            1 << 15);
+		app.reset |= ImGui::DragInt("wave_magnitude",
+		                            &settings.gpu.light.wave_magnitude,
+		                            1,
+		                            0,
+		                            5);
 		app.reset |= ImGui::SliderFloat(
 		    "wavelength_mean", &settings.gpu.light.wavelength_mean, 0.4f, 0.7f);
 		app.reset |=
@@ -706,14 +716,16 @@ void init_double_slit_test(App &               app,
 	auto &hologramViewProjNode = graph.getBufferNode("hologram_geometry/vp");
 	hologramViewProjNode.size  = sizeof(glm::mat4) * 2;
 
-	auto &lightBufferNode = graph.getBufferNode("hologram_lights");
+	auto &lightBufferNode = graph.getBufferNode("lights");
 	lightBufferNode.size = sizeof(PointLight) * 1.f;
 	lightBufferNode.create(&renderer);
+
+	app.commonGPUState.numLights = 1;
 
 	{
 		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 		PointLight * data = (PointLight *)mapper.data;
-		data->pos         = glm::vec4(0.f, 2.f, 0.f, 1.f);
+		data->pos         = glm::vec4(0.f, 0.f, 0.f, 1.f);
 		data->color       = glm::vec4(1);
 	}
 
@@ -722,10 +734,6 @@ void init_double_slit_test(App &               app,
 		debugImage.width  = renderer.ctx.swapchain.width;
 		debugImage.height = renderer.ctx.swapchain.height;
 	}
-
-	// for (int i = 0; i < MAX_HOLOGRAM_POINTS; ++i) {
-	// 	settings.gpu.hologram_pos[i] = glm::vec4(0, 0, 0, 1);
-	// }
 
 	auto &specleImageNode = graph.getImageNode("aperture");
 
@@ -749,10 +757,12 @@ void init_double_slit_test(App &               app,
 		}
 	}
 
-	loadScene(app, graph, renderer, "hologram_geometry", "scene", hologramGeometryFile);
 	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	app.active_scene = 1;
+	loadScene(app, graph, renderer, "hologram_geometry", "scene", hologramGeometryFile);
+	app.active_scene = 0;
 
-	parse_objects(graph, renderer, cfg);
+	parse_objects(app, graph, renderer, cfg);
 	{
 		auto &assetNode = graph.getAssetNode("hologram_geometry/scene");
 		auto &albedoBufferNode =
@@ -1063,23 +1073,6 @@ void init_double_slit_test(App &               app,
 		     auto view = glm::inverse(app.cameras[0].model);
 
 		     bool clicked_something = false;
-		     // for (int i = 0; i < settings.gpu.n_hologram_points; ++i) {
-			 //     String str;
-			 //     snprintf(str.begin(), str.capacity(), "Point_%i", i);
-			 //     str.updateSize();
-
-			 //     ++app.selection_idx;
-			 //     if (transform_3d_pos(
-			 //             str.begin(),
-			 //             view,
-			 //             proj,
-			 //             rect,
-			 //             &settings.gpu.hologram_pos[i],
-			 //             app.commonGPUState.current_selection == app.selection_idx)) {
-			 // 	     app.commonGPUState.current_selection = app.selection_idx;
-			 // 	     clicked_something     = true;
-			 //     }
-		     // }
 		     ++app.selection_idx;
 		     if (transform_3d(app,
 		                      "Hologram Camera",

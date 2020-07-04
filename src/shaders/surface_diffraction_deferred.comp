@@ -82,7 +82,7 @@ void main()
 	vec3 n = normalize(normal.xyz);
 	vec4 pos = texture(positionTx, uv);
 
-	uint materialIdx = imageLoad(objectIdx, coord).r;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	float wave_mag = pow(10, 5);
 	double inv_wave_mag = 1. / double(wave_mag);
 

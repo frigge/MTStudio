@@ -47,11 +47,16 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
+		ubos           = scene_geometry/vp:allgraphics
+		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
-	[Shader:gbuffer/frag] path = shaders/gbuffer_no_textures.frag.spv;
+	[Shader:gbuffer/vert]
+		# path = shaders/gbuffer_jittered.vert.spv;
+		path = shaders/gbuffer.vert.spv;
+
+	[Shader:gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
@@ -82,13 +87,18 @@
 # 		dependencies = gbuffer/gbuffer;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
-	# [RenderPass:aperture_cdf/pdf_computation/rp] enabled = false;
-	# [RenderPass:aperture_cdf/cdf_computation/cdf_u/rp] enabled = false;
-	# [RenderPass:aperture_cdf/cdf_computation/cdf_v/rp] enabled = false;
+	[RenderPass:aperture_cdf/pdf_computation/rp]
+		enabled = false;
+	[RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
+		enabled = false;
+	[RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
+		enabled = false;
 
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
-		storageimages = aperture:compute aperture_cdf/pdf:compute;
-		# storageimages = phase_shift_tx:compute aperture_cdf/pdf:compute;
+		storageimages = aperture:compute
+		                aperture_cdf/pdf:compute;
+		# storageimages = phase_shift_tx:compute
+		#                 aperture_cdf/pdf:compute;
 
 [Module:occlusion_ray_directions] path = modules/compute.rg;
 	[Shader:occlusion_ray_directions/shader]
@@ -143,42 +153,46 @@
 # 		dependencies = hologram_deferred/rp aperture_diffraction/rp;
 
 ######## Hologram recording
-[Buffer:hologram_lights] hostvisible = true;
-
 [Module:hologram_geometry] path = modules/geometry.rg;
 
 [DescriptorSet:hologram_gbuffer_wire_desc]
-	ubos           = hologram_geometry/vp:allgraphics common_state:allgraphics;
+	ubos           = hologram_geometry/vp:allgraphics
+	                 common_state:allgraphics;
 	storagebuffers = scene_geometry/transformations:allgraphics;
 
 [DescriptorSet:gbuffer_wire_desc]
-	ubos           = scene_geometry/vp:allgraphics common_state:vertex;
+	ubos           = scene_geometry/vp:allgraphics
+	                 common_state:vertex;
 	storagebuffers = hologram_geometry/transformations:allgraphics;
 
 [Module:gbuffer_wire] path = modules/gbuffer_pipeline.rg;
-	[Shader:gbuffer_wire/frag] path = shaders/gbuffer_no_textures.frag.spv;
+	[Shader:gbuffer_wire/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:gbuffer_wire/pipeline]
 		assets         = hologram_geometry/scene;
 		descriptorsets = gbuffer_wire_desc;
 		polygonmode    = line;
 
+	[RenderPass:gbuffer/gbuffer]
+		pipelines = gbuffer_wire/pipeline;
+
 [Module:hologram_gbuffer_wire] path = modules/gbuffer_pipeline.rg;
-	[Shader:hologram_gbuffer_wire/frag] path = shaders/gbuffer_no_textures.frag.spv;
+	[Shader:hologram_gbuffer_wire/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:hologram_gbuffer_wire/pipeline]
 		assets         = scene_geometry/scene;
 		descriptorsets = hologram_gbuffer_wire_desc;
 		polygonmode    = line;
 
-	[RenderPass:gbuffer/gbuffer]
-		pipelines = gbuffer_wire/pipeline;
-
 [Module:hologram_view] path = modules/gbuffer.rg;
-	[Shader:hologram_view/frag] path = shaders/gbuffer_no_textures.frag.spv;
+	[Shader:hologram_view/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[DescriptorSet:hologram_view/desc]
-		ubos           = hologram_geometry/vp:allgraphics common_state:vertex;
+		ubos           = hologram_geometry/vp:allgraphics
+		                 common_state:vertex;
 		storagebuffers = hologram_geometry/transformations:allgraphics;
 
 	[Pipeline:hologram_view/pipeline]
@@ -195,13 +209,15 @@
 		path = shaders/basic_deferred.comp.spv;
 
 	[DescriptorSet:hologram_deferred/desc]
-		ubos           = hologram_geometry/vp:compute common_state:compute;
+		ubos           = hologram_geometry/vp:compute
+		                 common_state:compute;
 		textures       = hologram_view/normal:compute
 		                 hologram_view/position:compute;
-		storageimages  = hologram_view/objectidx:compute raw_image:compute;
+		storageimages  = hologram_view/objectidx:compute
+		                 raw_image:compute;
 		storagebuffers = hologram_materials/albedo:compute
 		                 hologram_materials/roughness:compute
-		                 hologram_lights:compute;
+		                 lights:compute;
 
 	[RenderPass:hologram_deferred/rp]
 		dependencies = hologram_view/gbuffer;
@@ -220,8 +236,10 @@
 	transfer_destination = true;
 	format = r32;
 
-[DescriptorSet:output_hologram_sample_pdf] textures = hologram_sample_pdf:allgraphics;
-[DescriptorSet:output_hologram_sample_cdf] textures = hologram_sample_cdf:allgraphics;
+[DescriptorSet:output_hologram_sample_pdf]
+	textures = hologram_sample_pdf:allgraphics;
+[DescriptorSet:output_hologram_sample_cdf]
+	textures = hologram_sample_cdf:allgraphics;
 
 [Module:hologram_geometry_pdf] path = modules/compute.rg;
 	[Shader:hologram_geometry_pdf/shader]
@@ -277,7 +295,8 @@
 		dependencies = hologram_deferred/rp aperture_diffraction/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
+		ubos          = scene_geometry/vp:compute
+		                common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
@@ -291,9 +310,12 @@
 	[Shader:overlay/shader] path = shaders/overlay.comp.spv;
 
 	[DescriptorSet:overlay/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		ubos          = scene_geometry/vp:compute
+		                common_state:compute;
+		textures      = gbuffer/position:compute
+		                gbuffer/normal:compute;
+		storageimages = imgui/output:compute
+		                gbuffer/objectidx:compute;
 
 	[RenderPass:overlay/rp]
 		dependencies = tonemapping/compute/rp;
@@ -301,6 +323,8 @@
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
-		dependencies = tonemapping/compute/rp;
+		# dependencies = tonemapping/compute/rp;
+		dependencies = overlay/rp;
+
 	[Image:imgui/output]
 		transfer_source = true;
