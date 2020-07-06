@@ -501,9 +501,9 @@ void init_aperture_image(App &               app,
 	    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
 
 	//init aperture cdf and tmp_cdf images
-	auto &pdfImageNode    = graph.getImageNode("aperture_cdf/pdf");
-	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf");
-	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/tmp_cdf");
+	auto &pdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/pdf");
+	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/cdf");
+	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
 
 	auto &hologramPDFImageNode = graph.getImageNode("hologram_sample_pdf");
 	auto &hologramCDFImageNode = graph.getImageNode("hologram_sample_cdf");
@@ -608,7 +608,8 @@ void aperture_image_gui(App &               app,
 		RenderGraph::uploadTexture(
 		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 
-		enable_aperture_cdf_computation(graph, renderer, true);
+		if (settings.gpu_aperture_settings.importance_sampling)
+			enable_aperture_cdf_computation(graph, renderer, true);
 		app.reset = true;
 	}
 	ImGui::DragInt(
@@ -1097,11 +1098,11 @@ void init_double_slit_test(App &               app,
 		    if (!settings.cdf_cmd_buffers_initialized) {
 			    {
 				    auto &aperturePDFImageNode =
-				        graph.getImageNode("aperture_cdf/pdf");
+				        graph.getImageNode("aperture_cdf/cdf_images/pdf");
 				    auto &apertureCDFNode =
-				        graph.getImageNode("aperture_cdf/cdf");
+				        graph.getImageNode("aperture_cdf/cdf_images/cdf");
 				    auto &tmpCDFNode =
-				        graph.getImageNode("aperture_cdf/tmp_cdf");
+				        graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
 
 				    compute_cdf_2d(graph,
 				                   renderer,

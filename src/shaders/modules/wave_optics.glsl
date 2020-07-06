@@ -71,11 +71,10 @@ vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 
 vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
 {
-	float phase = float(mod(len, lambda) / lambda);
+	float phase = len / lambda;
 	phase *= 2. * PI;
 	phase += phase_shift;
 
-	// return cx_exp(phase) * vec2(0, 1) * -1.f / float(lambda);
 	return cx_exp(phase);
 }
 

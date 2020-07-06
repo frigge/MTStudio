@@ -96,7 +96,7 @@
 
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute
-		                aperture_cdf/pdf:compute;
+		                aperture_cdf/cdf_images/pdf:compute;
 		# storageimages = phase_shift_tx:compute
 		#                 aperture_cdf/pdf:compute;
 
@@ -142,10 +142,10 @@
 		                 raw_image:compute
 		                 gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 aperture_cdf/cdf:compute;
+		                 aperture_cdf/cdf_images/cdf:compute;
 		                 # phase_shift_tx:compute
 		                 # rt_occlusion/hit:compute;
-		textures       = aperture_cdf/pdf:compute
+		textures       = aperture_cdf/cdf_images/pdf:compute
 		                 aperture:compute;
 
 # [Module:accumulation] path = modules/accumulation.rg;
