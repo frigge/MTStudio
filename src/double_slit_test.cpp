@@ -643,7 +643,7 @@ void init_surface_diffraction(App &               app,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 
 	settings.gpu_aperture_settings.importance_sampling = false;
 

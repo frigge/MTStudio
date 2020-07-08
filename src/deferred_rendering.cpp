@@ -137,8 +137,6 @@ void init_deferred_rendering(App &               app,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
 {
-	auto &scene = app.scenes[app.active_scene];
-
 	loadScene(app,
 	          graph,
 	          renderer,
@@ -147,8 +145,15 @@ void init_deferred_rendering(App &               app,
 	          cfg.geometry_file,
 	          true);
 
+	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &meshData = sceneAssetNode.objects.meshData;
+	auto &scene = app.scenes[app.active_scene];
+
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
+
+	app.commonSettings.lightSettings.point_light_pos = glm::vec4(0, 20, 0, 1);
+	app.commonSettings.lightSettings.light_intensity = 0.f;
 
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");

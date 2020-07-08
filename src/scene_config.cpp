@@ -164,8 +164,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void loadScene(App &               app,
-               RenderGraph::Graph &graph,
+void loadScene(RenderGraph::Graph &graph,
                Renderer &          renderer,
                const char *        modulePath,
                const char *        assetNodeName,
@@ -195,17 +194,15 @@ void loadScene(App &               app,
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&renderer);
 
-	auto &meshData = assetNode.objects.meshData;
 	if (transformationNode.buffers.size() > 0){
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			auto &trans = meshData.perObject.transformations[i];
-			data[i] = trans;
-			add_object(app, meshData.perObject.names[i].c_str(), i, trans);
+			data[i] = assetNode.objects.meshData.perObject.transformations[i];
+			// data[i] = glm::mat4(1);
 		}
 	}
-
+	
 	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
 	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
 	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];

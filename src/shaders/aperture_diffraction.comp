@@ -222,7 +222,6 @@ void main()
 
 		value     = mix(diffuse_shading, value, light_vis);
 		new_color = value * point_light.color.xyz;
-		// new_color = vec3(diffuse_shading) * point_light.color.xyz;
 	}
 	else {
 		new_color = vec3(0.1); //background

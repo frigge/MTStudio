@@ -148,10 +148,6 @@
 		textures       = aperture_cdf/pdf:compute
 		                 aperture:compute;
 
-# [Module:accumulation] path = modules/accumulation.rg;
-# 	[RenderPass:accumulation/compute/rp]
-# 		dependencies = hologram_deferred/rp aperture_diffraction/rp;
-
 ######## Hologram recording
 [Module:hologram_geometry] path = modules/geometry.rg;
 

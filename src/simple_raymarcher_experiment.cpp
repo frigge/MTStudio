@@ -13,12 +13,8 @@ void init_simple_raymarcher(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(app,
-	          graph,
-	          renderer,
-	          "scene_geometry",
-	          "scene",
-	          cfg.geometry_file.begin());
+	loadScene(
+	    graph, renderer, "scene_geometry", "scene", cfg.geometry_file.begin());
 
 	auto &volumeImageNode = graph.getImageNode("volume");
 	auto &spherePipelineNode =
