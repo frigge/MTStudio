@@ -23,6 +23,6 @@ struct TextureIdx
 void main() {
 	outPosition = vec4(inPosition.xyz, 1.0);
 	outNormal   = vec4(inNormal.xyz, 1.0);
-	objectidx   = inDrawID;
+	objectidx   = inDrawID + 1;
 	outUV       = vec4(inUV, vec2(1));
 }

@@ -14,6 +14,7 @@ struct SpectralLightSettings
 {
 	int   phase_bins;
 	int   phase_samples;
+	int   wave_magnitude;
 
 	float phase_range;
 	float wavelength_mean;

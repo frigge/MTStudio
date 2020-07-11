@@ -137,16 +137,17 @@ void init_deferred_rendering(App &               app,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
 {
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(app,
+	          graph,
+	          renderer,
+	          "scene_geometry",
+	          "scene",
+	          cfg.geometry_file,
+	          true);
+
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	auto &meshData = sceneAssetNode.objects.meshData;
 	auto &scene = app.scenes[app.active_scene];
-
-	for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
-		auto &trans =
-		    sceneAssetNode.objects.meshData.perObject.transformations[i];
-		add_object(app, meshData.perObject.names[i].c_str(), i, trans);
-	}
 
 	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));

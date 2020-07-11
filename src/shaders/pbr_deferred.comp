@@ -111,7 +111,7 @@ void main()
 	n = (normalMat * vec4(n, 0)).xyz;
 
 	vec2 txUV = texture(uvTx, uv).xy; 
-	uint materialIdx = imageLoad(objectIdx, coord).r;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
 	// vec3 shading = vec3(mat.occlusion * vec3(0.2, 0.1, 0.3) * mat.albedo);
 	vec3 shading = vec3(0);
