@@ -164,7 +164,8 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void loadScene(RenderGraph::Graph &graph,
+void loadScene(App &app,
+			   RenderGraph::Graph &graph,
                Renderer &          renderer,
                const char *        modulePath,
                const char *        assetNodeName,

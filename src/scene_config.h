@@ -172,7 +172,8 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
 
-MT_DLL_EXPORT void loadScene(RenderGraph::Graph &graph,
+MT_DLL_EXPORT void loadScene(App &app,
+							 RenderGraph::Graph &graph,
                              Renderer &          renderer,
                              const char *        modulePath,
                              const char *        assetNodeName,

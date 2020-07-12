@@ -45,5 +45,6 @@ void init_rt_deferred_shadows(App &               app,
 		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
 	    });
 
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(
+	    app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
 }
