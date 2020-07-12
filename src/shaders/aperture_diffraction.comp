@@ -130,8 +130,6 @@ void main()
 	if (p.a > 0.f) {
 		vec3 hitp = p.xyz;
 
-		vec2 aperture_size =
-		    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
 
 		float value = 0.f;
 		#pragma unroll
@@ -141,6 +139,10 @@ void main()
 
 			ivec2 aperture_seed = ivec2(px_seed + RANDOM_APERTURE_POS_X,
 									px_seed + RANDOM_APERTURE_POS_Y);
+
+			vec2 aperture_size =
+			    vec2(aperture_settings.width, aperture_settings.height) *
+			    wavelength_scale;
 
 			vec2 aperture_uv =
 			    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
@@ -182,17 +184,18 @@ void main()
 			//phase modulation for hologram
 			float aperture_phase_shift = aperture_value * 2.f * PI;
 
-			// vec2 new =
-			//     compute_complex_intensity(
-			//         wavelength, phase_shift + aperture_phase_shift, len) *
-			//     inclination *inv_aperture_sample_prob;
+			//phase modulation hologram
+			// phase_shift += aperture_phase_shift;
 
-			// vec2 new =
-			//     compute_complex_intensity(
-			//         wavelength, phase_shift + randFloat(wang_hash(px_seed)), len) *
-			//     inclination *inv_aperture_sample_prob;
+			//random phase after diffuse scattering
+			phase_shift += randFloat(wang_hash(px_seed));
 
-			wavelength *= wavelength_scale * pow(5, int(pow(inclination, -1 * settings.light.wave_magnitude) * 3.f));
+			// wavelength_scale *=
+			//     pow(5,
+			//         int(pow(inclination, -1 * settings.light.wave_magnitude) *
+			//             3.f));
+			wavelength *= wavelength_scale;
+
 			vec2 new =
 			    compute_complex_intensity(
 			        wavelength, phase_shift, len) *
@@ -202,8 +205,8 @@ void main()
 			vec2 unmodulated = new;
 			new *= 1.f - aperture_value;
 
-			// new = mix(
-			//     new, unmodulated, float(aperture_settings.importance_sampling));
+			new = mix(
+			    new, unmodulated, float(aperture_settings.importance_sampling));
 			new *= sqrt(lambert(vec3(l2.dir.xyz), n));
 
 			float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
