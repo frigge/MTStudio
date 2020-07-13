@@ -191,7 +191,9 @@ void loadScene(App &app,
 	memset(str.begin(), '\0', str.capacity());
 	str.format("%s/transformations", modulePath);
 	auto &transformationNode = graph.getBufferNode(str.begin());
-	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+
+	auto &meshData = assetNode.objects.meshData;
+	auto  objCnt = meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&renderer);
 
@@ -199,11 +201,18 @@ void loadScene(App &app,
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			data[i] = assetNode.objects.meshData.perObject.transformations[i];
+			data[i] = meshData.perObject.transformations[i];
 			// data[i] = glm::mat4(1);
 		}
 	}
-	
+
+	for (uint32_t i = 0; i < objCnt; ++i) {
+		add_object(app,
+		           meshData.perObject.names[i].c_str(),
+		           i,
+		           meshData.perObject.transformations[i]);
+	}
+
 	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
 	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
 	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];

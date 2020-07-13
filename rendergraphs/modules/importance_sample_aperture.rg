@@ -1,4 +1,4 @@
-[Module:cdf_images] path = modules/cdf_images.rg;
+[Module:cdf_images] path = cdf_images.rg;
 
 [DescriptorSet:output_pdf]
 	textures = cdf_images/pdf:allgraphics;
