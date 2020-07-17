@@ -116,6 +116,11 @@ set(shader_src
   src/shaders/specle_aperture.comp
   src/shaders/surface_diffraction_deferred.comp
   src/shaders/pdf_from_visible_geometry.comp
+
+  src/shaders/simple_raytracer.rahit
+  src/shaders/simple_raytracer.rchit
+  src/shaders/simple_raytracer.rgen
+  src/shaders/simple_raytracer.rmiss
   )
 
 set(imgui_files
@@ -126,6 +131,8 @@ set(imgui_files
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp
+
+#  src/simple_raytracer_experiment.cpp
   )
 
 add_subdirectory(lib/vkrenderer)
@@ -284,6 +291,9 @@ add_experiment(rt_gbuffer
 
 add_experiment(simple_raymarcher
   src/simple_raymarcher_experiment.cpp)
+
+add_experiment(simple_raytracer
+  src/simple_raytracer_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
