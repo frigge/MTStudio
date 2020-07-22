@@ -1,6 +1,5 @@
 #pragma once
 #include "rendergraph.h"
-#include "experiment.h"
 
 #if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
 #define MT_DLL_EXPORT /**/
@@ -22,6 +21,7 @@
 #define IMGUI_API MT_DLL_EXPORT
 #endif
 
+#include "experiment.h"
 #include "vec.h"
 
 #define IM_VEC2_CLASS_EXTRA                                \

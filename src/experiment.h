@@ -21,7 +21,7 @@ typedef void (*init_fn_t)(App &               app,
 
 typedef void (*update_fn_t)(RenderGraph::Graph &, Renderer &, uint32_t, float);
 
-struct Experiment
+struct MT_DLL_EXPORT Experiment
 {
 	Experiment(const String &filename_);
 	Experiment(const Experiment &other) = delete;
@@ -52,7 +52,7 @@ struct Experiment
 	uint64_t    load_time{0};
 };
 
-extern "C" void init_experiment(App &               app,
+extern "C" void MT_DLL_EXPORT init_experiment(App &               app,
                                 GLFWwindow *        window,
                                 RenderGraph::Graph &graph,
                                 Renderer &          renderer,

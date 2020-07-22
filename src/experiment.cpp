@@ -203,9 +203,9 @@ void init_experiment(App &               app,
 	const char *lib_ext  = ".dll";
 
 #ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug/"
 #else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release/"
 #endif
 #else
 	const char *lib_pref = "lib";
