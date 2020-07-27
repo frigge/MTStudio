@@ -287,6 +287,7 @@ add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
 add_experiment(rt_gbuffer
+  src/cdf_computation.cpp
   src/rt_gbuffer_experiment.cpp)
 
 add_experiment(simple_raymarcher
