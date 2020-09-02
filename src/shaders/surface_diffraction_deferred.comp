@@ -7,6 +7,13 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
 
+layout(std430, binding = 2) uniform Settings
+{
+	SpectralSettings light;
+}
+settings;
+
+
 layout(binding = 3)          uniform sampler2D normalTx;
 layout(binding = 4)          uniform sampler2D positionTx;
 layout(binding = 5)          uniform sampler2D uvTx;
@@ -32,6 +39,10 @@ layout (binding = 12) buffer Height {
 
 layout (binding = 13) buffer Lights {
 	PointLight lights[];
+};
+
+layout (binding = 13) buffer SpectralLights {
+	SpectralLight spectral_lights[];
 };
 
 #define WAVEFRONT_ACCUMULATION_BUFFER accumbuffer

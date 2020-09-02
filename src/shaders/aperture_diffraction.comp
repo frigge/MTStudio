@@ -9,26 +9,42 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
 
+#define MAX_HOLOGRAM_POINTS 32
+
+layout(std430, binding = 2) uniform Settings
+{
+	SpectralSettings light;
+
+	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
+	int   n_hologram_points;
+	int   aperture_samples;
+}
+settings;
+
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
+layout (binding = 4) buffer SpectralLights {
+	SpectralLight spectral_lights[];
+};
+
 #define MAX_PHASE_BINS 8
-layout(binding = 5,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
+layout(binding = 6,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
 #define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
 #include "modules/wave_optics.glsl"
 
-layout(binding = 6,  rgba32f) uniform image2D   output_image;
-layout(binding = 7,  rgba16f) uniform image2D   position;
-layout(binding = 8,  rgba16f) uniform image2D   normal;
-layout(binding = 9, r32f)     uniform image2D   aperture_cdf;
+layout(binding = 7,  rgba32f) uniform image2D   output_image;
+layout(binding = 8,  rgba16f) uniform image2D   position;
+layout(binding = 9,  rgba16f) uniform image2D   normal;
+layout(binding = 10, r32f)    uniform image2D   aperture_cdf;
 // layout(binding = 10, r32f)    uniform image2D   light_visibility;
 
-layout(binding = 10)          uniform sampler2D aperture_pdf;
-layout(binding = 11)          uniform sampler2D aperture;
+layout(binding = 11) uniform sampler2D aperture_pdf;
+layout(binding = 12) uniform sampler2D aperture;
 
-layout (binding = 4) buffer Apertures {
+layout (binding = 5) buffer Apertures {
 	Aperture aperture_settings;
 };
 

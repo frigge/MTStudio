@@ -13,10 +13,9 @@ void init_simple_raymarcher(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(app,
+	loadScene(app.scenes[app.active_scene],
 	          graph,
 	          renderer,
-	          "scene_geometry",
 	          "scene",
 	          cfg.geometry_file.begin());
 

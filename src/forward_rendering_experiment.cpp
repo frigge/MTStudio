@@ -11,10 +11,10 @@ void init_forward_rendering(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	loadScene(app,
+	auto &scene = app.scenes[app.active_scene];
+	loadScene(scene,
 	          graph,
 	          renderer,
-	          "scene_geometry",
 	          "scene",
 	          cfg.geometry_file,
 	          true);
@@ -22,7 +22,7 @@ void init_forward_rendering(App &               app,
 	// here we can specify how many light sources we want. Make sure to stay
 	// below MAX_LIGHTS + 1. This value is passed to the shader as
 	// 'commonState.numLights'.
-	app.commonGPUState.numLights = 4;
+	scene.commonGPUState.numLights = 4;
 }
 
 extern "C" {

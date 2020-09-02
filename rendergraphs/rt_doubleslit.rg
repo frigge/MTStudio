@@ -110,6 +110,7 @@
 [Buffer:waveoptic_settings] hostvisible = true;
 [Buffer:common_state]       hostvisible = true;
 [Buffer:lights]             hostvisible = true;
+[Buffer:spectral_lights]    hostvisible = true;
 
 [Image:accumulation]
 	format                       = rgba32;
@@ -137,7 +138,7 @@
 		ubos           = scene_geometry/vp:compute
 		                 common_state:compute
 		                 waveoptic_settings:compute;
-		storagebuffers = lights:compute aperture_settings:compute;
+		storagebuffers = lights:compute spectral_lights:compute aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 raw_image:compute
 		                 gbuffer/position:compute

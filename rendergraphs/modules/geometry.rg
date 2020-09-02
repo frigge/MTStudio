@@ -4,6 +4,8 @@
 [Buffer:normal]
 [Buffer:uv]
 
+[Buffer:objectIdxMap]
+
 [Buffer:indices]
 
 [Buffer:transformations]

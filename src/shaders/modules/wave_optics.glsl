@@ -104,13 +104,13 @@ float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float la
 }
 
 #ifdef WAVEFRONT_ACCUMULATION_BUFFER
-PointLight init_spectral_settings(uint      px_seed,
-                                        ivec2     coord,
-                                        ivec2     size,
-                                        out vec4  oldCx,
-                                        out int   phase_bin,
-                                        out float phase_shift,
-                                        out float wavelength)
+PointLight init_spectral_settings(uint  px_seed,
+                                  ivec2 coord,
+                                  ivec2 size,
+                                  out vec4  oldCx,
+                                  out int   phase_bin,
+                                  out float phase_shift,
+                                  out float wavelength)
 {
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
 	phase_bin   = int(rand_phase_bin * settings.light.phase_bins);
@@ -120,21 +120,21 @@ PointLight init_spectral_settings(uint      px_seed,
 		oldCx = imageLoad(WAVEFRONT_ACCUMULATION_BUFFER, coord);
 
 	uint phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
-	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * settings.light.phase_range;
+	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * spectral_lights[0].phase_range;
 
-	mod(phase_shift, settings.light.phase_range);
+	mod(phase_shift, spectral_lights[0].phase_range);
 
 	// float rand = randFloat(px_seed + RANDOM_WAVELENGTH_THETA) *
 	//              settings.light.wavelength_deviation;
 	if (settings.light.phase_samples == 0) phase_seed = px_seed;
 	vec2 gauss2d = randNormal(ivec2(phase_seed + RANDOM_WAVELENGTH_THETA,
 	                                phase_seed + RANDOM_WAVELENGTH_PHI)) *
-	               settings.light.wavelength_deviation;
+	               spectral_lights[0].wavelength_deviation;
 	float rand = gauss2d.x;
 
 	PointLight point_light;
 	point_light.pos  = lights[0].pos;
-	wavelength       = settings.light.wavelength_mean + rand;
+	wavelength       = spectral_lights[0].wavelength_mean + rand;
 	point_light.color =
 	    vec4(wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color)), 1);
 

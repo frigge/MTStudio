@@ -21,7 +21,7 @@
 #include "deferred_rendering.h"
 #include "cdf_computation.h"
 
-#include "double_slit_test.h"
+#include "wave_optics.h"
 
 namespace
 {
@@ -48,22 +48,11 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
-struct alignas(16) SpectralLightSettings
-{
-	int   phase_bins{1};
-	int   phase_samples{0};
-	int   wave_magnitude{0};
-
-	float phase_range{0.f};
-	float wavelength_mean{.65};  // red
-	float wavelength_deviation{0};
-};
-
 #define MAX_HOLOGRAM_POINTS 1024
 
 struct alignas(16) ShaderSettings
 {
-	SpectralLightSettings light;
+	SpectralSettings spectral;
 
 	glm::vec4 hologram_pos[32];
 	int       n_hologram_points{0};
@@ -154,38 +143,38 @@ bool intersect_plane(Ray r, glm::vec3 p, glm::vec3 n, glm::vec3 &hitp)
 }
 
 // http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
-void compute_rectangular_aperture_interference(App &         app,
-                                               Array<float> &values,
-                                               uint32_t      w,
-                                               uint32_t      h,
-                                               uint32_t      y,
-                                               float         range)
-{
-	float     lambda = settings.gpu.light.wavelength_mean / pow(10, 5);
-	glm::mat4 invMv  = app.cameras[0].model;
-	glm::mat4 proj   = glm::perspective(
-        glm::radians(app.cameras[0].fov), w / float(h), 0.1f, 100.f);
-	proj[1][1] *= -1.f;
-	glm::mat4 invProj = glm::inverse(proj);
+// void compute_rectangular_aperture_interference(App &         app,
+//                                                Array<float> &values,
+//                                                uint32_t      w,
+//                                                uint32_t      h,
+//                                                uint32_t      y,
+//                                                float         range)
+// {
+// 	float     lambda = settings.gpu.light.wavelength_mean / pow(10, 5);
+// 	glm::mat4 invMv  = app.cameras[0].model;
+// 	glm::mat4 proj   = glm::perspective(
+//         glm::radians(app.cameras[0].fov), w / float(h), 0.1f, 100.f);
+// 	proj[1][1] *= -1.f;
+// 	glm::mat4 invProj = glm::inverse(proj);
 
-	glm::vec3 n(0, 0, -1);
-	glm::vec3 p(0);
+// 	glm::vec3 n(0, 0, -1);
+// 	glm::vec3 p(0);
 
-	float slit_width  = settings.gpu_aperture_settings.width / pow(10, 5);
-	float slit_height = settings.gpu_aperture_settings.height / pow(10, 5);
+// 	float slit_width  = settings.gpu_aperture_settings.width / pow(10, 5);
+// 	float slit_height = settings.gpu_aperture_settings.height / pow(10, 5);
 
-	for (uint32_t i = 0; i < values.size(); ++i) {
-		float a     = slit_width * 0.5f;
-		float b     = slit_height * 0.5f;
-		float k     = 2.f * PI / lambda;
-		float theta = ((i / float(values.size())) * 2.f - 1.f) * PI * range;
-		float phi   = 0;
-		auto  sinc_value1 = sinc(theta * k * a);
-		auto  sinc_value2 = sinc(phi * k * b);
-		values[i]         = 16 * (a * a) * (b * b) * sinc_value1 * sinc_value1 *
-		            sinc_value2 * sinc_value2;
-	}
-}
+// 	for (uint32_t i = 0; i < values.size(); ++i) {
+// 		float a     = slit_width * 0.5f;
+// 		float b     = slit_height * 0.5f;
+// 		float k     = 2.f * PI / lambda;
+// 		float theta = ((i / float(values.size())) * 2.f - 1.f) * PI * range;
+// 		float phi   = 0;
+// 		auto  sinc_value1 = sinc(theta * k * a);
+// 		auto  sinc_value2 = sinc(phi * k * b);
+// 		values[i]         = 16 * (a * a) * (b * b) * sinc_value1 * sinc_value1 *
+// 		            sinc_value2 * sinc_value2;
+// 	}
+// }
 
 void compute_eliptic_aperture_interference(Array<float> &values)
 {
@@ -375,6 +364,7 @@ void parse_objects(App &app,
 			const char* name = node.name.c_str();
 			if (!scene.objectMap.contains(name)) continue;
 			uint32_t objIdx = scene.objectMap[node.name.c_str()];
+			auto &obj = scene.objects[objIdx];
 
 			glm::mat4 trans(1);
 			if (kv.key == "position") {
@@ -386,48 +376,12 @@ void parse_objects(App &app,
 					    std::atof(parse_next_token(kv.value_parser).data());
 					trans[3][i] = component;
 				}
-				data[objIdx] = trans;
-				scene.transformations[objIdx] = trans;
+				data[obj.dataIdx] = trans;
+				scene.transformations[obj.transformationIdx] = trans;
 			}
 		}
 	}
 }
-
-void wave_optic_gui(App &app)
-{
-	if (ImGui::CollapsingHeader("Wave Light")) {
-		app.reset |= ImGui::DragFloat("phase_range",
-		                              &settings.gpu.light.phase_range,
-		                              0.1f,
-		                              0.0f,
-		                              2.f * PI);
-		app.reset |= ImGui::SliderInt(
-		    "phase_bins", &settings.gpu.light.phase_bins, 1, 8);
-		app.reset |= ImGui::DragInt("phase_samples",
-		                            &settings.gpu.light.phase_samples,
-		                            1.f,
-		                            0,
-		                            1 << 15);
-		app.reset |= ImGui::DragInt("wave_magnitude",
-		                            &settings.gpu.light.wave_magnitude,
-		                            1,
-		                            0,
-		                            5);
-		app.reset |= ImGui::SliderFloat(
-		    "wavelength_mean", &settings.gpu.light.wavelength_mean, 0.4f, 0.7f);
-		app.reset |=
-		    ImGui::SliderFloat("wavelength_deviation",
-		                       &settings.gpu.light.wavelength_deviation,
-		                       0.0f,
-		                       0.3f);
-	}
-}
-
-struct WaveOpticMaterial
-{
-	float scale;
-	float height;
-};
 
 Texture aperture_tx;
 
@@ -481,227 +435,7 @@ void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
 	    .enabled = enable;
 }
 
-void init_aperture_image(App &               app,
-                         RenderGraph::Graph &graph,
-                         Renderer &          renderer,
-                         const char *        aperture_image_name)
-{
-	auto &apertureImageNode = graph.getImageNode(aperture_image_name);
-
-	aperture_tx = Texture{apertureImageNode.width,
-	                      apertureImageNode.height,
-	                      VK_FORMAT_R32_SFLOAT};
-
-	apertureImageNode.create(&graph, &renderer);
-	auto *data = (float *)aperture_tx.data();
-	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
-		data[i] = 0.f;
-	}
-	RenderGraph::uploadTexture(
-	    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
-
-	//init aperture cdf and tmp_cdf images
-	auto &pdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/pdf");
-	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/cdf");
-	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
-
-	auto &hologramPDFImageNode = graph.getImageNode("hologram_sample_pdf");
-	auto &hologramCDFImageNode = graph.getImageNode("hologram_sample_cdf");
-	auto &specleAccImageNode   = graph.getImageNode("specle_accumulation");
-	auto &hologramCDFTMPImageNode =
-	    graph.getImageNode("hologram_sample_cdf_tmp");
-
-	uint32_t w = apertureImageNode.width;
-	uint32_t h = apertureImageNode.height;
-
-	pdfImageNode.width     = w;
-	pdfImageNode.height    = h;
-	cdfImageNode.width     = w;
-	cdfImageNode.height    = h + 1;
-	tmpcdfImageNode.width  = w;
-	tmpcdfImageNode.height = h + 1;
-	specleAccImageNode.width  = w;
-	specleAccImageNode.height = h;
-
-	hologramPDFImageNode.width     = w;
-	hologramPDFImageNode.height    = h;
-	hologramCDFImageNode.width     = w;
-	hologramCDFImageNode.height    = h + 1;
-	hologramCDFTMPImageNode.width  = w;
-	hologramCDFTMPImageNode.height = h + 1;
-}
-
-void reset_aperture_image(RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          const char *        aperture_image_name,
-                          float               fill_value)
-{
-	auto &imageNode = graph.getImageNode(aperture_image_name);
-	auto *data      = (float *)aperture_tx.data();
-	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
-		data[i] = fill_value;
-	}
-	RenderGraph::uploadTexture(
-	    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
-}
-
-void aperture_image_gui(App &               app,
-                        RenderGraph::Graph &graph,
-                        Renderer &          renderer,
-                        const char *        aperture_image_name)
-{
-	auto &       imageNode  = graph.getImageNode(aperture_image_name);
-	intptr_t     descIdx    = graph.descriptorSetNodeMap[aperture_image_name];
-	static float fill_value = 0.f;
-	ImGui::DragFloat("Fill Value", &fill_value, 0.01f, 0.f, 1.0f);
-	if (ImGui::Button("Reset Image")) {
-		reset_aperture_image(graph, renderer, aperture_image_name, fill_value);
-		if (settings.gpu_aperture_settings.importance_sampling)
-			enable_aperture_cdf_computation(graph, renderer, true);
-		app.reset = true;
-	}
-	auto   clicked = ImGui::InvisibleButton("Image", ImVec2(256, 256));
-	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-	auto   rect_size = glm::vec2(rect.Max) - glm::vec2(rect.Min);
-	auto * drawList  = ImGui::GetWindowDrawList();
-	drawList->AddImage((ImTextureID)descIdx, rect.Min, rect.Max);
-	static int real_cursor_radius = 4;
-	if (ImGui::IsItemHovered()) {
-		drawList->AddCircle(ImGui::GetMousePos(),
-		                    real_cursor_radius,
-		                    IM_COL32(0, 0, 0, 255), 32, 2.f);
-		drawList->AddCircle(ImGui::GetMousePos(),
-		                    real_cursor_radius,
-		                    IM_COL32(255, 255, 255, 255), 32, 1.f);
-	}
-
-	float      px_size       = imageNode.width / rect_size.x;
-	int        cursor_radius = real_cursor_radius * px_size;
-	glm::vec2  mpos          = ImGui::GetMousePos();
-	glm::vec2  rmin          = rect.Min;
-	glm::ivec2 image_mouse_px =
-	    glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) * px_size);
-
-	if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
-		auto *data = (float *)aperture_tx.data();
-		for (uint32_t y = 0; y < cursor_radius * 2; ++y) {
-			for (uint32_t x = 0; x < cursor_radius * 2; ++x) {
-				glm::ivec2 relative_cursor_px =
-				    glm::ivec2(x, y) - glm::ivec2(cursor_radius);
-				if (glm::length(glm::vec2(relative_cursor_px)) <
-				    (cursor_radius)) {
-					glm::ivec2 px  = image_mouse_px + relative_cursor_px;
-					int        idx = int(px.y) * imageNode.width + int(px.x);
-					if (px.x < 0 || px.y < 0 || px.x >= imageNode.width ||
-					    px.y >= imageNode.height)
-						continue;
-					if (ImGui::IsMouseDown(0)) {
-						auto v    = data[idx];
-						data[idx] = std::min(1.f, v + fill_value);
-					} else {
-						auto v    = data[idx];
-						data[idx] = std::max(0.f, v - fill_value);
-					}
-				}
-			}
-		}
-		RenderGraph::uploadTexture(
-		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
-
-		if (settings.gpu_aperture_settings.importance_sampling)
-			enable_aperture_cdf_computation(graph, renderer, true);
-		app.reset = true;
-	}
-	ImGui::DragInt(
-	    "Cursor Radius", &real_cursor_radius, 1, 1, imageNode.width / 2);
-}
-
 }  // namespace
-
-void create_and_init_surface_height(RenderGraph::Graph &graph,
-                                    Renderer &          renderer)
-{
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
-
-	auto &heightsBufferNode = graph.getBufferNode("heights");
-	heightsBufferNode.size  = sizeof(WaveOpticMaterial) * objectCnt;
-	heightsBufferNode.create(&renderer);
-	BufferMapper heightMapper(renderer.ctx.dev,
-						heightsBufferNode.buffers[0]);
-	auto *wave_materials = (WaveOpticMaterial *)heightMapper.data;
-
-	for (uint32_t i = 0; i < objectCnt; ++i) {
-		wave_materials[i].scale = 1.f;
-		wave_materials[i].height = 0.f;
-	}
-}
-
-void init_surface_diffraction(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg)
-{
-	loadScene(
-	    app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-
-	settings.gpu_aperture_settings.importance_sampling = false;
-
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
-	assetNode.objectCount = objectCnt;
-
-	create_and_init_materials(
-	    graph, renderer, "scene_geometry", "pbr_materials");
-	create_and_init_surface_height(graph, renderer);
-
-	init_aperture_image(app, graph, renderer, "aperture");
-
-	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-	settingsNode.size += sizeof(ShaderSettings);
-
-	app.cameras[0].model = glm::inverse(glm::lookAt(
-	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
-
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app]() {
-			 wave_optic_gui(app);
-		     auto idx = app.commonGPUState.current_selection - 1;
-		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
-			     auto &heightsBufferNode = graph.getBufferNode("heights");
-			     BufferMapper heightMapper(renderer.ctx.dev,
-			                               heightsBufferNode.buffers[0]);
-
-			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
-			     material_gui(
-			         app, graph, renderer, "scene_geometry", "pbr_materials");
-
-			     app.reset |= ImGui::SliderFloat(
-			         "Height", &heightData[idx].height, 0.f, 10.f);
-			     app.reset |= ImGui::SliderFloat(
-			         "scale", &heightData[idx].scale, 0.f, 1.f);
-		     }
-
-		     if (ImGui::CollapsingHeader("Nanosurface")) {
-				 aperture_image_gui(app, graph, renderer, "aperture");
-			 }
-		     return true;
-	     },
-	     GuiCallback::PROPERTIES});
-
-	app.update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-		    {
-			    BufferMapper mapper(renderer.ctx.dev,
-			                        settingsNode.buffers[idx]);
-			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
-		    }
-	    });
-}
 
 void init_double_slit_test(App &               app,
                            GLFWwindow *        window,
@@ -718,19 +452,6 @@ void init_double_slit_test(App &               app,
 	auto &hologramViewProjNode = graph.getBufferNode("hologram_geometry/vp");
 	hologramViewProjNode.size  = sizeof(glm::mat4) * 2;
 
-	auto &lightBufferNode = graph.getBufferNode("lights");
-	lightBufferNode.size = sizeof(PointLight) * 1.f;
-	lightBufferNode.create(&renderer);
-
-	app.commonGPUState.numLights = 1;
-
-	{
-		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
-		PointLight * data = (PointLight *)mapper.data;
-		data->pos         = glm::vec4(0.f, 0.f, 0.f, 1.f);
-		data->color       = glm::vec4(1);
-	}
-
 	if (graph.imageNodeMap.contains("debug")) {
 		auto &debugImage  = graph.getImageNode("debug");
 		debugImage.width  = renderer.ctx.swapchain.width;
@@ -742,11 +463,10 @@ void init_double_slit_test(App &               app,
 	app.scenes.add(Scene());
 	app.scenes.last().modulePath = "hologram_geometry";
 	app.scenes.last().camIdx = 1;
-	app.cameras.add(Camera());
-	app.cameras[1].res =
-	    glm::ivec2(specleImageNode.width, specleImageNode.height);
-	app.cameras[1].model = glm::inverse(
-	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+	Camera cam;
+	cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
+	add_camera(app, app.scenes[1], cam, glm::inverse(
+	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
 	String hologramGeometryFile;
 	for (const auto &node : cfg.nodes) {
@@ -759,10 +479,22 @@ void init_double_slit_test(App &               app,
 		}
 	}
 
-	loadScene(app, graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
-	app.active_scene = 1;
-	loadScene(app, graph, renderer, "hologram_geometry", "scene", hologramGeometryFile);
-	app.active_scene = 0;
+
+	auto &lightBufferNode = graph.getBufferNode("lights");
+	auto &spectralLightBufferNode = graph.getBufferNode("spectral_lights");
+	spectralLightBufferNode.size = sizeof(SpectralLight) * MAX_LIGHTS;
+	lightBufferNode.create(&renderer);
+	spectralLightBufferNode.create(&renderer);
+
+	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
+	loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
+	
+	{
+		BufferMapper mapper(renderer.ctx.dev, spectralLightBufferNode.buffers[0]);
+		SpectralLight * data = (SpectralLight *)mapper.data;
+		data[0] = SpectralLight();
+	}
 
 	parse_objects(app, graph, renderer, cfg);
 	{
@@ -842,20 +574,6 @@ void init_double_slit_test(App &               app,
 				     app.active_scene                = 0;
 				     app.reset                       = true;
 			     }
-			     uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-			     app.reset |=
-			         ImGui::DragFloat3("camera_position",
-			                           (float *)&app.cameras[camIdx].model[3],
-			                           0.01f,
-			                           -100.0,
-			                           100.f);
-			     if (ImGui::Button("Reset Camera")) {
-				     app.cameras[camIdx].model =
-				         glm::inverse(glm::lookAt(glm::vec3(0, 0, -0.6f),
-				                                  glm::vec3(0),
-				                                  glm::vec3(0, 1, 0)));
-				     app.reset = true;
-			     }
 		     }
 		     if (ImGui::CollapsingHeader("Aperture")) {
 			     app.reset |= ImGui::Checkbox("symmetric_aperture",
@@ -894,7 +612,12 @@ void init_double_slit_test(App &               app,
 		     //                           sizeof(methods) / sizeof(const char
 		     //                           *));
 		     // }
-			 wave_optic_gui(app);
+			 bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
+		     spectral_gui(app,
+		                  renderer,
+		                  graph.getBufferNode("spectral_lights"),
+						  settings.gpu.spectral);
+			 settings.gpu_aperture_settings.importance_sampling = importance_sampling;
 		     if (ImGui::CollapsingHeader("Settings IO")) {
 			     static String filename(".dss");
 			     ImGui::InputText(
@@ -998,20 +721,20 @@ void init_double_slit_test(App &               app,
 			 //     plot_graph(values, nominal_values);
 		     // }
 
-		     if (app.commonGPUState.s > 0) {
+		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
 			     enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     enable_hologram_cdf_computation(graph, renderer, settings.capture_speckle);
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
-			     aperture_image_gui(app, graph, renderer, "aperture");
-
-			     bool importance_sampling =
-			         settings.gpu_aperture_settings.importance_sampling;
-			     app.reset |= ImGui::Checkbox("Importance Samplig",
-			                                  &importance_sampling);
-			     settings.gpu_aperture_settings.importance_sampling =
-			         importance_sampling;
+				 bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
+			     aperture_image_gui(
+			         app,
+			         graph,
+			         renderer,
+			         "aperture",
+			         &importance_sampling);
+				 settings.gpu_aperture_settings.importance_sampling = importance_sampling;
 		     }
 
 		     if (ImGui::CollapsingHeader("hologram")) {
@@ -1061,38 +784,7 @@ void init_double_slit_test(App &               app,
 			 }
 		     return true;
 	     },
-	     GuiCallback::PROPERTIES});
-
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app]() {
-		     ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-		     auto   w = renderer.ctx.swapchain.width;
-		     auto   h = renderer.ctx.swapchain.height;
-
-		     float     aspect = w / float(h);
-		     glm::mat4 proj   = glm::perspective(
-                 glm::radians(app.cameras[0].fov), aspect, 0.1f, 100.f);
-		     auto view = glm::inverse(app.cameras[0].model);
-
-		     bool clicked_something = false;
-		     ++app.selection_idx;
-		     if (transform_3d(app,
-		                      "Hologram Camera",
-		                      view,
-		                      proj,
-		                      rect,
-		                      &app.cameras[app.scenes[1].camIdx].model,
-		                      app.commonGPUState.current_selection == app.selection_idx)) {
-			     // vp->view = glm::inverse(trans);
-			     app.commonGPUState.current_selection = app.selection_idx;
-			     clicked_something     = true;
-		     }
-
-		     if (ImGuizmo::IsUsing()) { app.reset = true; }
-
-		     return ImGuizmo::IsUsing() || clicked_something;
-	     },
-	     GuiCallback::VIEWPORT});
+	     GuiCallbackType::PROPERTIES});
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {

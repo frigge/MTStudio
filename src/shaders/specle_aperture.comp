@@ -11,8 +11,25 @@ layout (binding = 9, r32f)  uniform image2D aperture_sample_cdf;
 
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
+
+#define MAX_HOLOGRAM_POINTS 32
+
+layout(std430, binding = 2) uniform Settings
+{
+	SpectralSettings light;
+
+	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
+	int   n_hologram_points;
+	int   aperture_samples;
+}
+settings;
+
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
+};
+
+layout (binding = 4) buffer SpectralLights {
+	SpectralLight spectral_lights[];
 };
 
 layout (binding = 5, rgba16f) uniform image2D position;
