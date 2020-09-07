@@ -722,7 +722,7 @@ void init_double_slit_test(App &               app,
 		     // }
 
 		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
-			     enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
+			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     enable_hologram_cdf_computation(graph, renderer, settings.capture_speckle);
 		     }
 
@@ -766,8 +766,8 @@ void init_double_slit_test(App &               app,
 
 				     enable_hologram_cdf_computation(
 				         graph, renderer, settings.capture_speckle);
-				     enable_aperture_cdf_computation(
-				         graph, renderer, settings.capture_speckle);
+				     // enable_aperture_cdf_computation(
+				     //     graph, renderer, settings.capture_speckle);
 			     }
 			     auto &descNodeIdx = graph.descriptorSetNodeMap["aperture"];
 			     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),

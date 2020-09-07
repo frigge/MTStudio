@@ -10,7 +10,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 1024 1024;
+	size                         = 256 256;
 	transfer_destination         = true;
 
 [DescriptorSet:output_aperture]
@@ -87,12 +87,12 @@
 # 		dependencies = gbuffer/gbuffer;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
-	[RenderPass:aperture_cdf/pdf_computation/rp]
-		enabled = false;
-	[RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
-		enabled = false;
-	[RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
-		enabled = false;
+	# [RenderPass:aperture_cdf/pdf_computation/rp]
+	# 	enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
+	# 	enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
+	# 	enabled = false;
 
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute

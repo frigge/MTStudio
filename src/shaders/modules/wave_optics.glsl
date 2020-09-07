@@ -148,14 +148,14 @@ float accumulate_and_apply_complex_sample(ivec2 coord, vec2 new, vec4 oldCx, int
 				coord,
 				vec4(new, oldCx.b, oldCx.a + 1.f));
 
-	bool bin_finished = settings.light.phase_samples == 0;
-	if (!bin_finished &&
-		(int(oldCx.a + 1) % settings.light.phase_samples) == 0) {
-		bin_finished = true;
-		imageStore(WAVEFRONT_ACCUMULATION_BUFFER,
-					coord,
-					vec4(vec2(0), oldCx.b + 1, 0));
-	}
+	// bool bin_finished = settings.light.phase_samples == 0;
+	// if (!bin_finished &&
+	// 	(int(oldCx.a + 1) % settings.light.phase_samples) == 0) {
+	// 	bin_finished = true;
+	// 	imageStore(WAVEFRONT_ACCUMULATION_BUFFER,
+	// 				coord,
+	// 				vec4(vec2(0), oldCx.b + 1, 0));
+	// }
 	return dot(new, new);
 }
 #endif // WAVEFRONT_ACCUMULATION_BUFFER

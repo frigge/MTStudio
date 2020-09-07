@@ -426,7 +426,7 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 		drawList->AddText(px + glm::vec2(0, -20), color, name);
 		scene.commonGPUState.object_under_mouse = objectIdx[0];
 		if (ImGui::IsItemClicked()) {
-			scene.commonGPUState.current_selection = objectIdx[0];
+			scene.commonGPUState.current_selection = idx;
 			return true;
 		}
 	} else {
