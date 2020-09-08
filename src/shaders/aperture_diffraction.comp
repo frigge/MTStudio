@@ -136,9 +136,6 @@ void main()
 	}
 
 	float wavelength_scale = 1.f / pow(10, 5);
-	//TODO adjust wavelength_scale according to dot(p -
-	//aperture_settings.pos', aperture_normal) or maybe surface
-	//normal?!
 
 	vec3 new_color = vec3(0);
 
@@ -149,15 +146,10 @@ void main()
 	if (p.a > 0.f) {
 		vec3 hitp = p.xyz;
 
-		// wavelength_scale *=
-		//     pow(5,
-		//         int(pow(dot(normalize(aperture_settings.pos.xyz - hitp), n),
-		//                 -1 * settings.light.wave_magnitude) *
-		//             3.f));
 		vec3 hitp_to_aperture = aperture_settings.pos.xyz - hitp;
 		float distance_to_aperture = length(hitp_to_aperture);
 		float flod = dot(hitp_to_aperture / distance_to_aperture, n);
-		flod *= log2(distance_to_aperture);
+		flod *= min(log2(max(1, (distance_to_aperture - 1.f))) / 5.f, 1.f);
 		wavelength_scale *= pow(3, int(flod * settings.light.wave_magnitude));
 
 		wavelength *= wavelength_scale;
