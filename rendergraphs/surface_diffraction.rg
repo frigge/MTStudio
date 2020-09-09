@@ -14,6 +14,8 @@
 
 [Buffer:lights] hostvisible = true;
 
+[Buffer:spectral_lights] hostvisible = true;
+
 [Buffer:common_state] hostvisible = true;
 
 [Buffer:waveoptic_settings] hostvisible = true;
@@ -63,7 +65,8 @@
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
 		                 heights:compute
-		                 lights:compute;
+		                 lights:compute
+						 spectral_lights:compute;
 
 	[RenderPass:deferred_compute/rp]
 		# dependencies = gbuffer/gbuffer compute_turbulence/rp;

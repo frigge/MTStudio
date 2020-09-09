@@ -14,14 +14,19 @@ layout (binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 2) buffer Apertures {
+layout (binding = 2) buffer SpectralLights {
+	SpectralLight spectral_lights[];
+};
+
+#define MAX_PHASE_BINS 8
+layout (binding = 3) buffer Apertures {
 	Aperture aperture_settings;
 };
 
-layout (binding = 3, rgba32f) uniform image2D accumbuffer;
-layout (binding = 4, rgba16f) uniform image2D position;
-layout (binding = 5, rgba16f) uniform image2D normal;
-layout (binding = 6, rgba8)   uniform image2D beauty;
+layout (binding = 4, rgba32f) uniform image2D accumbuffer;
+layout (binding = 5, rgba16f) uniform image2D position;
+layout (binding = 6, rgba16f) uniform image2D normal;
+layout (binding = 7, rgba8)   uniform image2D beauty;
 
 void main()
 {
@@ -42,11 +47,11 @@ void main()
 	vec3 n = vec3(0, 0, -1);
 
 	PointLight point_light = lights[0];
-	float wavelength = settings.light.wavelength_mean +
+	float wavelength = spectral_lights[0].wavelength_mean +
 	                   randNormal(ivec2(px_seed + RANDOM_WAVELENGTH_THETA,
 	                                    px_seed + RANDOM_WAVELENGTH_PHI))
 	                           .x *
-	                       settings.light.wavelength_deviation;
+	                       spectral_lights[0].wavelength_deviation;
 	point_light.color =
 	    // wavelength_to_rgb(wavelength * 1000.f, settings.light_intensity);
 	    vec4(wavelength_to_rgb(wavelength * 1000.f, 1.f), 1);

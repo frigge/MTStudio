@@ -23,7 +23,6 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer);
 void material_gui(App &               app,
                   RenderGraph::Graph &graph,
                   Renderer &          renderer,
-                  const char *        asset_module_path,
                   const char *        material_module_path);
 
 void create_and_init_materials(RenderGraph::Graph &graph,

@@ -1,6 +1,5 @@
 #pragma once
 #include "rendergraph.h"
-#include "experiment.h"
 
 #if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
 #define MT_DLL_EXPORT /**/
@@ -22,6 +21,7 @@
 #define IMGUI_API MT_DLL_EXPORT
 #endif
 
+#include "experiment.h"
 #include "vec.h"
 
 #define IM_VEC2_CLASS_EXTRA                                \
@@ -50,31 +50,6 @@
 #define PI 3.14159265358979323846f
 #endif
 
-struct MT_DLL_EXPORT Camera
-{
-	glm::mat4  model{1};
-	glm::vec3  vel{0};
-	float      fov{45.f};
-	glm::ivec2 res;
-};
-
-struct MT_DLL_EXPORT LightSettings
-{
-	glm::vec4 point_light_pos{0, 0, 1.0, 1.0};
-	float     light_intensity{1.f};
-};
-
-struct MT_DLL_EXPORT PointLight
-{
-	glm::vec4 pos;
-	glm::vec4 color;
-};
-
-struct MT_DLL_EXPORT CommonSettings
-{
-	LightSettings lightSettings;
-};
-
 struct MT_DLL_EXPORT MouseState {
 	glm::vec2 pos;
 	bool pressed{false};
@@ -91,14 +66,17 @@ struct MT_DLL_EXPORT InputState {
 	KeyState keyboard;
 };
 
+enum class GuiCallbackType
+{
+	VIEWPORT,
+	PROPERTIES,
+	CUSTOM
+};
+
 struct MT_DLL_EXPORT GuiCallback
 {
 	std::function<bool()> cb;
-	enum CallbackType {
-		VIEWPORT,
-		PROPERTIES,
-		CUSTOM
-	} type;
+	GuiCallbackType type;
 };
 
 enum class MT_DLL_EXPORT TransformationMode {
@@ -111,29 +89,57 @@ struct MT_DLL_EXPORT CommonGPUState
 {
 	glm::ivec2 size;
 	uint32_t   s{0};
-	uint32_t   numLights{1};
+	uint32_t   numLights{0};
 	uint32_t   current_selection{~0u};
 	uint32_t   object_under_mouse{~0u};
 };
 
 #define MAX_LIGHTS 16;
 
+enum class SceneObjectType : uint8_t
+{
+	OBJECT,
+	MESH,
+	POINTLIGHT,
+	CAMERA
+};
+
+struct MT_DLL_EXPORT Camera
+{
+	glm::vec3  vel{0};
+	glm::ivec2 res;
+	float      fov{45.f};
+	float      near{.1f};
+	float      far{100.f};
+	uint32_t   objIdx;
+};
+
+struct MT_DLL_EXPORT PointLight
+{
+	glm::vec4 pos;
+	glm::vec4 color;
+};
+
+//TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?
 struct SceObject
 {
 	Array<uint32_t> children;
 	uint32_t        nameIdx;
 	uint32_t        parentIdx;
-	uint32_t        meshIdx;
+	uint32_t        dataIdx;
 	uint32_t        transformationIdx;
+	SceneObjectType type;
 };
 
 struct Scene
 {
-	String                    modulePath;
+	CommonGPUState            commonGPUState;
+	hashmap<String, uint32_t> objectMap;
 	Array<SceObject>          objects;
 	Array<String>             names;
 	Array<glm::mat4>          transformations;
-	hashmap<String, uint32_t> objectMap;
+	Array<uint32_t>           drawIdxMap;  // TODO find a better place for this
+	String                    modulePath;
 	uint32_t                  camIdx;
 };
 
@@ -151,7 +157,6 @@ struct App
 	bool initialized{false};
 
 	InputState     state;
-	CommonSettings commonSettings;
 	bool           reset{true};
 	bool           paused{false};
 
@@ -163,7 +168,6 @@ struct App
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
-	CommonGPUState     commonGPUState;
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
@@ -172,26 +176,36 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
 
-MT_DLL_EXPORT void loadScene(App &app,
-							 RenderGraph::Graph &graph,
+MT_DLL_EXPORT void loadScene(Scene &             scene,
+                             RenderGraph::Graph &graph,
                              Renderer &          renderer,
-                             const char *        modulePath,
                              const char *        assetNodeName,
                              const String &      filename,
                              bool                renormalize_origins = false);
 
-MT_DLL_EXPORT void updateCameraBuffer(RenderGraph::Graph &graph,
+MT_DLL_EXPORT void updateCameraBuffer(App &               app,
+                                      RenderGraph::Graph &graph,
                                       Renderer &          renderer,
-                                      const char *        vpBufferNodeName,
                                       const Camera &      cam,
                                       uint32_t            idx);
 
-MT_DLL_EXPORT void add_object(App &         app,
-                              const String &name,
-                              uint32_t      meshIdx = ~0u,
-                              glm::mat4     trans = glm::mat4(1));
+MT_DLL_EXPORT void add_object(Scene &         scene,
+                              const String &  name,
+                              SceneObjectType type    = SceneObjectType::OBJECT,
+                              uint32_t        dataIdx = ~0u,
+                              glm::mat4       trans = glm::mat4(1));
 
-MT_DLL_EXPORT void remove_object(App &app, const String &name);
-MT_DLL_EXPORT void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx=~0u);
+MT_DLL_EXPORT void add_point_light(Scene &             scene,
+                                   RenderGraph::Graph &graph,
+                                   Renderer &          renderer,
+                                   PointLight          light);
 
-glm::mat4 MT_DLL_EXPORT compute_local_to_world_space_trans(App &app, uint32_t objIdx);
+void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model);
+
+MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
+MT_DLL_EXPORT void set_parent(App &    app,
+                              uint32_t childIdx,
+                              uint32_t parentIdx = ~0u);
+
+glm::mat4 MT_DLL_EXPORT compute_local_to_world_space_trans(App &    app,
+                                                           uint32_t objIdx);

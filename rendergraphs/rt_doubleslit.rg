@@ -10,7 +10,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
-	size                         = 1024 1024;
+	size                         = 256 256;
 	transfer_destination         = true;
 
 [DescriptorSet:output_aperture]
@@ -87,12 +87,12 @@
 # 		dependencies = gbuffer/gbuffer;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
-	[RenderPass:aperture_cdf/pdf_computation/rp]
-		enabled = false;
-	[RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
-		enabled = false;
-	[RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
-		enabled = false;
+	# [RenderPass:aperture_cdf/pdf_computation/rp]
+	# 	enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
+	# 	enabled = false;
+	# [RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
+	# 	enabled = false;
 
 	[DescriptorSet:aperture_cdf/pdf_computation/desc]
 		storageimages = aperture:compute
@@ -110,6 +110,7 @@
 [Buffer:waveoptic_settings] hostvisible = true;
 [Buffer:common_state]       hostvisible = true;
 [Buffer:lights]             hostvisible = true;
+[Buffer:spectral_lights]    hostvisible = true;
 
 [Image:accumulation]
 	format                       = rgba32;
@@ -137,7 +138,7 @@
 		ubos           = scene_geometry/vp:compute
 		                 common_state:compute
 		                 waveoptic_settings:compute;
-		storagebuffers = lights:compute aperture_settings:compute;
+		storagebuffers = lights:compute spectral_lights:compute aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 raw_image:compute
 		                 gbuffer/position:compute

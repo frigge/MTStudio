@@ -19,9 +19,11 @@ typedef void (*init_fn_t)(App &               app,
                           Renderer &          renderer,
                           const SceneConfig & cfg);
 
+enum class GuiCallbackType;
 typedef void (*update_fn_t)(RenderGraph::Graph &, Renderer &, uint32_t, float);
+typedef bool (*gui_update_fn_t)(GuiCallbackType);
 
-struct Experiment
+struct MT_DLL_EXPORT Experiment
 {
 	Experiment(const String &filename_);
 	Experiment(const Experiment &other) = delete;
@@ -52,7 +54,7 @@ struct Experiment
 	uint64_t    load_time{0};
 };
 
-extern "C" void init_experiment(App &               app,
+extern "C" void MT_DLL_EXPORT init_experiment(App &               app,
                                 GLFWwindow *        window,
                                 RenderGraph::Graph &graph,
                                 Renderer &          renderer,

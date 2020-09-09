@@ -270,9 +270,16 @@ target_include_directories(mtstudio PUBLIC
 #EXPERIMENTS GO HERE
 #=============================================================================
 add_experiment(double_slit
+  src/wave_optics.cpp
   src/cdf_computation.cpp
   src/deferred_rendering.cpp
-  src/double_slit_test.cpp)
+  src/double_slit_experiment.cpp)
+
+add_experiment(surface_diffraction
+  src/wave_optics.cpp
+  src/cdf_computation.cpp
+  src/deferred_rendering.cpp
+  src/surface_diffraction_experiment.cpp)
 
 add_experiment(deferred_rendering
   src/cdf_computation.cpp
@@ -287,6 +294,7 @@ add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
 add_experiment(rt_gbuffer
+  src/cdf_computation.cpp
   src/rt_gbuffer_experiment.cpp)
 
 add_experiment(simple_raymarcher

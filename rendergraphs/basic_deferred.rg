@@ -8,7 +8,7 @@
 	format = rgba16;
 
 [Module:gbuffer]
-	path = ../rendergraphs/basic_gbuffer_module.rg;
+	path = modules/basic_gbuffer_module.rg;
 
 	[DescriptorSet:gbuffer]
 		ubos = mvp:allgraphics;

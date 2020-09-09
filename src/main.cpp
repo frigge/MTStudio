@@ -31,24 +31,16 @@ void update(App &               app,
 	    (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
 	     glm::dot(app.cameras[camIdx].vel, app.cameras[camIdx].vel) > 0.001f);
 
+	auto &scene = app.scenes[app.active_scene];
 	if (app.reset) {
-		app.commonGPUState.s = 0;
+		scene.commonGPUState.s = 0;
 		app.reset            = false;
 	}
 	if (graph.bufferNodeMap.contains("common_state")) {
 		auto &stateBufferNode = graph.getBufferNode("common_state");
 		BufferMapper mapper(renderer.ctx.dev, stateBufferNode.buffers[idx]);
-		std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+		std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
 	}
-
-	// if (graph.bufferNodeMap.contains("lights")) {
-	// 	auto &       lightBufferNode = graph.getBufferNode("lights");
-	// 	BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
-
-	// 	auto *data = (PointLight*) mapper.data;
-	// 	// data->pos   = app.commonSettings.lightSettings.point_light_pos;
-	// 	// data->color = glm::vec4(glm::vec3(app.commonSettings.lightSettings.light_intensity), 1);
-	// }
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 
@@ -112,8 +104,11 @@ glm::mat3 yawCamera(float value)
 
 glm::mat3 pitchCamera(float value)
 {
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-	auto     axis   = glm::vec3(app.cameras[camIdx].model[0]);
+	auto &scene  = app.scenes[app.active_scene];
+	auto &cam    = app.cameras[scene.camIdx];
+	auto &camobj = scene.objects[cam.objIdx];
+	auto &model  = scene.transformations[camobj.transformationIdx];
+	auto  axis   = glm::vec3(model[0]);
 
 	glm::mat3 rotation =
 	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
@@ -121,15 +116,22 @@ glm::mat3 pitchCamera(float value)
 	return rotation;
 }
 
-void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
+void updateCamera(GLFWwindow *        window,
+                  RenderGraph::Graph &graph,
+                  Renderer &          renderer,
+                  float               delta,
+                  float               sensitivity = 0.2f)
 {
 	glm::dvec2 pos;
 	glfwGetCursorPos(window, &pos.x, &pos.y);
 	glm::vec2 newpos(pos);
 
-	uint32_t  camIdx = app.scenes[app.active_scene].camIdx;
-	glm::mat3 rotation(app.cameras[camIdx].model);
-	glm::vec4 translation = app.cameras[camIdx].model[3];
+	auto &scene  = app.scenes[app.active_scene];
+	auto &cam    = app.cameras[scene.camIdx];
+	auto &camobj = scene.objects[cam.objIdx];
+	auto &model  = scene.transformations[camobj.transformationIdx];
+	glm::mat3 rotation(model);
+	glm::vec4 translation = model[3];
 
 	app.state.mouse.moved = false;
 	if (app.state.mouse.captured) {
@@ -142,9 +144,9 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 		dist /= glm::vec2(size);
 		dist *= sensitivity;
 
-		auto yaw                  = yawCamera(dist.x);
-		auto pitch                = pitchCamera(dist.y);
-		app.cameras[camIdx].model = yaw * pitch * rotation;
+		auto yaw   = yawCamera(dist.x);
+		auto pitch = pitchCamera(dist.y);
+		model      = yaw * pitch * rotation;
 	}
 
 	glm::vec3 x = rotation[0];
@@ -157,40 +159,38 @@ void updateCamera(GLFWwindow *window, float delta, float sensitivity = 0.2f)
 
 	bool key_pressed = false;
 	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
-		app.cameras[camIdx].vel -= z;
+		cam.vel -= z;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_S]) {
-		app.cameras[camIdx].vel += z;
+		cam.vel += z;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_A]) {
-		app.cameras[camIdx].vel -= x;
+		cam.vel -= x;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_D]) {
-		app.cameras[camIdx].vel += x;
+		cam.vel += x;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
-		app.cameras[camIdx].vel -= y;
+		cam.vel -= y;
 		key_pressed = true;
 	}
 	if (app.state.keyboard.pressed[GLFW_KEY_E]) {
-		app.cameras[camIdx].vel += y;
+		cam.vel += y;
 		key_pressed = true;
 	}
 
-	if (!key_pressed)
-		app.cameras[camIdx].vel +=
-		    app.cameras[camIdx].vel * -1.f * std::min(0.999999999f, 1.0f);
+	if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
 
-	if (glm::length(app.cameras[camIdx].vel) > 10.f)
-		app.cameras[camIdx].vel =
-		    glm::normalize(app.cameras[camIdx].vel) * 10.f;
+	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
 
-	translation += glm::vec4(app.cameras[camIdx].vel * delta, 0);
-	app.cameras[camIdx].model[3] = translation;
+	translation += glm::vec4(cam.vel * delta, 0);
+	model[3] = translation;
+
+	updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
 
 	app.state.mouse.pos = newpos;
 }
@@ -237,25 +237,19 @@ void mainLoop(App &               app,
 	for (auto &cam : app.cameras) { cam.vel = glm::vec3(0); }
 	auto start = clock::now();
 	initKeyState();
+	auto &scene = app.scenes[app.active_scene];
 	while (!glfwWindowShouldClose(window)) {
 		glfwPollEvents();
-		updateCamera(window, delta);
 
 		auto idx = renderer.prepareDraw();
-		String str;
-		const auto &scene = app.scenes[app.active_scene];
-		str.format("%s/vp", scene.modulePath.begin());
-		if (graph.bufferNodeMap.contains(str)) {
-			updateCameraBuffer(
-				graph, renderer, str.begin(), app.cameras[scene.camIdx], renderer.currentFrame);
-		}
+		updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
 			gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
 		renderer.draw(graph.queues[0], renderer.currentFrame);
 		renderer.present(idx);
 		if (!app.paused)
-			++app.commonGPUState.s;
+			++scene.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
@@ -265,10 +259,11 @@ void mainLoop(App &               app,
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	app.commonGPUState.s    = 0;
+	auto &scene = app.scenes[app.active_scene];
+	scene.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
-	app.commonGPUState.size = glm::ivec2(width, height);
+	scene.commonGPUState.size = glm::ivec2(width, height);
 	if (graph.bufferNodeMap.contains("common_state")) {
 		auto &stateBufferNode = graph.getBufferNode("common_state");
 		stateBufferNode.size  = sizeof(CommonGPUState);
@@ -301,9 +296,11 @@ int main(int argc, char **argv)
 	app.scenes.add(Scene());
 	app.scenes[0].modulePath = "scene_geometry";
 	app.scenes[0].camIdx          = 0;
-	app.cameras.add(Camera());
-	app.cameras[0].model = glm::inverse(
-	    glm::lookAt(glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+	add_camera(app,
+			   app.scenes[0],
+	           Camera(),
+	           glm::inverse(glm::lookAt(
+	               glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
 	{
 		uint32_t     count;
