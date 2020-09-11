@@ -232,6 +232,9 @@
 	transfer_destination = true;
 	format = r32;
 
+[DescriptorSet:mip_access_test]
+	storageimages = hologram_sample_cdf_tmp<0>:allgraphics;
+
 [DescriptorSet:output_hologram_sample_pdf]
 	textures = hologram_sample_pdf:allgraphics;
 [DescriptorSet:output_hologram_sample_cdf]
