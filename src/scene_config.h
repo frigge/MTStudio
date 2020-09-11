@@ -200,7 +200,10 @@ MT_DLL_EXPORT void add_point_light(Scene &             scene,
                                    Renderer &          renderer,
                                    PointLight          light);
 
-void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model);
+MT_DLL_EXPORT void add_camera(App &     app,
+                             Scene &   scene,
+                             Camera    cam,
+                             glm::mat4 model);
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
 MT_DLL_EXPORT void set_parent(App &    app,
