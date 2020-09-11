@@ -626,7 +626,7 @@ void draw_outliner_nodes(App &                  app,
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &scene = app.scenes[app.active_scene];
-	String scene_path = (StringBuilder() + scene.modulePath + "/scene").build();
+	String scene_path = (scene.modulePath + "/scene").build();
 	if (!graph.assetNodeMap.contains(scene_path)) {
 		return;
 	}

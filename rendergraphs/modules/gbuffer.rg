@@ -1,6 +1,8 @@
 [Shader:vert] path = shaders/gbuffer.vert.spv;
 [Shader:frag] path = shaders/gbuffer.frag.spv;
 
+[Shader:vert_jittered] path = shaders/gbuffer_jittered.vert.spv;
+
 [Image:normal]    format = rgba16;
 [Image:position]  format = rgba16;
 [Image:uv]        format = rgba16;
@@ -15,8 +17,15 @@
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 
+[Pipeline:pipeline_jittered]
+	descriptorsets = desc;
+	enabled        = false;
+	shaders        = vert_jittered:vertex:main
+	                 frag:fragment:main;
+
 [RenderPass:gbuffer]
 	pipelines  = pipeline;
+	             # pipeline_jittered;
 	depth      = true;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;

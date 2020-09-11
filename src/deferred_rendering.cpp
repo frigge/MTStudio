@@ -12,13 +12,10 @@ void create_and_init_materials(RenderGraph::Graph &graph,
                                const char *        asset_module_path,
                                const char *        material_module_path)
 {
-	String str;
-	str.format("%s/scene", asset_module_path);
+	String str = String().format("%s/scene", asset_module_path);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	str.zero();
 	str.format("%s/albedo", material_module_path);
 	auto &albedoBufferNode = graph.getBufferNode(str.begin());
-	str.zero();
 	str.format("%s/roughness", material_module_path);
 	auto &roughnessBufferNode = graph.getBufferNode(str.begin());
 
@@ -192,7 +189,7 @@ void init_deferred_rendering(App &               app,
 
 	const char *skyFileName;
 	for (const auto &node : cfg.nodes) {
-		if (node.type == 0) {
+		if (node.type == 1) {
 			for (const auto &kv : node.settings) {
 				if (kv.key == "sky") {
 					skyFileName = kv.value.c_str();

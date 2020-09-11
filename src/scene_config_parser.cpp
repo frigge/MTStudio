@@ -8,8 +8,8 @@ namespace
 {
 enum NodeType
 {
-	NODETYPE_Scene,
-	NODETYPE_Ignore
+	NODETYPE_Ignore,
+	NODETYPE_Scene
 };
 
 NodeType parse_node_type(const Node &node)
@@ -46,8 +46,9 @@ SceneConfig load_scene_config(std::string filename)
 {
 	Parser parser;
 	SceneConfig config;
-	parser.parse_file(filename, config.nodes);
+	parser.parse_file(filename);
 
+	config.nodes = parser.nodes;
 	parse_config(config, config.nodes);
 	return config;
 }

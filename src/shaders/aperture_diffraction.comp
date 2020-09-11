@@ -148,7 +148,8 @@ void main()
 
 		vec3 hitp_to_aperture = aperture_settings.pos.xyz - hitp;
 		float distance_to_aperture = length(hitp_to_aperture);
-		float flod = dot(hitp_to_aperture / distance_to_aperture, n);
+		float flod = 1;
+		// flod *= dot(hitp_to_aperture / distance_to_aperture, n);
 		flod *= min(log2(max(1, (distance_to_aperture - 1.f))) / 5.f, 1.f);
 		wavelength_scale *= pow(3, int(flod * settings.light.wave_magnitude));
 

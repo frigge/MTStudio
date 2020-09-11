@@ -51,15 +51,14 @@
 		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-	[Shader:gbuffer/vert]
-		# path = shaders/gbuffer_jittered.vert.spv;
-		path = shaders/gbuffer.vert.spv;
-
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:gbuffer/pipeline]
 		assets = scene_geometry/scene;
+
+	# [Pipeline:gbuffer/pipeline_jittered]
+	# 	assets = scene_geometry/scene;
 
 [Image:ray_direction]
 	inherit_swapchain_resolution = true;
