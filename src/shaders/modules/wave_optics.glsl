@@ -103,6 +103,52 @@ float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float la
 	return compute_rectangular_aperture_interference(dir, n, slit_size, lambda);
 }
 
+float gaussian(float x, float alpha, float mu, float sigma1, float sigma2)
+{
+  float squareRoot = (x - mu)/(x < mu ? sigma1 : sigma2);
+  return alpha * exp( -(squareRoot * squareRoot)/2 );
+}
+
+vec3 xyzFromWavelength(float wavelength)
+{
+	vec3 xyz;
+	xyz[0] = gaussian(wavelength, 1.056, 5998, 379, 310) +
+	         gaussian(wavelength, 0.362, 4420, 160, 267) +
+	         gaussian(wavelength, -0.065, 5011, 204, 262);
+
+	xyz[1] = gaussian(wavelength, 0.821, 5688, 469, 405) +
+	         gaussian(wavelength, 0.286, 5309, 163, 311);
+
+	xyz[2] = gaussian(wavelength, 1.217, 4370, 118, 360) +
+	         gaussian(wavelength, 0.681, 4590, 260, 138);
+	return xyz;
+}
+
+vec3 wavelength_to_rgb(float wavelength, float intensity)
+{
+    mat3 conversion = mat3(vec3(0.41847, -0.091169, 0.00092090),
+                           vec3(-0.15866, 0.25243, -0.0025498),
+                           vec3(-0.082835, 0.015708, 0.17860));
+	return (conversion * xyzFromWavelength(wavelength)) * intensity;
+}
+
+vec3 hsv2rgb(vec3 c)
+{
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+float wavelength_to_hue(float wavelength)
+{
+	return (650.f - wavelength) / (650.f - 475.f);
+}
+
+vec3 wavelength_to_rgb_old(float wavelength, float intensity)
+{
+	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
+}
+
 #ifdef WAVEFRONT_ACCUMULATION_BUFFER
 PointLight init_spectral_settings(uint  px_seed,
                                   ivec2 coord,
@@ -136,7 +182,7 @@ PointLight init_spectral_settings(uint  px_seed,
 	point_light.pos  = lights[0].pos;
 	wavelength       = spectral_lights[0].wavelength_mean + rand;
 	point_light.color =
-	    vec4(wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color)), 1);
+	    vec4(wavelength_to_rgb_old(wavelength * 1000.f, length(lights[0].color)), 1);
 
 	return point_light;
 }
@@ -158,5 +204,6 @@ float accumulate_and_apply_complex_sample(ivec2 coord, vec2 new, vec4 oldCx, int
 	// }
 	return dot(new, new);
 }
+
 #endif // WAVEFRONT_ACCUMULATION_BUFFER
 #endif // WAVE_OPTICS_MODULE

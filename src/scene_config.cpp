@@ -178,19 +178,16 @@ void loadScene(Scene &             scene,
 		assetNode.objects =
 		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
-	str.zero();
 	str.format("%s/position", scene.modulePath);
 	auto &posNode = graph.getVertexAttributeNode(str.begin());
-	str.zero();
 	str.format("%s/normal", scene.modulePath);
 	auto &normalNode = graph.getVertexAttributeNode(str.begin());
-	str.zero();
+	str.format("%s/tangent", scene.modulePath);
+	auto &tangentNode = graph.getVertexAttributeNode(str.begin());
 	str.format("%s/uv", scene.modulePath);
 	auto &uvNode = graph.getVertexAttributeNode(str.begin());
-	str.zero();
 	str.format("%s/transformations", scene.modulePath);
 	auto &transformationNode = graph.getBufferNode(str.begin());
-	str.zero();
 	str.format("%s/objectIdxMap", scene.modulePath);
 	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
 
@@ -224,15 +221,18 @@ void loadScene(Scene &             scene,
 		}
 	}
 	
-	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
-	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
-	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];
-	auto &indexBufferNode  = graph.bufferNodes[assetNode.indexBufferIdx];
+	auto &posBufferNode     = graph.bufferNodes[posNode.bufferIdx];
+	auto &normalBufferNode  = graph.bufferNodes[normalNode.bufferIdx];
+	auto &tangentBufferNode = graph.bufferNodes[tangentNode.bufferIdx];
+	auto &uvBufferNode      = graph.bufferNodes[uvNode.bufferIdx];
+	auto &indexBufferNode   = graph.bufferNodes[assetNode.indexBufferIdx];
 
 	posBufferNode.size = sizeof(glm::vec3) *
 	                     assetNode.objects.meshData.perVertex.positions.size();
 	normalBufferNode.size =
 	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
+	tangentBufferNode.size =
+	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.tangents.size();
 	uvBufferNode.size =
 	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
 
@@ -252,6 +252,13 @@ void loadScene(Scene &             scene,
 			&renderer,
 			assetNode.objects.meshData.perVertex.normals,
 			normalBufferNode.buffers[0]);
+	}
+	
+	if (!tangentBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.tangents,
+			tangentBufferNode.buffers[0]);
 	}
 	
 	if (!uvBufferNode.buffers.empty()) {
@@ -300,7 +307,7 @@ void updateCameraBuffer(App &               app,
 		auto device = renderer.ctx.dev;
 		BufferMapper mapper(device, bufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
-		std::memcpy(mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
+		std::memcpy((uint8_t*)mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
 	}
 }
 

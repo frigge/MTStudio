@@ -1,12 +1,14 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
+		ubos           = scene_geometry/vp:allgraphics
+		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-	[Pipeline:gbuffer/pipeline]
-		assets = scene_geometry/scene;
+	[Shader:gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 [Module:pbr_materials] path = modules/materials.rg;
 

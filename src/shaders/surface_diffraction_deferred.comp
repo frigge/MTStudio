@@ -41,7 +41,7 @@ layout (binding = 13) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 13) buffer SpectralLights {
+layout (binding = 14) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
@@ -95,7 +95,7 @@ void main()
 
 	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	float wave_mag = pow(10, 5);
-	double inv_wave_mag = 1. / double(wave_mag);
+	float inv_wave_mag = 1. / float(wave_mag);
 
 	vec2 uvCoords = texture(uvTx, uv).st;
 	WaveOpticMaterial wave_mat = wave_materials[materialIdx];
@@ -109,10 +109,12 @@ void main()
 	uvCoords += duv.s * rand.x + duv.t * rand.y;
 	pos.xyz += dp.s * rand.x + dp.t * rand.y;
 
+	vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS));
 	float nanostructure =
 	    texture(nanostructureTx,
-	            vec2(uvCoords * wave_mat.scale * inv_wave_mag))
+	            (vec2((uvCoords) * wave_mat.scale + randGauss * 10.f) * inv_wave_mag))
 	        .r;
+
 	double height = nanostructure * wave_mat.height * inv_wave_mag;
 
 	mat4 normalMat = inverse(transpose(vp.view));
@@ -145,14 +147,12 @@ void main()
 	                 float(height) / lambda;
 	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.dir.w);
 
-	// vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS) + ivec2(1, 2));
-	// float height = randGauss.x * randGauss.y;
-
 	// new = cx_mul(new, cx_exp(rotation));
 
 	float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
 
 	vec3 shading = (1.f - fres) * lambert(light.dir.xyz, n) * color + newvalue * fres * specular;
+	// vec3 shading = (1.f - fres) * lambert(light.dir.xyz, n) * color + fres * specular;
 	shading *= light.color / dot(light.dir.xyz, light.dir.xyz);
 
 	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);

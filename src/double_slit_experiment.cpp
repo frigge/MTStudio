@@ -373,7 +373,7 @@ void parse_objects(App &app,
 				     kv.value_parser.i < kv.value.size() && i < 3;
 				     ++i) {
 					float component =
-					    std::atof(parse_next_token(kv.value_parser).data());
+					    std::atof(parse_next_token(kv.value_parser).raw.data());
 					trans[3][i] = component;
 				}
 				data[obj.dataIdx] = trans;
