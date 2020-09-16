@@ -115,6 +115,8 @@ set(shader_src
   src/shaders/overlay.comp
 
   #experiments stuff
+  src/shaders/compute_mipmaps.comp
+  src/shaders/aperture_partitioning.comp
   src/shaders/compute_cdf_u.comp
   src/shaders/compute_cdf_v.comp
   src/shaders/aperture_diffraction.comp

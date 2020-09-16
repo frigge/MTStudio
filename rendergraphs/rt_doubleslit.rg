@@ -12,6 +12,39 @@
 	format                       = r32;
 	size                         = 256 256;
 	transfer_destination         = true;
+	levels                       = full;
+
+[Image:aperture_partitions]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = r32;
+	size                         = 256 256;
+	levels                       = full;
+	transfer_destination         = true;
+
+[DescriptorSet:output_mip_access_test_0]
+	textures = aperture<0>:allgraphics;
+
+[DescriptorSet:output_mip_access_test_1]
+	textures = aperture<3>:allgraphics;
+
+[Module:aperture_mips] path = modules/compute.rg;
+	[DescriptorSet:aperture_mips/desc]
+		storageimages = aperture<0-8>:compute;
+	[Shader:aperture_mips/shader]
+		path = shaders/compute_mipmaps.comp.spv;
+	[RenderPass:aperture_mips/rp]
+		dependencies = gbuffer/gbuffer;
+
+[Module:aperture_partitioning] path = modules/compute.rg;
+	[DescriptorSet:aperture_partitioning/desc]
+		textures      = aperture:compute;
+		storageimages = aperture_partitions<0-8>:compute;
+	[Shader:aperture_partitioning/shader]
+		path = shaders/aperture_partitioning.comp.spv;
+	[RenderPass:aperture_partitioning/rp]
+		dependencies = gbuffer/gbuffer;
+		dependencies = aperture_mips/rp;
 
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
@@ -232,9 +265,6 @@
 	transfer_destination = true;
 	format = r32;
 
-[DescriptorSet:mip_access_test]
-	storageimages = hologram_sample_cdf_tmp<0>:allgraphics;
-
 [DescriptorSet:output_hologram_sample_pdf]
 	textures = hologram_sample_pdf:allgraphics;
 [DescriptorSet:output_hologram_sample_cdf]
@@ -323,6 +353,7 @@
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		# dependencies = tonemapping/compute/rp;
+		dependencies = aperture_partitioning/rp;
 		dependencies = overlay/rp;
 
 	[Image:imgui/output]
