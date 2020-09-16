@@ -14,7 +14,7 @@ if (WIN32)
 	include_directories(${GLFW_INCLUDE_DIR})
 	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
 	link_directories(${GLFW_LIBRARIES_PATH})
-	SET(GLFW_LIBRARIES glfw3)
+	SET(GLFW_LIBRARIES glfw3dll)
 	
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
@@ -115,6 +115,8 @@ set(shader_src
   src/shaders/overlay.comp
 
   #experiments stuff
+  src/shaders/compute_cdf_u.comp
+  src/shaders/compute_cdf_v.comp
   src/shaders/aperture_diffraction.comp
   src/shaders/frauenhofer_diffraction.comp
   src/shaders/specle_aperture.comp

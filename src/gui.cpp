@@ -197,11 +197,11 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
 		auto &imageNode = graph.imageNodes[descNode.descriptors[0].idx];
 		auto &img       = graph.imageStore[imageNode.idx[0]];
-		if (img.info.format == vk::Format::eR32G32B32A32Sfloat) {
+		if (img.format == vk::Format::eR32G32B32A32Sfloat) {
 			// auto buffer = downloadImage<float>(renderer, img);
 			// writeImage(filename.begin(), buffer, img.width, img.height);
 		}
-		if (img.info.format == vk::Format::eR8G8B8A8Unorm) {
+		if (img.format == vk::Format::eR8G8B8A8Unorm) {
 			Array<uint32_t> buffer;
 			buffer.resize(img.width * img.height * img.depth * 4);
 			downloadImage(renderer,
