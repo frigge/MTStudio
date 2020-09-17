@@ -12,6 +12,7 @@
 	format                       = r32;
 	size                         = 256 256;
 	transfer_destination         = true;
+	transfer_source              = true;
 	levels                       = full;
 
 [Image:aperture_partitions]
@@ -28,14 +29,6 @@
 [DescriptorSet:output_mip_access_test_1]
 	textures = aperture<3>:allgraphics;
 
-[Module:aperture_mips] path = modules/compute.rg;
-	[DescriptorSet:aperture_mips/desc]
-		storageimages = aperture<0-8>:compute;
-	[Shader:aperture_mips/shader]
-		path = shaders/compute_mipmaps.comp.spv;
-	[RenderPass:aperture_mips/rp]
-		dependencies = gbuffer/gbuffer;
-
 [Module:aperture_partitioning] path = modules/compute.rg;
 	[DescriptorSet:aperture_partitioning/desc]
 		textures      = aperture:compute;
@@ -44,7 +37,6 @@
 		path = shaders/aperture_partitioning.comp.spv;
 	[RenderPass:aperture_partitioning/rp]
 		dependencies = gbuffer/gbuffer;
-		dependencies = aperture_mips/rp;
 
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;

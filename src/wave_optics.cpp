@@ -22,6 +22,7 @@
 #include "cdf_computation.h"
 
 #include "wave_optics.h"
+#include "mip_generation.h"
 
 void spectral_gui(App &                    app,
                   Renderer &               renderer,
@@ -200,6 +201,12 @@ void aperture_image_gui(App &               app,
 		if (*importance_sampling)
 			enable_aperture_cdf_computation(graph, renderer, true);
 		app.reset = true;
+		{
+			OneShotCommandBuffer cmd{renderer.ctx.dev,
+			                         renderer.ctx.commandPool,
+			                         renderer.ctx.graphicsQueue};
+			generate_mips(cmd.cmd, graph.imageStore[imageNode.idx[0]]);
+		}
 	}
 	auto   clicked = ImGui::InvisibleButton("Image", ImVec2(256, 256));
 	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
@@ -248,6 +255,12 @@ void aperture_image_gui(App &               app,
 		}
 		RenderGraph::uploadTexture(
 		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
+		{
+			OneShotCommandBuffer cmd{renderer.ctx.dev,
+			                         renderer.ctx.commandPool,
+			                         renderer.ctx.graphicsQueue};
+			generate_mips(cmd.cmd, graph.imageStore[imageNode.idx[0]]);
+		}
 
 		if (*importance_sampling)
 			enable_aperture_cdf_computation(graph, renderer, true);
