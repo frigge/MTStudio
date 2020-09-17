@@ -74,21 +74,26 @@ void init_surface_diffraction(App &               app,
 {
 	auto  &scene = app.scenes[app.active_scene];
 	loadScene(
-	    scene, graph, renderer, "scene", cfg.geometry_file);
+	    scene, graph, renderer, "scene", cfg.geometry_file, true);
 
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
-	assetNode.objectCount = objectCnt;
 
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");
 	create_and_init_surface_height(graph, renderer);
 
-	init_aperture_image(app, graph, renderer, "aperture");
+	// init_aperture_image(app, graph, renderer, "aperture");
 
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
+
+	auto &lightBufferNode = graph.getBufferNode("lights");
+	auto &spectralLightBufferNode = graph.getBufferNode("spectral_lights");
+	spectralLightBufferNode.size = sizeof(SpectralLight) * MAX_LIGHTS;
+	lightBufferNode.create(&renderer);
+	spectralLightBufferNode.create(&renderer);
+
+	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 
 	auto & camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(

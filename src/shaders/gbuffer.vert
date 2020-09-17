@@ -3,12 +3,14 @@
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
-layout(location = 2) in vec2 inUVs;
+layout(location = 2) in vec3 inTangent;
+layout(location = 3) in vec2 inUVs;
 
 layout(location = 0) out vec4 outPosition;
 layout(location = 1) out vec4 outNormal;
-layout(location = 2) out vec2 outUVs;
-layout(location = 3) out int  outDrawID;
+layout(location = 2) out vec4 outTangent;
+layout(location = 3) out vec2 outUVs;
+layout(location = 4) out int  outDrawID;
 
 #include "modules/common_inputs.glsl"
 
@@ -53,7 +55,8 @@ void main()
 	//result in "outNormal". Remember how to handle normals from one
 	//of the previous lectures.
 	//@EXERCISE
-	outNormal   = inverse(transpose(model)) * vec4(inNormal, 0);
+	outNormal  = inverse(transpose(model)) * vec4(inNormal, 0);
+	outTangent = inverse(transpose(model)) * vec4(inTangent, 0);
 	//<==
 
 	vec2 uv     = vec2(inUVs.x, 1.f - inUVs.y);

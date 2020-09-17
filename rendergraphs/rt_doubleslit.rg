@@ -71,6 +71,8 @@
 	transfer_source              = true;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
+    asset = scene_geometry/scene;
+
 	[DescriptorSet:gbuffer/desc]
 		ubos           = scene_geometry/vp:allgraphics
 		                 common_state:allgraphics;
@@ -78,12 +80,6 @@
 
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
-
-	[Pipeline:gbuffer/pipeline]
-		assets = scene_geometry/scene;
-
-	# [Pipeline:gbuffer/pipeline_jittered]
-	# 	assets = scene_geometry/scene;
 
 [Image:ray_direction]
 	inherit_swapchain_resolution = true;
@@ -111,18 +107,14 @@
 # 		dependencies = gbuffer/gbuffer;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
+	aperture     = aperture;
+	aperture_pdf = aperture_cdf/cdf_images/pdf;
 	# [RenderPass:aperture_cdf/pdf_computation/rp]
 	# 	enabled = false;
 	# [RenderPass:aperture_cdf/cdf_computation/cdf_u/rp]
 	# 	enabled = false;
 	# [RenderPass:aperture_cdf/cdf_computation/cdf_v/rp]
 	# 	enabled = false;
-
-	[DescriptorSet:aperture_cdf/pdf_computation/desc]
-		storageimages = aperture:compute
-		                aperture_cdf/cdf_images/pdf:compute;
-		# storageimages = phase_shift_tx:compute
-		#                 aperture_cdf/pdf:compute;
 
 [Module:occlusion_ray_directions] path = modules/compute.rg;
 	[Shader:occlusion_ray_directions/shader]
@@ -208,6 +200,7 @@
 		polygonmode    = line;
 
 [Module:hologram_view] path = modules/gbuffer.rg;
+	asset = hologram_geometry/scene;
 	[Shader:hologram_view/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
@@ -215,9 +208,6 @@
 		ubos           = hologram_geometry/vp:allgraphics
 		                 common_state:vertex;
 		storagebuffers = hologram_geometry/transformations:allgraphics;
-
-	[Pipeline:hologram_view/pipeline]
-		assets = hologram_geometry/scene;
 
 	[RenderPass:hologram_view/gbuffer]
 		pipelines = hologram_gbuffer_wire/pipeline;
@@ -274,13 +264,8 @@
 		dependencies = hologram_view/gbuffer;
 
 [Module:compute_hologram_geometry_cdf] path = modules/compute_cdf.rg;
-	[DescriptorSet:compute_hologram_geometry_cdf/cdf_u/desc]
-		storageimages = hologram_sample_cdf_tmp:compute
-		                hologram_sample_cdf:compute;
-
-	[DescriptorSet:compute_hologram_geometry_cdf/cdf_v/desc]
-		storageimages = hologram_sample_cdf_tmp:compute
-		                hologram_sample_cdf:compute;
+    cdf_image = hologram_sample_cdf;
+	tmp_cdf_image = hologram_sample_cdf_tmp;
 
 	[RenderPass:compute_hologram_geometry_cdf/cdf_u/rp]
 		dependencies = hologram_geometry_pdf/rp;
