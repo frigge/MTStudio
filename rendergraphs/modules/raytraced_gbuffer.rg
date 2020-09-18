@@ -8,6 +8,7 @@
 	path = shaders/rt_gbuffer.rmiss.spv;
 
 [AccelerationStructure:accel]
+	asset = $asset;
 
 [Image:position]
 	format                       = rgba16;
@@ -19,7 +20,7 @@
 	storage                      = true;
 	inherit_swapchain_resolution = true;
 
-[DescriptorSet:descset]
+[DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
 	storageimages          = position:raygen
 						   	 normal:raygen;

@@ -1,14 +1,12 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 	[DescriptorSet:gbuffer/desc]
 		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics texture_indices:allgraphics;
 		textures       = albedo_textures:allgraphics specular_textures:allgraphics;
-
-	[Pipeline:gbuffer/pipeline]
-		assets = scene_geometry/scene;
 
 [Module:pbr_materials] path = modules/materials.rg;
 
@@ -47,13 +45,8 @@
 		                sky_cdf_images/pdf:compute;
 
 [Module:sky_cdf] path = modules/compute_cdf.rg;
-	[DescriptorSet:sky_cdf/cdf_u/desc]
-		storageimages = sky_cdf_images/cdf_tmp:compute
-		                sky_cdf_images/cdf:compute;
-
-	[DescriptorSet:sky_cdf/cdf_v/desc]
-		storageimages = sky_cdf_images/cdf_tmp:compute
-		                sky_cdf_images/cdf:compute;
+	cdf_image     = sky_cdf_images/cdf;
+	tmp_cdf_image = sky_cdf_images/cdf_tmp;
 
 	[RenderPass:sky_cdf/cdf_u/rp]
 		dependencies = sky_pdf/rp;
