@@ -2,7 +2,10 @@
 
 [Buffer:position]
 [Buffer:normal]
+[Buffer:tangent]
 [Buffer:uv]
+
+[Buffer:objectIdxMap]
 
 [Buffer:indices]
 
@@ -17,18 +20,27 @@
 	buffer = normal;
 	format = rgb32;
 
+[VertexAttribute:tangent]
+	buffer = tangent;
+	format = rgb32;
+
 [VertexAttribute:uv]
 	buffer = uv;
 	format = rg32;
 
 [Asset:scene]
 	index_buffer    = indices;
-	attributes      = position normal uv;
+	attributes      = position normal tangent uv;
+	transformations = transformations;
+
+[Asset:scene_no_tangent_no_uv]
+	index_buffer    = indices;
+	attributes      = position normal;
 	transformations = transformations;
 
 [Asset:scene_no_uv]
 	index_buffer    = indices;
-	attributes      = position normal;
+	attributes      = position normal tangent;
 	transformations = transformations;
 
 [Asset:scene_pos_only]

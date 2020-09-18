@@ -1,12 +1,15 @@
 #pragma once
 
 #include "parser_base.h"
+#include "scene_config.h"
 
 struct SceneConfig
 {
-	std::string            name;
-	std::string            geometry_file;
-	std::string            rendergraph_file;
+	String                 name;
+	String                 geometry_file;
+	String                 rendergraph_file;
+	bool                   hot_reloadable;
+	Array<String>          modules;
 	std::vector<cfg::Node> nodes;
 };
 

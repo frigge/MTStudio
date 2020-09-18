@@ -133,6 +133,7 @@ vec3 cosineHemisphere(vec3 orientation, vec3 eye, vec2 xi)
 
 float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 {
+	if (roughness < 0.0001f) return 1.f;
 	vec3 v = normalize(-eye);
 	l =  normalize(-l);
 	n = normalize(n);

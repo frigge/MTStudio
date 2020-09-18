@@ -89,14 +89,14 @@ void initTextures(RenderGraph::Graph &     graph,
 		imageStoreSize++;
 	}
 
-	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
-			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-			                             albedoTexturesNode.idx[0] + j);
-			if (imageIdx < graph.imageStore.size())
-				albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
-		}
-	}
+	// for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
+	// 	for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
+	// 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+	// 		                             albedoTexturesNode.idx[0] + j);
+	// 		if (imageIdx < graph.imageStore.size())
+	// 			albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
+	// 	}
+	// }
 
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 		specularTexturesNode.idx.push_back(graph.imageStore.size());
@@ -145,14 +145,14 @@ void initTextures(RenderGraph::Graph &     graph,
 		}
 	}
 
-    for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-	    for (int j = 0; j < specularTexturesNode.array_size; ++j) {
-			uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-			                             specularTexturesNode.idx[0] + j);
-			specularTexturesNode.views.push_back(
-			    graph.imageStore[imageIdx].view);
-		}
-	}
+  //   for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
+	//     for (int j = 0; j < specularTexturesNode.array_size; ++j) {
+	// 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+	// 		                             specularTexturesNode.idx[0] + j);
+	// 		specularTexturesNode.views.push_back(
+	// 		    graph.imageStore[imageIdx].view);
+	// 	}
+	// }
 
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&renderer);
@@ -164,30 +164,35 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void loadScene(RenderGraph::Graph &    graph,
-               Renderer &              renderer,
-               const char *            modulePath,
-               const char *            assetNodeName,
-               const std::string &     filename)
+void loadScene(Scene &             scene,
+               RenderGraph::Graph &graph,
+               Renderer &          renderer,
+               const char *        assetNodeName,
+               const String &      filename,
+               bool                renormalize_origins)
 {
 	String str;
-	str.format("%s/%s", modulePath, assetNodeName);
+	str.format("%s/%s", scene.modulePath, assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	if (!filename.empty()) assetNode.objects = geometryloader::load(filename, false);
+	if (!filename.empty())
+		assetNode.objects =
+		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
-	memset(str.begin(), '\0', str.capacity());
-	str.format("%s/position", modulePath);
+	str.format("%s/position", scene.modulePath);
 	auto &posNode = graph.getVertexAttributeNode(str.begin());
-	memset(str.begin(), '\0', str.capacity());
-	str.format("%s/normal", modulePath);
+	str.format("%s/normal", scene.modulePath);
 	auto &normalNode = graph.getVertexAttributeNode(str.begin());
-	memset(str.begin(), '\0', str.capacity());
-	str.format("%s/uv", modulePath);
+	str.format("%s/tangent", scene.modulePath);
+	auto &tangentNode = graph.getVertexAttributeNode(str.begin());
+	str.format("%s/uv", scene.modulePath);
 	auto &uvNode = graph.getVertexAttributeNode(str.begin());
-	memset(str.begin(), '\0', str.capacity());
-	str.format("%s/transformations", modulePath);
+	str.format("%s/transformations", scene.modulePath);
 	auto &transformationNode = graph.getBufferNode(str.begin());
-	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+	str.format("%s/objectIdxMap", scene.modulePath);
+	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
+
+	auto &meshData = assetNode.objects.meshData;
+	auto  objCnt = meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&renderer);
 
@@ -195,20 +200,39 @@ void loadScene(RenderGraph::Graph &    graph,
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			data[i] = assetNode.objects.meshData.perObject.transformations[i];
+			data[i] = meshData.perObject.transformations[i];
 			// data[i] = glm::mat4(1);
 		}
 	}
+
+	// objIdxMapNode.size = sizeof(uint32_t) * objCnt;
+	// objIdxMap.create(&renderer);
+
+	scene.drawIdxMap.resize(objCnt);
+	{
+		// BufferMapper mapper(renderer.ctx.dev, objIdxMap.buffers[0]);
+		for (uint32_t i = 0; i < objCnt; ++i) {
+			scene.drawIdxMap[i] = scene.objects.size();
+			add_object(scene,
+					   meshData.perObject.names[i].c_str(),
+					   SceneObjectType::MESH,
+					   i,
+					   meshData.perObject.transformations[i]);
+		}
+	}
 	
-	auto &posBufferNode    = graph.bufferNodes[posNode.bufferIdx];
-	auto &normalBufferNode = graph.bufferNodes[normalNode.bufferIdx];
-	auto &uvBufferNode     = graph.bufferNodes[uvNode.bufferIdx];
-	auto &indexBufferNode  = graph.bufferNodes[assetNode.indexBufferIdx];
+	auto &posBufferNode     = graph.bufferNodes[posNode.bufferIdx];
+	auto &normalBufferNode  = graph.bufferNodes[normalNode.bufferIdx];
+	auto &tangentBufferNode = graph.bufferNodes[tangentNode.bufferIdx];
+	auto &uvBufferNode      = graph.bufferNodes[uvNode.bufferIdx];
+	auto &indexBufferNode   = graph.bufferNodes[assetNode.indexBufferIdx];
 
 	posBufferNode.size = sizeof(glm::vec3) *
 	                     assetNode.objects.meshData.perVertex.positions.size();
 	normalBufferNode.size =
 	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
+	tangentBufferNode.size =
+	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.tangents.size();
 	uvBufferNode.size =
 	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
 
@@ -223,54 +247,67 @@ void loadScene(RenderGraph::Graph &    graph,
 	    assetNode.objects.meshData.perVertex.positions,
 	    posBufferNode.buffers[0]);
 
-	RenderGraph::AssetNode::uploadData(
-	    &renderer,
-	    assetNode.objects.meshData.perVertex.normals,
-	    normalBufferNode.buffers[0]);
-
-	RenderGraph::AssetNode::uploadData(&renderer,
-	                                   assetNode.objects.meshData.perVertex.uvs,
-	                                   uvBufferNode.buffers[0]);
+	if (!normalBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.normals,
+			normalBufferNode.buffers[0]);
+	}
+	
+	if (!tangentBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.tangents,
+			tangentBufferNode.buffers[0]);
+	}
+	
+	if (!uvBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(&renderer,
+										assetNode.objects.meshData.perVertex.uvs,
+										uvBufferNode.buffers[0]);
+	}
 
 	RenderGraph::AssetNode::uploadData(
 	    &renderer,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
 
-	initTextures(graph,
-	             renderer,
-	             assetNode,
-	             graph.getImageNode("albedo_textures"),
-	             graph.getImageNode("specular_textures"),
-				 graph.getBufferNode("texture_indices"));
+	if (graph.bufferNodeMap.contains("texture_indices")) {
+		initTextures(graph,
+					 renderer,
+					 assetNode,
+					 graph.getImageNode("albedo_textures"),
+					 graph.getImageNode("specular_textures"),
+					 graph.getBufferNode("texture_indices"));
+	}
 }
 
 //@EXERCISE_FN 04
-void updateCameraBuffer(RenderGraph::Graph &graph,
+void updateCameraBuffer(App &               app,
+                        RenderGraph::Graph &graph,
                         Renderer &          renderer,
-                        const char *        vpBufferNodeName,
                         const Camera &      cam,
                         uint32_t            idx)
 {
-	const auto &device = renderer.ctx;
+	auto &scene = app.scenes[app.active_scene];
+	auto &camobj = scene.objects[cam.objIdx];
+	auto &model  = scene.transformations[camobj.transformationIdx];
 
-	struct
-	{
-		glm::mat4 view;
-		glm::mat4 proj;
-	} ubo = {};
+	glm::mat4 view = glm::inverse(model);
+	glm::mat4 proj = glm::perspective(
+	    glm::radians(cam.fov), cam.res.x / float(cam.res.y), cam.near, cam.far);
 
-	ubo.view = glm::inverse(cam.model);
-	ubo.proj = glm::perspective(
-	    glm::radians(cam.fov), cam.res.x / float(cam.res.y), 0.1f, 100.f);
-
-	ubo.proj[1][1] *= -1.f;
+	proj[1][1] *= -1.f;
 
 	{
-		auto &uboNode = graph.getBufferNode(vpBufferNodeName);
+		String str;
+		const auto &scene = app.scenes[app.active_scene];
+		str.format("%s/vp", scene.modulePath.begin());
+		auto &bufferNode = graph.getBufferNode(str.begin());
 		auto device = renderer.ctx.dev;
-		BufferMapper mapper(device, uboNode.buffers[idx]);
-		std::memcpy(mapper.data, &ubo, sizeof(ubo));
+		BufferMapper mapper(device, bufferNode.buffers[idx]);
+		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
+		std::memcpy((uint8_t*)mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
 	}
 }
 
@@ -281,7 +318,7 @@ void downloadImage(const Renderer &renderer,
                    glm::ivec2      size)
 {
 	size_t size_per_pixel = 0;
-	switch((VkFormat)img.info.format) {
+	switch((VkFormat)img.format) {
 		case VK_FORMAT_R8G8B8A8_SNORM:
 			size_per_pixel = sizeof(char) * 4;
 			break;
@@ -314,7 +351,7 @@ void downloadImage(const Renderer &renderer,
 		vk::BufferImageCopy copyRegion;
 		copyRegion.setBufferOffset(0)
 			.setImageOffset({offset.x, offset.y, 0})
-		    .setImageExtent({size.x, size.y, 1})
+		    .setImageExtent({uint32_t(size.x), uint32_t(size.y), 1})
 		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
 		    .setLayerCount(1);
 
@@ -329,9 +366,23 @@ void downloadImage(const Renderer &renderer,
 	}
 }
 
-void add_object(App &app, const String &name, uint32_t meshIdx, glm::mat4 trans)
+void add_object(Scene &         scene,
+                const String &  name,
+                SceneObjectType type,
+                uint32_t        dataIdx,
+                glm::mat4       trans)
 {
-	auto &scene = app.scenes[app.active_scene];
+	if (type != SceneObjectType::OBJECT && dataIdx == ~0u) {
+		fprintf(stderr, "ERROR: Leaf objects must have a valid dataIdx\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+
+	if (type == SceneObjectType::OBJECT && dataIdx != ~0u) {
+		fprintf(stderr, "ERROR: Abstract inner objects must NOT have a valid dataIdx\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
 
 	String final_name = name;
 	final_name.reserve(128);
@@ -341,25 +392,51 @@ void add_object(App &app, const String &name, uint32_t meshIdx, glm::mat4 trans)
 
 	SceObject obj;
 	obj.parentIdx         = ~0u;
-	obj.meshIdx           = meshIdx;
+	obj.dataIdx           = dataIdx;
 	obj.transformationIdx = scene.transformations.size();
-	scene.transformations.add(trans);
-	obj.nameIdx = scene.names.size();
+	obj.nameIdx           = scene.names.size();
+	obj.type              = type;
 	scene.names.add(final_name);
+	scene.transformations.add(trans);
 	scene.objectMap.insert(final_name, scene.objects.size());
 	scene.objects.add(obj);
 }
 
-void remove_object(App &app, const String &name)
+void add_point_light(Scene &             scene,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     PointLight          light)
 {
-	auto &   scene  = app.scenes[app.active_scene];
+	BufferMapper mapper(renderer.ctx.dev,
+	                    graph.getBufferNode("lights").buffers[0]);
+	PointLight * data                    = (PointLight *)mapper.data;
+	data[scene.commonGPUState.numLights] = light;
+	add_object(scene,
+	           "Light",
+	           SceneObjectType::POINTLIGHT,
+	           scene.commonGPUState.numLights,
+	           glm::translate(glm::mat4(1), data->pos.xyz()));
+	++scene.commonGPUState.numLights;
+}
+
+void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model)
+{
+	cam.objIdx = scene.objects.size();
+
+	add_object(
+	    scene, "Camera", SceneObjectType::CAMERA, app.cameras.size(), model);
+	app.cameras.add(cam);
+}
+
+void remove_object(Scene &scene, const String &name)
+{
 	uint32_t objIdx = scene.objectMap[name];
 	{
 		auto &obj = scene.objects[objIdx];
 
 		if (obj.parentIdx < ~0u) return;
 
-		if (obj.meshIdx == ~0) {
+		if (obj.dataIdx == ~0) {
 			scene.names.remove(objIdx);
 			scene.transformations.remove(objIdx);
 		}

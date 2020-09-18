@@ -135,7 +135,11 @@ void init_eikonal_renderer(App &               app,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	loadScene(app.scenes[app.active_scene],
+	          graph,
+	          renderer,
+	          "scene",
+	          cfg.geometry_file);
 
 	init_eikonal_wavefront_buffers(graph, renderer);
 	parse_settings(cfg);
@@ -220,5 +224,5 @@ void init_eikonal_renderer(App &               app,
 		     ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
 			 return true;
 	     },
-	     GuiCallback::PROPERTIES});
+	     GuiCallbackType::PROPERTIES});
 }

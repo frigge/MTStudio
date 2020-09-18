@@ -69,16 +69,12 @@ vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 	return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
 }
 
-vec2 compute_complex_intensity(float wavelength, float phase_shift, double len)
+vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
 {
-	float wave_mag = pow(10, 5);
-	float inv_wave_mag = 1 / wave_mag;
-	double lambda = double(wavelength * inv_wave_mag);
-	float phase = float(mod(len, lambda) / lambda);
+	float phase = len / lambda;
 	phase *= 2. * PI;
 	phase += phase_shift;
 
-	// return cx_exp(phase) * vec2(0, 1) * -1.f / float(lambda);
 	return cx_exp(phase);
 }
 
@@ -107,14 +103,60 @@ float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float la
 	return compute_rectangular_aperture_interference(dir, n, slit_size, lambda);
 }
 
+float gaussian(float x, float alpha, float mu, float sigma1, float sigma2)
+{
+  float squareRoot = (x - mu)/(x < mu ? sigma1 : sigma2);
+  return alpha * exp( -(squareRoot * squareRoot)/2 );
+}
+
+vec3 xyzFromWavelength(float wavelength)
+{
+	vec3 xyz;
+	xyz[0] = gaussian(wavelength, 1.056, 5998, 379, 310) +
+	         gaussian(wavelength, 0.362, 4420, 160, 267) +
+	         gaussian(wavelength, -0.065, 5011, 204, 262);
+
+	xyz[1] = gaussian(wavelength, 0.821, 5688, 469, 405) +
+	         gaussian(wavelength, 0.286, 5309, 163, 311);
+
+	xyz[2] = gaussian(wavelength, 1.217, 4370, 118, 360) +
+	         gaussian(wavelength, 0.681, 4590, 260, 138);
+	return xyz;
+}
+
+vec3 wavelength_to_rgb(float wavelength, float intensity)
+{
+    mat3 conversion = mat3(vec3(0.41847, -0.091169, 0.00092090),
+                           vec3(-0.15866, 0.25243, -0.0025498),
+                           vec3(-0.082835, 0.015708, 0.17860));
+	return (conversion * xyzFromWavelength(wavelength)) * intensity;
+}
+
+vec3 hsv2rgb(vec3 c)
+{
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+float wavelength_to_hue(float wavelength)
+{
+	return (650.f - wavelength) / (650.f - 475.f);
+}
+
+vec3 wavelength_to_rgb_old(float wavelength, float intensity)
+{
+	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
+}
+
 #ifdef WAVEFRONT_ACCUMULATION_BUFFER
-DoublePointLight init_spectral_settings(uint      px_seed,
-                                        ivec2     coord,
-                                        ivec2     size,
-                                        out vec4  oldCx,
-                                        out int   phase_bin,
-                                        out float phase_shift,
-                                        out float wavelength)
+PointLight init_spectral_settings(uint  px_seed,
+                                  ivec2 coord,
+                                  ivec2 size,
+                                  out vec4  oldCx,
+                                  out int   phase_bin,
+                                  out float phase_shift,
+                                  out float wavelength)
 {
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
 	phase_bin   = int(rand_phase_bin * settings.light.phase_bins);
@@ -124,23 +166,23 @@ DoublePointLight init_spectral_settings(uint      px_seed,
 		oldCx = imageLoad(WAVEFRONT_ACCUMULATION_BUFFER, coord);
 
 	uint phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
-	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * settings.light.phase_range;
+	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * spectral_lights[0].phase_range;
 
-	mod(phase_shift, settings.light.phase_range);
+	mod(phase_shift, spectral_lights[0].phase_range);
 
 	// float rand = randFloat(px_seed + RANDOM_WAVELENGTH_THETA) *
 	//              settings.light.wavelength_deviation;
 	if (settings.light.phase_samples == 0) phase_seed = px_seed;
 	vec2 gauss2d = randNormal(ivec2(phase_seed + RANDOM_WAVELENGTH_THETA,
 	                                phase_seed + RANDOM_WAVELENGTH_PHI)) *
-	               settings.light.wavelength_deviation;
+	               spectral_lights[0].wavelength_deviation;
 	float rand = gauss2d.x;
 
-	DoublePointLight point_light;
-	point_light.pos  = lights[0].pos.xyz;
-	wavelength       = settings.light.wavelength_mean + rand;
+	PointLight point_light;
+	point_light.pos  = lights[0].pos;
+	wavelength       = spectral_lights[0].wavelength_mean + rand;
 	point_light.color =
-	    wavelength_to_rgb(wavelength * 1000.f, length(lights[0].color));
+	    vec4(wavelength_to_rgb_old(wavelength * 1000.f, length(lights[0].color)), 1);
 
 	return point_light;
 }
@@ -152,15 +194,16 @@ float accumulate_and_apply_complex_sample(ivec2 coord, vec2 new, vec4 oldCx, int
 				coord,
 				vec4(new, oldCx.b, oldCx.a + 1.f));
 
-	bool bin_finished = settings.light.phase_samples == 0;
-	if (!bin_finished &&
-		(int(oldCx.a + 1) % settings.light.phase_samples) == 0) {
-		bin_finished = true;
-		imageStore(WAVEFRONT_ACCUMULATION_BUFFER,
-					coord,
-					vec4(vec2(0), oldCx.b + 1, 0));
-	}
+	// bool bin_finished = settings.light.phase_samples == 0;
+	// if (!bin_finished &&
+	// 	(int(oldCx.a + 1) % settings.light.phase_samples) == 0) {
+	// 	bin_finished = true;
+	// 	imageStore(WAVEFRONT_ACCUMULATION_BUFFER,
+	// 				coord,
+	// 				vec4(vec2(0), oldCx.b + 1, 0));
+	// }
 	return dot(new, new);
 }
+
 #endif // WAVEFRONT_ACCUMULATION_BUFFER
 #endif // WAVE_OPTICS_MODULE

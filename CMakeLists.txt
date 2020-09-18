@@ -14,7 +14,7 @@ if (WIN32)
 	include_directories(${GLFW_INCLUDE_DIR})
 	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
 	link_directories(${GLFW_LIBRARIES_PATH})
-	SET(GLFW_LIBRARIES glfw3)
+	SET(GLFW_LIBRARIES glfw3dll)
 	
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
@@ -61,8 +61,8 @@ set(files
   lib/vkrenderer/src/img_io.cpp
   lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
-  src/cdf_computation.cpp
   src/scene_config_parser.cpp
+  src/experiment.cpp
   src/gui.cpp
   src/node_editor.cpp)
 
@@ -70,14 +70,18 @@ set(shader_src
   src/shaders/gbuffer.vert
   src/shaders/gbuffer_jittered.vert
   src/shaders/gbuffer.frag
+  src/shaders/gbuffer_no_textures.frag
   src/shaders/gbuffer_debug_normal.frag
   src/shaders/gbuffer_pos.frag
   src/shaders/deferred.vert
   src/shaders/deferred.frag
   src/shaders/basic_deferred.frag
   src/shaders/basic_deferred.comp
+  src/shaders/pbr_deferred.comp
   src/shaders/diffuse_forward.frag
   src/shaders/diffuse_forward.vert
+  src/shaders/forward.frag
+  src/shaders/forward.vert
   src/shaders/deferred_rt_shadows.comp
   src/shaders/raymarcher.comp
   src/shaders/memset_image.comp
@@ -111,6 +115,9 @@ set(shader_src
   src/shaders/overlay.comp
 
   #experiments stuff
+  src/shaders/aperture_partitioning.comp
+  src/shaders/compute_cdf_u.comp
+  src/shaders/compute_cdf_v.comp
   src/shaders/aperture_diffraction.comp
   src/shaders/frauenhofer_diffraction.comp
   src/shaders/specle_aperture.comp
@@ -222,6 +229,7 @@ endforeach()
 
 if (SHARED_MTCORE)
 	add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+	target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
 else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
@@ -272,10 +280,20 @@ target_include_directories(mtstudio PUBLIC
 #EXPERIMENTS GO HERE
 #=============================================================================
 add_experiment(double_slit
+  src/wave_optics.cpp
+  src/cdf_computation.cpp
+  src/mip_generation.cpp
   src/deferred_rendering.cpp
-  src/double_slit_test.cpp)
+  src/double_slit_experiment.cpp)
+
+add_experiment(surface_diffraction
+  src/wave_optics.cpp
+  src/cdf_computation.cpp
+  src/deferred_rendering.cpp
+  src/surface_diffraction_experiment.cpp)
 
 add_experiment(deferred_rendering
+  src/cdf_computation.cpp
   src/deferred_rendering.cpp
   src/deferred_rendering_experiment.cpp)
 
@@ -287,6 +305,7 @@ add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
 add_experiment(rt_gbuffer
+  src/cdf_computation.cpp
   src/rt_gbuffer_experiment.cpp)
 
 add_experiment(simple_raymarcher
@@ -294,6 +313,9 @@ add_experiment(simple_raymarcher
 
 add_experiment(simple_raytracer
   src/simple_raytracer_experiment.cpp)
+
+add_experiment(forward_rendering
+  src/forward_rendering_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)

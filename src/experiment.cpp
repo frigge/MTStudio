@@ -1,0 +1,233 @@
+
+#ifdef WIN32
+#include <filesystem>
+#else
+#include <experimental/filesystem>
+#include <dlfcn.h>
+#endif
+
+#include <cassert>
+
+#include "scene_config.h"
+#include "scene_config_parser.h"
+#include "experiment.h"
+
+typedef void (*init_fn_t)(App &               app,
+                          GLFWwindow *        window,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          const SceneConfig & cfg);
+
+Experiment::Experiment(const String &filename_) :
+    filename(filename_)
+{
+    handle = try_load();
+	if (!handle) {
+		fprintf(stderr, "ERROR: could not load experiment\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+}
+
+Experiment::~Experiment() { close(); }
+
+Experiment::Experiment(Experiment &&other) :
+    filename(other.filename),
+    handle(other.handle),
+    init_fn(other.init_fn),
+    update_fn(other.update_fn),
+    load_time(other.load_time)
+{
+	other.handle = nullptr;
+}
+
+Experiment & Experiment::operator=(Experiment &&other)
+{
+	filename     = other.filename;
+	init_fn      = other.init_fn;
+	update_fn    = other.update_fn;
+	handle       = other.handle;
+	load_time    = other.load_time;
+	other.handle = nullptr;
+	return *this;
+}
+
+void Experiment::close()
+{
+	if (!handle) return;
+
+#ifdef linux
+	dlclose(handle);
+#elif defined(WIN32)
+// TODO implement for windows
+#endif
+	handle    = nullptr;
+	update_fn = nullptr;
+	init_fn   = nullptr;
+}
+
+void Experiment::init(App &               app,
+                      GLFWwindow *        window,
+                      RenderGraph::Graph &graph,
+                      Renderer &          renderer,
+                      const SceneConfig & cfg)
+{
+	init_fn(app, window, graph, renderer, cfg);
+}
+
+void Experiment::update(RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        uint32_t            idx,
+                        float               delta)
+{
+	if (update_fn) update_fn(graph, renderer, idx, delta);
+}
+
+void *Experiment::try_load()
+{
+	void *new_handle{nullptr};
+	uint64_t old_load_time = load_time;
+#ifdef linux
+	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
+	char *err = dlerror();
+	if (err) {
+		printf("ERROR: %s\n", err);
+		if(new_handle) dlclose(new_handle);
+		return nullptr;
+	}
+
+	init_fn = (init_fn_t)dlsym(new_handle, "init");
+	if (!init_fn) {
+		if (new_handle) dlclose(new_handle);
+		fprintf(stderr, "ERROR: couldn't load init function\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+	update_fn = (update_fn_t)dlsym(new_handle, "update");
+
+#elif defined(WIN32)
+	new_handle = LoadLibraryA(filename.begin());
+	if (!new_handle) {
+		GetLastError();
+		return nullptr;
+	}
+
+	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
+	update_fn = (update_fn_t)GetProcAddress((HMODULE)new_handle, "update");
+#endif
+	load_time = last_written();
+	if (load_time == old_load_time) {
+#ifdef linux
+		dlclose(new_handle);
+#elif defined(WIN32)
+		// TODO
+#endif
+		return nullptr;
+	}
+	printf("loaded experiment\n");
+	return new_handle;
+}
+
+uint64_t Experiment::last_written()
+{
+#ifdef WIN32
+	namespace fs = std::filesystem;
+#else
+	namespace fs = std::experimental::filesystem;
+#endif
+	try {
+		auto ftime = fs::last_write_time(filename.begin());
+		return ftime.time_since_epoch().count();
+	} catch (fs::filesystem_error &e) {
+		return load_time;
+	}
+}
+
+void Experiment::reload()
+{
+	close();
+	void *new_handle = try_load();
+	if (new_handle) {
+		printf("reloading experiment ...\n");
+		handle = new_handle;
+	}
+}
+
+void load_and_init_experiment(App &               app,
+                              GLFWwindow *        window,
+                              RenderGraph::Graph &graph,
+                              Renderer &          renderer,
+                              const SceneConfig & cfg,
+                              const String &      experiment)
+{
+	if (!experiment.contains("experiment")) return;
+	app.update_callbacks.push_back([&app](RenderGraph::Graph &graph,
+	                                      Renderer &          renderer,
+	                                      uint32_t            i,
+	                                      float               delta) {
+	});
+	app.experiments.add(experiment);
+	app.experiments.last().init(app, window, graph, renderer, cfg);
+}
+
+extern "C" {
+
+#ifdef EXCLUSIVE_EXPERIMENT
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg);
+#endif
+
+void init_experiment(App &               app,
+                     GLFWwindow *        window,
+                     RenderGraph::Graph &graph,
+                     Renderer &          renderer,
+                     const SceneConfig & cfg)
+{
+	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
+		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
+		vpBufferNode.size  = sizeof(glm::mat4) * 2;
+	}
+
+#ifdef EXCLUSIVE_EXPERIMENT
+	init(app, window, graph, renderer, cfg);
+	return;
+#endif
+
+	static int exp_filename_idx{-1};
+	String     exp_filename;
+#ifdef WIN32
+	const char *lib_pref = "";
+	const char *lib_ext  = ".dll";
+
+#ifdef DEBUG
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug/"
+#else
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release/"
+#endif
+#else
+	const char *lib_pref = "lib";
+	const char *lib_ext  = ".so";
+
+#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+#endif
+
+	exp_filename.format("%s%s%s%s",
+	                    "./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE,
+	                    lib_pref,
+	                    cfg.name.begin(),
+	                    lib_ext);
+
+	if (!exp_filename.empty())
+		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
+	else {
+		fprintf(stderr,
+		        "ERROR: could not find module: %s (expected file: %s)\n",
+		        cfg.name.begin(),
+		        exp_filename.begin());
+		exit(EXIT_FAILURE);
+	}
+}
+}

@@ -1,18 +1,22 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
+		ubos           = scene_geometry/vp:allgraphics
+		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-	[Pipeline:gbuffer/pipeline]
-		assets = scene_geometry/scene;
+	[Shader:gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 [Module:pbr_materials] path = modules/materials.rg;
 
 [Buffer:heights] hostvisible = true;
 
 [Buffer:lights] hostvisible = true;
+
+[Buffer:spectral_lights] hostvisible = true;
 
 [Buffer:common_state] hostvisible = true;
 
@@ -63,7 +67,8 @@
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
 		                 heights:compute
-		                 lights:compute;
+		                 lights:compute
+						 spectral_lights:compute;
 
 	[RenderPass:deferred_compute/rp]
 		# dependencies = gbuffer/gbuffer compute_turbulence/rp;

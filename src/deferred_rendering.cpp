@@ -12,13 +12,10 @@ void create_and_init_materials(RenderGraph::Graph &graph,
                                const char *        asset_module_path,
                                const char *        material_module_path)
 {
-	String str;
-	str.format("%s/scene", asset_module_path);
+	String str = String().format("%s/scene", asset_module_path);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	str.zero();
 	str.format("%s/albedo", material_module_path);
 	auto &albedoBufferNode = graph.getBufferNode(str.begin());
-	str.zero();
 	str.format("%s/roughness", material_module_path);
 	auto &roughnessBufferNode = graph.getBufferNode(str.begin());
 
@@ -48,18 +45,17 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 void material_gui(App &               app,
                   RenderGraph::Graph &graph,
                   Renderer &          renderer,
-                  const char *        asset_module_path,
                   const char *        material_module_path)
 {
-	auto idx = app.commonGPUState.current_selection;
+	auto &scene = app.scenes[app.active_scene];
+	auto idx = scene.commonGPUState.current_selection;
 	if (idx == ~0u) return;
 
 	String str;
-	str.format("%s/scene", asset_module_path);
+	str.format("%s/scene", scene.modulePath);
 	auto &assetNode = graph.getAssetNode(str.begin());
-	auto &scene     = app.scenes[app.active_scene];
 	auto &object    = scene.objects[idx];
-	if (object.meshIdx != ~0u) {
+	if (object.dataIdx != ~0u) {
 		str.zero();
 		str.format("%s/albedo", material_module_path);
 		auto &albedoBufferNode = graph.getBufferNode(str.begin());
@@ -88,11 +84,11 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 	auto &outputNode = graph.getRenderPassNode("output");
 	outputNode.customDraw =
 	    [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
-		    auto &renderPassNode = graph->getRenderPassNode("output");
-		    auto cmd = renderPassNode.beginSubCommandBuffer(
-		        graph, renderer, idx);
+		    auto &renderPass =
+		        renderer->passes[graph->renderPassNodeMap["output"]];
+		    auto  cmd             = renderPass.beginSubCommandBuffer(idx);
 		    auto &outputImageNode = graph->getImageNode("output");
-			auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
+		    auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
 
 		    copy_image(cmd,
 		               outputImage.image,
@@ -137,22 +133,20 @@ void init_deferred_rendering(App &               app,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
 {
-	loadScene(graph, renderer, "scene_geometry", "scene", cfg.geometry_file);
+	auto &scene = app.scenes[app.active_scene];
+	loadScene(scene,
+	          graph,
+	          renderer,
+	          "scene",
+	          cfg.geometry_file,
+	          true);
+
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	auto &meshData = sceneAssetNode.objects.meshData;
-	auto &scene = app.scenes[app.active_scene];
 
-	for (uint32_t i = 0; i < meshData.perObject.names.size(); ++i) {
-		auto &trans =
-		    sceneAssetNode.objects.meshData.perObject.transformations[i];
-		add_object(app, meshData.perObject.names[i].c_str(), i, trans);
-	}
-
-	app.cameras[scene.camIdx].model = glm::inverse(glm::lookAt(
+	auto &camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
+	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
-
-	app.commonSettings.lightSettings.point_light_pos = glm::vec4(0, 20, 0, 1);
-	app.commonSettings.lightSettings.light_intensity = 0.f;
 
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");
@@ -160,15 +154,14 @@ void init_deferred_rendering(App &               app,
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 		     if (ImGui::CollapsingHeader("Material")) {
-			     material_gui(
-			         app, graph, renderer, "scene_geometry", "pbr_materials");
+			     material_gui(app, graph, renderer, "pbr_materials");
 			     return true;
 		     }
 			 return true;
 	     },
-	     GuiCallback::PROPERTIES});
+	     GuiCallbackType::PROPERTIES});
 
-	app.commonGPUState.numLights = 4;
+	scene.commonGPUState.numLights = 4;
 	app.update_callbacks.push_back([](RenderGraph::Graph &graph,
 	                                  Renderer &          renderer,
 	                                  uint32_t            i,
@@ -196,7 +189,7 @@ void init_deferred_rendering(App &               app,
 
 	const char *skyFileName;
 	for (const auto &node : cfg.nodes) {
-		if (node.type == 0) {
+		if (node.type == 1) {
 			for (const auto &kv : node.settings) {
 				if (kv.key == "sky") {
 					skyFileName = kv.value.c_str();

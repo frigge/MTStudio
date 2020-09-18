@@ -7,6 +7,13 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
 
+layout(std430, binding = 2) uniform Settings
+{
+	SpectralSettings light;
+}
+settings;
+
+
 layout(binding = 3)          uniform sampler2D normalTx;
 layout(binding = 4)          uniform sampler2D positionTx;
 layout(binding = 5)          uniform sampler2D uvTx;
@@ -32,6 +39,10 @@ layout (binding = 12) buffer Height {
 
 layout (binding = 13) buffer Lights {
 	PointLight lights[];
+};
+
+layout (binding = 14) buffer SpectralLights {
+	SpectralLight spectral_lights[];
 };
 
 #define WAVEFRONT_ACCUMULATION_BUFFER accumbuffer
@@ -82,9 +93,9 @@ void main()
 	vec3 n = normalize(normal.xyz);
 	vec4 pos = texture(positionTx, uv);
 
-	uint materialIdx = imageLoad(objectIdx, coord).r;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	float wave_mag = pow(10, 5);
-	double inv_wave_mag = 1. / double(wave_mag);
+	float inv_wave_mag = 1. / float(wave_mag);
 
 	vec2 uvCoords = texture(uvTx, uv).st;
 	WaveOpticMaterial wave_mat = wave_materials[materialIdx];
@@ -98,10 +109,12 @@ void main()
 	uvCoords += duv.s * rand.x + duv.t * rand.y;
 	pos.xyz += dp.s * rand.x + dp.t * rand.y;
 
+	vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS));
 	float nanostructure =
 	    texture(nanostructureTx,
-	            vec2(uvCoords * wave_mat.scale * inv_wave_mag))
+	            (vec2((uvCoords) * wave_mat.scale + randGauss * 10.f) * inv_wave_mag))
 	        .r;
+
 	double height = nanostructure * wave_mat.height * inv_wave_mag;
 
 	mat4 normalMat = inverse(transpose(vp.view));
@@ -111,9 +124,9 @@ void main()
 	float phase_shift;
 	float wavelength;
 	vec4  oldCx;
-	DoublePointLight point_light = init_spectral_settings(
+	PointLight point_light = init_spectral_settings(
 	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
-	DoubleLight light = standard_double_light(point_light, pos.xyz);
+	Light light = standard_light(point_light, pos.xyz);
 
 	// Light pointLight = standard_light(lights[0], pos.xyz);
 	light.dir.xyz = (normalMat * vec4(light.dir.xyz, 0)).xyz;
@@ -132,16 +145,14 @@ void main()
 	float lambda = wavelength * float(inv_wave_mag);
 	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
 	                 float(height) / lambda;
-	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.d);
-
-	// vec2 randGauss = randNormal(ivec2(px_seed * N_RANDOM_DIMENSIONS) + ivec2(1, 2));
-	// float height = randGauss.x * randGauss.y;
+	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.dir.w);
 
 	// new = cx_mul(new, cx_exp(rotation));
 
 	float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
 
 	vec3 shading = (1.f - fres) * lambert(light.dir.xyz, n) * color + newvalue * fres * specular;
+	// vec3 shading = (1.f - fres) * lambert(light.dir.xyz, n) * color + fres * specular;
 	shading *= light.color / dot(light.dir.xyz, light.dir.xyz);
 
 	imageStore(outdiffuse, coord, vec4(shading, 1) * normal.a);

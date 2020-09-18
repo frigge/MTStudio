@@ -1,34 +1,21 @@
-[Image:cdf]
-	format               = r32;
-	transfer_source      = true;
-	transfer_destination = true;
-
-[Image:tmp_cdf]
-	format               = r32;
-	transfer_destination = true;
-
-[Image:pdf]
-	format          = r32;
-	transfer_source = true;
+[Module:cdf_images] path = cdf_images.rg;
 
 [DescriptorSet:output_pdf]
-	textures = pdf:allgraphics;
+	textures = cdf_images/pdf:allgraphics;
 
 [DescriptorSet:output_cdf]
-	textures = cdf:allgraphics;
+	textures = cdf_images/cdf:allgraphics;
 
 [Module:pdf_computation] path = compute.rg;
 	[Shader:pdf_computation/shader] path = shaders/sobel.comp.spv;
 
-[Module:cdf_computation] path = compute_cdf.rg;
-	[DescriptorSet:cdf_computation/cdf_u/desc]
-		storageimages = tmp_cdf:compute
-		                cdf:compute;
+	[DescriptorSet:pdf_computation/desc]
+		storageimages = $aperture:compute $aperture_pdf:compute;
 
-	[DescriptorSet:cdf_computation/cdf_v/desc]
-		storageimages = tmp_cdf:compute
-		                cdf:compute;
+[Module:cdf_computation] path = compute_cdf.rg;
+	cdf_image = cdf_images/cdf;
+	tmp_cdf_image = cdf_images/cdf_tmp;
 
 	[RenderPass:cdf_computation/cdf_u/rp]
-		dependencies   = pdf_computation/rp;
+		dependencies = pdf_computation/rp;
 

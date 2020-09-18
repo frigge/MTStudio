@@ -27,7 +27,7 @@
 	assets              = asset;
 	shaders             = vert:vertex:main frag:fragment:main;
 	descriptorsets      = imgui;
-	pushconstants       = 16; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
+	pushconstants       = 16:allgraphics; #(vec2, vec2) => 4 * sizeof(float) = 4 * 4
 	color_blend_factors = src_alpha one_minus_src_alpha;
 	alpha_blend_factors = one_minus_src_alpha zero;
 

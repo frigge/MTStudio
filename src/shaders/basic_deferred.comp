@@ -7,21 +7,16 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 10 
+#define MATERIAL_INPUTS_BINDING_OFFSET 6 
 #include "modules/material_inputs.glsl"
 
 layout(binding = 2)          uniform sampler2D normalTx;
 layout(binding = 3)          uniform sampler2D positionTx;
-layout(binding = 4)          uniform sampler2D uvTx;
 
-layout(binding = 5)          uniform sampler2D albedoTx[256];
-layout(binding = 6)          uniform sampler2D specularTx[256];
-layout(binding = 7)          uniform sampler2D sky;
+layout(binding = 4, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 5, rgba32f) uniform image2D   outdiffuse;
 
-layout(binding = 8, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 9, rgba32f) uniform image2D   outdiffuse;
-
-layout (binding = 13) buffer Lights {
+layout (binding = 8) buffer Lights {
 	PointLight lights[];
 };
 
@@ -33,38 +28,6 @@ struct PBRMaterial
 	float metalness;
 	float occlusion;
 };
-
-PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
-{
-	Material mat = get_material(materialIdx);
-	PBRMaterial pbr_mat;
-	pbr_mat.albedo = mat.albedo;
-
-	TextureIdx txIdx = textureIdx[materialIdx];
-	if (txIdx.albedo < ~0u)
-		pbr_mat.albedo = texture(albedoTx[txIdx.albedo], txUV).rgb;
-
-	pbr_mat.specular  = 0.4;
-	pbr_mat.roughness = mat.roughness;
-	pbr_mat.metalness = 0;
-	pbr_mat.occlusion = 0.f;
-	if (txIdx.specular < ~0) {
-		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
-		pbr_mat.occlusion = pbr.r;
-		pbr_mat.roughness = pbr.g;
-		pbr_mat.metalness = pbr.b;
-	}
-
-	return pbr_mat;
-}
-
-vec3 lookup_envmap(vec3 dir)
-{
-	vec2 skyUV;
-	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
-	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
-	return texture(sky, skyUV).rgb;
-}
 
 vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 
 {
@@ -108,37 +71,18 @@ void main()
 	mat4 normalMat = inverse(transpose(vp.view));
 	n = (normalMat * vec4(n, 0)).xyz;
 
-	vec2 txUV = texture(uvTx, uv).xy; 
-	uint materialIdx = imageLoad(objectIdx, coord).r;
-	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
-	vec3 shading = vec3(mat.occlusion * vec3(0.2, 0.1, 0.3) * mat.albedo);
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	Material mat_ = get_material(materialIdx);
+	PBRMaterial mat = PBRMaterial(mat_.albedo, 0.4, mat_.roughness, 0, 0);
+	vec3 shading = vec3(0);
 	for (int i = 0; i < commonState.numLights + 1; ++i) {
 		float prob = 1;
 		Light directionalLight;
-		if (i == commonState.numLights) {
-			//envmap
-			vec3 eye = normalize((vp.view * pos).xyz);
-			uint seed = computeSeed(commonState.s, 2, size);
-			directionalLight.dir = vec4(
-			    sample_ggx(
-			        eye,
-			        n,
-			        randFloat2(ivec2(wang_hash(seed), wang_hash(seed + 1))),
-			        mat.roughness,
-			        prob),
-			    1);
-			directionalLight.color = lookup_envmap(directionalLight.dir.xyz);
-		} else {
-			directionalLight = standard_light(lights[i], pos.xyz);
-			directionalLight.dir.xyz =
-			    (normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
-		}
+		directionalLight = standard_light(lights[i], pos.xyz);
+		directionalLight.dir.xyz =
+			(normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
 
 		shading += compute_shading(mat, directionalLight, pos, n) / prob;
-	}
-	if (normal.a < 0.5) {
-		Ray ray = createCameraRay(vec2(coord) + 0.5f, size, inverse(vp.view), inverse(vp.proj));
-		shading = lookup_envmap(ray.dir);
 	}
 
 	imageStore(outdiffuse, coord, vec4(shading, 1));

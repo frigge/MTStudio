@@ -1,6 +1,6 @@
 [submodule "lib/vkrenderer"]
 	path = lib/vkrenderer
-	url = https://git.cg.cs.tu-bs.de/Sascha/vkrenderer.git
+	url = gogs@git.cg.cs.tu-bs.de:Sascha/vkrenderer.git
 [submodule "lib/imgui"]
 	path = lib/imgui
 	url = https://git.cg.cs.tu-bs.de/Sascha/imgui.git

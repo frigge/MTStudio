@@ -13,7 +13,7 @@ layout (binding = 5, r16ui) uniform uimage2D  objectIdx;
 float[] triangle_kernel = float[](1.f, 2.f, 1.f);
 float[] kernel          = triangle_kernel;
 
-float overlay(ivec2 coord, ivec2 size, float fill, uint idx)
+float sobel_overlay(ivec2 coord, ivec2 size, float fill, uint idx)
 {
 	vec2 sobel              = vec2(0.f);
 	if (coord.x < 1 || coord.x >= (size.x - 1) || coord.y < 1 ||
@@ -22,11 +22,11 @@ float overlay(ivec2 coord, ivec2 size, float fill, uint idx)
 		for (int y = -1; y < 2; y++) {
 			for (int x = -1; x < 2; x++) {
 				float px_horizontal =
-				    float(imageLoad(objectIdx, coord + ivec2(x, y)).r == idx) *
+				    float((imageLoad(objectIdx, coord + ivec2(x, y)).r - 1) == idx) *
 				    kernel[x + 1] * float(x);
 
 				float px_vertical =
-				    float(imageLoad(objectIdx, coord + ivec2(x, y)).r == idx) *
+				    float((imageLoad(objectIdx, coord + ivec2(x, y)).r - 1) == idx) *
 				    kernel[y + 1] * float(y);
 				sobel += vec2(px_horizontal, px_vertical);
 			}
@@ -36,7 +36,7 @@ float overlay(ivec2 coord, ivec2 size, float fill, uint idx)
 
 	float contour = min(abs(sobel.x) + abs(sobel.y), 1.f);
 
-	return mix(fill * float(imageLoad(objectIdx, coord).r == idx), contour, contour);
+	return mix(fill * float((imageLoad(objectIdx, coord).r - 1) == idx), contour, contour);
 }
 
 void main()
@@ -55,18 +55,22 @@ void main()
 	vec3 n               = normalize(normal.xyz);
 	vec3 eye             = normalize((vp.view * pos).xyz);
 
-	float highlight_overlay_value = overlay(coord,
-	                                        size,
-	                                        min(.1f, 1.f - dot(n, -eye)),
-	                                        commonState.object_under_mouse);
+	vec3 overlay = input_value;
+	if (imageLoad(objectIdx, coord).r > 0) {
+		float highlight_overlay_value =
+		    sobel_overlay(coord,
+		                  size,
+		                  min(.1f, 1.f - dot(n, -eye)),
+		                  commonState.object_under_mouse);
 
-	float selection_overlay_value = overlay(coord,
-	                                        size,
-	                                        min(.05f, 1.f - dot(n, -eye)),
-	                                        commonState.current_selection);
-
-	vec3 overlay = mix(input_value, selection_color, selection_overlay_value);
-	overlay = mix(overlay, highlight_color, highlight_overlay_value);
+		float selection_overlay_value =
+		    sobel_overlay(coord,
+		                  size,
+		                  min(.05f, 1.f - dot(n, -eye)),
+		                  commonState.current_selection);
+		overlay = mix(input_value, selection_color, selection_overlay_value);
+		overlay = mix(overlay, highlight_color, highlight_overlay_value);
+	}
 
 	imageStore(image, coord, vec4(overlay, 1));
 }

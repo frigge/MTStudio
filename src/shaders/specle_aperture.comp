@@ -11,8 +11,25 @@ layout (binding = 9, r32f)  uniform image2D aperture_sample_cdf;
 
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optic_inputs.glsl"
+
+#define MAX_HOLOGRAM_POINTS 32
+
+layout(std430, binding = 2) uniform Settings
+{
+	SpectralSettings light;
+
+	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
+	int   n_hologram_points;
+	int   aperture_samples;
+}
+settings;
+
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
+};
+
+layout (binding = 4) buffer SpectralLights {
+	SpectralLight spectral_lights[];
 };
 
 layout (binding = 5, rgba16f) uniform image2D position;
@@ -49,7 +66,7 @@ void main()
 	float phase_shift;
 	float wavelength;
 	vec4  oldCx;
-	DoublePointLight point_light = init_spectral_settings(
+	PointLight point_light = init_spectral_settings(
 	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
 
 	float wavelength_scale = 1.f / pow(10, 5);
@@ -57,22 +74,21 @@ void main()
 	    vec2(aperture_settings.width, aperture_settings.height) *
 	    wavelength_scale;
 
-	dmat4 aperture_trans = dmat4(aperture_settings.right,
+	mat4 aperture_trans = mat4(aperture_settings.right,
 	                             aperture_settings.up,
 	                             aperture_settings.normal,
 	                             aperture_settings.pos);
 
-	dvec3 aperture_p =
-	    (aperture_trans * dvec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
+	vec3 aperture_p =
+	    (aperture_trans * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
 	// dvec3 virtual_slit_pos =
 	//     dmat4(inverse(vp.view)) * dvec4(point_on_slit, 1)  +
 	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI *
 	//           0.125)));
 
-	dvec3 virtual_slit_pos = aperture_p;
+	vec3 virtual_slit_pos = aperture_p;
 
-	DoubleLight reference_light =
-	    standard_double_light(point_light, aperture_p);
+	Light reference_light = standard_light(point_light, aperture_p);
 
 	vec2 new = vec2(0);
 	// for (int j = 0; j < settings.n_hologram_points; ++j) {
@@ -95,7 +111,7 @@ void main()
 		//         .hologram_pos[randInt(px_seed, 0, settings.n_hologram_points)];
 		// vec4 p = settings.hologram_pos[j];
 
-		DoubleLight std_light = standard_double_light(point_light, p.xyz);
+		Light std_light = standard_light(point_light, p.xyz);
 		vec2 cx = vec2(0);
 		// px_seed = wang_hash(px_seed);
 		// sample_coord = ivec2(
@@ -113,7 +129,7 @@ void main()
 			cx += compute_complex_intensity(
 				wavelength,
 				phase_shift,
-				reference_light.d);
+				reference_light.dir.w);
 		// }
 
 		new += cx;

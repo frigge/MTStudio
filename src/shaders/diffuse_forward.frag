@@ -2,27 +2,33 @@
 #extension GL_ARB_separate_shader_objects : enable
 
 layout (location = 0) out vec4 outdiffuse;
-layout (location = 0) in vec2 uv;
 
-layout (binding = 0) uniform sampler2D normalTx;
+layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inNormal;
 
-layout (binding = 1) uniform UniformBufferObject {
-	mat4 view;
-	mat4 proj;
-} vp;
+#include "modules/common_inputs.glsl"
 
-layout (binding = 2) uniform sampler2D lightVisibilityTx;
+struct PointLight
+{
+	vec4 pos;
+	vec4 color;
+};
+
+layout (binding = 1) buffer Lights {
+	PointLight lights[];
+};
 
 void main()
 {
-	vec4 normal = vec4(texture(normalTx, uv).xyz, 0);
-	vec4 lightDir  = vec4(-1, -1, 0, 0);
+	vec4 normal = vec4(inNormal, 0);
 	mat4 normalMat = inverse(transpose(vp.view));
 	vec4 viewLight = vec4(
 	    vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
-	vec4 directionalLight =
-	    vec4(vec3(max(0, dot(normal, -lightDir))) * 0.8, 1);
-
-	float isLightVisible = texture(lightVisibilityTx, uv).r;
-	outdiffuse = viewLight + directionalLight * isLightVisible;
+	outdiffuse = viewLight;
+	for (int i = 0; i < commonState.numLights; ++i) {
+		vec3 lightDir = normalize(lights[i].pos.xyz - inPosition);
+		vec4 directionalLight =
+			vec4(vec3(max(0, dot(normal.xyz, lightDir))) * lights[i].color.xyz, 1);
+		outdiffuse += directionalLight;
+	}
 }

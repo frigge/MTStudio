@@ -70,26 +70,10 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
+	r.dir.y *= -1;
 	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
 
 	return r;
-}
-
-vec3 hsv2rgb(vec3 c)
-{
-  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-}
-
-float wavelength_to_hue(float wavelength)
-{
-	return (650.f - wavelength) / (650.f - 475.f);
-}
-
-vec3 wavelength_to_rgb(float wavelength, float intensity)
-{
-	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
 }
 
 // #include "wavelength_cie_conversion.glsl"
@@ -140,6 +124,14 @@ float binary_search(float x, int row)
 
 	return s;
 }
+
+mat3 get_tangent_space(vec3 tangent, vec3 n)
+{
+	vec3 bitangent = normalize(cross(tangent, n));
+	mat3 tangentTrans = mat3(tangent, -bitangent, n);
+	return tangentTrans;
+}
+
 
 vec3 importance_sample(vec2 xi)
 {
