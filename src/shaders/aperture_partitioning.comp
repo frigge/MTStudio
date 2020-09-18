@@ -1,0 +1,31 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#define MIP_LEVELS 8
+
+layout (local_size_x = 64) in;
+
+layout(binding = 0) uniform sampler2D		aperture;
+layout(binding = 1, r32f) uniform image2D   partitions[MIP_LEVELS];
+
+
+void main() {
+	int idx = int(gl_GlobalInvocationID.x);
+	
+	/*
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec4 ap = texture(aperture, vec2(coord)/size);
+	imageStore(partitions[MIP_LEVELS - 1], coord, ap);
+	for(int l = 1; l < MIP_LEVELS; l++) {
+		ivec2 scale_factor = imageSize(partitions[MIP_LEVELS - l - 1]) / size;
+		for(int i = 0; i < scale_factor.x * scale_factor.y; i++)
+		imageStore(partitions[l], (coord * scale_factor) + ivec2(i/scale_factor.x, i%scale_factor.x), ap);
+	}*/
+	for(int i = 0; i < MIP_LEVELS; i++) {
+		ivec2 size = imageSize(partitions[i]).xy;
+		if (idx > size.x * size.y) return;
+		ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+		imageStore(partitions[i], coord, vec4(float(i) / MIP_LEVELS));
+
+	}
+}
