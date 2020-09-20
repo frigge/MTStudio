@@ -9,15 +9,13 @@
 [Module:pdf_computation] path = compute.rg;
 	[Shader:pdf_computation/shader] path = shaders/sobel.comp.spv;
 
-[Module:cdf_computation] path = compute_cdf.rg;
-	[DescriptorSet:cdf_computation/cdf_u/desc]
-		storageimages = cdf_images/cdf_tmp:compute
-		                cdf_images/cdf:compute;
+	[DescriptorSet:pdf_computation/desc]
+		storageimages = $aperture:compute $aperture_pdf:compute;
 
-	[DescriptorSet:cdf_computation/cdf_v/desc]
-		storageimages = cdf_images/cdf_tmp:compute
-		                cdf_images/cdf:compute;
+[Module:cdf_computation] path = compute_cdf.rg;
+	cdf_image = cdf_images/cdf;
+	tmp_cdf_image = cdf_images/cdf_tmp;
 
 	[RenderPass:cdf_computation/cdf_u/rp]
-		dependencies   = pdf_computation/rp;
+		dependencies = pdf_computation/rp;
 
