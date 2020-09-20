@@ -195,7 +195,9 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
 		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
-		auto &imageNode = graph.imageNodes[descNode.descriptors[0].idx];
+		auto &imageNode =
+		    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
+		                         .imageIdx];
 		auto &img       = graph.imageStore[imageNode.idx[0]];
 		if (img.format == vk::Format::eR32G32B32A32Sfloat) {
 			// auto buffer = downloadImage<float>(renderer, img);
@@ -442,7 +444,9 @@ bool common_viewport_gui(App &               app,
 {
 	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
 	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
-	auto &   imageNode = graph.imageNodes[descriptorSetNode.descriptors[0].idx];
+	auto &   imageviewMeta =
+	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[0].idx];
+	auto &   imageNode = graph.imageNodes[imageviewMeta.imageIdx];
 
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
@@ -479,12 +483,13 @@ bool common_viewport_gui(App &               app,
 
 	auto *drawList = ImGui::GetWindowDrawList();
 	String str;
-	str.format("%s, scaled: (%i, %i) orginal: (%i, %i)",
+	str.format("%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i",
 	           imageNode.name.begin(),
 	           width,
 	           height,
 	           original_width,
-	           original_height);
+	           original_height,
+	           imageviewMeta.baseMipLevel);
 	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
 
 	float aspect = cam.res.x / float(cam.res.y);
