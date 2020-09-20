@@ -32,7 +32,7 @@
 [Module:aperture_partitioning] path = modules/compute.rg;
 	[DescriptorSet:aperture_partitioning/desc]
 		textures      = aperture:compute;
-		storageimages = aperture_partitions<0-8>:compute;
+		storageimages = aperture_partitions<0,8>:compute;
 	[Shader:aperture_partitioning/shader]
 		path = shaders/aperture_partitioning.comp.spv;
 	[RenderPass:aperture_partitioning/rp]
