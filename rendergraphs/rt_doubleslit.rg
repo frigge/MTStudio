@@ -26,7 +26,7 @@
 	transfer_destination = true;
 [Module:aperture_partitioning] path = modules/compute.rg;
 	[DescriptorSet:aperture_partitioning/desc]
-		storageimages = aperture<0-8>:compute;
+		storageimages = aperture<0,8>:compute;
 		storagebuffers = quad_locations:compute;
 	[Shader:aperture_partitioning/shader]
 		path = shaders/aperture_partitioning.comp.spv;
