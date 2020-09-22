@@ -15,28 +15,25 @@
 	transfer_source              = true;
 	levels                       = full;
 
-[Image:aperture_partitions]
-	per_swapchain_image          = false;
-	inherit_swapchain_resolution = false;
-	format                       = r32;
-	size                         = 256 256;
-	levels                       = full;
-	transfer_destination         = true;
-
 [DescriptorSet:output_mip_access_test_0]
-	textures = aperture<0>:allgraphics;
+	textures = aperture<1>:allgraphics;
 
 [DescriptorSet:output_mip_access_test_1]
-	textures = aperture<3>:allgraphics;
-
+	textures = aperture<7>:allgraphics;
+[Buffer:quad_locations]
+	hostvisible = true;
+	size = 524288;
+	transfer_destination = true;
 [Module:aperture_partitioning] path = modules/compute.rg;
 	[DescriptorSet:aperture_partitioning/desc]
-		textures      = aperture:compute;
-		storageimages = aperture_partitions<0-8>:compute;
+		storageimages = aperture<0-8>:compute;
+		storagebuffers = quad_locations:compute;
 	[Shader:aperture_partitioning/shader]
 		path = shaders/aperture_partitioning.comp.spv;
 	[RenderPass:aperture_partitioning/rp]
 		dependencies = gbuffer/gbuffer;
+	[Pipeline:aperture_partitioning/pipe]
+		pushconstants = 4:compute;
 
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
