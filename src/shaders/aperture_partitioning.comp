@@ -37,7 +37,7 @@ struct Operation {
 	int value;
 	// Number of quads to spawn
 	int num_quads;
-	// The quads to spawn
+	// The quads to spawn - per definition, each op can only yield a maximum of two.
 	Quad quad_data[2];
 };
 

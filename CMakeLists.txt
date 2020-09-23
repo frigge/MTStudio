@@ -116,6 +116,7 @@ set(shader_src
 
   #experiments stuff
   src/shaders/aperture_partitioning.comp
+  src/shaders/aperture_evaluation.comp
   src/shaders/compute_cdf_u.comp
   src/shaders/compute_cdf_v.comp
   src/shaders/aperture_diffraction.comp
@@ -272,6 +273,13 @@ target_include_directories(mtstudio PUBLIC
 
 #EXPERIMENTS GO HERE
 #=============================================================================
+add_experiment(ft_double_slit
+  src/wave_optics.cpp
+  src/cdf_computation.cpp
+  src/mip_generation.cpp
+  src/deferred_rendering.cpp
+  src/ft_double_slit_experiment.cpp)
+
 add_experiment(double_slit
   src/wave_optics.cpp
   src/cdf_computation.cpp

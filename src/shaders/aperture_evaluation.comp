@@ -1,0 +1,60 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#define MAX_MIP_LEVELS 8
+#define THRESHOLD 0.5
+
+#include "modules/wave_optics.glsl"
+
+layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(binding = 0) uniform sampler2D aperture;
+layout(binding = 1, rgba16f) uniform image2D diffractionOutput;
+
+// Represents a single Quad by the position of its top-left corner, its size, and weight.
+struct Quad {
+	ivec2 pos;
+	ivec2 size;
+	float weight;
+};
+
+// Output data.
+layout(binding = 3) buffer QuadBuffer {
+	uint num_quads;
+	Quad quad_data[];
+};
+
+vec2 h(float u) {
+	return cx_exp(-2 * PI * u);
+}
+
+vec2 tensor_product(vec2 a, vec2 b) {
+	return vec2(a.x * b.x, a.y * b.y);
+}
+
+vec2 FT_boxcar(ivec2 u, inout Quad q) {
+	vec2 c = vec2(q.pos + q.size / 2);
+	vec2 s = q.size;
+	return q.weight * tensor_product(s.x * sinc(PI * u.x * s.x) * h(c.x), s.y * sinc(PI * u.y * s.y) * h(c.y));
+}
+
+void main() {
+	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 referenceSize = imageSize(diffractionOutput).xy;
+
+	if(idx >= referenceSize.x * referenceSize.y) {
+		return;
+	}
+	ivec2 refCoord = ivec2(int(idx % referenceSize.x), int(idx / referenceSize.x));
+	vec2 uv = vec2(refCoord) / referenceSize;
+
+	ivec2 apertureSize = textureSize(aperture, 0).xy;
+
+	ivec2 q = ivec2(uv * apertureSize);
+	vec2 F_of_q = vec2(0);
+	float I_k = 1;
+	for(int i = 0; i < num_quads; i++) {
+		F_of_q += I_k * FT_boxcar(q, quad_data[i]);
+	}
+	imageStore(diffractionOutput, ivec2(uv * referenceSize), vec4	(F_of_q, 0, 0));
+}
