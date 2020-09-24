@@ -545,6 +545,41 @@ void init_double_slit_test(App &               app,
 	hologram_view_rp.height = specleImageNode.height;
 
 	init_aperture_image(app, graph, renderer, "aperture");
+	app.update_callbacks.push_back(
+	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t, float) {
+		    {
+			    BufferMapper mapper(
+			        renderer.ctx.dev,
+			        graph.getBufferNode("quad_locations").buffers[0]);
+			    *((uint32_t *)mapper.data) = 0;
+		    }
+	});
+	auto & partNode = graph.getRenderPassNode("aperture_partitioning/rp");
+	partNode.customDraw = [&partNode](RenderGraph::Graph * graph, Renderer * renderer, uint32_t i) {
+		    uint32_t renderPassIdx = graph->renderPassNodeMap[partNode.name];
+		    auto &   pass          = renderer->passes[renderPassIdx];
+		    auto     cmd           = pass.beginSubCommandBuffer(i);
+		    partNode.preTransitions(graph, renderer, i);
+		    for (uint32_t pipelineIdx : partNode.pipelines) {
+			    auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
+			    auto &pipeline = renderer->computePipelines[pipelineNode.idx];
+			    for (uint32_t i = 0; i < 8; i++) {
+				    cmd.pushConstants(*pipeline.pipelineLayout,
+				                      vk::ShaderStageFlagBits::eCompute,
+				                      0,
+				                      sizeof(uint32_t),
+				                      &i);
+				    pipelineNode.execute(graph,
+				                                    renderer,
+				                                    0,
+				                                    cmd,
+				                                    partNode.width,
+				                                    partNode.height);
+			    }
+		    }
+		    partNode.postTransitions(graph, renderer, i);
+		    cmd.end();
+	    };
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {

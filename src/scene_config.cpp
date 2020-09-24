@@ -299,10 +299,9 @@ void updateCameraBuffer(App &               app,
 
 	proj[1][1] *= -1.f;
 
-	{
-		String str;
-		const auto &scene = app.scenes[app.active_scene];
-		str.format("%s/vp", scene.modulePath.begin());
+	auto str = String().format("%s/vp", scene.modulePath.begin());
+
+	if (graph.bufferNodeMap.contains(str)) {
 		auto &bufferNode = graph.getBufferNode(str.begin());
 		auto device = renderer.ctx.dev;
 		BufferMapper mapper(device, bufferNode.buffers[idx]);
