@@ -4,31 +4,40 @@
 #define MAX_MIP_LEVELS 8
 #define THRESHOLD 0.5
 
+#include "modules/wave_optics.glsl"
+
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0, rgba16f) uniform image2D aperture[MAX_MIP_LEVELS];
+layout(binding = 0, rgba16f) uniform image2D kinoform;
+layout(binding = 1, rgba16f) uniform image2D partition_levels[MAX_MIP_LEVELS];
 
 
 // Represents a single Quad by the position of its top-left corner, its size, and weight.
 struct Quad {
-	ivec2 pos;
-	ivec2 size;
+	vec2 pos;
+	vec2 size;
 	float weight;
 };
 
 // Output data.
-layout(binding = 1) buffer QuadBuffer {
+layout(binding = 2) buffer QuadBuffer {
 	uint size;
 	Quad quad_data[];
 };
+
+// Physical Aperture information.
+layout (binding = 3) buffer Apertures {
+	Aperture aperture_settings;
+};
+
 
 // MIP level to work with for this pass.
 layout(push_constant) uniform MipTarget {
 	uint mipLevel;
 };
 
-ivec2 toBaseLevel(ivec2 coords, uint mip_lvl) {
-	return ivec2(coords * int(pow(2, mip_lvl)));
+vec2 toBaseLevel(ivec2 coords, uint mip_lvl) {
+	return vec2(coords * pow(2, mip_lvl));
 }
 
 // Represents a single operation
@@ -57,7 +66,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 				op.value = 0;
 				op.num_quads = 1;
 				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
-				op.quad_data[0].size	= ivec2(pow(2, mip_lvl));
+				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
 				op.quad_data[0].weight	= 1;
 				return;
 			}
@@ -70,7 +79,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 			op.num_quads = 1;
 			// 
 			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(data[0] == 1 ? 0 : 1, 0), mip_lvl);
-			op.quad_data[0].size	= ivec2(pow(2, mip_lvl)) * ivec2(1, 2);
+			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(1, 2);
 			op.quad_data[0].weight	= 1;
 			return;
 		}
@@ -80,7 +89,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 			op.num_quads = 1;
 			// 
 			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(0, data[0] == 1 ? 0 : 1), mip_lvl);
-			op.quad_data[0].size	= ivec2(pow(2, mip_lvl)) * ivec2(2, 1);
+			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(2, 1);
 			op.quad_data[0].weight	= 1;
 			return;
 		}
@@ -93,7 +102,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 					ivec2 delta = ivec2(i / 2, i % 2);
 					op.value = 0;
 					op.quad_data[op.num_quads].pos		= toBaseLevel(pos + delta, mip_lvl);
-					op.quad_data[op.num_quads].size		= ivec2(pow(2, mip_lvl));
+					op.quad_data[op.num_quads].size		= vec2(pow(2, mip_lvl));
 					op.quad_data[op.num_quads].weight	= 1;
 					op.num_quads++;
 				}
@@ -111,7 +120,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 				op.value = 1;
 				op.num_quads = 1;
 				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
-				op.quad_data[0].size	= ivec2(pow(2, mip_lvl));
+				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
 				op.quad_data[0].weight	= -1;
 				return;
 			}
@@ -128,7 +137,7 @@ void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 baseSize = imageSize(aperture[mipLevel]).xy;
+	ivec2 baseSize = imageSize(partition_levels[mipLevel]).xy;
 	if(idx >= baseSize.x * baseSize.y) {
 		return;
 	}
@@ -145,7 +154,12 @@ void main() {
 	// -> Sample the four pixels relevant to the next level.
 	for(int i = 0; i < 4; i++) {
 		ivec2 delta = ivec2(i / 2, i % 2);
-		samples[i] = imageLoad(aperture[mipLevel], coord + delta).r >= THRESHOLD ? 1 : 0;
+		if(mipLevel == 0)  {
+			samples[i] = imageLoad(kinoform, coord + delta).r >= THRESHOLD ? 1 : 0;
+		}
+		else {
+			samples[i] = imageLoad(partition_levels[mipLevel], coord + delta).r >= THRESHOLD ? 1 : 0;
+		}
 	}
 
 	Operation operation;
@@ -155,20 +169,24 @@ void main() {
 	if(mipLevel+1 == MAX_MIP_LEVELS) {
 		if(operation.value == 1) {
 			uint quadIdx = atomicAdd(size, 1);
-			quad_data[quadIdx].pos		= ivec2(0);
-			quad_data[quadIdx].size		= toBaseLevel(ivec2(2), mipLevel);
+			quad_data[quadIdx].size		= vec2(aperture_settings.width, aperture_settings.height);
+			quad_data[quadIdx].pos		= vec2(0);
 			quad_data[quadIdx].weight	= 1;
 		}
 	}
 	// Otherwise, write output value to next mip level.
 	else {
-		imageStore(aperture[mipLevel+1], coord / 2, vec4(operation.value));
+		imageStore(partition_levels[mipLevel+1], coord / 2, vec4(operation.value));
 	}
 
 	if(operation.num_quads > 0) {
+		ivec2 kinoformRes = imageSize(kinoform).xy;
 		uint quadIdx = atomicAdd(size, operation.num_quads);
 		for(int i = 0; i < operation.num_quads; i++) {
-			quad_data[quadIdx + i] = operation.quad_data[i];
+			// Transform from pixel coords to physical properties.
+			quad_data[quadIdx + i].size		= (operation.quad_data[i].size / kinoformRes) * vec2(aperture_settings.width, aperture_settings.height);
+			quad_data[quadIdx + i].pos		= (operation.quad_data[i].pos / kinoformRes) + quad_data[quadIdx + i].size * 0.5;
+			quad_data[quadIdx + i].weight	= operation.quad_data[i].weight;
 		}
 	}
 }

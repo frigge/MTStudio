@@ -1,6 +1,7 @@
 #include "glm_include.h"
 #include "scene_config.h"
 
+// TODO texture index fix
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
                   RenderGraph::AssetNode & assetNode,

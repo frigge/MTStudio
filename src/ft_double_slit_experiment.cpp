@@ -77,67 +77,13 @@ void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 	}
 }
 
-enum NodeType
-{
-	NODETYPE_Object   = 1,
-	NODETYPE_Ignore
-};
-
-NodeType parse_node_type(const cfg::Node &node)
-{
-	if (node.type_string == "Object") return NODETYPE_Object;
-	return NODETYPE_Ignore;
-}
-
-void parse_objects(App &               app,
-                   RenderGraph::Graph &graph,
-                   Renderer &          renderer,
-                   SceneConfig         cfg)
-{
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
-	auto &transformationNode =
-	    graph.getBufferNode("scene_geometry/transformations");
-
-	auto &scene = app.scenes[app.active_scene];
-
-	BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
-	auto *       data = (glm::mat4 *)mapper.data;
-
-	for (auto &node : cfg.nodes) {
-		if (parse_node_type(node) != NODETYPE_Object) continue;
-
-		for (auto &kv : node.settings) {
-			const char *name = node.name.c_str();
-			if (!scene.objectMap.contains(name)) continue;
-			uint32_t objIdx = scene.objectMap[node.name.c_str()];
-			auto &   obj    = scene.objects[objIdx];
-
-			glm::mat4 trans(1);
-			if (kv.key == "position") {
-				uint32_t i = 0;
-				for (kv.value_parser.str = kv.value;
-				     kv.value_parser.i < kv.value.size() && i < 3;
-				     ++i) {
-					float component =
-					    std::atof(parse_next_token(kv.value_parser).raw.data());
-					trans[3][i] = component;
-				}
-				data[obj.dataIdx]                            = trans;
-				scene.transformations[obj.transformationIdx] = trans;
-			}
-		}
-	}
-}
-
 Texture aperture_tx;
-
-}  // namespace
 
 
 void ft_reset_aperture_image(RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          const char *        aperture_image_name,
-                          float               fill_value)
+                             Renderer &          renderer,
+                             const char *        aperture_image_name,
+                             float               fill_value)
 {
 	auto &imageNode = graph.getImageNode(aperture_image_name);
 	auto *data      = (float *)aperture_tx.data();
@@ -147,7 +93,10 @@ void ft_reset_aperture_image(RenderGraph::Graph &graph,
 	RenderGraph::uploadTexture(
 	    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 }
-void aperture_editor_gui(App& app, RenderGraph::Graph &graph, Renderer& renderer, const char* aperture_image_name)
+void aperture_editor_gui(App &               app,
+                         RenderGraph::Graph &graph,
+                         Renderer &          renderer,
+                         const char *        aperture_image_name)
 {
 	auto &       imageNode  = graph.getImageNode(aperture_image_name);
 	intptr_t     descIdx    = graph.descriptorSetNodeMap[aperture_image_name];
@@ -215,6 +164,9 @@ void aperture_editor_gui(App& app, RenderGraph::Graph &graph, Renderer& renderer
 	    "Cursor Radius", &real_cursor_radius, 1, 1, imageNode.width / 2);
 }
 
+}  // namespace
+
+
 void init_double_slit_test(App &               app,
                            GLFWwindow *        window,
                            RenderGraph::Graph &graph,
@@ -233,18 +185,9 @@ void init_double_slit_test(App &               app,
 
 	auto &apertureImageNode = graph.getImageNode("aperture");
 
-	auto &lightBufferNode         = graph.getBufferNode("lights");
 	auto &spectralLightBufferNode = graph.getBufferNode("spectral_lights");
 	spectralLightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
-	lightBufferNode.create(&renderer);
 	spectralLightBufferNode.create(&renderer);
-
-	add_point_light(app.scenes[0],
-	                graph,
-	                renderer,
-	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
-
 	{
 		BufferMapper   mapper(renderer.ctx.dev,
                             spectralLightBufferNode.buffers[0]);
@@ -252,7 +195,6 @@ void init_double_slit_test(App &               app,
 		data[0]             = SpectralLight();
 	}
 
-	parse_objects(app, graph, renderer, cfg);
 
 	uint32_t compute_threads = apertureImageNode.width * apertureImageNode.height;
 	graph.getPipelineNode("aperture_diffraction/pipe").compute_threads =
@@ -277,11 +219,11 @@ void init_double_slit_test(App &               app,
 
 	}
 	app.update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t, float) {
+	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t i, float) {
 		    {
 			    BufferMapper mapper(
 			        renderer.ctx.dev,
-			        graph.getBufferNode("quad_locations").buffers[0]);
+			        graph.getBufferNode("quad_locations").buffers[i]);
 			    *((uint32_t *)mapper.data) = 0;
 		    }
 	    });
@@ -296,14 +238,14 @@ void init_double_slit_test(App &               app,
 		for (uint32_t pipelineIdx : partNode.pipelines) {
 			auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
 			auto &pipeline     = renderer->computePipelines[pipelineNode.idx];
-			for (uint32_t i = 0; i < 8; i++) {
+			for (uint32_t lvl = 0; lvl < 8; lvl++) {
 				cmd.pushConstants(*pipeline.pipelineLayout,
 				                  vk::ShaderStageFlagBits::eCompute,
 				                  0,
 				                  sizeof(uint32_t),
-				                  &i);
+				                  &lvl);
 				pipelineNode.execute(
-				    graph, renderer, 0, cmd, partNode.width, partNode.height);
+				    graph, renderer, i, cmd, partNode.width, partNode.height);
 			}
 		}
 		partNode.postTransitions(graph, renderer, i);
@@ -311,32 +253,44 @@ void init_double_slit_test(App &               app,
 	};
 
 	app.gui_callbacks.push_back({[&renderer, &graph, &app]() {
-		                             if (ImGui::CollapsingHeader("Kinoform")) {
-			                             aperture_editor_gui(
-			                                 app, graph, renderer, "aperture");
-		                             }
-		                             return true;
-	                             },
-	                             GuiCallbackType::PROPERTIES});
+		    if (ImGui::CollapsingHeader("Kinoform")) {
+			    aperture_editor_gui(
+			        app, graph, renderer, "aperture");
+		    }
+				if (ImGui::CollapsingHeader("Aperture")) {
+			    app.reset |= ImGui::DragFloat3(
+			        "Location",
+			        (float *)&settings
+			            .gpu_aperture_settings.pos);
+			    app.reset |= ImGui::DragFloat(
+			            "Width",
+			            (float *)&settings.gpu_aperture_settings.width, 0.01f);
+			    app.reset |= ImGui::DragFloat(
+			        "Height", (float *)&settings.gpu_aperture_settings.height, 0.01f);
+		    }
+				if (ImGui::CollapsingHeader("Light")) {
+			    {
+				    auto &spectralLightBufferNode =
+				        graph.getBufferNode("spectral_lights");
+				    BufferMapper   mapper(renderer.ctx.dev,
+                                        spectralLightBufferNode.buffers[0]);
+				    SpectralLight *data = (SpectralLight *)mapper.data;
+				    app.reset |= ImGui::DragFloat("Wavelength", &data[0].wavelength_mean, 0.01f);
+			    }
+				}
+		    return true;
+	    },
+	    GuiCallbackType::PROPERTIES});
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    {
-			    auto &transNode =
-			        graph.getBufferNode("scene_geometry/transformations");
-			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-			    auto &names     = sceneNode.objects.meshData.perObject.names;
-			    BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
-			    auto *       data = (glm::mat4 *)mapper.data;
-			    for (uint32_t i = 0; i < names.size(); ++i) {
-				    if (names[i] == "aperture") {
-					    settings.gpu_aperture_settings.right  = data[i][0];
-					    settings.gpu_aperture_settings.up     = data[i][1];
-					    settings.gpu_aperture_settings.normal = data[i][2];
-					    settings.gpu_aperture_settings.pos    = data[i][3];
-				    }
-			    }
-		    }
+		    /*{
+			    glm::mat4 transformation = glm::translate(glm::identity<glm::mat4>(), glm::vec3(0, 0, 0.1));
+			    settings.gpu_aperture_settings.right  = transformation[0];
+			    settings.gpu_aperture_settings.up     = transformation[1];
+			    settings.gpu_aperture_settings.normal = transformation[2];
+			    settings.gpu_aperture_settings.pos    = transformation[3];
+		    }*/
 
 		    {
 			    auto &apertureSettingsNode =

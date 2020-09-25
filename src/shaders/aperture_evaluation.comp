@@ -4,57 +4,79 @@
 #define MAX_MIP_LEVELS 8
 #define THRESHOLD 0.5
 
+#include "modules/wave_optic_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0) uniform sampler2D aperture;
-layout(binding = 1, rgba16f) uniform image2D diffractionOutput;
+layout(binding = 0, rgba16f) uniform image2D diffractionOutput;
 
-// Represents a single Quad by the position of its top-left corner, its size, and weight.
-struct Quad {
-	ivec2 pos;
-	ivec2 size;
-	float weight;
+// Represents a quad-shaped 'sub'-aperture in its true dimensions
+struct QuadAperture {
+	vec2 center;
+	vec2 size;
+	float intensity;
 };
 
-// Output data.
-layout(binding = 3) buffer QuadBuffer {
+// Kinoform quads
+layout(binding = 1) buffer QuadBuffer {
 	uint num_quads;
-	Quad quad_data[];
+	QuadAperture quad_data[];
 };
+
+layout (binding = 2) buffer SpectralLights {
+	SpectralLight spectral_lights[];
+};
+
+// Physical Aperture information.
+layout (binding = 3) buffer Apertures {
+	Aperture aperture_settings;
+};
+
+layout(binding = 4, rgba16f) uniform image2D forceFenceImage;
 
 vec2 h(float u) {
 	return cx_exp(-2 * PI * u);
+}
+
+vec2 gamma(inout QuadAperture q, vec2 u, int dim) {
+	return q.size[dim] * sinc(PI * u[dim] * q.size[dim]) * h(u[dim]);
 }
 
 vec2 tensor_product(vec2 a, vec2 b) {
 	return vec2(a.x * b.x, a.y * b.y);
 }
 
-vec2 FT_boxcar(ivec2 u, inout Quad q) {
-	vec2 c = vec2(q.pos + q.size / 2);
-	vec2 s = q.size;
-	return q.weight * tensor_product(s.x * sinc(PI * u.x * s.x) * h(c.x), s.y * sinc(PI * u.y * s.y) * h(c.y));
+vec2 W_k(vec2 u, inout QuadAperture q) {
+	return q.intensity * tensor_product(gamma(q, u, 0), gamma(q, u, 1));
 }
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 referenceSize = imageSize(diffractionOutput).xy;
+	ivec2 outputSize = imageSize(diffractionOutput).xy;
 
-	if(idx >= referenceSize.x * referenceSize.y) {
+	if(idx >= outputSize.x * outputSize.y) {
 		return;
 	}
-	ivec2 refCoord = ivec2(int(idx % referenceSize.x), int(idx / referenceSize.x));
-	vec2 uv = vec2(refCoord) / referenceSize;
+	ivec2 refCoord = ivec2(int(idx % outputSize.x), int(idx / outputSize.x));
+	vec2 uv = vec2(refCoord) / outputSize;
 
-	ivec2 apertureSize = textureSize(aperture, 0).xy;
+	float wavelength = spectral_lights[0].wavelength_mean;
+	
+	float z = aperture_settings.pos.z;
 
-	ivec2 q = ivec2(uv * apertureSize);
+	// Approximate observation plane position (x', y') via uv coords in output image,
+	// assume that sensor size is the same as aperture size
+	vec2 q = vec2(aperture_settings.width, aperture_settings.height) * (uv - 0.5);
+	q /= (z*wavelength);
+
 	vec2 F_of_q = vec2(0);
 	float I_k = 1;
+	
 	for(int i = 0; i < num_quads; i++) {
-		F_of_q += I_k * FT_boxcar(q, quad_data[i]);
+		F_of_q += I_k * W_k(q, quad_data[i]);
 	}
-	imageStore(diffractionOutput, ivec2(uv * referenceSize), vec4	(F_of_q, 0, 0));
+	// FFD = F(uv) / (z * lambda)
+	F_of_q /= (z * wavelength);
+	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q), 0, 0, 1));
 }
