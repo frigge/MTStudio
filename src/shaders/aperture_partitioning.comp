@@ -9,7 +9,7 @@
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
 layout(binding = 0, rgba16f) uniform image2D kinoform;
-layout(binding = 1, rgba16f) uniform image2D partition_levels[MAX_MIP_LEVELS];
+layout(binding = 1, r32f) uniform image2D partition_levels[MAX_MIP_LEVELS];
 
 
 // Represents a single Quad by the position of its top-left corner, its size, and weight.
@@ -155,7 +155,7 @@ void main() {
 	for(int i = 0; i < 4; i++) {
 		ivec2 delta = ivec2(i / 2, i % 2);
 		if(mipLevel == 0)  {
-			samples[i] = imageLoad(kinoform, coord + delta).r >= THRESHOLD ? 1 : 0;
+			samples[i] = imageLoad(kinoform, coord + delta).r <= THRESHOLD ? 1 : 0;
 		}
 		else {
 			samples[i] = imageLoad(partition_levels[mipLevel], coord + delta).r >= THRESHOLD ? 1 : 0;

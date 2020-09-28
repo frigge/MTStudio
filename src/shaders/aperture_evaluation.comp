@@ -40,7 +40,7 @@ vec2 h(float u) {
 }
 
 vec2 gamma(inout QuadAperture q, vec2 u, int dim) {
-	return q.size[dim] * sinc(PI * u[dim] * q.size[dim]) * h(u[dim]);
+	return q.size[dim] * sinc(PI * u[dim] * q.size[dim]) * h(q.center[dim]);
 }
 
 vec2 tensor_product(vec2 a, vec2 b) {
@@ -78,5 +78,5 @@ void main() {
 	}
 	// FFD = F(uv) / (z * lambda)
 	F_of_q /= (z * wavelength);
-	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q), 0, 0, 1));
+	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q), 0,0, 1));
 }
