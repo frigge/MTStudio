@@ -12,28 +12,6 @@
 	format                       = r32;
 	size                         = 256 256;
 	transfer_destination         = true;
-	transfer_source              = true;
-	levels                       = full;
-
-[DescriptorSet:output_mip_access_test_0]
-	textures = aperture<1>:allgraphics;
-
-[DescriptorSet:output_mip_access_test_1]
-	textures = aperture<7>:allgraphics;
-[Buffer:quad_locations]
-	hostvisible = true;
-	size = 524288;
-	transfer_destination = true;
-[Module:aperture_partitioning] path = modules/compute.rg;
-	[DescriptorSet:aperture_partitioning/desc]
-		storageimages = aperture<0,8>:compute;
-		storagebuffers = quad_locations:compute;
-	[Shader:aperture_partitioning/shader]
-		path = shaders/aperture_partitioning.comp.spv;
-	[RenderPass:aperture_partitioning/rp]
-		dependencies = gbuffer/gbuffer;
-	[Pipeline:aperture_partitioning/pipe]
-		pushconstants = 4:compute;
 
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
@@ -327,7 +305,6 @@
 [Module:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		# dependencies = tonemapping/compute/rp;
-		dependencies = aperture_partitioning/rp;
 		dependencies = overlay/rp;
 
 	[Image:imgui/output]

@@ -202,11 +202,35 @@ void initKeyState()
 	}
 }
 
+struct ResizeHandler
+{
+	Renderer *          renderer;
+	Device *ctx;
+	RenderGraph::Graph *graph;
+	void    resize(GLFWwindow *win, int width, int height) {
+		ctx->resize();
+
+		for (auto& rpNode : graph->renderPassNodes) {
+      rpNode.init(graph, renderer);
+		}
+	}
+};
+
+ResizeHandler resizeHandlerTmp;
+
+
 GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window =
 	    glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	{ // Temporary resize handler struct
+		resizeHandlerTmp.ctx = &ctx;
+		glfwSetWindowSizeCallback(window,
+															[](GLFWwindow * window, int width, int height) {
+					resizeHandlerTmp.resize(window, width, height);
+		});
+	}
 
 	if (!window) {
 		throw std::runtime_error("ERROR: Could not create GLFW Window");

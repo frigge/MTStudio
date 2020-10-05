@@ -71,7 +71,7 @@ void main() {
 	q /= (z*wavelength);
 
 	vec2 F_of_q = vec2(0);
-	float I_k = 1;
+	float I_k = 15;
 	
 	for(int i = 0; i < num_quads; i++) {
 		F_of_q += I_k * W_k(q, quad_data[i]);
