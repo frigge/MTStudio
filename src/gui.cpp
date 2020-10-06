@@ -172,7 +172,7 @@ bool drawMainWindow(App &app)
 }
 
 #pragma pack(push, 1)
-struct HoloFileHeader
+struct alignas(64) HoloFileHeader
 {
 	const char magic[4]      = {'H', 'O', 'L', 'O'};
 	uint16_t   versionNumber = 1u;
@@ -192,28 +192,23 @@ void exportHoloFile(const Renderer &renderer,
 	HoloFileHeader header;
 	header.width        = img.width;
 	header.height       = img.height;
-
+	header.bitsPerPixel = 8;
 	size_t im_bytes_per_pixel = 0;
 	switch ((VkFormat)img.format) {
 	case VK_FORMAT_R8G8B8A8_SNORM:
 		im_bytes_per_pixel = sizeof(char) * 4;
-		header.bitsPerPixel = 8;
 		break;
 	case VK_FORMAT_R8G8B8A8_UNORM:
 		im_bytes_per_pixel      = sizeof(char) * 4;
-		header.bitsPerPixel = 8;
 		break;
 	case VK_FORMAT_R32G32B32A32_SFLOAT:
 		im_bytes_per_pixel      = sizeof(float) * 4;
-		header.bitsPerPixel = sizeof(float) * 8;
 		break;
 	case VK_FORMAT_R32_SFLOAT:
 		im_bytes_per_pixel      = sizeof(float) * 1;
-		header.bitsPerPixel = sizeof(float) * 8;
 		break;
 	case VK_FORMAT_R16_UINT:
 		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
-		header.bitsPerPixel = sizeof(uint16_t) * 8;
 		break;
 	}
 
@@ -235,28 +230,15 @@ void exportHoloFile(const Renderer &renderer,
 	auto outfile = fopen(out, "w");
 	fwrite((void *)&header, 64, 1, outfile);
 	switch ((VkFormat)img.format) {
-	case VK_FORMAT_R8G8B8A8_SNORM: {
-		int8_t *pxData = (int8_t *)rawData;
+	case VK_FORMAT_R32_SFLOAT: {
+		float *pxData = (float*)rawData;
+		uint8_t r;
 		for (size_t px = 0; px < total_px; px++) {
-			fwrite(&pxData[px * 4], 1, 1, outfile);
+			r = uint8_t(pxData[px] * float(256));
+			fwrite(&r, sizeof(uint8_t), 1, outfile);
 		}
 	} break;
-	case VK_FORMAT_R8G8B8A8_UNORM: {
-		uint8_t *pxData = (uint8_t *)rawData;
-		for (size_t px = 0; px < total_px; px++) {
-			fwrite(&pxData[px * 4], 1, 1, outfile);
-		}
-	} break;
-	case VK_FORMAT_R32G32B32A32_SFLOAT: {
-		glm::vec4 *pxData = (glm::vec4 *)rawData;
-		for (size_t px = 0; px < total_px; px++) {
-			fwrite(&(pxData[px].r), sizeof(float), 1, outfile);
-		}
-	} break;
-	case VK_FORMAT_R32_SFLOAT:
-	case VK_FORMAT_R16_UINT:
-		fwrite((void *)rawData, sizeof(char), header.rawSize, outfile);
-		break;
+	default: printf("Currently, only R32_SFLOAT is supported.");
 	}
 	fwrite("{}", 1, 3, outfile);
 	fclose(outfile);

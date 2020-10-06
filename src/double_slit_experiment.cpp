@@ -443,6 +443,7 @@ void init_double_slit_test(App &               app,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
+
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
 
@@ -457,7 +458,6 @@ void init_double_slit_test(App &               app,
 		debugImage.width  = renderer.ctx.swapchain.width;
 		debugImage.height = renderer.ctx.swapchain.height;
 	}
-
 	auto &specleImageNode = graph.getImageNode("aperture");
 
 	app.scenes.add(Scene());
