@@ -56,6 +56,10 @@ if (UNIX)
 		dl)
 endif()
 
+set(VKFFT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/VkFFT)
+set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
+
+include_directories(${VKFFT_INCLUDE_DIR})
 
 set(files
   lib/vkrenderer/src/img_io.cpp
@@ -314,6 +318,9 @@ add_experiment(simple_raymarcher
 
 add_experiment(forward_rendering
   src/forward_rendering_experiment.cpp)
+
+add_experiment(vk_fft
+  src/vk_fft_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
