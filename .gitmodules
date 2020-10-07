@@ -10,3 +10,6 @@
 [submodule "lib/ImGuizmo"]
 	path = lib/ImGuizmo
 	url = https://github.com/CedricGuillemet/ImGuizmo
+[submodule "lib/VkFFT"]
+	path = lib/VkFFT
+	url = https://github.com/DTolm/VkFFT.git

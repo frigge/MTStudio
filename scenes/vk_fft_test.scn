@@ -1,0 +1,3 @@
+[Scene:vk_fft_experiment]
+	rendergraph = ../rendergraphs/vk_fft.rg;
+

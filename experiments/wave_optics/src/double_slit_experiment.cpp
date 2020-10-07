@@ -438,6 +438,7 @@ void init_double_slit_test(App &               app,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
+
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
 
@@ -452,7 +453,6 @@ void init_double_slit_test(App &               app,
 		debugImage.width  = renderer.ctx.swapchain.width;
 		debugImage.height = renderer.ctx.swapchain.height;
 	}
-
 	auto &specleImageNode = graph.getImageNode("aperture");
 
 	app.scenes.add(Scene());
@@ -538,6 +538,7 @@ void init_double_slit_test(App &               app,
 	}
 	hologram_view_rp.width  = specleImageNode.width;
 	hologram_view_rp.height = specleImageNode.height;
+	hologram_view_rp.inherit_swapchain_resolution = false;
 
 	init_aperture_image(app, graph, renderer, "aperture");
 

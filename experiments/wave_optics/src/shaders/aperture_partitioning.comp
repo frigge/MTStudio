@@ -1,31 +1,192 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 
-#define MIP_LEVELS 8
+#define MAX_MIP_LEVELS 8
+#define THRESHOLD 0.5
 
-layout (local_size_x = 64) in;
+#include "modules/wave_optics.glsl"
 
-layout(binding = 0) uniform sampler2D		aperture;
-layout(binding = 1, r32f) uniform image2D   partitions[MIP_LEVELS];
+layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(binding = 0, rgba16f) uniform image2D kinoform;
+layout(binding = 1, r32f) uniform image2D partition_levels[MAX_MIP_LEVELS];
+
+
+// Represents a single Quad by the position of its top-left corner, its size, and weight.
+struct Quad {
+	vec2 pos;
+	vec2 size;
+	float weight;
+};
+
+// Output data.
+layout(binding = 2) buffer QuadBuffer {
+	uint size;
+	Quad quad_data[];
+};
+
+// Physical Aperture information.
+layout (binding = 3) buffer Apertures {
+	Aperture aperture_settings;
+};
+
+
+// MIP level to work with for this pass.
+layout(push_constant) uniform MipTarget {
+	uint mipLevel;
+};
+
+vec2 toBaseLevel(ivec2 coords, uint mip_lvl) {
+	return vec2(coords * pow(2, mip_lvl));
+}
+
+// Represents a single operation
+struct Operation {
+	// Value to write to next mip level
+	int value;
+	// Number of quads to spawn
+	int num_quads;
+	// The quads to spawn - per definition, each op can only yield a maximum of two.
+	Quad quad_data[2];
+};
+
+void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
+	int sum = data[0] + data[1] + data[2] + data[3];
+	if(sum == 0) {
+		// Empty area
+		op.value = 0;
+		op.num_quads = 0;
+		return;
+	}
+	else if(sum == 1) {
+		// Single Quad
+		for(int i = 0; i < 4; i++) {
+			if(data[i] > 0) {
+				ivec2 delta = ivec2(i / 2, i % 2);
+				op.value = 0;
+				op.num_quads = 1;
+				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
+				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
+				op.quad_data[0].weight	= 1;
+				return;
+			}
+		}
+	}
+	else if(sum == 2) {
+		// Vertical split.
+		if(data[0] == data[1]) {
+			op.value = 0;
+			op.num_quads = 1;
+			// 
+			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(data[0] == 1 ? 0 : 1, 0), mip_lvl);
+			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(1, 2);
+			op.quad_data[0].weight	= 1;
+			return;
+		}
+		// Horizontal split
+		else if(data[0] == data[2]) {
+			op.value = 0;
+			op.num_quads = 1;
+			// 
+			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(0, data[0] == 1 ? 0 : 1), mip_lvl);
+			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(2, 1);
+			op.quad_data[0].weight	= 1;
+			return;
+		}
+		// Diagonal split
+		else /* if(data[0] == data[2]) */ {
+			op.value = 0;
+			op.num_quads = 0;
+			for(int i = 0; i < 4; i++) {
+				if(data[i] > 0) {
+					ivec2 delta = ivec2(i / 2, i % 2);
+					op.value = 0;
+					op.quad_data[op.num_quads].pos		= toBaseLevel(pos + delta, mip_lvl);
+					op.quad_data[op.num_quads].size		= vec2(pow(2, mip_lvl));
+					op.quad_data[op.num_quads].weight	= 1;
+					op.num_quads++;
+				}
+			}
+		}
+		op.value = 0;
+		op.num_quads = 0;
+		return;
+	}
+	else if(sum == 3) {
+		// Single quad 'missing' - output 1 and spawn a negative quad.
+		for(int i = 0; i < 4; i++) {
+			if(data[i] == 0) {
+				ivec2 delta = ivec2(i / 2, i % 2);
+				op.value = 1;
+				op.num_quads = 1;
+				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
+				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
+				op.quad_data[0].weight	= -1;
+				return;
+			}
+		}
+	}
+	else if(sum == 4) {
+		// Filled area - push to next level.
+		op.value = 1;
+		op.num_quads = 0;
+		return;
+	}
+}
 
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 baseSize = imageSize(partition_levels[mipLevel]).xy;
+	if(idx >= baseSize.x * baseSize.y) {
+		return;
+	}
 	
-	/*
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-	vec4 ap = texture(aperture, vec2(coord)/size);
-	imageStore(partitions[MIP_LEVELS - 1], coord, ap);
-	for(int l = 1; l < MIP_LEVELS; l++) {
-		ivec2 scale_factor = imageSize(partitions[MIP_LEVELS - l - 1]) / size;
-		for(int i = 0; i < scale_factor.x * scale_factor.y; i++)
-		imageStore(partitions[l], (coord * scale_factor) + ivec2(i/scale_factor.x, i%scale_factor.x), ap);
-	}*/
-	for(int i = 0; i < MIP_LEVELS; i++) {
-		ivec2 size = imageSize(partitions[i]).xy;
-		if (idx > size.x * size.y) return;
-		ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-		imageStore(partitions[i], coord, vec4(float(i) / MIP_LEVELS));
+	ivec2 coord = ivec2(int(idx % baseSize.x), int(idx / baseSize.x));
+	if(coord.x % 2 != 0 || coord.y % 2 != 0) {
+		return;
+	}
 
+	// Coords of this neighborhood
+	int samples[4];
+
+	// Get samples based upon mip level
+	// -> Sample the four pixels relevant to the next level.
+	for(int i = 0; i < 4; i++) {
+		ivec2 delta = ivec2(i / 2, i % 2);
+		if(mipLevel == 0)  {
+			samples[i] = imageLoad(kinoform, coord + delta).r <= THRESHOLD ? 1 : 0;
+		}
+		else {
+			samples[i] = imageLoad(partition_levels[mipLevel], coord + delta).r >= THRESHOLD ? 1 : 0;
+		}
+	}
+
+	Operation operation;
+	decideOperation(operation, coord, mipLevel, samples);
+	// If max mip level was reached with output value of 1,
+	// generate a full quad instead.
+	if(mipLevel+1 == MAX_MIP_LEVELS) {
+		if(operation.value == 1) {
+			uint quadIdx = atomicAdd(size, 1);
+			quad_data[quadIdx].size		= vec2(aperture_settings.width, aperture_settings.height);
+			quad_data[quadIdx].pos		= vec2(0);
+			quad_data[quadIdx].weight	= 1;
+		}
+	}
+	// Otherwise, write output value to next mip level.
+	else {
+		imageStore(partition_levels[mipLevel+1], coord / 2, vec4(operation.value));
+	}
+
+	if(operation.num_quads > 0) {
+		ivec2 kinoformRes = imageSize(kinoform).xy;
+		uint quadIdx = atomicAdd(size, operation.num_quads);
+		for(int i = 0; i < operation.num_quads; i++) {
+			// Transform from pixel coords to physical properties.
+			quad_data[quadIdx + i].size		= (operation.quad_data[i].size / kinoformRes) * vec2(aperture_settings.width, aperture_settings.height);
+			quad_data[quadIdx + i].pos		= (operation.quad_data[i].pos / kinoformRes) + quad_data[quadIdx + i].size * 0.5;
+			quad_data[quadIdx + i].weight	= operation.quad_data[i].weight;
+		}
 	}
 }

@@ -171,6 +171,80 @@ bool drawMainWindow(App &app)
 	return true;
 }
 
+#pragma pack(push, 1)
+struct alignas(64) HoloFileHeader
+{
+	const char magic[4]      = {'H', 'O', 'L', 'O'};
+	uint16_t   versionNumber = 1u;
+	uint16_t   bitsPerPixel  = 4 * sizeof(char);
+	uint32_t   width         = 0;
+	uint32_t   height        = 0;
+	uint32_t   numImages     = 1;
+	uint64_t   rawSize       = 0;
+	uint8_t    endianness    = 0;  // 0 = little endian, 1 = big endian
+};
+#pragma pack(pop)
+
+void exportHoloFile(const Renderer &renderer,
+                    Image &         img,
+                    const char *    out = NULL)
+{
+	HoloFileHeader header;
+	header.width        = img.width;
+	header.height       = img.height;
+	header.bitsPerPixel = 8;
+	size_t im_bytes_per_pixel = 0;
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R8G8B8A8_SNORM:
+		im_bytes_per_pixel = sizeof(char) * 4;
+		break;
+	case VK_FORMAT_R8G8B8A8_UNORM:
+		im_bytes_per_pixel      = sizeof(char) * 4;
+		break;
+	case VK_FORMAT_R32G32B32A32_SFLOAT:
+		im_bytes_per_pixel      = sizeof(float) * 4;
+		break;
+	case VK_FORMAT_R32_SFLOAT:
+		im_bytes_per_pixel      = sizeof(float) * 1;
+		break;
+	case VK_FORMAT_R16_UINT:
+		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
+		break;
+	}
+
+	header.rawSize = ((uint64_t)img.width) * img.height * img.depth *
+	                 (header.bitsPerPixel / 8);
+	header.numImages = 1;
+
+	size_t total_px = size_t(img.width) * img.height;
+	size_t bufSize  = im_bytes_per_pixel * total_px;
+	void *rawData  = malloc(bufSize);
+
+	downloadImage(renderer,
+	              img,
+	              rawData,
+	              glm::ivec2(0),
+	              glm::ivec2(img.width, img.height));
+
+	
+	auto outfile = fopen(out, "w");
+	fwrite((void *)&header, 64, 1, outfile);
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R32_SFLOAT: {
+		float *pxData = (float*)rawData;
+		uint8_t r;
+		for (size_t px = 0; px < total_px; px++) {
+			r = uint8_t(pxData[px] * float(256));
+			fwrite(&r, sizeof(uint8_t), 1, outfile);
+		}
+	} break;
+	default: printf("Currently, only R32_SFLOAT is supported.");
+	}
+	fwrite("{}", 1, 3, outfile);
+	fclose(outfile);
+	free(rawData);
+}
+
 uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
@@ -199,21 +273,27 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 		    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
 		                         .imageIdx];
 		auto &img       = graph.imageStore[imageNode.idx[0]];
-		if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-			// auto buffer = downloadImage<float>(renderer, img);
-			// writeImage(filename.begin(), buffer, img.width, img.height);
+		if (StringView(filename.begin() + filename.size() - 6)
+		        .contains(".holo")) {
+			exportHoloFile(renderer, img, filename.begin());
+		} else {
+			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
+				// auto buffer = downloadImage<float>(renderer, img);
+				// writeImage(filename.begin(), buffer, img.width, img.height);
+			}
+			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+				Array<uint32_t> buffer;
+				buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer,
+				              img,
+				              buffer.begin(),
+				              glm::ivec2(0),
+				              glm::ivec2(img.width, img.height));
+				writeImage(
+				    filename.begin(), buffer.begin(), img.width, img.height);
+			}
 		}
-		if (img.format == vk::Format::eR8G8B8A8Unorm) {
-			Array<uint32_t> buffer;
-			buffer.resize(img.width * img.height * img.depth * 4);
-			downloadImage(renderer,
-			              img,
-			              buffer.begin(),
-			              glm::ivec2(0),
-			              glm::ivec2(img.width, img.height));
-			writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 		}
-	}
 	ImGui::Columns(1);
 
 	return graph.descriptorSetNodeMap[images[descIdx]];
