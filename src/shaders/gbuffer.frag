@@ -33,11 +33,11 @@ layout(binding = 5) uniform sampler2D specularTx[256];
 
 void main() {
 	TextureIdx txIdx = textureIdx[inDrawID];
-	vec4 albedo = texture(albedoTx[txIdx.albedo], inUV);
-	if (albedo.a < randFloat(commonState.s))
-	{
-		discard;
-	}
+	// vec4 albedo = texture(albedoTx[txIdx.albedo], inUV);
+	// if (albedo.a < randFloat(commonState.s))
+	// {
+	// 	discard;
+	// }
 
 	outPosition = vec4(inPosition.xyz, 1.0);
 	outNormal   = vec4(normalize(inNormal.xyz), 1.0);

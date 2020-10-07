@@ -361,9 +361,9 @@ void parse_objects(App &app,
 		if (parse_node_type(node) != NODETYPE_Object) continue;
 
 		for (auto &kv : node.settings) {
-			const char* name = node.name.c_str();
+			const char* name = node.name.begin();
 			if (!scene.objectMap.contains(name)) continue;
-			uint32_t objIdx = scene.objectMap[node.name.c_str()];
+			uint32_t objIdx = scene.objectMap[node.name];
 			auto &obj = scene.objects[objIdx];
 
 			glm::mat4 trans(1);
@@ -373,7 +373,7 @@ void parse_objects(App &app,
 				     kv.value_parser.i < kv.value.size() && i < 3;
 				     ++i) {
 					float component =
-					    std::atof(parse_next_token(kv.value_parser).raw.data());
+					    std::atof(parse_next_token(kv.value_parser).str.begin());
 					trans[3][i] = component;
 				}
 				data[obj.dataIdx] = trans;
@@ -391,15 +391,15 @@ void enable_hologram_camera(RenderGraph::Graph &graph,
 {
 	renderer
 	    .passes
-	        [graph.renderPassNodeMap["hologram_view/gbuffer"]]
+	        [graph.renderPassNodeMap["hologram_recording/hologram_view/gbuffer"]]
 	    .enabled = enable;
 	renderer
 	    .passes
-	        [graph.renderPassNodeMap["hologram_deferred/rp"]]
+	        [graph.renderPassNodeMap["hologram_recording/hologram_deferred/rp"]]
 	    .enabled = enable;
 	renderer
 	    .passes
-	        [graph.renderPassNodeMap["hologram_geometry_pdf/rp"]]
+	        [graph.renderPassNodeMap["hologram_recording/hologram_geometry_pdf/rp"]]
 	    .enabled = enable;
 }
 
@@ -411,14 +411,8 @@ void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
 	    .passes
 	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
 	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/cdf_computation/cdf_u/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
-	    .enabled = enable;
+
+	enable_cdf_computation(graph, renderer, "aperture_cdf", enable);
 }
 
 void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
@@ -427,12 +421,13 @@ void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
 {
 	renderer
 	    .passes
-	        [graph.renderPassNodeMap["compute_hologram_geometry_cdf/cdf_v/rp"]]
+	        [graph.renderPassNodeMap["hologram_recording/hologram_geometry_pdf/rp"]]
 	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["compute_hologram_geometry_cdf/cdf_u/rp"]]
-	    .enabled = enable;
+
+	enable_cdf_computation(graph,
+	                       renderer,
+	                       "hologram_recording/compute_hologram_geometry_cdf",
+	                       enable);
 }
 
 }  // namespace
@@ -449,7 +444,7 @@ void init_double_slit_test(App &               app,
 	auto &apertureSettingsNode = graph.getBufferNode("aperture_settings");
 	apertureSettingsNode.size += sizeof(Aperture);
 
-	auto &hologramViewProjNode = graph.getBufferNode("hologram_geometry/vp");
+	auto &hologramViewProjNode = graph.getBufferNode("hologram_recording/hologram_geometry/vp");
 	hologramViewProjNode.size  = sizeof(glm::mat4) * 2;
 
 	if (graph.imageNodeMap.contains("debug")) {
@@ -461,7 +456,7 @@ void init_double_slit_test(App &               app,
 	auto &specleImageNode = graph.getImageNode("aperture");
 
 	app.scenes.add(Scene());
-	app.scenes.last().modulePath = "hologram_geometry";
+	app.scenes.last().modulePath = "hologram_recording/hologram_geometry";
 	app.scenes.last().camIdx = 1;
 	Camera cam;
 	cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
@@ -473,7 +468,7 @@ void init_double_slit_test(App &               app,
 		if (parse_node_type(node) == NODETYPE_Hologram) {
 			for (const auto &kv : node.settings) {
 				if (kv.key == "path") {
-					hologramGeometryFile = kv.value.c_str();
+					hologramGeometryFile = kv.value;
 				}
 			}
 		}
@@ -498,16 +493,16 @@ void init_double_slit_test(App &               app,
 
 	parse_objects(app, graph, renderer, cfg);
 	{
-		auto &assetNode = graph.getAssetNode("hologram_geometry/scene");
+		auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
 		auto &albedoBufferNode =
-		    graph.getBufferNode("hologram_materials/albedo");
+		    graph.getBufferNode("hologram_recording/hologram_materials/albedo");
 		auto &roughnessBufferNode =
-		    graph.getBufferNode("hologram_materials/roughness");
+		    graph.getBufferNode("hologram_recording/hologram_materials/roughness");
 		albedoBufferNode.size     = sizeof(glm::vec4) * assetNode.objectCount;
 		roughnessBufferNode.size  = sizeof(float) * assetNode.objectCount;
 
 		create_and_init_materials(
-		    graph, renderer, "hologram_geometry", "hologram_materials");
+		    graph, renderer, "hologram_recording/hologram_geometry", "hologram_recording/hologram_materials");
 	}
 
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp")
@@ -517,23 +512,23 @@ void init_double_slit_test(App &               app,
 	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
 
 	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
-	graph.getPipelineNode("specle/pipe").compute_threads = compute_threads;
+	graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;
 	graph.getPipelineNode("aperture_cdf/pdf_computation/pipe").compute_threads =
 	    compute_threads;
 	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_u/pipe")
 	    .compute_threads = compute_threads;
 	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_v/pipe")
 	    .compute_threads = compute_threads;
-	graph.getPipelineNode("compute_hologram_geometry_cdf/cdf_u/pipe")
+	graph.getPipelineNode("hologram_recording/compute_hologram_geometry_cdf/cdf_u/pipe")
 	    .compute_threads = compute_threads;
-	graph.getPipelineNode("compute_hologram_geometry_cdf/cdf_v/pipe")
+	graph.getPipelineNode("hologram_recording/compute_hologram_geometry_cdf/cdf_v/pipe")
 	    .compute_threads = compute_threads;
-	graph.getPipelineNode("hologram_deferred/pipe")
+	graph.getPipelineNode("hologram_recording/hologram_deferred/pipe")
 	    .compute_threads = compute_threads;
-	graph.getPipelineNode("hologram_geometry_pdf/pipe")
+	graph.getPipelineNode("hologram_recording/hologram_geometry_pdf/pipe")
 	    .compute_threads = compute_threads;
 
-	auto &hologram_view_rp  = graph.getRenderPassNode("hologram_view/gbuffer");
+	auto &hologram_view_rp  = graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer");
 	for (const uint32_t outputIdx : hologram_view_rp.outputs) {
 		auto &imageNode = graph.imageNodes[outputIdx];
 		imageNode.inherit_swapchain_resolution = false;
@@ -551,7 +546,7 @@ void init_double_slit_test(App &               app,
 		     // static Camera tmp_cam;
 		     if (ImGui::CollapsingHeader("Camera")) {
 			     uint32_t hologramDeferredPassIdx =
-			         graph.renderPassNodeMap["hologram_deferred/rp"];
+			         graph.renderPassNodeMap["hologram_recording/hologram_deferred/rp"];
 			     uint32_t apertureDiffractionPassIdx =
 			         graph.renderPassNodeMap["aperture_diffraction/rp"];
 
@@ -723,7 +718,7 @@ void init_double_slit_test(App &               app,
 
 		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
-			     enable_hologram_cdf_computation(graph, renderer, settings.capture_speckle);
+			     enable_hologram_cdf_computation(graph, renderer, false);
 		     }
 
 		     if (ImGui::CollapsingHeader("Kinoform")) {
@@ -754,12 +749,15 @@ void init_double_slit_test(App &               app,
 			     if (ImGui::Checkbox("Capture Specle Pattern",
 			                         &settings.capture_speckle)) {
 				     app.reset = true;
-				     renderer.passes[graph.renderPassNodeMap["specle/rp"]]
-				         .enabled = settings.capture_speckle;
-					 auto &wire_pipeline_node = graph.getPipelineNode("hologram_gbuffer_wire/pipeline");
+				     renderer
+				         .passes[graph.renderPassNodeMap
+				                     ["hologram_recording/specle/rp"]]
+				         .enabled             = settings.capture_speckle;
+				     auto &wire_pipeline_node = graph.getPipelineNode(
+				         "hologram_recording/hologram_gbuffer_wire/pipeline");
 				     wire_pipeline_node.enabled = !settings.capture_speckle;
 
-					 for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
+				     for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
 					     graph.getRenderPassNode("hologram_view/gbuffer")
 					         .fillCommandBuffer(&graph, &renderer, i);
 				     }
@@ -807,18 +805,18 @@ void init_double_slit_test(App &               app,
 
 			    {
 				    auto &hologramPDFImageNode =
-				        graph.getImageNode("hologram_sample_pdf");
+				        graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
 				    auto &hologramCDFNode =
-				        graph.getImageNode("hologram_sample_cdf");
+				        graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
 				    auto &tmpCDFNode =
-				        graph.getImageNode("hologram_sample_cdf_tmp");
+				        graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
 
 				    compute_cdf_2d(graph,
 				                   renderer,
 				                   hologramPDFImageNode,
 				                   hologramCDFNode,
 				                   tmpCDFNode,
-				                   "compute_hologram_geometry_cdf");
+				                   "hologram_recording/compute_hologram_geometry_cdf");
 			    }
 			    settings.cdf_cmd_buffers_initialized = true;
 		    }

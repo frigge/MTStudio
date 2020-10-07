@@ -78,19 +78,17 @@ Ray createCameraRay(vec2 pixelCenter,
 
 // #include "wavelength_cie_conversion.glsl"
 
-#ifdef IMPORTANCE_SAMPLE_IMAGE_NAME
-float binary_search(float x, int row)
+float binary_search(sampler2D cdf_image, float x, int row)
 {
-	ivec2 size = imageSize(IMPORTANCE_SAMPLE_IMAGE_NAME).xy;
+	ivec2 size = textureSize(cdf_image, 0).xy;
 
 	row = min(row, size.y - 1);
 
 	int start = 0;
-	int end   = size.x;
-	int idx   = 0;
+	int end = size.x;
+	int idx = 0;
 
-	float inv_max_value =
-	    1.f / imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(size.x - 1, row)).r;
+	float inv_max_value = 1.f / texelFetch(cdf_image, ivec2(size.x - 1, row), 0).r;
 	if (isnan(inv_max_value)) return x;
 
 	while (true) {
@@ -99,8 +97,7 @@ float binary_search(float x, int row)
 			break;
 		}
 		idx = int(start + (end - start) * 0.5f);
-		if (x >= (imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(idx, row)).r *
-		          inv_max_value)) {
+		if (x >= (texelFetch(cdf_image, ivec2(idx, row), 0).r * inv_max_value)) {
 			start = idx;
 		} else {
 			end = idx;
@@ -110,10 +107,8 @@ float binary_search(float x, int row)
 	idx      = max(0, idx - 1);
 	int nidx = min(size.x - 1, idx + 1);
 
-	float cdf = imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(idx, row)).r *
-	            inv_max_value;
-	float cdf_n = imageLoad(IMPORTANCE_SAMPLE_IMAGE_NAME, ivec2(nidx, row)).r *
-	              inv_max_value;
+	float cdf   = texelFetch(cdf_image, ivec2(idx, row), 0).r * inv_max_value;
+	float cdf_n = texelFetch(cdf_image, ivec2(nidx, row), 0).r * inv_max_value;
 
 	float frac = 0.f;
 	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
@@ -125,30 +120,31 @@ float binary_search(float x, int row)
 	return s;
 }
 
+vec3 importance_sample(sampler2D cdf_image, vec2 xi)
+{
+	ivec2 size = textureSize(cdf_image, 0).xy;
+	vec3 ret = vec3(xi.x, xi.y, 1.f);
+	ret.y = binary_search(cdf_image, xi.x, size.y - 1);
+
+	float y     = ret.y * (size.y - 1);
+	float frac  = ret.z * size.y;
+	frac        = frac - int(frac);
+	ret.x = binary_search(cdf_image, xi.y, int(y)) * (1.f - frac) +
+	        binary_search(cdf_image, xi.y, int(y + 1)) * frac;
+
+	// float pdf = texture(aperture_pdf, ret.xy).r * size.x * size.y /
+	//             imageLoad(aperture_cdf, ivec2(size.x - 1, size.y - 1)).r;
+
+	// if (pdf < 0.0001f) pdf = 0;
+	float pdf = 1.f;
+
+	return vec3(ret.xy, pdf);
+}
+
 mat3 get_tangent_space(vec3 tangent, vec3 n)
 {
 	vec3 bitangent = normalize(cross(tangent, n));
 	mat3 tangentTrans = mat3(tangent, -bitangent, n);
 	return tangentTrans;
 }
-
-
-vec3 importance_sample(vec2 xi)
-{
-	ivec2 size = imageSize(IMPORTANCE_SAMPLE_IMAGE_NAME).xy;
-	vec3  ret  = vec3(xi.x, xi.y, 1.f);
-	ret.y      = binary_search(xi.x, size.y - 1);
-
-	float y    = ret.y * (size.y - 1);
-	float frac = ret.z * size.y;
-	frac       = frac - int(frac);
-	ret.x      = binary_search(xi.y, int(y)) * (1.f - frac) +
-	        binary_search(xi.y, int(y + 1)) * frac;
-
-	float pdf = 1.f;
-
-	return vec3(ret.xy, pdf);
-}
-#endif
-
 #endif

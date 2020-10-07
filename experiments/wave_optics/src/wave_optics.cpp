@@ -22,7 +22,6 @@
 #include "cdf_computation.h"
 
 #include "wave_optics.h"
-#include "mip_generation.h"
 
 void spectral_gui(App &                    app,
                   Renderer &               renderer,
@@ -138,11 +137,11 @@ void init_aperture_image(App &               app,
 	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/cdf");
 	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
 
-	auto &hologramPDFImageNode = graph.getImageNode("hologram_sample_pdf");
-	auto &hologramCDFImageNode = graph.getImageNode("hologram_sample_cdf");
-	auto &specleAccImageNode   = graph.getImageNode("specle_accumulation");
+	auto &hologramPDFImageNode = graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
+	auto &hologramCDFImageNode = graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
+	auto &specleAccImageNode   = graph.getImageNode("hologram_recording/specle_accumulation");
 	auto &hologramCDFTMPImageNode =
-	    graph.getImageNode("hologram_sample_cdf_tmp");
+	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
 
 	uint32_t w = apertureImageNode.width;
 	uint32_t h = apertureImageNode.height;
@@ -193,12 +192,6 @@ void aperture_image_gui(App &               app,
 		if (*importance_sampling)
 			enable_aperture_cdf_computation(graph, renderer, true);
 		app.reset = true;
-		{
-			OneShotCommandBuffer cmd{renderer.ctx.dev,
-			                         renderer.ctx.commandPool,
-			                         renderer.ctx.graphicsQueue};
-			generate_mips(cmd.cmd, graph.imageStore[imageNode.idx[0]]);
-		}
 	}
 	auto   clicked = ImGui::InvisibleButton("Image", ImVec2(256, 256));
 	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
@@ -247,12 +240,6 @@ void aperture_image_gui(App &               app,
 		}
 		RenderGraph::uploadTexture(
 		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
-		{
-			OneShotCommandBuffer cmd{renderer.ctx.dev,
-			                         renderer.ctx.commandPool,
-			                         renderer.ctx.graphicsQueue};
-			generate_mips(cmd.cmd, graph.imageStore[imageNode.idx[0]]);
-		}
 
 		if (*importance_sampling)
 			enable_aperture_cdf_computation(graph, renderer, true);

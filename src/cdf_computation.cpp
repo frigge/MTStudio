@@ -172,3 +172,14 @@ void compute_cdf_2d(RenderGraph::Graph &    graph,
 		}
 	}
 }
+
+void enable_cdf_computation(RenderGraph::Graph &graph,
+                            Renderer &          renderer,
+                            const char *        cdf_module_path,
+                            bool                enable)
+{
+	String rpname = String().format("%s/cdf_u/rp", cdf_module_path);
+	renderer.passes[graph.renderPassNodeMap[rpname.begin()]].enabled = enable;
+	rpname.format("%s/cdf_v/rp", cdf_module_path);
+	renderer.passes[graph.renderPassNodeMap[rpname.begin()]].enabled = enable;
+}

@@ -32,10 +32,11 @@
 	alpha_blend_factors = one_minus_src_alpha zero;
 
 [RenderPass:imgui]
-	pipelines  = imgui;
-	clearcolor = 0 0 0 0;
-	depth      = false;
-	outputs    = swapchain;
+    dependencies = $final_pass;
+	pipelines    = imgui;
+	clearcolor   = 0 0 0 0;
+	depth        = false;
+	outputs      = swapchain;
 
 [Image:output]
 	format                       = rgba8;

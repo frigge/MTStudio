@@ -10,7 +10,7 @@
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
 
-// #include "node_editor.h"
+#include "node_editor.h"
 #include "gui.h"
 
 //@EXERCISE_FN 04
@@ -120,7 +120,7 @@ void initDockLayout(App &app)
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
-	// ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
+	ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
 	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
 	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
 	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
@@ -463,16 +463,17 @@ bool common_viewport_gui(App &               app,
 
 	ImVec2   windowSize = ImGui::GetWindowSize();
 
-	windowSize.y -= 200;
+	//approx. the combo box stuff above the viewport
+	windowSize.y -= 64;
 
 	glm::vec2 scale(windowSize.x / width, windowSize.y / height);
 
 	float final_scale = scale.x;
-	if (scale.x < scale.y) {
+	if (scale.x > scale.y) {
 		final_scale = scale.y;
 	} 
-	width  = imageNode.width  * final_scale;
-	height = imageNode.height * final_scale;
+	width  = original_width  * final_scale;
+	height = original_height * final_scale;
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
@@ -630,20 +631,27 @@ void draw_outliner_nodes(App &                  app,
 
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes[app.active_scene];
-	String scene_path = (scene.modulePath + "/scene").build();
+	String scene_path = (app.scenes[app.active_scene].modulePath + "/scene").build();
 	if (!graph.assetNodeMap.contains(scene_path)) {
 		return;
 	}
+	static Array<const char *> scenes;
+	if (scenes.empty()) {
+		for (const Scene &scene : app.scenes) {
+			scenes.add(scene.modulePath.begin());
+		}
+	}
+
 	ImGui::Begin("Outliner");
+	ImGui::Combo("Active Scene", (int*)&app.active_scene, scenes.begin(), scenes.size());
 
-	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
-	auto &meshData = sceneAssetNode.objects.meshData;
-
-	ImGui::Text("Scene: %s", scene.modulePath.begin());
+	auto &scene = app.scenes[app.active_scene];
 	if (ImGui::Button("Add Empty")) {
 		add_object(scene, "Empty");
 	}
+
+	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
+	auto &meshData = sceneAssetNode.objects.meshData;
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
@@ -651,7 +659,6 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			remove_object(scene, scene.names[scene.commonGPUState.current_selection]);
 	}
 
-	ImGuiIO &io = ImGui::GetIO();
 
 	bool noValidItemSelected =
 	    scene.commonGPUState.current_selection == ~0u ||
@@ -693,6 +700,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			if (ImGui::IsMouseDown(0) && ImGui::IsItemHovered() &&
 			    i != popup_hovered_item) {
 				popup_hovered_item = i;
+
+				ImGuiIO &io = ImGui::GetIO();
 				if (io.KeyCtrl) {
 					if (popup_selection.contains(i))
 						popup_selection.remove(i);
@@ -837,6 +846,7 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 	ImGui::SliderFloat("Nominal Alpha", &nominal_alpha, 0.f, 1.f);
 	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
 }
+
 void drawGUI(App &               app,
              RenderGraph::Graph &graph,
              Renderer &          renderer,
@@ -847,6 +857,8 @@ void drawGUI(App &               app,
 	ImGui::NewFrame();
 	drawMainWindow(app);
 	ImGuizmo::BeginFrame();
+
+	draw_node_graph(app, graph, renderer);
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
@@ -863,7 +875,6 @@ void drawGUI(App &               app,
 			captureMouse(app, window);
 	}
 	ImGui::End();
-	// draw_node_graph(app, graph, renderer);
 
 	draw_outliner(app, graph, renderer);
 

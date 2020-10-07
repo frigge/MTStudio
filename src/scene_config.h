@@ -163,7 +163,7 @@ struct App
 	Array<Scene>  scenes;
 	Array<Camera> cameras;
 
-	uint32_t active_scene{0};
+	int active_scene{0};
 
 	uint32_t selection_idx{0};
 
