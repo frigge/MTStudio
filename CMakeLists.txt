@@ -314,9 +314,6 @@ add_experiment(forward_rendering
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.frag
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.vert)
 
-add_experiment(gabor_kernel_test
-  src/gabor_kernel_test_experiment.cpp)
-
 add_experiment(vk_fft
   src/vk_fft_experiment.cpp)
 
