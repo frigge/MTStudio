@@ -192,7 +192,7 @@ void init_deferred_rendering(App &               app,
 		if (node.type == 1) {
 			for (const auto &kv : node.settings) {
 				if (kv.key == "sky") {
-					skyFileName = kv.value.c_str();
+					skyFileName = kv.value.begin();
 				}
 			}
 		}

@@ -23,10 +23,11 @@ layout (binding = 3) buffer Apertures {
 	Aperture aperture_settings;
 };
 
-layout (binding = 4, rgba32f) uniform image2D accumbuffer;
-layout (binding = 5, rgba16f) uniform image2D position;
-layout (binding = 6, rgba16f) uniform image2D normal;
-layout (binding = 7, rgba8)   uniform image2D beauty;
+layout (binding = 4) uniform sampler2D normal;
+layout (binding = 5) uniform sampler2D position;
+
+layout (binding = 6, rgba32f) uniform image2D accumbuffer;
+layout (binding = 7, rgba32f) uniform image2D beauty;
 
 void main()
 {
@@ -57,7 +58,7 @@ void main()
 	    vec4(wavelength_to_rgb(wavelength * 1000.f, 1.f), 1);
 
 	float wavelength_scale = 1.f / pow(10, 5);
-	vec4 p = imageLoad(position, coord);
+	vec4 p = texelFetch(position, coord, 0);
 	vec3 new_color = vec3(0);
 
 	vec4 old  = imageLoad(accumbuffer, coord);
@@ -75,7 +76,7 @@ void main()
 		Light l2 = standard_light(
 		    PointLight(vec4(slit_center, 1), point_light.color), hitp);
 
-		vec3 n    = imageLoad(normal, coord).xyz;
+		vec3 n    = texelFetch(normal, coord, 0).xyz;
 		new_color =
 		    // (old.rgb * old.a + value * lambert(l2, n) * point_light.color) /
 		    // (old.a + 1.f);

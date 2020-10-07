@@ -3,8 +3,6 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 9, r32f)  uniform image2D aperture_sample_cdf;
-#define IMPORTANCE_SAMPLE_IMAGE_NAME aperture_sample_cdf
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
@@ -44,9 +42,10 @@ layout (binding = 4) buffer Apertures {
 	Aperture aperture_settings;
 };
 
-//output
-layout (binding = 8, r32f)  uniform image2D phase_shift_tx;
-layout (binding = 10, r32f) uniform image2D aperture_sample_pdf;
+layout(binding = 8, r32f) uniform image2D phase_shift_tx;
+layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
+
+layout(binding = 10) uniform sampler2D aperture_cdf_image;
 
 #define N_SAMPLES 1
 
@@ -101,7 +100,7 @@ void main()
 		// compute_complex_intensity uses the px_seed-th 2,3-Halton
 		// number for the first two dimensions
 		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-		rand = importance_sample(rand).xy;
+		rand = importance_sample(aperture_cdf_image, rand).xy;
 
 		ivec2 sample_coord = ivec2(rand * size);
 

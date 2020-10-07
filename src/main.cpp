@@ -340,7 +340,7 @@ int main(int argc, char **argv)
 
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(
-			    sceneConfig.rendergraph_file.begin(), width, height);
+			    sceneConfig.rendergraph_file, width, height);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");

@@ -1,0 +1,3 @@
+[Scene:gabor_kernel_test]
+	init = null;
+	rendergraph = ../rendergraphs/gabor_kernel_test.rg

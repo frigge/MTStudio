@@ -1,5 +1,5 @@
  [Scene:deferred_rendering_experiment]
-	# geometry    = ../resources/cornell_box.dae;
-	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry    = ../resources/cornell/cornell_box.obj;
+	# geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_deferred.rg;
 	sky         = ../resources/skies/Bistro_Exterior.hdr;

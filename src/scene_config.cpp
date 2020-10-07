@@ -385,7 +385,6 @@ void add_object(Scene &         scene,
 	}
 
 	String final_name = name;
-	final_name.reserve(128);
 	for (uint32_t i = 0; scene.objectMap.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}

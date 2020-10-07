@@ -3,10 +3,18 @@
 
 layout (local_size_x = 64) in;
 
-#include "modules/common_inputs.glsl"
+layout(binding = 0) uniform CommonState
+{
+	ivec2 size;
+	uint  s;
+	uint  numLights;
+	uint  current_selection;
+	uint  object_under_mouse;
+}
+commonState;
 
-layout (binding = 2, rgba32f) uniform image2D new_value;
-layout (binding = 3, rgba32f) uniform image2D accumulation;
+layout (binding = 1, rgba32f) uniform image2D new_value;
+layout (binding = 2, rgba32f) uniform image2D accumulation;
 
 #define ALPHA 0.99f
 

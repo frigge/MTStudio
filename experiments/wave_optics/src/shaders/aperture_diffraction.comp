@@ -35,86 +35,22 @@ layout(binding = 6,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS
 #define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
 #include "modules/wave_optics.glsl"
 
-layout(binding = 7,  rgba32f) uniform image2D   output_image;
-layout(binding = 8,  rgba16f) uniform image2D   position;
-layout(binding = 9,  rgba16f) uniform image2D   normal;
-layout(binding = 10, r32f)    uniform image2D   aperture_cdf;
-// layout(binding = 10, r32f)    uniform image2D   light_visibility;
+layout(binding = 7, rgba32f) uniform image2D output_image;
 
-layout(binding = 11) uniform sampler2D aperture_pdf;
+layout(binding = 8) uniform sampler2D position;
+layout(binding = 9) uniform sampler2D normal;
+layout(binding = 10) uniform sampler2D aperture_pdf;
+layout(binding = 11) uniform sampler2D aperture_cdf;
 layout(binding = 12) uniform sampler2D aperture;
 
 layout (binding = 5) buffer Apertures {
 	Aperture aperture_settings;
 };
 
-float binary_search(float x, int row)
-{
-	ivec2 size = imageSize(aperture_cdf).xy;
-
-	row = min(row, size.y - 1);
-
-	int start = 0;
-	int end = size.x;
-	int idx = 0;
-
-	float inv_max_value = 1.f / imageLoad(aperture_cdf, ivec2(size.x - 1, row)).r;
-	if (isnan(inv_max_value)) return x;
-
-	while (true) {
-		if ((end - start) == 1) {
-			idx = start;
-			break;
-		}
-		idx = int(start + (end - start) * 0.5f);
-		if (x >= (imageLoad(aperture_cdf, ivec2(idx, row)).r * inv_max_value)) {
-			start = idx;
-		} else {
-			end = idx;
-		}
-	}
-
-	idx      = max(0, idx - 1);
-	int nidx = min(size.x - 1, idx + 1);
-
-	float cdf   = imageLoad(aperture_cdf, ivec2(idx, row)).r * inv_max_value;
-	float cdf_n = imageLoad(aperture_cdf, ivec2(nidx, row)).r * inv_max_value;
-
-	float frac = 0.f;
-	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
-
-	float s = (float(idx) + frac) / size.x;
-
-	s = min(1.f, max(0.f, s));
-
-	return s;
-}
-
-vec3 importance_sample_aperture(vec2 xi)
-{
-	ivec2 size = imageSize(aperture_cdf).xy;
-	vec3 ret = vec3(xi.x, xi.y, 1.f);
-	ret.y = binary_search(xi.x, size.y - 1);
-
-	float y     = ret.y * (size.y - 1);
-	float frac  = ret.z * size.y;
-	frac        = frac - int(frac);
-	ret.x = binary_search(xi.y, int(y)) * (1.f - frac) +
-	        binary_search(xi.y, int(y + 1)) * frac;
-
-	// float pdf = texture(aperture_pdf, ret.xy).r * size.x * size.y /
-	//             imageLoad(aperture_cdf, ivec2(size.x - 1, size.y - 1)).r;
-
-	// if (pdf < 0.0001f) pdf = 0;
-	float pdf = 1.f;
-
-	return vec3(ret.xy, pdf);
-}
-
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 size = imageSize(position).xy;
+	ivec2 size = textureSize(position, 0).xy;
 	if (idx > size.x * size.y) return;
 
 
@@ -141,8 +77,8 @@ void main()
 
 	vec3 aperture_normal = aperture_settings.normal.xyz * -1.f;
 
-	vec4 p = imageLoad(position, coord);
-	vec3 n = normalize(imageLoad(normal, coord).xyz);
+	vec4 p = texelFetch(position, coord, 0);
+	vec3 n = normalize(texelFetch(normal, coord, 0).xyz);
 	if (p.a > 0.f) {
 		vec3 hitp = p.xyz;
 
@@ -170,7 +106,7 @@ void main()
 			vec2 sample_pos = aperture_uv;
 			// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
-			vec3 important_sample_pos = importance_sample_aperture(sample_pos);
+			vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
 
 			sample_pos = mix(sample_pos,
 			                 important_sample_pos.xy,
@@ -178,9 +114,9 @@ void main()
 			aperture_uv = sample_pos;
 
 			mat4 aperture_trans = mat4(aperture_settings.right,
-			                             aperture_settings.up,
-			                             aperture_settings.normal,
-			                             aperture_settings.pos);
+			                           aperture_settings.up,
+			                           aperture_settings.normal,
+			                           aperture_settings.pos);
 
 			vec3 aperture_p =
 			    (aperture_trans * vec4(random_sample_rectangular_slit(

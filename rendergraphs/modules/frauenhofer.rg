@@ -8,7 +8,7 @@
 
 	[DescriptorSet:frauenhofer_nslit/desc]
 		ubos          = scene_geometry/vp:compute imgui/settings:compute;
+		textures      = gbuffer/position:compute
+		                gbuffer/normal:compute;
 		storageimages = accumbuffer:compute
-		                gbuffer/position:compute
-		                gbuffer/normal:compute
 		                imgui/output:compute;

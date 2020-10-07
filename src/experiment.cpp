@@ -197,7 +197,6 @@ void init_experiment(App &               app,
 #endif
 
 	static int exp_filename_idx{-1};
-	String     exp_filename;
 #ifdef WIN32
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
@@ -214,11 +213,15 @@ void init_experiment(App &               app,
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
-	exp_filename.format("%s%s%s%s",
-	                    "./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE,
-	                    lib_pref,
-	                    cfg.name.begin(),
-	                    lib_ext);
+	StringBuilder builder;
+	builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+	builder.add(lib_pref);
+	builder.add(cfg.experiment_file);
+	if (!cfg.experiment_file.contains("_experiment"))
+		builder.add("_experiment");
+	builder.add(lib_ext);
+
+	String exp_filename = builder.build();
 
 	if (!exp_filename.empty())
 		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
