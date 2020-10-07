@@ -19,3 +19,6 @@ add_experiment(surface_diffraction
   ${CMAKE_SOURCE_DIR}/src/deferred_rendering.cpp
   ${CMAKE_SOURCE_DIR}/src/shaders/perlin_noise.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/surface_diffraction_deferred.comp)
+
+add_experiment(gabor_kernel_test
+  src/gabor_kernel_test_experiment.cpp)
