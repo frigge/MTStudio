@@ -18,6 +18,13 @@
 #endif
 #include <fstream>
 
+struct HoloSettings
+{
+	float ap_distance = -0.646;
+	float wavelength = 532;
+};
+
+HoloSettings holo_settings;
 
 void init_fft_test(App &               app,
                    GLFWwindow *        window,
@@ -25,10 +32,40 @@ void init_fft_test(App &               app,
                    Renderer &          renderer,
                    const SceneConfig & cfg)
 {
+
+	auto &specleImageNode = graph.getImageNode("specle");
+	// TODO Temporary hack to load a .raw file.
+	auto filehandle = fopen(
+	    "D:/diffraction/mtstudio/resources/"
+	    "4phaseTargetFresnel_XY_D_2048_2048_8bit_e.raw",
+	    "rb");
+	if (filehandle) {
+		auto aperture_tx = Texture(2048, 2048, VkFormat::VK_FORMAT_R32_SFLOAT);
+		unsigned char buf;
+		for (int i = 0; i < 2048 * 2048; i++) {
+			assert(fread(&buf, 1, 1, filehandle) > 0);
+			((float *)aperture_tx.data())[i] = float(buf) / 256;
+		}
+		fclose(filehandle);
+		specleImageNode.width  = aperture_tx.width();
+		specleImageNode.height = aperture_tx.height();
+		specleImageNode.format = vk::Format::eR32Sfloat;
+		specleImageNode.create(&graph, &renderer);
+		RenderGraph::uploadTexture(
+		    &renderer, aperture_tx, graph.imageStore[specleImageNode.idx[0]]);
+	} else {
+		printf("%s\n", strerror(errno));
+	}
+
+	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
+	graph.getPipelineNode("fft_data_prep/pipe").compute_threads =
+	    compute_threads;
+	graph.getPipelineNode("fft_present/pipe").compute_threads = compute_threads;
+
 	auto &fftBufferNode = graph.getBufferNode("fft_buffer");
 	auto &fftRPNode     = graph.getRenderPassNode("fft_pass");
 
-	static const uint32_t benchmark_dimensions[4] = {1024, 1024, 1, 2};
+	static const uint32_t benchmark_dimensions[4] = {2048	, 2048, 1, 2};
 
 	Array<VkFFTConfiguration> &forward_configuration =
 	    *new Array<VkFFTConfiguration>();
@@ -49,6 +86,7 @@ void init_fft_test(App &               app,
 		// Configuration + FFT application .
 		// FFT + iFFT sample code.
 		// Setting up FFT configuration for forward and inverse FFT.
+		forward_configuration[i].numberBatches = 1;
 		forward_configuration[i].FFTdim =
 		    benchmark_dimensions[3];  // FFT dimension, 1D, 2D or 3D
 		                              // (default 1).
@@ -99,7 +137,7 @@ void init_fft_test(App &               app,
 		forward_configuration[i].performConvolution =
 		    false;  // Perform convolution with precomputed kernel.
 		forward_configuration[i].performR2C =
-		    true;  // Perform C2C transform. Can be combined with all other
+		    false;  // Perform R2C transform. Can be combined with all other
 		           // options.
 		forward_configuration[i].coordinateFeatures =
 		    1;  // Specify dimensionality of the input feature vector
@@ -116,7 +154,7 @@ void init_fft_test(App &               app,
 		// VkDeviceMemory* bufferDeviceMemory] - allocated GPU memory FFT is
 		// performed on. [VkDeviceSize *kernelSize, VkBuffer *kernel,
 		// VkDeviceMemory* kernelDeviceMemory] - allocated GPU memory, where
-		// kernel for convolution is stored.
+		// kernel for convolution is stored
 		forward_configuration[i].device = (VkDevice *)&renderer.ctx.dev;
 	}
 	// Buffer size is the same across all.
@@ -160,14 +198,10 @@ void init_fft_test(App &               app,
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; i++) {
 		size_t numFloats = size_t(forward_configuration[i].size[0]) *
 		                   forward_configuration[i].size[1];
-		float *buffer_input =
-		    (float *)malloc((uint64_t)numFloats * sizeof(float));
+		float *buffer_input = (float *)malloc(
+		    (uint64_t)(numFloats) *
+		    sizeof(float));
 		assert(buffer_input);
-		for (uint64_t j = 0; j < numFloats; j++) {
-			buffer_input[j] =
-			    (glm::sin)(float(j % forward_configuration[i].size[0]) *
-			               0.37);  // 2 * ((float)rand()) / RAND_MAX - 1.0;
-		}
 		{
 			BufferMapper mapper(renderer.ctx.dev, fftBufferNode.buffers[i]);
 			memcpy(mapper.data, buffer_input, numFloats * sizeof(float));
@@ -207,20 +241,51 @@ void init_fft_test(App &               app,
 		app_inverse[i].initializeVulkanFFT(inverse_configuration[i]);
 	}
 	fftRPNode.customDraw =
-	    [&fftRPNode, &app_forward, &app_inverse](
+	    [&fftRPNode, &fftBufferNode, &app_forward, &app_inverse](
 	        RenderGraph::Graph *graph, Renderer *renderer, uint32_t i) {
 		    // Initialize applications. This function loads shaders, creates
 		    // pipeline and configures FFT based on configuration file. No
 		    // buffer allocations inside VkFFT library.
-		    // Submit FFT+iFFT.
-
+		    // Submit FFT+iFFT
 		    uint32_t renderPassIdx = graph->renderPassNodeMap[fftRPNode.name];
 		    auto &   pass          = renderer->passes[renderPassIdx];
 		    auto     cmd           = pass.beginSubCommandBuffer(i);
+		    vk::BufferMemoryBarrier barrier;
+		    barrier.setSrcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+		        .setDstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+		        .setBuffer(fftBufferNode.bufferRefs[i].vkbuffer)
+		        .setOffset(0)
+		        .setSize(fftBufferNode.size);
+		    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+		                        vk::PipelineStageFlagBits::eAllCommands,
+		                        {},
+		                        {},
+		                        barrier,
+		                        {});
 		    app_forward[i].VkFFTAppend(cmd);
-		    app_inverse[i].VkFFTAppend(cmd);
+			  //app_inverse[i].VkFFTAppend(cmd);
+		    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+		                        vk::PipelineStageFlagBits::eAllCommands,
+		                        {},
+		                        {},
+		                        barrier,
+		                        {});
 		    cmd.end();
 	    };
+
+	app.gui_callbacks.push_back(
+	    {[]() {
+		     ImGui::DragFloat("Wavelength (nm)", &holo_settings.wavelength);
+		     ImGui::DragFloat("Distance (m)", &holo_settings.ap_distance);
+		     return false;
+	     },
+	     GuiCallbackType::PROPERTIES});
+	app.update_callbacks.push_back(
+	    [](RenderGraph::Graph & graph, Renderer &renderer, uint32_t i, float) {
+		    BufferMapper mapper(renderer.ctx.dev,
+		        graph.getBufferNode("present_settings").buffers[0]);
+		    memcpy(mapper.data, &holo_settings, sizeof(holo_settings));
+	    });
 }
 
 extern "C" {

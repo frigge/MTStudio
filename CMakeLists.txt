@@ -128,6 +128,9 @@ set(shader_src
   src/shaders/specle_aperture.comp
   src/shaders/surface_diffraction_deferred.comp
   src/shaders/pdf_from_visible_geometry.comp
+  
+  src/shaders/fft_data_prep.comp
+  src/shaders/fft_present.comp
   )
 
 set(imgui_files
