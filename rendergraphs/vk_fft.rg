@@ -10,7 +10,7 @@
 	[Shader:fft_data_prep/shader] path = shaders/fft_data_prep.comp.spv;
 
 	[DescriptorSet:fft_data_prep/desc]
-		textures = specle:compute;
+		storageimages = specle:compute;
 		storagebuffers = fft_buffer:compute;
 
 [RenderPass:fft_pass]
@@ -39,9 +39,5 @@
 	textures = specle_out:allgraphics;
 
 [Module:imgui] path = modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-		dependencies = fft_present/rp;
-
-	[Image:imgui/output]
-		transfer_source = true;
+	final_pass = fft_present/rp;
 

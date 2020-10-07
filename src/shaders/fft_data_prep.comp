@@ -5,7 +5,7 @@
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0) uniform sampler2D specle;
+layout(binding = 0, r32f) uniform image2D specle;
 layout(binding = 1) buffer fft_buffer {
 	vec2[] fft_input;
 };
@@ -13,7 +13,7 @@ layout(binding = 1) buffer fft_buffer {
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 baseSize = textureSize(specle, 0).xy;
+	ivec2 baseSize = imageSize(specle).xy;
 	if(idx >= baseSize.x * baseSize.y) {
 		return;
 	}
@@ -21,5 +21,7 @@ void main() {
 	ivec2 coord = ivec2(int(idx % baseSize.x), int(idx / baseSize.x));
 	vec2 uv = vec2(coord) / baseSize;
 	
-	fft_input[idx] = vec2(texture(specle, uv).r, 0);
+	fft_input[idx] = vec2(imageLoad(specle, coord).r, 0);
+	//fft_input[idx] = vec2(sin(uv.x * 16 * 2 * PI), 0);
+	//imageStore(specle, coord, vec4(fft_input[idx], 0, 0));
 }
