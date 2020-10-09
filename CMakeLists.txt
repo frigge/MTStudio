@@ -94,6 +94,9 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/compute_cdf_u.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/compute_cdf_v.comp
+
+  ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
+   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
   )
 
 set(imgui_files

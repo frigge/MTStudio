@@ -1,0 +1,33 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#define MAX_MIP_LEVELS 8
+#define THRESHOLD 0.5
+
+layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(binding = 0) buffer fft_buffer {
+	vec2 fft_output[];
+};
+
+layout(binding = 1, r32f) uniform image2D out_image;
+
+layout(binding = 2) buffer fft_data {
+	float ap_distance;
+	float wavelength;
+};
+
+
+void main() {
+	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 baseSize = imageSize(out_image).xy;
+	if(idx >= baseSize.x * baseSize.y) {
+		return;
+	}
+	
+	ivec2 coord = ivec2(int(idx % baseSize.x), int(idx / baseSize.x));
+	
+	vec2 f = fft_output[idx]/*vec2(fft_output[idx], fft_output[idx + 2048*2048])*/ / (ap_distance * 10e-9 * wavelength);
+
+	imageStore(out_image, coord, vec4(f.x * f.x + f.y * f.y, 0, 0, 1));
+}
