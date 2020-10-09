@@ -412,7 +412,7 @@ void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
 	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
 	    .enabled = enable;
 
-	enable_cdf_computation(graph, renderer, "aperture_cdf", enable);
+	enable_cdf_computation(graph, renderer, "aperture_cdf/cdf_computation", enable);
 }
 
 void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
@@ -718,7 +718,7 @@ void init_double_slit_test(App &               app,
 		     // }
 
 		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
-			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
+			     enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     enable_hologram_cdf_computation(graph, renderer, false);
 		     }
 
@@ -735,7 +735,7 @@ void init_double_slit_test(App &               app,
 
 		     if (ImGui::CollapsingHeader("hologram")) {
 			     auto        &hologram_geo_wireframe_pipeline_node =
-			         graph.getPipelineNode("gbuffer_wire/pipeline");
+			         graph.getPipelineNode("hologram_recording/gbuffer_wire/pipeline");
 			     if (ImGui::Checkbox(
 			             "Show Hologram Geometry Wireframe",
 			             &hologram_geo_wireframe_pipeline_node.enabled)) {
@@ -759,7 +759,7 @@ void init_double_slit_test(App &               app,
 				     wire_pipeline_node.enabled = !settings.capture_speckle;
 
 				     for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-					     graph.getRenderPassNode("hologram_view/gbuffer")
+					     graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer")
 					         .fillCommandBuffer(&graph, &renderer, i);
 				     }
 

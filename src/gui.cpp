@@ -557,6 +557,12 @@ bool common_viewport_gui(App &               app,
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
+
+	if (!ImGui::IsItemVisible()) {
+		// pause_rendering(app, graph, renderer, true);
+		return false;
+	}
+
 	ImRect rect(ImGui::GetItemRectMin(),
 	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(width, height));
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
@@ -662,7 +668,12 @@ bool common_viewport_gui(App &               app,
 
 	app.reset |= ImGuizmo::IsUsing();
 
-	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
+	bool clicked = ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
+	for (auto cb : app.gui_callbacks) {
+		if (cb.type == GuiCallbackType::VIEWPORT)
+			clicked = !cb.cb() && clicked;
+	}
+	return clicked;
 }
 
 namespace
@@ -942,10 +953,6 @@ void drawGUI(App &               app,
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::VIEWPORT)
-			viewport_clicked = !cb.cb() && viewport_clicked;
-	}
 
 	auto &scene = app.scenes[app.active_scene];
 	if (viewport_clicked) {

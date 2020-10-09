@@ -205,13 +205,14 @@ void initKeyState()
 struct ResizeHandler
 {
 	Renderer *          renderer;
-	Device *ctx;
+	Device *            ctx;
 	RenderGraph::Graph *graph;
-	void    resize(GLFWwindow *win, int width, int height) {
+	void                resize(GLFWwindow *win, int width, int height)
+	{
 		ctx->resize();
 
-		for (auto& rpNode : graph->renderPassNodes) {
-      rpNode.init(graph, renderer);
+		for (auto &rpNode : graph->renderPassNodes) {
+			rpNode.init(graph, renderer);
 		}
 	}
 };
@@ -222,14 +223,13 @@ ResizeHandler resizeHandlerTmp;
 GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window =
-	    glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
-	{ // Temporary resize handler struct
+	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	{  // Temporary resize handler struct
 		resizeHandlerTmp.ctx = &ctx;
-		glfwSetWindowSizeCallback(window,
-															[](GLFWwindow * window, int width, int height) {
-					resizeHandlerTmp.resize(window, width, height);
-		});
+		// glfwSetWindowSizeCallback(
+		//     window, [](GLFWwindow *window, int width, int height) {
+		// 	    resizeHandlerTmp.resize(window, width, height);
+		//     });
 	}
 
 	if (!window) {
@@ -269,7 +269,8 @@ void mainLoop(App &               app,
 		updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+			gui_update(
+			    app, window, graph, renderer, delta, renderer.currentFrame);
 		renderer.draw(graph.queues[0], renderer.currentFrame);
 		renderer.present(idx);
 		if (!app.paused)
