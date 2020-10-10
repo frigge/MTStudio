@@ -35,7 +35,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		albedoTexturesNode.idx.push_back(graph.imageStore.size());
+		albedoTexturesNode.idx.add(graph.imageStore.size());
 	}
 
 	uint32_t imageStoreSize = graph.imageStore.size();
@@ -100,7 +100,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	// }
 
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		specularTexturesNode.idx.push_back(graph.imageStore.size());
+		specularTexturesNode.idx.add(graph.imageStore.size());
 	}
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 	    const auto &tx     = assetNode.objects.textures[i];

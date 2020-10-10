@@ -283,16 +283,6 @@ add_experiment(deferred_rendering
   ${CMAKE_SOURCE_DIR}/src/shaders/basic_deferred.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/pbr_deferred.comp)
 
-add_experiment(eikonal_rendering
-  src/eikonal_renderer.cpp
-  src/eikonal_renderer_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/volume_vert.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/eikonal_camera.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/wavefront_vert.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/sphere_volume.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/init_wavefront.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/step_wavefront.comp)
-
 add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
