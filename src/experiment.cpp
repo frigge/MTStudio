@@ -213,24 +213,27 @@ void init_experiment(App &               app,
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
-	StringBuilder builder;
-	builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
-	builder.add(lib_pref);
-	builder.add(cfg.experiment_file);
-	if (!cfg.experiment_file.contains("_experiment"))
-		builder.add("_experiment");
-	builder.add(lib_ext);
+	for (const auto &experiment_file : cfg.experiment_files) {
+		StringBuilder builder;
+		builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+		builder.add(lib_pref);
+		builder.add(experiment_file);
+		if (!experiment_file.contains("_experiment"))
+			builder.add("_experiment");
+		builder.add(lib_ext);
 
-	String exp_filename = builder.build();
+		String exp_filename = builder.build();
 
-	if (!exp_filename.empty())
-		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
-	else {
-		fprintf(stderr,
-		        "ERROR: could not find module: %s (expected file: %s)\n",
-		        cfg.name.begin(),
-		        exp_filename.begin());
-		exit(EXIT_FAILURE);
+		if (!exp_filename.empty())
+			load_and_init_experiment(
+			    app, window, graph, renderer, cfg, exp_filename);
+		else {
+			fprintf(stderr,
+			        "ERROR: could not find module: %s (expected file: %s)\n",
+			        cfg.name.begin(),
+			        exp_filename.begin());
+			exit(EXIT_FAILURE);
+		}
 	}
 }
 }

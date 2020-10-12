@@ -8,8 +8,7 @@ struct SceneConfig
 	String           name;
 	String           geometry_file;
 	String           rendergraph_file;
-	String           experiment_file;
-	bool             hot_reloadable;
+	Array<String>    experiment_files;
 	Array<String>    modules;
 	Array<cfg::Node> nodes;
 };

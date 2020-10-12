@@ -1,6 +1,7 @@
-[Scene:double_slit_experiment]
+[Scene:]
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
+	modules = double_slit;
 
 [Hologram:hologram]
 	path = ../resources/smiley.obj;

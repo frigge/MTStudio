@@ -24,11 +24,13 @@ void parse_scene(SceneConfig &config, Array<Node> &nodes)
 		if (node.type != NODETYPE_Scene) continue;
 
 		config.name = node.name;
-		config.experiment_file = node.name;
 		for (auto &kv : node.settings) {
-			if (kv.key == "init") {
-				if (kv.value != "null")
-					config.experiment_file = kv.value;
+			if (kv.key == "modules") {
+				for (kv.value_parser.str = kv.value;
+				     kv.value_parser.i < kv.value.size();) {
+					config.experiment_files.add(
+					    String(parse_next_token(kv.value_parser).str));
+				}
 			}
 			if (kv.key == "geometry") {
 				config.geometry_file = kv.value;
