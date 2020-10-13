@@ -99,7 +99,4 @@
 		dependencies = tonemapping/compute/rp;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-		dependencies = overlay/rp;
-		dependencies = tonemapping/compute/rp;
-		dependencies = deferred_compute/rp;
+	final_pass = overlay/rp;
