@@ -1,4 +1,4 @@
-[Scene:]
+[Scene]
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
 	modules = double_slit;
