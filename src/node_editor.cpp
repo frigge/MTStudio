@@ -1,5 +1,6 @@
 #include "vec.h"
 #include "hash.h"
+#include <numeric>
 #include "node_editor.h"
 
 union Color {
@@ -85,23 +86,25 @@ struct Link
 {
 	uint32_t start;
 	uint32_t end;
+	Color color{~0u};
 };
 
 struct RenderGraphView
 {
-	const Vec2f               nodeSize{24};
-	const Vec2f               outerNodeSize{48, 48};
-	int                       selectedNode = ~0u;
-	hashmap<String, uint32_t> renderPassNodeMap;
-	hashmap<String, uint32_t> pipelineNodeMap;
-	hashmap<String, uint32_t> descriptorSetNodeMap;
-	hashmap<String, uint32_t> imageNodeMap;
-	Array<Node>               nodes;
-	Array<Link>               links;
-	Rect                      view;
-	Rect                      bounding_rect;
-	float                     scale{1};
-	bool                      initialized{false};
+	const Vec2f                        nodeSize{24};
+	const Vec2f                        outerNodeSize{48, 48};
+	int                                selectedNode = ~0u;
+	hashmap<String, uint32_t>          renderPassNodeMap;
+	hashmap<String, uint32_t>          pipelineNodeMap;
+	hashmap<String, uint32_t>          descriptorSetNodeMap;
+	hashmap<String, uint32_t>          imageNodeMap;
+	hashmap<uint32_t, Array<uint32_t>> linkMap;
+	Array<Node>                        nodes;
+	Array<Link>                        links;
+	Rect                               view;
+	Rect                               bounding_rect;
+	float                              scale{1};
+	bool                               initialized{false};
 } renderGraphView;
 
 Rect get_inner_node_rect(int i)
@@ -209,7 +212,22 @@ void draw_node(int i)
 	if (clicked) {
 		color = color << 1;
 	}
-	if (hovered) color += 1;
+	if (hovered) {
+		color += 1;
+	}
+	if (renderGraphView.linkMap.contains(i)) {
+		if (hovered) {
+			for (auto &linkIdx : renderGraphView.linkMap[i]) {
+				renderGraphView.links[linkIdx].color.col_int =
+				    IM_COL32(255, 0, 0, 255);
+			}
+		} else {
+			for (auto &linkIdx : renderGraphView.linkMap[i]) {
+				renderGraphView.links[linkIdx].color.col_int =
+				    IM_COL32(255, 255, 255, 255);
+			}
+		}
+	}
 
 	auto outerNodeRect = get_outer_node_rect(i);
 
@@ -382,6 +400,8 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				queueRect |= nodeRect;
 
 				uint32_t pipeNodeIdx = renderGraphView.nodes.size();
+				renderGraphView.linkMap.insert(pipeNodeIdx,
+				                               renderGraphView.links.size());
 				renderGraphView.links.add(
 				    {renderGraphView.renderPassNodeMap[rpNode.name],
 				     pipeNodeIdx});
@@ -404,6 +424,8 @@ void layout_nodes(const RenderGraph::Graph &graph)
 					queueRect |= nodeRect;
 
 					uint32_t descNodeIdx = renderGraphView.nodes.size();
+					renderGraphView.linkMap.insert(
+					    descNodeIdx, renderGraphView.links.size());
 					renderGraphView.links.add(
 					    {renderGraphView.pipelineNodeMap[pipeNode.name],
 					     descNodeIdx});
@@ -468,6 +490,9 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				        .nodes[renderGraphView.descriptorSetNodeMap[dNode.name]]
 				        .rect.tl;
 				imageYPositions[imgIdx] += Vec2f(1, descPos.y);
+				renderGraphView.linkMap.insert(
+				    renderGraphView.imageNodeMap[imageNode.name],
+				    renderGraphView.links.size());
 				renderGraphView.links.add(
 				    {renderGraphView.descriptorSetNodeMap[dNode.name],
 				     renderGraphView.imageNodeMap[imageNode.name]});
@@ -478,13 +503,37 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		}
 	}
 
+	struct ImageOrderHelper
+	{
+		uint32_t imageIdx;
+		float height;
+	};
+
+	Array<ImageOrderHelper> imageOrder;
+	imageOrder.resize(graph.imageNodes.size());
 	for (uint32_t i = 0; i < graph.imageNodes.size(); ++i) {
+		imageOrder[i].imageIdx = i;
 		auto &imageNode = graph.imageNodes[i];
 		auto &node =
 		    renderGraphView.nodes[renderGraphView.imageNodeMap[imageNode.name]];
-		float offset =
-		    node.rect.tl.y - imageYPositions[i].y / imageYPositions[i].x;
-		node.rect -= Vec2f(0, offset);
+		imageOrder[i].height = imageYPositions[i].y / imageYPositions[i].x;
+	}
+
+	std::sort(imageOrder.begin(),
+	          imageOrder.end(),
+	          [](const auto &a, const auto &b) {
+		          return a.height < b.height;
+	          });
+
+	for (uint32_t i = 0; i < imageOrder.size(); ++i) {
+		auto &imageNode = graph.imageNodes[imageOrder[i].imageIdx];
+		auto &node =
+		    renderGraphView.nodes[renderGraphView.imageNodeMap[imageNode.name]];
+
+		float nodeYPos =
+		    renderGraphView.bounding_rect.tl.y +
+		    (renderGraphView.bounding_rect.size().y) * (float(i) / imageOrder.size());
+		node.rect += Vec2f(0, nodeYPos - node.rect.tl.y);
 	}
 }
 
@@ -585,7 +634,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 		Vec2f end = endRect.center();
 		drawList->AddLine(graph_to_screen_coords(start),
 		                  graph_to_screen_coords(end),
-		                  IM_COL32_WHITE,
+		                  link.color.col_int,
 		                  2.f);
 	}
 
