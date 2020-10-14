@@ -119,61 +119,42 @@ void init_aperture_image(App &               app,
                          const char *        aperture_image_name)
 {
 	auto &apertureImageNode = graph.getImageNode(aperture_image_name);
+	aperture_tx             = Texture{apertureImageNode.width,
+                          apertureImageNode.height,
+                          VK_FORMAT_R32_SFLOAT};
 
-	// TODO Temporary hack to load a .raw file.
-	auto filehandle = fopen(
-	    "D:/diffraction/mtstudio/resources/"
-	    "4phaseTargetFresnel_XY_D_2048_2048_8bit_e.raw2",
-	    "rb");
-	if (filehandle) {
-		printf("%s\n", strerror(errno));
-		aperture_tx = Texture(2048, 2048, VkFormat::VK_FORMAT_R32_SFLOAT);
-		unsigned char buf;
-		for (int i = 0; i < 2048 * 2048; i++) {
-			assert(fread(&buf, 1, 1, filehandle) > 0);
-			((float *)aperture_tx.data())[i] = float(buf) / 256;
-		}
-		fclose(filehandle);
-		apertureImageNode.width  = aperture_tx.width();
-		apertureImageNode.height = aperture_tx.height();
-		apertureImageNode.format = vk::Format::eR32Sfloat;
-		apertureImageNode.create(&graph, &renderer);
-		RenderGraph::uploadTexture(
-		    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
-	} else {
-		aperture_tx = Texture{apertureImageNode.width,
-		                      apertureImageNode.height,
-		                      VK_FORMAT_R32_SFLOAT};
-
-		apertureImageNode.create(&graph, &renderer);
-		auto *data = (float *)aperture_tx.data();
-		for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
-			data[i] = 0.f;
-		}
-		RenderGraph::uploadTexture(
-		    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
+	apertureImageNode.create(&graph, &renderer);
+	auto *data = (float *)aperture_tx.data();
+	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
+		data[i] = 0.f;
 	}
+	RenderGraph::uploadTexture(
+	    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
 
-	//init aperture cdf and tmp_cdf images
-	auto &pdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/pdf");
-	auto &cdfImageNode    = graph.getImageNode("aperture_cdf/cdf_images/cdf");
-	auto &tmpcdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
+	// init aperture cdf and tmp_cdf images
+	auto &pdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/pdf");
+	auto &cdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf");
+	auto &tmpcdfImageNode =
+	    graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
 
-	auto &hologramPDFImageNode = graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
-	auto &hologramCDFImageNode = graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
-	auto &specleAccImageNode   = graph.getImageNode("hologram_recording/specle_accumulation");
+	auto &hologramPDFImageNode =
+	    graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
+	auto &hologramCDFImageNode =
+	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
+	auto &specleAccImageNode =
+	    graph.getImageNode("hologram_recording/specle_accumulation");
 	auto &hologramCDFTMPImageNode =
 	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
 
 	uint32_t w = apertureImageNode.width;
 	uint32_t h = apertureImageNode.height;
 
-	pdfImageNode.width     = w;
-	pdfImageNode.height    = h;
-	cdfImageNode.width     = w;
-	cdfImageNode.height    = h + 1;
-	tmpcdfImageNode.width  = w;
-	tmpcdfImageNode.height = h + 1;
+	pdfImageNode.width        = w;
+	pdfImageNode.height       = h;
+	cdfImageNode.width        = w;
+	cdfImageNode.height       = h + 1;
+	tmpcdfImageNode.width     = w;
+	tmpcdfImageNode.height    = h + 1;
 	specleAccImageNode.width  = w;
 	specleAccImageNode.height = h;
 
