@@ -261,10 +261,10 @@ target_include_directories(mtstudio PUBLIC
 
 #EXPERIMENTS GO HERE
 #=============================================================================
-file(GLOB experiments "experiments/" "experiments/*")
+file(GLOB projects "projects/" "projects/*")
 
-foreach(experiment ${experiments})
-  add_subdirectory(${experiment})
+foreach(project ${projects})
+  add_subdirectory(${project})
 endforeach()
 
 add_experiment(deferred_rendering
