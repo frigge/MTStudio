@@ -29,5 +29,5 @@ void main() {
 	
 	vec2 f = fft_output[idx]/*vec2(fft_output[idx], fft_output[idx + 2048*2048])*/ / (ap_distance * 10e-9 * wavelength);
 
-	imageStore(out_image, coord, vec4(f.x * f.x + f.y * f.y, 0, 0, 1));
+	imageStore(out_image, coord, vec4(f.x, 0, 0, 1));
 }

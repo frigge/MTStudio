@@ -21,7 +21,7 @@ void main() {
 	ivec2 coord = ivec2(int(idx % baseSize.x), int(idx / baseSize.x));
 	vec2 uv = vec2(coord) / baseSize;
 	
-	fft_input[idx] = vec2(imageLoad(specle, coord).r, 0);
-	//fft_input[idx] = vec2(sin(uv.x * 16 * 2 * PI), 0);
-	//imageStore(specle, coord, vec4(fft_input[idx], 0, 0));
+	//fft_input[idx] = vec2(imageLoad(specle, coord).r, 0);
+	fft_input[idx] = vec2(sin((uv.x * uv.y) * PI), 0);
+	imageStore(specle, coord, vec4(fft_input[idx], 0, 0));
 }
