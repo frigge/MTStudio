@@ -160,12 +160,6 @@ void load_and_init_experiment(App &               app,
                               const SceneConfig & cfg,
                               const String &      experiment)
 {
-	if (!experiment.contains("experiment")) return;
-	app.update_callbacks.push_back([&app](RenderGraph::Graph &graph,
-	                                      Renderer &          renderer,
-	                                      uint32_t            i,
-	                                      float               delta) {
-	});
 	app.experiments.add(experiment);
 	app.experiments.last().init(app, window, graph, renderer, cfg);
 }
