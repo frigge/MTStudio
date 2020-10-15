@@ -1,7 +1,7 @@
 [Scene]
 	geometry    = ../resources/plane.obj;
 	rendergraph = ../rendergraphs/rt_doubleslit.rg;
-	modules = double_slit;
+	modules     = cdf_computation double_slit;
 
 [Hologram:hologram]
 	path = ../resources/smiley.obj;

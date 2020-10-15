@@ -3,6 +3,7 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+
 #include "cdf_computation.h"
 
 #include "deferred_rendering.h"
@@ -101,32 +102,6 @@ void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 	    };
 }
 
-void init_sky_cdf(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	static bool initialized = false;
-	if (!initialized) {
-		initialized = true;
-		auto &pdfImageNode = graph.getImageNode("sky_cdf_images/pdf");
-		auto &cdfNode      = graph.getImageNode("sky_cdf_images/cdf");
-		auto &tmpCDFNode   = graph.getImageNode("sky_cdf_images/cdf_tmp");
-
-		compute_cdf_2d(
-		    graph, renderer, pdfImageNode, cdfNode, tmpCDFNode, "sky_cdf");
-
-		uint32_t queueIdx = graph.createRenderQueue("sky_cdf/cdf_v/rp");
-		//update transitions
-		graph.fillCommandBuffers(&renderer);
-		{
-			OneShotCommandBuffer cmd(
-				renderer.ctx.dev, renderer.ctx.commandPool, renderer.ctx.graphicsQueue);
-			renderer.executeQueue(cmd.cmd, graph.queues[queueIdx], 0);
-		}
-		//restore previous transitions
-		create_layout_transitions(graph, graph.queues[0]);
-		graph.fillCommandBuffers(&renderer);
-	}
-}
-
 void init_deferred_rendering(App &               app,
                              GLFWwindow *        window,
                              RenderGraph::Graph &graph,
@@ -166,9 +141,6 @@ void init_deferred_rendering(App &               app,
 	                                  Renderer &          renderer,
 	                                  uint32_t            i,
 	                                  float               delta) {
-		if (graph.imageNodeMap.contains("sky")) {
-			init_sky_cdf(graph, renderer);
-		}
 		if (graph.bufferNodeMap.contains("lights")) {
 			auto &       lightBufferNode = graph.getBufferNode("lights");
 			BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);

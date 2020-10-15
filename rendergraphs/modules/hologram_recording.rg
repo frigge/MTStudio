@@ -86,6 +86,7 @@
 		dependencies = hologram_view/gbuffer;
 
 [Module:compute_hologram_geometry_cdf] path = compute_cdf.rg;
+	pdf_image     = hologram_cdf_images/pdf;
     cdf_image     = hologram_cdf_images/cdf;
 	tmp_cdf_image = hologram_cdf_images/cdf_tmp;
 

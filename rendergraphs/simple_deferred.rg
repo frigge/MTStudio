@@ -45,6 +45,7 @@
 		                sky_cdf_images/pdf:compute;
 
 [Module:sky_cdf] path = modules/compute_cdf.rg;
+	pdf_image     = sky_cdf_images/pdf;
 	cdf_image     = sky_cdf_images/cdf;
 	tmp_cdf_image = sky_cdf_images/cdf_tmp;
 

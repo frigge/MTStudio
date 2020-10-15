@@ -13,7 +13,8 @@
 		storageimages = $aperture:compute $aperture_pdf:compute;
 
 [Module:cdf_computation] path = compute_cdf.rg;
-	cdf_image = cdf_images/cdf;
+	pdf_image     = cdf_images/pdf;
+	cdf_image     = cdf_images/cdf;
 	tmp_cdf_image = cdf_images/cdf_tmp;
 
 	[RenderPass:cdf_computation/cdf_u/rp]

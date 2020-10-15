@@ -787,42 +787,7 @@ void init_double_slit_test(App &               app,
 
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    if (!settings.cdf_cmd_buffers_initialized) {
-			    {
-				    auto &aperturePDFImageNode =
-				        graph.getImageNode("aperture_cdf/cdf_images/pdf");
-				    auto &apertureCDFNode =
-				        graph.getImageNode("aperture_cdf/cdf_images/cdf");
-				    auto &tmpCDFNode =
-				        graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
-
-				    compute_cdf_2d(graph,
-				                   renderer,
-				                   aperturePDFImageNode,
-				                   apertureCDFNode,
-				                   tmpCDFNode,
-				                   "aperture_cdf/cdf_computation");
-			    }
-
-			    {
-				    auto &hologramPDFImageNode =
-				        graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
-				    auto &hologramCDFNode =
-				        graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
-				    auto &tmpCDFNode =
-				        graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
-
-				    compute_cdf_2d(graph,
-				                   renderer,
-				                   hologramPDFImageNode,
-				                   hologramCDFNode,
-				                   tmpCDFNode,
-				                   "hologram_recording/compute_hologram_geometry_cdf");
-			    }
-			    settings.cdf_cmd_buffers_initialized = true;
-		    }
-
-			{
+		    {
 			    auto &transNode =
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");

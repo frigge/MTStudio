@@ -92,8 +92,6 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/compute_cdf_u.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/compute_cdf_v.comp
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
    ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
@@ -201,7 +199,6 @@ function(add_hlsl_shader_module name filepath)
 	# set(shaders ${shaders} "${filepath}" PARENT_SCOPE)
 endfunction()
 
-add_hlsl_shader_module(compute_cdf src/shaders/compute_cdf.hlsl cdf_u compute cdf_v compute)
 add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
 foreach(shader ${shader_src})
@@ -217,7 +214,7 @@ else()
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
-add_dependencies(mtstudio compute_cdf compute_pdf)
+add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)
@@ -268,7 +265,6 @@ foreach(project ${projects})
 endforeach()
 
 add_experiment(deferred_rendering
-  src/cdf_computation.cpp
   src/deferred_rendering.cpp
   src/deferred_rendering_experiment.cpp
   ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer.vert
@@ -287,7 +283,6 @@ add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
 add_experiment(rt_gbuffer
-  src/cdf_computation.cpp
   src/rt_gbuffer_experiment.cpp
   ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rgen
   ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rchit
