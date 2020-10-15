@@ -1,0 +1,6 @@
+add_experiment(fourier_transform
+  src/vk_fft_experiment.cpp
+  src/vk_fft.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/fft_copy_to_io.comp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/fft_copy_from_io.comp
+  )

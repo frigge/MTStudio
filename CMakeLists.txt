@@ -304,9 +304,6 @@ add_experiment(forward_rendering
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.frag
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.vert)
 
-add_experiment(vk_fft
-  src/vk_fft_experiment.cpp)
-
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
   set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
