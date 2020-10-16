@@ -16,5 +16,5 @@
 	textures = fft_out:allgraphics;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = fft_test/fft_out/rp;
+	final_pass = fft_test/intern/fft_out/rp;
 

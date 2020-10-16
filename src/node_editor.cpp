@@ -1,5 +1,7 @@
 #include "vec.h"
 #include "hash.h"
+#include "parser_base.h"
+
 #include <numeric>
 #include "node_editor.h"
 
@@ -167,40 +169,6 @@ bool is_node_hovered(int i)
 	       !renderGraphView.nodes[i].is_overlay_node;
 }
 
-StringView get_module_node_name(StringView name)
-{
-	size_t i = 0;
-	if (!name.contains("/")) return StringView();
-	for (;i < name.size() && name[i] != '/'; ++i);
-	return StringView(name.begin(), i);
-}
-
-uint32_t get_module_depth(const String &name)
-{
-	uint32_t cnt = 0;
-	for (char c : name) {
-		if (c == '/') ++cnt;
-	}
-	return cnt;
-}
-
-StringView strip_first_module_name(StringView name)
-{
-	auto moduleName = get_module_node_name(name);
-	return StringView(name.begin() + moduleName.size() + 1,
-	                  name.size() - moduleName.size() - 1);
-}
-
-StringView strip_module_names(const String &name)
-{
-	StringView striped_name = name;
-	while (striped_name.contains("/")) {
-		striped_name = strip_first_module_name(striped_name);
-	}
-
-	return striped_name;
-}
-
 bool draw_node(int i)
 {
 	auto &node = renderGraphView.nodes[i];
@@ -240,7 +208,7 @@ bool draw_node(int i)
 	drawlist->AddRectFilled(drawRect.tl, drawRect.br, col.col_int);
 
 	Vec2f nodeSize = drawRect.size();
-	StringView display_name = strip_module_names(node.name);
+	StringView display_name = cfg::strip_module_names(node.name);
 
 	Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
 	Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
@@ -356,10 +324,10 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			queueRect |= nodeRect;
 
 			const auto &rpNode = graph.renderPassNodes[queue.queue[j]];
-			uint32_t module_depth = get_module_depth(rpNode.name);
+			uint32_t module_depth = cfg::get_module_depth(rpNode.name);
 			StringView nodeName(rpNode.name);
 			for (int i = 0; i < moduleNames.size(); ++i) {
-				auto moduleName = get_module_node_name(nodeName);
+				auto moduleName = cfg::get_module_node_name(nodeName);
 				if (StringView(moduleNames[i]) != moduleName) {
 					while(moduleNames.size() > i) {
 						moduleNames.pop();
@@ -375,15 +343,15 @@ void layout_nodes(const RenderGraph::Graph &graph)
 					}
 				}
 				else {
-					nodeName = strip_first_module_name(nodeName);
+					nodeName = cfg::strip_first_module_name(nodeName);
 				}
 			}
 			for (uint32_t i = moduleNames.size(); i < module_depth; ++i) {
 				if (i == moduleNames.size() && j > 0) {
 					nodeRect += Vec2f(0, 20);
 				}
-				String newModuleName(get_module_node_name(nodeName));
-				nodeName = strip_first_module_name(nodeName);
+				String newModuleName(cfg::get_module_node_name(nodeName));
+				nodeName = cfg::strip_first_module_name(nodeName);
 				moduleNodeIdx.push(renderGraphView.nodes.size());
 				moduleNames.push(newModuleName);
 				Color moduleColor;
