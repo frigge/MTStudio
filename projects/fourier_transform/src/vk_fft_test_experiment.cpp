@@ -8,7 +8,7 @@
 
 void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &specleImageNode = graph.getImageNode("specle");
+	auto &imageNode = graph.getImageNode("fft_in");
 	// TODO Temporary hack to load a .raw file.
 	const char *filename =
 	    "../resources/"
@@ -22,12 +22,12 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			((float *)aperture_tx.data())[i] = float(buf) / 256;
 		}
 		fclose(filehandle);
-		specleImageNode.width  = aperture_tx.width();
-		specleImageNode.height = aperture_tx.height();
-		specleImageNode.format = vk::Format::eR32Sfloat;
-		specleImageNode.create(&graph, &renderer);
+		imageNode.width  = aperture_tx.width();
+		imageNode.height = aperture_tx.height();
+		imageNode.format = vk::Format::eR32Sfloat;
+		imageNode.create(&graph, &renderer);
 		RenderGraph::uploadTexture(
-		    &renderer, aperture_tx, graph.imageStore[specleImageNode.idx[0]]);
+		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
 	} else {
 		fprintf(stderr, "ERROR: Could not open file: %s\n", filename);
 		assert(false);

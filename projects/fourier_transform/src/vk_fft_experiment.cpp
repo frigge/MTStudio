@@ -13,12 +13,29 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
-void init(App &               app,
-          GLFWwindow *        window,
+void MT_DLL_EXPORT update(RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
+void init(App &               /*app*/,
+          GLFWwindow *        /*window*/,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
-          const SceneConfig & cfg)
+          const SceneConfig & /*cfg*/)
 {
-	enable_fft_computation(app, graph, renderer);
+	init_fft_computation(graph, renderer);
+}
+
+void update(RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
+	static bool initialized = false;
+	if (!initialized) {
+		initialized = true;
+		enable_fft_computation(graph, renderer);
+	}
 }
 }

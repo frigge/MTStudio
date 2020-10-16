@@ -1,19 +1,20 @@
-[Image:specle]
-	transfer_destination = true;
+[Image:fft_in]
+	size = 2048 2048;
 
-[DescriptorSet:output_specle_original]
-	textures = specle:allgraphics;
-
-[Module:fft_test] path = modules/fft_computation.rg;
-	fft_input = specle;
-	fft_output = specle_out;
-
-[Image:specle_out]
+[Image:fft_out]
 	size = 2048 2048;
 	format = rgba32;
-[DescriptorSet:output_specle_processed]
-	textures = specle_out:allgraphics;
+
+[DescriptorSet:output_fft_in]
+	textures = fft_in:allgraphics;
+
+[Module:fft_test] path = modules/fft_computation.rg;
+	fft_input = fft_in;
+	fft_output = fft_out;
+
+[DescriptorSet:output_fft_out]
+	textures = fft_out:allgraphics;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = fft_test/write_image/rp;
+	final_pass = fft_test/fft_out/rp;
 
