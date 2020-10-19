@@ -22,6 +22,4 @@ void main() {
 	vec2 uv = vec2(coord) / size;
 	
 	fft_input[idx] = vec2(imageLoad(output_image, coord).r, 0);
-	// fft_input[idx] = vec2(sin((uv.x * uv.y) * PI), 0);
-	imageStore(output_image, coord, vec4(fft_input[idx], 0, 0));
 }
