@@ -24,8 +24,8 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	    assetNode.objects.meshData.perObject.firstVertex.size();
 	albedoBufferNode.size  = sizeof(glm::vec4) * objectCnt;
 	roughnessBufferNode.size  = sizeof(float) * objectCnt;
-	albedoBufferNode.create(&renderer);
-	roughnessBufferNode.create(&renderer);
+	albedoBufferNode.create(&graph, &renderer);
+	roughnessBufferNode.create(&graph, &renderer);
 
 	BufferMapper albedoMapper(renderer.ctx.dev,
 						albedoBufferNode.buffers[0]);

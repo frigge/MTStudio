@@ -1,0 +1,44 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout(binding = 0) buffer fft_buffer {
+	vec2 fft_output[];
+};
+
+layout (binding = 1) uniform Settings {
+	float dist;
+	float aperture_scale;
+	float lambda;
+	float gain;
+} settings;
+
+
+#include "modules/wave_optics.glsl"
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	// ivec2 size = imageSize(input_image).xy;
+	ivec2 size = ivec2(2048, 2048);
+
+	if (idx >= size.x * size.y) return;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	vec2 uv = vec2(coord) / vec2(size);
+	uv *= 2.f;
+	uv -= vec2(1.f);
+
+	float wave_mag = 1.f/pow(10, 5);
+	// float aperture_scale = wave_mag * settings.aperture_scale;
+	float aperture_scale = settings.aperture_scale;
+	uv *= aperture_scale;
+	// float lambda = wave_mag * settings.lambda;
+	// float inv_lambda_sq = 1.f/lambda;
+	float inv_lambda_sq = 2.f;
+	inv_lambda_sq *= inv_lambda_sq;
+	fft_output[idx] = cx_mul(fft_output[idx],
+	                         cx_exp(2.f * PI * settings.dist *
+	                                sqrt(inv_lambda_sq - uv.x * uv.x - uv.y * uv.y))) * settings.gain;
+}

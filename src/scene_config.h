@@ -151,6 +151,7 @@ struct App
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
 	                         update_callbacks;
 	std::vector<GuiCallback> gui_callbacks;
+	String                   default_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 

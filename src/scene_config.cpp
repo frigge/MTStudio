@@ -156,7 +156,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	// }
 
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
-	txIndicesBufferNode.create(&renderer);
+	txIndicesBufferNode.create(&graph, &renderer);
 	{
 		BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
 		std::memcpy(mapper.data,
@@ -195,7 +195,7 @@ void loadScene(Scene &             scene,
 	auto &meshData = assetNode.objects.meshData;
 	auto  objCnt = meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
-	transformationNode.create(&renderer);
+	transformationNode.create(&graph, &renderer);
 
 	if (transformationNode.buffers.size() > 0){
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);

@@ -1,7 +1,11 @@
-[Module:intern] path = fft_computation_intern.rg;
-	fft_input  = $fft_input;
-	fft_output = $fft_output;
-	fft_pass   = fft_pass;
+[DescriptorSet:desc]
+	storagebuffers = $io_buffer;
+	storageimages  = $image;
+
+[Pipeline:pipeline]
+	type           = none;
+	descriptorsets = desc;
 
 [RenderPass:fft_pass]
-	dependencies = intern/fft_in/rp;
+	dependencies = $dependency;
+	pipelines    = pipeline;

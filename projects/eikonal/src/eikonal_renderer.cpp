@@ -39,25 +39,25 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 	patchPosBufferNode.size  = sizeof(glm::vec3) * 4 *
 	                          eikonal_settings.patch_cnt.x *
 	                          eikonal_settings.patch_cnt.y;
-	patchPosBufferNode.create(&renderer);
+	patchPosBufferNode.create(&graph, &renderer);
 
 	auto &patchNormalBufferNode = graph.getBufferNode("wavefront_vis/normals");
 	patchNormalBufferNode.size  = sizeof(glm::vec3) * 4 *
 	                             eikonal_settings.patch_cnt.x *
 	                             eikonal_settings.patch_cnt.y;
-	patchNormalBufferNode.create(&renderer);
+	patchNormalBufferNode.create(&graph, &renderer);
 
 	auto &patchColorBufferNode = graph.getBufferNode("wavefront_vis/colors");
 	patchColorBufferNode.size  = sizeof(glm::vec3) * 4 *
 	                             eikonal_settings.patch_cnt.x *
 	                             eikonal_settings.patch_cnt.y;
-	patchColorBufferNode.create(&renderer);
+	patchColorBufferNode.create(&graph, &renderer);
 
 	auto &patchIndexBufferNode = graph.getBufferNode("wavefront_vis/indices");
 	patchIndexBufferNode.size = sizeof(uint32_t) * 2 * 3 *
 	                            eikonal_settings.patch_cnt.x *
 	                            eikonal_settings.patch_cnt.y;
-	patchIndexBufferNode.create(&renderer);
+	patchIndexBufferNode.create(&graph, &renderer);
 
 	auto &wavefrontPipeline = graph.getPipelineNode("wavefront_vis/init");
 	wavefrontPipeline.compute_threads =
@@ -70,7 +70,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 
 	auto &lightViewNode = graph.getBufferNode("light_view");
 	lightViewNode.size = sizeof(light_view);
-	lightViewNode.create(&renderer);
+	lightViewNode.create(&graph, &renderer);
 
 	eikonal_settings.light.direction =
 	    glm::vec4(glm::normalize(glm::vec3(-1, -1, 0)), 0);
@@ -85,7 +85,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 
 	auto &settingsNode = graph.getBufferNode("imgui/settings");
 	settingsNode.size = sizeof(eikonal_settings);
-	settingsNode.create(&renderer);
+	settingsNode.create(&graph, &renderer);
 
 	{
 		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[0]);

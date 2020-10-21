@@ -245,14 +245,14 @@ void exportHoloFile(const Renderer &renderer,
 	free(rawData);
 }
 
-uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
+uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
 	uint32_t i{0};
 	int initialIdx = 0;
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (desc.name.contains("output")) {
-			if (desc.name == "imgui/output") initialIdx = i;
+			if (desc.name == app.default_output) initialIdx = i;
 			images.add(desc.name.begin());
 			++i;
 		}
@@ -522,7 +522,7 @@ bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)
 {
-	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
+	uint32_t descriptorSetNodeIdx = imageComboBox(app, graph, renderer);
 	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
 	auto &   imageviewMeta =
 	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[0].idx];

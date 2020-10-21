@@ -66,7 +66,8 @@ vec2 cx_exp(float x)
 
 vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 {
-	return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
+	// return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
+	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
 }
 
 vec2 compute_complex_intensity(float lambda, float phase_shift, float len)

@@ -478,8 +478,8 @@ void init_double_slit_test(App &               app,
 	auto &lightBufferNode = graph.getBufferNode("lights");
 	auto &spectralLightBufferNode = graph.getBufferNode("spectral_lights");
 	spectralLightBufferNode.size = sizeof(SpectralLight) * MAX_LIGHTS;
-	lightBufferNode.create(&renderer);
-	spectralLightBufferNode.create(&renderer);
+	lightBufferNode.create(&graph, &renderer);
+	spectralLightBufferNode.create(&graph, &renderer);
 
 	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 	loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);

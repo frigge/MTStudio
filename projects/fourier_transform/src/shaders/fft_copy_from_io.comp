@@ -3,22 +3,24 @@
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0) buffer fft_buffer {
+layout(binding = 0, rg32f) uniform image2D out_image;
+
+layout(binding = 1) buffer fft_buffer {
 	vec2 fft_output[];
 };
 
-layout(binding = 1, r32f) uniform image2D out_image;
-
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 baseSize = imageSize(out_image).xy;
-	if(idx >= baseSize.x * baseSize.y) {
+	ivec2 size = imageSize(out_image).xy;
+	if(idx >= size.x * size.y) {
 		return;
 	}
 	
-	ivec2 coord = ivec2(int(idx % baseSize.x), int(idx / baseSize.x));
-	
-	vec2 f = fft_output[idx]/*vec2(fft_output[idx], fft_output[idx + 2048*2048])*/;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	coord = ivec2((vec2(1) - vec2(coord) / vec2(size)) * size);
+	// vec2 f = vec2(fft_output[idx * 2], fft_output[idx * 2 + 1]);
+	vec2 f = fft_output[idx];
 
-	imageStore(out_image, coord, vec4(f.x, 0, 0, 1));
+	imageStore(out_image, coord, vec4(dot(f, f), vec3(0)));
+	// imageStore(out_image, coord, vec4(f, vec2(0)));
 }

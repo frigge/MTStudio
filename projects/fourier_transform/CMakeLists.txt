@@ -7,4 +7,5 @@ add_experiment(fourier_transform
   )
 
 add_experiment(fourier_transform_test
-  src/vk_fft_test_experiment.cpp)
+  src/vk_fft_test_experiment.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/propagation.comp)

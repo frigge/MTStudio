@@ -1,16 +1,3 @@
-[Buffer:fft_io]
-	transfer_destination = true;
-	transfer_source      = true;
-	hostvisible          = true;
-	per_swapchain_image  = true;
-
-[Module:fft_in] path = compute.rg;
-	[Shader:fft_in/shader] path = shaders/fft_copy_to_io.comp.spv;
-
-	[DescriptorSet:fft_in/desc]
-		storageimages  = $fft_input:compute;
-		storagebuffers = fft_io:compute;
-
 [Module:fft_out] path = compute.rg;
 	[Shader:fft_out/shader] path = shaders/fft_copy_from_io.comp.spv;
 
@@ -19,4 +6,4 @@
 		storagebuffers = fft_io:compute;
 
 	[RenderPass:fft_out/rp]
-		dependencies = $fft_pass;
+		dependencies = $dependency;
