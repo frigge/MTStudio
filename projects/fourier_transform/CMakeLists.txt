@@ -4,6 +4,7 @@ add_experiment(fourier_transform
   ../wave_optics/src/wave_optics.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/fft_copy_to_io.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/fft_copy_from_io.comp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/cx_to_radiance.comp
   )
 
 add_experiment(fourier_transform_test
