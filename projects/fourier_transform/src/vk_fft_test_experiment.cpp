@@ -10,6 +10,8 @@
 #include <experimental/filesystem>
 #endif
 
+#include "cdf_computation.h"
+
 #include "vk_fft.h"
 
 namespace {
@@ -35,16 +37,16 @@ void load_from_file(RenderGraph::Graph &graph,
 		size_t size = file.tellg();
 		file.seekg(0);
 		auto aperture_tx =
-		    Texture(imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT);
+		    Texture(imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT);
 		int w = requested_size.x;
 		int h = requested_size.y;
 		Array<uint8_t> data;
 		data.resize(w * h);
 		file.read((char *)data.begin(), w * h);
-		auto tx_data = (glm::vec2 *)aperture_tx.data();
+		auto tx_data = (float *)aperture_tx.data();
 		if (w == imageNode.width && h == imageNode.height) {
 			for (uint32_t i = 0; i < w * h; ++i) {
-				tx_data[i] = glm::vec2(float(data[i]) / 255, 0);
+				tx_data[i] = float(data[i]) / 255;
 			}
 		} else {
 			for (uint32_t y = 0; y < imageNode.height; ++y) {
@@ -52,7 +54,7 @@ void load_from_file(RenderGraph::Graph &graph,
 					glm::ivec2 coord(float(x) / imageNode.width * w,
 					                 float(y) / imageNode.height * h);
 					tx_data[y * imageNode.width + x] =
-					    glm::vec2(float(data[coord.y * w + coord.x]) / 255, 0);
+					    float(data[coord.y * w + coord.x]) / 255;
 				}
 			}
 		}
@@ -139,12 +141,12 @@ void aperture_image_gui(App &               app,
 	ImGui::SameLine();
 	if (ImGui::Button("Sine Wave")) {
 		auto &imageNode = graph.getImageNode(aperture_image_name);
-		auto *data      = (glm::vec2 *)aperture_tx.data();
+		auto *data      = (float *)aperture_tx.data();
 		glm::vec2 size(aperture_tx.width(), aperture_tx.height());
 		for (uint32_t i = 0; i < aperture_tx.size() / sizeof(glm::vec2); ++i) {
 			glm::vec2 coord(i % int(size.x), i / size.x);
 			glm::vec2 uv = coord / size;
-			data[i]      = glm::vec2(sin(2.f * PI * frequency * (sine_u ? uv.x : uv.y)), 0);
+			data[i]      = sin(2.f * PI * frequency * (sine_u ? uv.x : uv.y));
 		}
 		RenderGraph::uploadTexture(
 			&renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
@@ -155,9 +157,9 @@ void aperture_image_gui(App &               app,
 	ImGui::SameLine();
 	if (ImGui::Button("Reset")) {
 		auto &imageNode = graph.getImageNode(aperture_image_name);
-		auto *data      = (glm::vec2 *)aperture_tx.data();
-		for (uint32_t i = 0; i < aperture_tx.size() / sizeof(glm::vec2); ++i) {
-			data[i] = glm::vec2(fill_value, 0);
+		auto *data      = (float *)aperture_tx.data();
+		for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
+			data[i] = fill_value;
 		}
 		RenderGraph::uploadTexture(
 		    &renderer, aperture_tx, graph.imageStore[imageNode.idx[0]]);
@@ -186,7 +188,7 @@ void aperture_image_gui(App &               app,
 	    glm::ivec2(glm::vec2(mpos.x - rmin.x, mpos.y - rmin.y) * px_size);
 
 	if (ImGui::IsAnyMouseDown() && ImGui::IsItemHovered()) {
-		auto *data = (glm::vec2 *)aperture_tx.data();
+		auto *data = (float *)aperture_tx.data();
 		for (uint32_t y = 0; y < cursor_radius * 2; ++y) {
 			for (uint32_t x = 0; x < cursor_radius * 2; ++x) {
 				glm::ivec2 relative_cursor_px =
@@ -200,10 +202,10 @@ void aperture_image_gui(App &               app,
 						continue;
 					if (ImGui::IsMouseDown(0)) {
 						auto v    = data[idx];
-						data[idx] = glm::min(glm::vec2(1.f, 0), v + fill_value);
+						data[idx] = std::min(1.f, v + fill_value);
 					} else {
 						auto v    = data[idx];
-						data[idx] = glm::max(glm::vec2(0.f), v - fill_value);
+						data[idx] = std::max(0.f, v - fill_value);
 					}
 				}
 			}
@@ -229,11 +231,11 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &settingsBuffer = graph.getBufferNode("settings");
 	settingsBuffer.size = sizeof(settings);
 
-	app.default_output = "output_fft_out";
+	app.default_output = "output_radiance";
 	auto &imageNode = graph.getImageNode("fft_images/in");
 	aperture_tx =
 	    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT};
-	auto *data = (glm::vec2 *)aperture_tx.data();
+	auto *data = (float *)aperture_tx.data();
 	std::memset(data, 0, aperture_tx.size());
 	app.gui_callbacks.push_back(
 	    {[&app, &graph, &renderer]() {
@@ -244,11 +246,39 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				 app.reset |= ImGui::DragFloat("gain", &settings.gain, 0.1f);
 			 }
 		     if (ImGui::CollapsingHeader("aperture")) {
-			     aperture_image_gui(app, graph, renderer, "fft_images/in");
+			     aperture_image_gui(app, graph, renderer, "aperture");
 		     }
 		     return false;
 	     },
 	     GuiCallbackType::PROPERTIES});
+}
+
+void init_step_initialization_pass(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	static bool initialized = false;
+	if (initialized) {
+		return;
+	}
+
+	initialized = true;
+	auto &pass = renderer.passes[graph.renderPassNodeMap["init"]];
+	auto &apertureImageNode = graph.getImageNode("aperture");
+	auto &fftImageNode = graph.getImageNode("fft_images/in");
+	for (uint32_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+		auto cmd = pass.beginSubCommandBuffer(i);
+		
+		cmd.end();
+	}
+}
+
+void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+{
+
+	auto &settingsBuffer = graph.getBufferNode("settings");
+	BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
+	std::memcpy(mapper.data, &settings, sizeof(settings));
+
+	init_step_initialization_pass(graph, renderer);
 }
 }
 
@@ -278,8 +308,6 @@ void update(RenderGraph::Graph &graph,
             uint32_t            idx,
             float               delta)
 {
-	auto &settingsBuffer = graph.getBufferNode("settings");
-	BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
+	update(graph, renderer, idx);
 }
 }

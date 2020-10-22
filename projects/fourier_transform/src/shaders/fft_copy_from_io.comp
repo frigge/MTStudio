@@ -21,6 +21,6 @@ void main() {
 	// vec2 f = vec2(fft_output[idx * 2], fft_output[idx * 2 + 1]);
 	vec2 f = fft_output[idx];
 
-	imageStore(out_image, coord, vec4(dot(f, f), vec3(0)));
-	// imageStore(out_image, coord, vec4(f, vec2(0)));
+	// imageStore(out_image, coord, vec4(dot(f, f), vec3(0)));
+	imageStore(out_image, coord, vec4(f, vec2(0)));
 }
