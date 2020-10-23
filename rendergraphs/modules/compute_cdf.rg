@@ -1,5 +1,6 @@
 [Module:cdf_u] path = compute.rg;
-	[Shader:cdf_u/shader] path = shaders/compute_cdf_u.comp.spv;
+	shaderpath = shaders/compute_cdf_u.comp.spv;
+	dependency = $dependency;
 
 	[DescriptorSet:cdf_u/desc]
 		textures      = $pdf_image:compute;
@@ -10,12 +11,11 @@
 		shaders       = cdf_u/shader:compute:main;
 
 [Module:cdf_v] path = compute.rg;
-	[Shader:cdf_v/shader] path = shaders/compute_cdf_v.comp.spv;
+	shaderpath = shaders/compute_cdf_v.comp.spv;
+	dependency = cdf_u/rp;
+
 	[DescriptorSet:cdf_v/desc]
 		storageimages = $tmp_cdf_image:compute $cdf_image:compute;
 
 	[Pipeline:cdf_v/pipe]
 		pushconstants = 4:compute; #invocation 32bit int
-
-	[RenderPass:cdf_v/rp]
-		dependencies = cdf_u/rp;

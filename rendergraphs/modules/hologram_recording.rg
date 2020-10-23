@@ -54,8 +54,8 @@
 [Module:hologram_materials] path = materials.rg;
 
 [Module:hologram_deferred] path = compute.rg;
-	[Shader:hologram_deferred/shader]
-		path = shaders/basic_deferred.comp.spv;
+	shaderpath = shaders/basic_deferred.comp.spv;
+	dependency = hologram_view/gbuffer;
 
 	[DescriptorSet:hologram_deferred/desc]
 		ubos           = hologram_geometry/vp:compute
@@ -69,21 +69,17 @@
 		                 $lights:compute;
 
 	[RenderPass:hologram_deferred/rp]
-		dependencies = hologram_view/gbuffer;
-		enabled      = false;
+		enabled = false;
 
 [Module:hologram_cdf_images] path = cdf_images.rg;
 
 [Module:hologram_geometry_pdf] path = compute.rg;
-	[Shader:hologram_geometry_pdf/shader]
-		path = shaders/pdf_from_visible_geometry.comp.spv;
+	shaderpath = shaders/pdf_from_visible_geometry.comp.spv;
+	dependency = hologram_view/gbuffer;
 
 	[DescriptorSet:hologram_geometry_pdf/desc]
 		storageimages = hologram_view/normal:compute
 		                hologram_cdf_images/pdf:compute;
-
-	[RenderPass:hologram_geometry_pdf/rp]
-		dependencies = hologram_view/gbuffer;
 
 [Module:compute_hologram_geometry_cdf] path = compute_cdf.rg;
 	pdf_image     = hologram_cdf_images/pdf;
@@ -98,8 +94,8 @@
 		enabled = false;
 
 [Module:specle] path = compute.rg;
-	[Shader:specle/shader]
-		path = shaders/specle_aperture.comp.spv;
+	shaderpath = shaders/specle_aperture.comp.spv;
+	dependency = compute_hologram_geometry_cdf/cdf_v/rp;
 
 	[DescriptorSet:specle/desc]
 		ubos           = hologram_geometry/vp:compute
@@ -114,6 +110,4 @@
 		textures       = hologram_cdf_images/cdf:compute;
 
 	[RenderPass:specle/rp]
-		dependencies = hologram_view/gbuffer
-	                   compute_hologram_geometry_cdf/cdf_v/rp;
-		enabled      = false;
+		enabled = false;

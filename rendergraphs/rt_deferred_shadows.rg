@@ -17,8 +17,8 @@
 		           gbuffer/normal:raygen;
 
 [Module:deferred_compute] path = modules/compute.rg;
-	[Shader:deferred_compute/shader]
-		path = shaders/deferred_rt_shadows.comp.spv;
+	shaderpath = shaders/deferred_rt_shadows.comp.spv;
+	dependency = gbuffer/gbuffer rt_shadows/raytracer;
 
 	[DescriptorSet:deferred_compute/desc]
 		ubos          = scene_geometry/vp:compute
@@ -26,9 +26,6 @@
 		textures      = gbuffer/normal:compute
 		                rt_shadows/light_visibility:compute;
 		storageimages = imgui/output:compute;
-
-	[RenderPass:deferred_compute/rp]
-		dependencies = gbuffer/gbuffer rt_shadows/raytracer;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]

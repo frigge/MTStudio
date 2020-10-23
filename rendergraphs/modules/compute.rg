@@ -1,4 +1,6 @@
 [Shader:shader]
+	path = $shaderpath;
+
 [DescriptorSet:desc]
 
 [Pipeline:pipe]
@@ -7,5 +9,6 @@
 	shaders        = shader:compute:main;
 
 [RenderPass:rp]
-	pipelines = pipe;
+	pipelines    = pipe;
+	dependencies = $dependency;
 	

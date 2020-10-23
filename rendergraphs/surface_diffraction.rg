@@ -46,12 +46,12 @@
 	textures = aperture:allgraphics;
 
 [Module:compute_turbulence] path = modules/compute.rg;
-	[Shader:compute_turbulence/shader] path = shaders/sine.comp.spv;
+	shaderpath = shaders/sine.comp.spv;
 	[DescriptorSet:compute_turbulence/desc] storageimages = aperture:compute;
 
 [Module:deferred_compute] path = modules/compute.rg;
-	[Shader:deferred_compute/shader]
-		path = shaders/surface_diffraction_deferred.comp.spv;
+	shaderpath = shaders/surface_diffraction_deferred.comp.spv;
+	dependency = gbuffer/gbuffer;
 
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute
@@ -70,26 +70,18 @@
 		                 lights:compute
 						 spectral_lights:compute;
 
-	[RenderPass:deferred_compute/rp]
-		# dependencies = gbuffer/gbuffer compute_turbulence/rp;
-		dependencies = gbuffer/gbuffer;
-
 [Module:accumulation] path = modules/accumulation.rg;
-	[RenderPass:accumulation/compute/rp]
-		dependencies = deferred_compute/rp;
+	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/vp:compute common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
-		dependencies = accumulation/compute/rp;
+	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-		dependencies = tonemapping/compute/rp;
-		# dependencies = deferred_compute/rp;
+	final_pass = tonemapping/compute/rp;

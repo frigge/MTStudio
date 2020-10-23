@@ -28,10 +28,10 @@
 	size = 128 128 128;
 
 [Module:sphere_volume] path = modules/compute.rg;
+	shaderpath = shaders/sphere_volume.comp.spv;
+
 	[DescriptorSet:sphere_volume/desc]
 		storageimages = volume:compute;
-	[Shader:sphere_volume/shader]
-		path = shaders/sphere_volume.comp.spv;
 
 [Module:wavefront_vis] path = modules/wavefront_vis.rg;
 	[DescriptorSet:wavefront_vis/init]

@@ -1,3 +1,3 @@
 [Module:compute] path = compute.rg;
-	[Shader:compute/shader]
-		path = shaders/tonemapping.comp.spv;
+	shaderpath = shaders/tonemapping.comp.spv;
+	dependency = $dependency;

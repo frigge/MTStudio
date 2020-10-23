@@ -1,5 +1,6 @@
 [Module:fft_in] path = compute.rg;
-	[Shader:fft_in/shader] path = shaders/fft_copy_to_io.comp.spv;
+	shaderpath = shaders/fft_copy_to_io.comp.spv;
+	dependency = $dependency;
 
 	[DescriptorSet:fft_in/desc]
 		storageimages  = $fft_input:compute;
