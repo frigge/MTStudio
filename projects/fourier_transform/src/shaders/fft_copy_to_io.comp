@@ -23,11 +23,17 @@ void main() {
 		return;
 	}
 	
+	ivec2 tiling = size / TILE_SIZE;
+
+	int t_x = (idx % (tiling.x * TILE_SIZE)) / TILE_SIZE;
+	int t_y = idx / (tiling.x * TILE_SIZE * TILE_SIZE);
+	int t_i = (t_x + t_y * tiling.x) * TILE_SIZE * TILE_SIZE;
+	
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	ivec2 coord_local = ivec2(coord.x % TILE_SIZE, coord.y % TILE_SIZE);
-	uint data_offset;// idxInBox(coord_local, TILE_SIZE)			+ idxInBox(coord / TILE_SIZE, size.x / TILE_SIZE);
-	//					coord_local.x + coord_local.y * TILE_SIZE	+ coord.x / TILE_SIZE + coord.y / TILE_SIZE * size.x / TILE_SIZE
-	data_offset = 		uint(coord_local.x + coord_local.y * TILE_SIZE	+ (coord.x + float(coord.y * size.x) / TILE_SIZE) / TILE_SIZE);
+	uint px_t_idx = coord_local.x + coord_local.y * TILE_SIZE;
+	uint data_offset = t_i + px_t_idx;
+
 	vec2 value = imageLoad(input_image, coord).rg / (TILE_SIZE * TILE_SIZE);
 	fft_input[data_offset] = value;
 }
