@@ -253,32 +253,12 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	     GuiCallbackType::PROPERTIES});
 }
 
-void init_step_initialization_pass(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	static bool initialized = false;
-	if (initialized) {
-		return;
-	}
-
-	initialized = true;
-	auto &pass = renderer.passes[graph.renderPassNodeMap["init"]];
-	auto &apertureImageNode = graph.getImageNode("aperture");
-	auto &fftImageNode = graph.getImageNode("fft_images/in");
-	for (uint32_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		auto cmd = pass.beginSubCommandBuffer(i);
-		
-		cmd.end();
-	}
-}
-
 void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
 
 	auto &settingsBuffer = graph.getBufferNode("settings");
 	BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
 	std::memcpy(mapper.data, &settings, sizeof(settings));
-
-	init_step_initialization_pass(graph, renderer);
 }
 }
 

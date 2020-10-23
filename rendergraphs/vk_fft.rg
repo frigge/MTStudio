@@ -19,14 +19,16 @@
 	textures      = aperture:compute fft_images/out:compute;
 	storageimages = fft_images/in:compute;
 
-[Module:init] path = modules/compute.rg;
+# [Module:init] path = modules/compute.rg;
+# 	shaderpath = shaders/ias_init.comp.spv;
 
-[Module:update] path = modules/compute.rg;
+# [Module:update] path = modules/compute.rg;
+# 	shaderpath = shaders/ias_update.comp.spv;
 
 [Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = fft_images/in;
 	io_buffer  = io_buffer;
-	dependency = init;
+	# dependency = init/rp;
 
 [Module:fft_test] path = modules/fft_computation.rg;
 	dependency = copy_in/fft_in/rp;
