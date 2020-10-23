@@ -14,17 +14,13 @@
 		assets = scene_geometry/scene;
 
 [Module:deferred_compute] path = modules/compute.rg;
-	[Shader:deferred_compute/shader]
-		path = shaders/basic_deferred.comp.spv;
+	shaderpath = shaders/basic_deferred.comp.spv;
+	dependency = rt_gbuffer/rt_gbuffer;
 
 	[DescriptorSet:deferred_compute/desc]
 		ubos          = scene_geometry/vp:compute;
 		textures      = rt_gbuffer/normal:compute;
 		storageimages = imgui/output:compute;
 
-	[RenderPass:deferred_compute/rp]
-		dependencies = rt_gbuffer/rt_gbuffer;
-
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-		dependencies = deferred_compute/rp;
+	final_pass = deferred_compute/rp;

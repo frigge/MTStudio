@@ -20,7 +20,8 @@
 		storageimages = accumulation:compute $output:compute;
 
 [Module:overlay] path = compute.rg;
-	[Shader:overlay/shader] path = shaders/overlay.comp.spv;
+	shaderpath = shaders/overlay.comp.spv;
+	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
 		ubos          = $scene_module/vp:compute
@@ -29,6 +30,3 @@
 		                $gbuffer/normal:compute;
 		storageimages = $output:compute
 		                $gbuffer/objectidx:compute;
-
-	[RenderPass:overlay/rp]
-		dependencies = tonemapping/compute/rp;

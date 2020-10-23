@@ -7,7 +7,8 @@
 	textures = cdf_images/cdf:allgraphics;
 
 [Module:pdf_computation] path = compute.rg;
-	[Shader:pdf_computation/shader] path = shaders/sobel.comp.spv;
+	shaderpath  = shaders/sobel.comp.spv;
+	depdendency = $dependency;
 
 	[DescriptorSet:pdf_computation/desc]
 		storageimages = $aperture:compute $aperture_pdf:compute;

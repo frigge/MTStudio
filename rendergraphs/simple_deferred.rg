@@ -34,8 +34,7 @@
 [Module:sky_cdf_images] path = modules/cdf_images.rg;
 
 [Module:sky_pdf] path = modules/compute.rg;
-	[Shader:sky_pdf/shader]
-		path = shaders/compute_pdf.hlsl.spv;
+	shaderpath = shaders/compute_pdf.hlsl.spv;
 
 	[Pipeline:sky_pdf/pipe]
 		shaders = sky_pdf/shader:compute:rgba32;
@@ -53,8 +52,8 @@
 		dependencies = sky_pdf/rp;
 
 [Module:deferred_compute] path = modules/compute.rg;
-	[Shader:deferred_compute/shader]
-		path = shaders/pbr_deferred.comp.spv;
+	shaderpath = shaders/pbr_deferred.comp.spv;
+	dependency = gbuffer/gbuffer;
 	
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute common_state:compute;
@@ -69,9 +68,6 @@
 		                 pbr_materials/roughness:compute
 						 texture_indices:compute
 		                 lights:compute;
-
-	[RenderPass:deferred_compute/rp]
-		dependencies = gbuffer/gbuffer;
 
 [Module:accumulation] path = modules/xma.rg;
 	[RenderPass:accumulation/compute/rp]
@@ -89,15 +85,13 @@
 		storageimages = accumulation:compute imgui/output:compute;
 
 [Module:overlay] path = modules/compute.rg;
-	[Shader:overlay/shader] path = shaders/overlay.comp.spv;
+	shaderpath = path = shaders/overlay.comp.spv;
+	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute common_state:compute;
 		textures      = gbuffer/position:compute gbuffer/normal:compute;
 		storageimages = imgui/output:compute gbuffer/objectidx:compute;
-
-	[RenderPass:overlay/rp]
-		dependencies = tonemapping/compute/rp;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = overlay/rp;

@@ -19,7 +19,9 @@
 	textures      = aperture:compute fft_images/out:compute;
 	storageimages = fft_images/in:compute;
 
-[RenderPass:init]
+[Module:init] path = modules/compute.rg;
+
+[Module:update] path = modules/compute.rg;
 
 [Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = fft_images/in;
@@ -32,26 +34,20 @@
 	image      = fft_images/in;
 
 [Module:propagation] path = modules/compute.rg;
-	[Shader:propagation/shader]
-		path = shaders/f_propagation.comp.spv;
+	shaderpath = shaders/f_propagation.comp.spv;
+	dependency = fft_test/fft_pass;
 
 	[DescriptorSet:propagation/desc]
 		storagebuffers = io_buffer:compute;
 		ubos           = settings:compute;
 
-	[RenderPass:propagation/rp]
-		dependencies = fft_test/fft_pass;
-
 [Module:lowpass] path = modules/compute.rg;
-	[Shader:lowpass/shader]
-		path = shaders/f_lowpass.comp.spv;
+	shaderpath = shaders/f_lowpass.comp.spv;
+	dependency = propagation/rp;
 
 	[DescriptorSet:lowpass/desc]
 		storagebuffers = io_buffer:compute;
 		ubos           = settings:compute;
-
-	[RenderPass:lowpass/rp]
-		dependencies = propagation/rp;
 
 [Module:ifft_test] path = modules/ifft_computation.rg;
 	io_buffer  = io_buffer;
@@ -73,15 +69,12 @@
 	dependency = ifft_test/fft_pass;
 
 [Module:cx_to_radiance] path = modules/compute.rg;
-	[Shader:cx_to_radiance/shader]
-		path = shaders/cx_to_radiance.comp.spv;
+	shaderpath = shaders/cx_to_radiance.comp.spv;
+	dependency = copy_out/fft_out/rp;
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
 		storageimages = radiance:compute;
-
-	[RenderPass:cx_to_radiance/rp]
-		dependencies = copy_out/fft_out/rp;
 
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;

@@ -58,8 +58,7 @@
 	aperture_pdf = aperture_cdf/cdf_images/pdf;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
-	[Shader:aperture_diffraction/shader]
-		path = shaders/aperture_diffraction.comp.spv;
+	shaderpath = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
 		dependencies = hologram_recording/specle/rp
