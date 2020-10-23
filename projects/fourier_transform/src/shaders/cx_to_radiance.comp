@@ -8,10 +8,10 @@ layout (binding = 1, r32f) uniform image2D   output_image;
 
 void main()
 {
-	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(input_image).xy;
+	/*uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(output_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	vec2 cx = texelFetch(input_image, coord, 0);
-	imageStore(output_image, coord, dot(cx, dx));
+	vec2 cx = texelFetch(input_image, coord, 0).rg;
+	imageStore(output_image, coord, dot(cx, dx));*/
 }

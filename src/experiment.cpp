@@ -24,7 +24,7 @@ Experiment::Experiment(const String &filename_) :
     handle = try_load();
 	if (!handle) {
 		fprintf(stderr, "ERROR: could not load experiment\n");
-		assert(false);
+ 		assert(false);
 		exit(EXIT_FAILURE);
 	}
 }
