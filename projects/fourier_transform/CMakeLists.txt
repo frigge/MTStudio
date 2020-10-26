@@ -11,5 +11,4 @@ add_experiment(fourier_transform
 add_experiment(fourier_transform_test
   src/vk_fft_test_experiment.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ias_init.comp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ias_update.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/f_propagation.comp)

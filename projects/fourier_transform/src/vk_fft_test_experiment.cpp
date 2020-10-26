@@ -78,6 +78,7 @@ void fileDialog(bool *open, String *filepath)
 		current_path = current_path / "..";
 
 	}
+
 	for (const auto &p : fs::directory_iterator(current_path)) {
 		if (ImGui::Selectable(fs::path(p).filename().c_str(),
 		                      fs::path(p) == current_path) ||
@@ -93,10 +94,12 @@ void fileDialog(bool *open, String *filepath)
 			}
 		}
 	}
+
 	ImGui::ListBoxFooter();
 	if (ImGui::Button("Close")) {
 		*open = false;
 	}
+
 	ImGui::End();
 }
 
