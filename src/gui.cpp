@@ -305,25 +305,16 @@ void pause_rendering(App &               app,
                      bool                pause)
 {
 	if (pause == app.paused) return;
-	static Array<bool> was_enabled;
-	if (was_enabled.empty()) was_enabled.resize(renderer.passes.size());
-	if (pause && !app.paused) {
-		for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-			was_enabled[i] = renderer.passes[i].enabled;
-		}
+	static RenderQueueElement cachedQueue;
+	if (cachedQueue.queue.empty())
+		cachedQueue.queue.add(graph.queues[0].queue.last());
+
+	if (app.paused != pause) {
+		auto tmp = graph.queues[0];
+		graph.queues[0] = cachedQueue;
+		cachedQueue = tmp;
 	}
 
-	for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-		if (pause) {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = false;
-			}
-		} else {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = was_enabled[i];
-			}
-		}
-	}
 	app.paused = pause;
 }
 

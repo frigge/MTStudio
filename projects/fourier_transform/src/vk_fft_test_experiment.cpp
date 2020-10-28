@@ -15,13 +15,24 @@
 #include "vk_fft.h"
 
 namespace {
+struct GPUSettings
+{
+	float dist          = 0.f;
+	float aperture_size = 1.f;
+	float lambda        = .65f;
+	float lowpass       = 1024;
+} gpuSettings;
+
 struct Settings
 {
-	float dist           = 0.f;
-	float aperture_scale = 1.f;
-	float lambda         = .65f;
-	float gain           = 1.f;
+	int max_steps = 4;
 } settings;
+
+struct RadianceSettings
+{
+	float range_start = 0.f;
+	float range_end = 1.f;
+} radianceSettings;
 
 Texture aperture_tx;
 
@@ -232,7 +243,10 @@ void aperture_image_gui(App &               app,
 void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &settingsBuffer = graph.getBufferNode("settings");
-	settingsBuffer.size = sizeof(settings);
+	settingsBuffer.size = sizeof(gpuSettings);
+
+	auto &radianceSettingsBuffer = graph.getBufferNode("radiance_settings");
+	radianceSettingsBuffer.size = sizeof(radianceSettings);
 
 	app.default_output = "output_radiance";
 	auto &imageNode = graph.getImageNode("fft_images/in");
@@ -243,11 +257,19 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	app.gui_callbacks.push_back(
 	    {[&app, &graph, &renderer]() {
 			 if (ImGui::CollapsingHeader("settings")) {
-				 app.reset |= ImGui::DragFloat("distance", &settings.dist, 0.01f);
-				 app.reset |= ImGui::DragFloat("aperture_scale", &settings.aperture_scale, 0.01f);
-				 app.reset |= ImGui::DragFloat("lambda", &settings.lambda, 0.01f, 0.2f, .8f);
-				 app.reset |= ImGui::DragFloat("gain", &settings.gain, 0.1f);
-			 }
+				 app.reset |= ImGui::DragFloat("distance", &gpuSettings.dist, 0.01f);
+				 app.reset |= ImGui::DragFloat("aperture_size", &gpuSettings.aperture_size, 0.01f);
+				 app.reset |= ImGui::DragFloat("lambda", &gpuSettings.lambda, 0.01f, 0.2f, .8f);
+			     app.reset |= ImGui::DragFloat(
+			         "range_start", &radianceSettings.range_start, 0.1f, 0.f);
+			     app.reset |= ImGui::DragFloat("range_end",
+			                                   &radianceSettings.range_end,
+			                                   0.1f,
+			                                   radianceSettings.range_start);
+			     app.reset |= ImGui::SliderInt(
+			         "maxSteps", &settings.max_steps, 0, 1000000);
+				 app.reset |= ImGui::DragFloat("lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
+		     }
 		     if (ImGui::CollapsingHeader("aperture")) {
 			     aperture_image_gui(app, graph, renderer, "aperture");
 		     }
@@ -256,12 +278,34 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	     GuiCallbackType::PROPERTIES});
 }
 
+App *app_ = nullptr;
+
 void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
+	{
+		auto &settingsBuffer = graph.getBufferNode("settings");
+		BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
+		std::memcpy(mapper.data, &gpuSettings, sizeof(gpuSettings));
+	}
+	{
+		auto &settingsBuffer = graph.getBufferNode("radiance_settings");
+		BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
+		std::memcpy(mapper.data, &radianceSettings, sizeof(radianceSettings));
+	}
+	
+	auto s = app_->scenes[app_->active_scene].commonGPUState.s;
+	graph.getRenderPassNode("init/rp").enable(graph, renderer, s == 0);
+	graph.getRenderPassNode("update/rp")
+	    .enable(graph, renderer, s > 0 && s < settings.max_steps);
 
-	auto &settingsBuffer = graph.getBufferNode("settings");
-	BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
+	for (const char *name : {"propagation/rp",
+	                         // "ifft_test/fft_pass",
+	                         // "lowpass/rp"
+	                         // "fft_test/fft_pass"
+				}) {
+		graph.getRenderPassNode(name).enable(
+		    graph, renderer, s < settings.max_steps);
+	}
 }
 }
 
@@ -283,6 +327,7 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
+	app_ = &app;
 	init_fft_test(app, graph, renderer);
 }
 

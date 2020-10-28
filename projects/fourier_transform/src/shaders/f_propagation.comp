@@ -9,9 +9,8 @@ layout(binding = 0) buffer fft_buffer {
 
 layout (binding = 1) uniform Settings {
 	float dist;
-	float aperture_scale;
+	float aperture_size;
 	float lambda;
-	float gain;
 } settings;
 
 
@@ -27,18 +26,16 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	vec2 uv = vec2(coord) / vec2(size);
-	uv *= 2.f;
-	uv -= vec2(1.f);
 
 	float wave_mag = 1.f/pow(10, 5);
 	// float aperture_scale = wave_mag * settings.aperture_scale;
-	float aperture_scale = settings.aperture_scale;
-	uv *= aperture_scale;
+	float aperture_scale = settings.aperture_size;
 	// float lambda = wave_mag * settings.lambda;
 	// float inv_lambda_sq = 1.f/lambda;
 	float inv_lambda_sq = 2.f;
-	inv_lambda_sq *= inv_lambda_sq;
-	fft_output[idx] = cx_mul(fft_output[idx],
-	                         cx_exp(2.f * PI * settings.dist *
-	                                sqrt(inv_lambda_sq - uv.x * uv.x - uv.y * uv.y))) * settings.gain;
+	// fft_output[idx] = 
+	//     cx_mul(fft_output[idx],
+	//            cx_exp(2.f * PI * settings.dist *
+	//                   sqrt(inv_lambda_sq - uv.x * uv.x - uv.y * uv.y)));
+	fft_output[idx] = vec2(0);
 }

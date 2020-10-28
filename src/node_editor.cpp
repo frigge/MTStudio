@@ -456,6 +456,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 
 	Array<Vec2f> imageYPositions;
 	imageYPositions.resize(graph.imageNodes.size());
+	std::memset(imageYPositions.begin(), 0, imageYPositions.size() * sizeof(Vec2f));
 
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
 		const auto &dNode = graph.descriptorSetNodes[i];
@@ -480,6 +481,24 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			default: break;
 			}
 		}
+	}
+
+	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
+		const auto &rpNode = graph.renderPassNodes[i];
+		if (!renderGraphView.renderPassNodeMap.contains(rpNode.name))
+			continue;
+
+		for (const uint32_t imgIdx : rpNode.outputs) {
+			const auto &   imageNode = graph.imageNodes[imgIdx];
+			const Vec2f    rpPos =
+			    renderGraphView
+			        .nodes[renderGraphView.renderPassNodeMap[rpNode.name]]
+			        .rect.tl;
+			imageYPositions[imgIdx] += Vec2f(1, rpPos.y);
+			add_link(renderGraphView.renderPassNodeMap[rpNode.name],
+			         renderGraphView.imageNodeMap[imageNode.name]);
+		}
+
 	}
 
 	struct ImageOrderHelper

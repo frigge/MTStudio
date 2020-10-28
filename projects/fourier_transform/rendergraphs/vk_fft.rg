@@ -27,7 +27,7 @@
 		storageimages = fft_images/in:compute;
 
 [Module:update] path = modules/compute.rg;
-	shaderpath = shaders/ias_init.comp.spv;
+	shaderpath = shaders/ias_update.comp.spv;
 
 	[DescriptorSet:update/desc]
 		textures      = fft_images/out:compute;
@@ -46,40 +46,42 @@
 	io_buffer  = io_buffer;
 	image      = fft_images/in;
 
-[Module:propagation] path = modules/compute.rg;
-	shaderpath = shaders/f_propagation.comp.spv;
+[Module:lowpass] path = modules/compute.rg;
+	shaderpath = shaders/f_lowpass.comp.spv;
 	dependency = fft_test/fft_pass;
 
-	[DescriptorSet:propagation/desc]
+	[DescriptorSet:lowpass/desc]
 		storagebuffers = io_buffer:compute;
 		ubos           = settings:compute;
 
-[Module:lowpass] path = modules/compute.rg;
-	shaderpath = shaders/f_lowpass.comp.spv;
-	dependency = propagation/rp;
+[Module:propagation] path = modules/compute.rg;
+	shaderpath = shaders/f_propagation.comp.spv;
+	dependency = lowpass/rp;
 
-	[DescriptorSet:lowpass/desc]
+	[DescriptorSet:propagation/desc]
 		storagebuffers = io_buffer:compute;
 		ubos           = settings:compute;
 
 [Module:ifft_test] path = modules/ifft_computation.rg;
 	io_buffer  = io_buffer;
 	image      = fft_images/out;
-	dependency = lowpass/rp;
-	# dependency = propagation/rp;
+	# dependency = lowpass/rp;
+	dependency = propagation/rp;
 	# dependency = fft_test/fft_pass;
 
-[Image:radiance]
-	format = r32;
-	size   = 1024 1024;
+# [Image:radiance]
+# 	format = r32;
+# 	size   = 1024 1024;
 
-[DescriptorSet:output_radiance]
-	textures = radiance:allgraphics;
+# [DescriptorSet:output_radiance]
+# 	textures = radiance:allgraphics;
 
 [Module:copy_out] path = modules/fft_copy_image_from_buffer.rg;
 	fft_output = fft_images/out;
 	io_buffer  = io_buffer;
 	dependency = ifft_test/fft_pass;
+
+[Buffer:radiance_settings]
 
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
@@ -87,7 +89,8 @@
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
-		storageimages = radiance:compute;
+		storageimages = imgui/output:compute;
+		ubos          = radiance_settings;
 
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;

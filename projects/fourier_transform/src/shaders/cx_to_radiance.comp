@@ -6,12 +6,22 @@ layout (local_size_x = 64) in;
 layout (binding = 0)       uniform sampler2D input_image;
 layout (binding = 1, r32f) uniform image2D   output_image;
 
+layout (binding = 2) uniform Settings {
+	float range_start;
+	float range_end;
+} settings;
+
+
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = textureSize(input_image, 0).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	vec2 cx = texelFetch(input_image, coord, 0).rg;
+	vec2  cx   = texelFetch(input_image, coord, 0).rg;
+	float radiance = dot(cx, cx);
+	float gain = settings.range_end - settings.range_start;
+	radiance -= settings.range_start;
+	radiance /= gain;
 	imageStore(output_image, coord, vec4(dot(cx, cx)));
 }
