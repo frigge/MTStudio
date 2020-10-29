@@ -91,7 +91,13 @@ void fileDialog(bool *open, String *filepath)
 	}
 
 	for (const auto &p : fs::directory_iterator(current_path)) {
-		if (ImGui::Selectable(fs::path(p).filename().c_str(),
+		char fpath[256];
+#ifdef WIN32
+		wcstombs(fpath, fs::path(p).filename().c_str(), 256);
+#elif
+		strcpy(fpath, fs::path(p).filename().c_str());
+#endif
+		if (ImGui::Selectable(fpath,
 		                      fs::path(p) == current_path) ||
 		    fs::path(p) == selected_file) {
 			if (fs::is_directory(p)) {
@@ -100,7 +106,12 @@ void fileDialog(bool *open, String *filepath)
 				selected_file = p;
 				if (ImGui::IsMouseDoubleClicked(0)) {
 					*open     = false;
+#ifdef WIN32
+					wcstombs(fpath, fs::path(p).c_str(), 256);
+					*filepath = String(fpath);
+#elif
 					*filepath = String(fs::path(p).c_str());
+#endif
 				}
 			}
 		}

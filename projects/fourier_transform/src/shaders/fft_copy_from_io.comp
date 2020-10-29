@@ -5,6 +5,8 @@ layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
 layout(binding = 0, rg32f) uniform image2D out_image;
 
+#define TILE_SIZE 512
+
 layout(binding = 1) buffer fft_buffer {
 	vec2 fft_output[];
 };
@@ -16,11 +18,18 @@ void main() {
 		return;
 	}
 	
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-	coord = ivec2((vec2(1) - vec2(coord) / vec2(size)) * size);
-	// vec2 f = vec2(fft_output[idx * 2], fft_output[idx * 2 + 1]);
-	vec2 f = fft_output[idx];
+	ivec2 tiling = size / TILE_SIZE;
 
-	// imageStore(out_image, coord, vec4(dot(f, f), vec3(0)));
+	int t_x = (idx % (tiling.x * TILE_SIZE)) / TILE_SIZE;
+	int t_y = idx / (tiling.x * TILE_SIZE * TILE_SIZE);
+	int t_i = (t_x + t_y * tiling.x) * TILE_SIZE * TILE_SIZE;
+	
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	ivec2 coord_local = ivec2(coord.x % TILE_SIZE, coord.y % TILE_SIZE);
+	uint px_t_idx = coord_local.x + coord_local.y * TILE_SIZE;
+	uint data_offset = t_i + px_t_idx;
+
+	vec2 f = fft_output[data_offset];
+
 	imageStore(out_image, coord, vec4(f, vec2(0)));
 }

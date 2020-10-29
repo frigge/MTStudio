@@ -3,6 +3,8 @@
 
 #include "modules/wave_optics.glsl"
 
+#define TILE_SIZE 512
+
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
 layout(binding = 0, rg32f) uniform image2D input_image;
@@ -10,6 +12,9 @@ layout(binding = 1) buffer fft_buffer {
 	vec2 fft_input[];
 };
 
+uint idxInBox(ivec2 p, uint width) {
+	return p.x + p.y * width;
+}
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
@@ -18,7 +23,17 @@ void main() {
 		return;
 	}
 	
+	ivec2 tiling = size / TILE_SIZE;
+
+	int t_x = (idx % (tiling.x * TILE_SIZE)) / TILE_SIZE;
+	int t_y = idx / (tiling.x * TILE_SIZE * TILE_SIZE);
+	int t_i = (t_x + t_y * tiling.x) * TILE_SIZE * TILE_SIZE;
+	
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-	vec2 value = imageLoad(input_image, coord).rg / (size.x * size.y);
-	fft_input[idx] = value;
+	ivec2 coord_local = ivec2(coord.x % TILE_SIZE, coord.y % TILE_SIZE);
+	uint px_t_idx = coord_local.x + coord_local.y * TILE_SIZE;
+	uint data_offset = t_i + px_t_idx;
+
+	vec2 value = imageLoad(input_image, coord).rg / (TILE_SIZE * TILE_SIZE);
+	fft_input[data_offset] = value;
 }

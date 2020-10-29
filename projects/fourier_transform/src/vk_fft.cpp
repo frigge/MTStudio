@@ -1,5 +1,5 @@
-#include "rendergraph.h"
 #include "renderer.h"
+#include "rendergraph.h"
 #include "scene_config.h"
 
 #include "scene_config_parser.h"
@@ -63,15 +63,22 @@ void init_fft(RenderGraph::Graph &graph,
 	// Configuration + FFT application .
 	// FFT + iFFT sample code.
 	// Setting up FFT configuration for forward and inverse FFT.
-	config.numberBatches = 1;
+	/*config.numberBatches = 1;
 	config.FFTdim =
 	    inputImageNode.depth > 1 ? 3 : (inputImageNode.height > 1 ? 2 : 1);
 	config.size[0] = inputImageNode.width;
 	config.size[1] = inputImageNode.height;
-	config.size[2] = inputImageNode.depth;
+	config.size[2] = inputImageNode.depth;*/
+	auto tiles =
+	    glm::vec2(inputImageNode.width, inputImageNode.height) / 512.f;
+	config.FFTdim        = 2;
+	config.numberBatches = tiles.x * tiles.y;
+	config.size[0]       = 512;
+	config.size[1]       = 512;
+	config.size[2]       = 1;
 
-	config.performZeropadding[0] =
-	    true;  // Perform padding with zeros on GPU. Still need to
+	    config.performZeropadding[0] =
+	    false;  // Perform padding with zeros on GPU. Still need to
 	            // properly align input data (no need to fill padding
 	            // area with meaningful data) but this will increase
 	            // performance due to the lower amount of the memory
