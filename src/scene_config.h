@@ -145,7 +145,8 @@ struct Scene
 
 struct App
 {
-	Array<Experiment> experiments;
+	Array<Experiment>         experiments;
+	hashmap<String, uint32_t> experimentMap;
 
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>

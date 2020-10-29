@@ -25,7 +25,8 @@ void init(App &               app,
 {
 }
 
-void update(RenderGraph::Graph &graph,
+void update(App &               app,
+            RenderGraph::Graph &graph,
             Renderer &          renderer,
             uint32_t            idx,
             float               delta)

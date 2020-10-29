@@ -1,6 +1,7 @@
 #pragma once
 
 #include "str.h"
+#include "any.h"
 
 class GLFWwindow;
 
@@ -20,7 +21,8 @@ typedef void (*init_fn_t)(App &               app,
                           const SceneConfig & cfg);
 
 enum class GuiCallbackType;
-typedef void (*update_fn_t)(RenderGraph::Graph &, Renderer &, uint32_t, float);
+typedef void (*update_fn_t)(
+    App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 typedef bool (*gui_update_fn_t)(GuiCallbackType);
 
 struct MT_DLL_EXPORT Experiment
@@ -41,13 +43,14 @@ struct MT_DLL_EXPORT Experiment
 	              Renderer &          renderer,
 	              const SceneConfig & cfg);
 
-	void update(RenderGraph::Graph &, Renderer &, uint32_t, float);
+	void update(App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
 	void *   try_load();
 	uint64_t last_written();
 	void     reload();
 
 	String      filename;
+	Array<Any>  settings;
 	init_fn_t   init_fn{nullptr};
 	update_fn_t update_fn{nullptr};
 	void *      handle{nullptr};
@@ -55,7 +58,7 @@ struct MT_DLL_EXPORT Experiment
 };
 
 extern "C" void MT_DLL_EXPORT init_experiment(App &               app,
-                                GLFWwindow *        window,
-                                RenderGraph::Graph &graph,
-                                Renderer &          renderer,
-                                const SceneConfig & cfg);
+                                              GLFWwindow *        window,
+                                              RenderGraph::Graph &graph,
+                                              Renderer &          renderer,
+                                              const SceneConfig & cfg);

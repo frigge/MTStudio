@@ -94,7 +94,7 @@ void fileDialog(bool *open, String *filepath)
 		char fpath[256];
 #ifdef WIN32
 		wcstombs(fpath, fs::path(p).filename().c_str(), 256);
-#elif
+#else
 		strcpy(fpath, fs::path(p).filename().c_str());
 #endif
 		if (ImGui::Selectable(fpath,
@@ -109,7 +109,7 @@ void fileDialog(bool *open, String *filepath)
 #ifdef WIN32
 					wcstombs(fpath, fs::path(p).c_str(), 256);
 					*filepath = String(fpath);
-#elif
+#else
 					*filepath = String(fs::path(p).c_str());
 #endif
 				}
@@ -289,9 +289,10 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	     GuiCallbackType::PROPERTIES});
 }
 
-App *app_ = nullptr;
-
-void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx)
 {
 	{
 		auto &settingsBuffer = graph.getBufferNode("settings");
@@ -304,7 +305,7 @@ void update(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 		std::memcpy(mapper.data, &radianceSettings, sizeof(radianceSettings));
 	}
 	
-	auto s = app_->scenes[app_->active_scene].commonGPUState.s;
+	auto s = app.scenes[app.active_scene].commonGPUState.s;
 	graph.getRenderPassNode("init/rp").enable(graph, renderer, s == 0);
 	graph.getRenderPassNode("update/rp")
 	    .enable(graph, renderer, s > 0 && s < settings.max_steps);
@@ -327,7 +328,8 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
-void MT_DLL_EXPORT update(RenderGraph::Graph &graph,
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            idx,
                           float               delta);
@@ -338,15 +340,15 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	app_ = &app;
 	init_fft_test(app, graph, renderer);
 }
 
-void update(RenderGraph::Graph &graph,
+void update(App &               app,
+            RenderGraph::Graph &graph,
             Renderer &          renderer,
             uint32_t            idx,
             float               delta)
 {
-	update(graph, renderer, idx);
+	update(app, graph, renderer, idx);
 }
 }

@@ -1,3 +1,6 @@
-[Scene:vk_fft_experiment]
+[Scene]
 	rendergraph = rendergraphs/vk_fft.rg;
-	modules     = fourier_transform fourier_transform_test;
+	modules     = fourier_transform fft_copy_image fourier_transform_test;
+
+[FourierTransform]
+	tilesize = 1024 1024;

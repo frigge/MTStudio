@@ -8,8 +8,61 @@
 
 #include "vk_fft.h"
 
-void init_fft_computation(RenderGraph::Graph &graph, Renderer &renderer)
+namespace {
+	struct Settings
+	{
+		bool initialized = false;
+	} fft_state;
+}
+
+void init_fft_computation(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          const SceneConfig & cfg)
 {
+	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	experiment.settings.add(FFTSettings{});
+	auto &settings = cast<FFTSettings>(experiment.settings[0]);
+
+	for (auto node : cfg.nodes) {
+		if (node.type_string == "FourierTransform") {
+			for (auto &kv : node.settings) {
+				kv.value_parser.str = kv.value;
+				if (kv.key == "tilesize") {
+					settings.tile_size =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+				}
+			}
+		}
+	}
+
+	app.gui_callbacks.push_back(
+	    {[&app, &graph, &renderer, &settings]() {
+		     bool reset_fft = false;
+		     if (ImGui::CollapsingHeader("TileSize")) {
+			     static int tile_size_exp = 10;
+			     if (ImGui::RadioButton("256", settings.tile_size == 256)) {
+				     settings.tile_size = 256;
+					 reset_fft = true;
+			     }
+			     if (ImGui::RadioButton("512", settings.tile_size == 512)) {
+				     settings.tile_size = 512;
+					 reset_fft = true;
+			     }
+			     if (ImGui::RadioButton("1024", settings.tile_size == 1024)) {
+				     settings.tile_size = 1024;
+					 reset_fft = true;
+			     }
+				 reset_fft = ImGui::Checkbox("Zero Padding", &settings.zero_padding);
+		     }
+
+			 if (reset_fft) {
+				 fft_state.initialized = false;
+			 }
+		     return false;
+	     },
+	     GuiCallbackType::PROPERTIES});
+
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		const auto &passNode = graph.renderPassNodes[i];
 		if (passNode.name.endsWith("fft_in/rp") ||
@@ -28,8 +81,11 @@ void init_fft_computation(RenderGraph::Graph &graph, Renderer &renderer)
 
 			// Allocate buffer for the input data.
 			graph.bufferNodes[descNode.descriptors[1].idx].size =
-			    sizeof(float) * 2 * imgNode.width * imgNode.height * 4 *
+			    sizeof(float) * 2 * imgNode.width * imgNode.height *
 			    imgNode.depth;
+			if (settings.zero_padding) {
+				graph.bufferNodes[descNode.descriptors[1].idx].size *= 4;
+			}
 		}
 	}
 }
@@ -42,11 +98,15 @@ struct VkFFT_Setup
 
 hashmap<String, VkFFT_Setup> vkfft_passes;
 
-void init_fft(RenderGraph::Graph &graph,
+void init_fft(App &               app,
+              RenderGraph::Graph &graph,
               Renderer &          renderer,
               uint32_t            rpNodeIdx,
               bool                inverse)
 {
+	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	auto &settings = cast<FFTSettings>(experiment.settings[0]);
+
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
 	const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
@@ -54,6 +114,18 @@ void init_fft(RenderGraph::Graph &graph,
 	auto &inputImageNode = graph.imageNodes[descNode.imageViewMeta[0].imageIdx];
 	auto &ioBufferNode   = graph.bufferNodes[descNode.descriptors[1].idx];
 
+	if (vkfft_passes.contains(rpNode.name)) {
+		auto &setup = vkfft_passes[rpNode.name];
+		renderer.ctx.dev.waitIdle();
+		deleteVulkanFFT(&setup.app);
+		size_t size = sizeof(float) * 2 * inputImageNode.width *
+		              inputImageNode.height * inputImageNode.depth;
+		size = settings.zero_padding ? size * 4 : size;
+		ioBufferNode.size = size;
+		for (auto &buffer : ioBufferNode.buffers) {
+			buffer.resize(size);
+		}
+	}
 	vkfft_passes.insert(rpNode.name, VkFFT_Setup());
 	auto &setup = vkfft_passes[rpNode.name];
 
@@ -69,12 +141,12 @@ void init_fft(RenderGraph::Graph &graph,
 	config.size[0] = inputImageNode.width;
 	config.size[1] = inputImageNode.height;
 	config.size[2] = inputImageNode.depth;*/
-	auto tiles =
-	    glm::vec2(inputImageNode.width, inputImageNode.height) / 512.f;
+	auto tiles = glm::vec2(inputImageNode.width, inputImageNode.height) /
+	             float(settings.tile_size);
 	config.FFTdim        = 2;
 	config.numberBatches = tiles.x * tiles.y;
-	config.size[0]       = 512;
-	config.size[1]       = 512;
+	config.size[0]       = settings.tile_size;
+	config.size[1]       = settings.tile_size;
 	config.size[2]       = 1;
 
 	    config.performZeropadding[0] =
@@ -84,7 +156,7 @@ void init_fft(RenderGraph::Graph &graph,
 	            // performance due to the lower amount of the memory
 	            // reads/writes and omitting sequences only consisting
 	            // of zeros.
-	config.performZeropadding[1] = true;
+	config.performZeropadding[1] = false;
 	config.performZeropadding[2] = false;
 	config.performConvolution =
 	    false;                  // Perform convolution with precomputed kernel.
@@ -152,18 +224,6 @@ void init_fft(RenderGraph::Graph &graph,
 	}
 }
 
-void enable_fft_computation(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
-		const auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("ifft_pass")) {
-			init_fft(graph, renderer, i, true);
-		} else if (rpNode.name.endsWith("fft_pass")) {
-			init_fft(graph, renderer, i, false);
-		}
-	}
-}
-
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -171,29 +231,38 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
-void MT_DLL_EXPORT update(RenderGraph::Graph &graph,
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            idx,
                           float               delta);
 
-void init(App &               /*app*/,
-          GLFWwindow *        /*window*/,
+void init(App &app,
+          GLFWwindow * /*window*/,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
-          const SceneConfig & /*cfg*/)
+          const SceneConfig & cfg)
 {
-	init_fft_computation(graph, renderer);
+	init_fft_computation(app, graph, renderer, cfg);
 }
 
-void update(RenderGraph::Graph &graph,
+void update(App &               app,
+            RenderGraph::Graph &graph,
             Renderer &          renderer,
             uint32_t            idx,
             float               delta)
 {
-	static bool initialized = false;
-	if (!initialized) {
-		initialized = true;
-		enable_fft_computation(graph, renderer);
+	if (!fft_state.initialized) {
+		fft_state.initialized = true;
+
+		for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+			const auto &rpNode = graph.renderPassNodes[i];
+			if (rpNode.name.endsWith("ifft_pass")) {
+				init_fft(app, graph, renderer, i, true);
+			} else if (rpNode.name.endsWith("fft_pass")) {
+				init_fft(app, graph, renderer, i, false);
+			}
+		}
 	}
 }
 }

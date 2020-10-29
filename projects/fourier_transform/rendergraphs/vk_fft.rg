@@ -36,10 +36,13 @@
 	[RenderPass:update/rp]
 		enabled = false;
 
+[Buffer:fft_copy_settings]
+
 [Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = fft_images/in;
 	io_buffer  = io_buffer;
 	dependency = init/rp update/rp;
+	settings   = fft_copy_settings;
 
 [Module:fft_test] path = modules/fft_computation.rg;
 	dependency = copy_in/fft_in/rp;
@@ -80,6 +83,7 @@
 	fft_output = fft_images/out;
 	io_buffer  = io_buffer;
 	dependency = ifft_test/fft_pass;
+	settings   = fft_copy_settings;
 
 [Buffer:radiance_settings]
 
@@ -90,7 +94,7 @@
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
 		storageimages = imgui/output:compute;
-		ubos          = radiance_settings;
+		ubos          = radiance_settings:compute;
 
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;

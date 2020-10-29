@@ -49,7 +49,7 @@ void update(App &               app,
 		if (experiment.load_time != experiment.last_written())
 			experiment.reload();
 
-		experiment.update(graph, renderer, idx, delta);
+		experiment.update(app, graph, renderer, idx, delta);
 	}
 }
 App app;

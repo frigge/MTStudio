@@ -45,7 +45,8 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
-void MT_DLL_EXPORT update(RenderGraph::Graph &graph,
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            idx,
                           float               delta);
@@ -60,7 +61,8 @@ void init(App &               app,
 	init_gabor_kernel_test(app, window, graph, renderer, cfg);
 }
 
-void update(RenderGraph::Graph &graph,
+void update(App &               app,
+            RenderGraph::Graph &graph,
             Renderer &          renderer,
             uint32_t            idx,
             float               delta)

@@ -73,7 +73,7 @@ struct Settings
 void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 {
 	size_t size = img.width * 1 * img.depth * 4;
-	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
 	                     size * sizeof(float),
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
@@ -283,7 +283,7 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	StagingBuffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	StagingBuffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
 	                            instanceDataBuffer.buffers[0].ref.size);
 
 	{

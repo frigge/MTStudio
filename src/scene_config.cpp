@@ -336,7 +336,7 @@ void downloadImage(const Renderer &renderer,
 			break;
 	}
 
-	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
 	                     size.x * size.y * size_per_pixel,
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
