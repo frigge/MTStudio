@@ -248,7 +248,7 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &radianceSettingsBuffer = graph.getBufferNode("radiance_settings");
 	radianceSettingsBuffer.size = sizeof(radianceSettings);
 
-	app.default_output = "output_radiance";
+	// app.default_output = "output_radiance";
 	auto &imageNode = graph.getImageNode("fft_images/in");
 	aperture_tx =
 	    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT};

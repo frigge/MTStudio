@@ -537,6 +537,17 @@ void layout_nodes(const RenderGraph::Graph &graph)
 
 void center_view()
 {
+	auto view_rect = renderGraphView.view.size();
+	view_rect *= 0.8;
+	Vec2f scale = renderGraphView.bounding_rect.size() / view_rect;
+
+	float final_scale = scale.x;
+	if (scale.y > scale.x) {
+		final_scale = scale.y;
+	} 
+
+	renderGraphView.view *= final_scale;
+
 	Vec2f offset =
 	    renderGraphView.view.center() - renderGraphView.bounding_rect.center();
 	renderGraphView.view -= offset;
@@ -642,8 +653,6 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 
 	// draw_overview();
 	any_node_hovered = draw_nodes(graph, renderer);
-
-	ImGui::Text("any node hovered: %s", any_node_hovered ? "true" : "false");
 
 	ImGui::End();
 }

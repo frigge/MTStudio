@@ -28,7 +28,7 @@ void init_fft_computation(RenderGraph::Graph &graph, Renderer &renderer)
 
 			// Allocate buffer for the input data.
 			graph.bufferNodes[descNode.descriptors[1].idx].size =
-			    sizeof(float) * 2 * imgNode.width * imgNode.height *
+			    sizeof(float) * 2 * imgNode.width * imgNode.height * 4 *
 			    imgNode.depth;
 		}
 	}
@@ -71,13 +71,13 @@ void init_fft(RenderGraph::Graph &graph,
 	config.size[2] = inputImageNode.depth;
 
 	config.performZeropadding[0] =
-	    false;  // Perform padding with zeros on GPU. Still need to
+	    true;  // Perform padding with zeros on GPU. Still need to
 	            // properly align input data (no need to fill padding
 	            // area with meaningful data) but this will increase
 	            // performance due to the lower amount of the memory
 	            // reads/writes and omitting sequences only consisting
 	            // of zeros.
-	config.performZeropadding[1] = false;
+	config.performZeropadding[1] = true;
 	config.performZeropadding[2] = false;
 	config.performConvolution =
 	    false;                  // Perform convolution with precomputed kernel.

@@ -33,9 +33,9 @@ void main()
 	// float lambda = wave_mag * settings.lambda;
 	// float inv_lambda_sq = 1.f/lambda;
 	float inv_lambda_sq = 2.f;
-	// fft_output[idx] = 
-	//     cx_mul(fft_output[idx],
-	//            cx_exp(2.f * PI * settings.dist *
-	//                   sqrt(inv_lambda_sq - uv.x * uv.x - uv.y * uv.y)));
-	fft_output[idx] = vec2(0);
+	fft_output[idx] = 
+	    cx_mul(fft_output[idx],
+	           cx_exp(2.f * PI * settings.dist *
+	                  sqrt(inv_lambda_sq - uv.x * uv.x - uv.y * uv.y)));
+	// fft_output[idx] = vec2(0);
 }
