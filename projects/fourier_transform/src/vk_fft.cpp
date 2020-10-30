@@ -37,8 +37,12 @@ void init_fft_computation(App &               app,
 	}
 
 	app.gui_callbacks.push_back(
-	    {[&app, &graph, &renderer, &settings]() {
+	    {[&app, &graph, &renderer]() {
 		     bool reset_fft = false;
+		     auto &experiment =
+		         app.experiments[app.experimentMap["fourier_transform"]];
+		     experiment.settings.add(FFTSettings{});
+		     auto &settings = cast<FFTSettings>(experiment.settings[0]);
 		     if (ImGui::CollapsingHeader("TileSize")) {
 			     static int tile_size_exp = 10;
 			     if (ImGui::RadioButton("256", settings.tile_size == 256)) {
@@ -53,12 +57,13 @@ void init_fft_computation(App &               app,
 				     settings.tile_size = 1024;
 					 reset_fft = true;
 			     }
-				 reset_fft = ImGui::Checkbox("Zero Padding", &settings.zero_padding);
+				 reset_fft |= ImGui::Checkbox("Zero Padding", &settings.zero_padding);
 		     }
 
 			 if (reset_fft) {
-				 fft_state.initialized = false;
-			 }
+			     app.reset             = true;
+			     fft_state.initialized = false;
+		     }
 		     return false;
 	     },
 	     GuiCallbackType::PROPERTIES});
@@ -141,21 +146,25 @@ void init_fft(App &               app,
 	config.size[0] = inputImageNode.width;
 	config.size[1] = inputImageNode.height;
 	config.size[2] = inputImageNode.depth;*/
-	auto tiles = glm::vec2(inputImageNode.width, inputImageNode.height) /
-	             float(settings.tile_size);
+	uint32_t tile_cnt = inputImageNode.width * inputImageNode.height /
+	                    (settings.tile_size * settings.tile_size);
 	config.FFTdim        = 2;
-	config.numberBatches = tiles.x * tiles.y;
-	config.size[0]       = settings.tile_size;
-	config.size[1]       = settings.tile_size;
-	config.size[2]       = 1;
+	config.numberBatches = tile_cnt;
+	uint32_t imageSize = settings.tile_size;
+	if (settings.zero_padding) {
+		imageSize *= 2;
+	}
+	config.size[0] = imageSize;
+	config.size[1] = imageSize;
+	config.size[2] = 1;
 
-	    config.performZeropadding[0] =
-	    false;  // Perform padding with zeros on GPU. Still need to
-	            // properly align input data (no need to fill padding
-	            // area with meaningful data) but this will increase
-	            // performance due to the lower amount of the memory
-	            // reads/writes and omitting sequences only consisting
-	            // of zeros.
+	config.performZeropadding[0] =
+	    false;  // Perform padding with zeros on GPU. Still need
+	            // to properly align input data (no need to fill
+	            // padding area with meaningful data) but this
+	            // will increase performance due to the lower
+	            // amount of the memory reads/writes and
+	            // omitting sequences only consisting of zeros.
 	config.performZeropadding[1] = false;
 	config.performZeropadding[2] = false;
 	config.performConvolution =
@@ -197,29 +206,8 @@ void init_fft(App &               app,
 	auto &pass = renderer.passes[rpNodeIdx];
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto cmd = pass.beginSubCommandBuffer(i);
-		// Initialize applications. This function loads shaders, creates
-		// pipeline and configures FFT based on configuration file. No
-		// buffer allocations inside VkFFT library.
-		// Submit FFT+iFFT
-		vk::BufferMemoryBarrier barrier;
-		barrier.setSrcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
-		    .setDstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
-		    .setBuffer(ioBufferNode.bufferRefs[i].vkbuffer)
-		    .setOffset(0)
-		    .setSize(ioBufferNode.size);
-		cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
-		                    vk::PipelineStageFlagBits::eAllCommands,
-		                    {},
-		                    {},
-		                    barrier,
-		                    {});
 		VkFFTAppend(&setup.app, cmd);
-		cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
-		                    vk::PipelineStageFlagBits::eAllCommands,
-		                    {},
-		                    {},
-		                    barrier,
-		                    {});
+		ioBufferNode.buffers[i].memoryBarrier(cmd);
 		cmd.end();
 	}
 }

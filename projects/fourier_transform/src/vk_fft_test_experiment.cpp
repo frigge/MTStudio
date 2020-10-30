@@ -25,7 +25,7 @@ struct GPUSettings
 
 struct Settings
 {
-	int max_steps = 4;
+	int max_steps = 0;
 } settings;
 
 struct RadianceSettings
@@ -278,7 +278,7 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			                                   0.1f,
 			                                   radianceSettings.range_start);
 			     app.reset |= ImGui::SliderInt(
-			         "maxSteps", &settings.max_steps, 0, 1000000);
+			         "maxSteps", &settings.max_steps, 0, 16);
 				 app.reset |= ImGui::DragFloat("lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
 		     }
 		     if (ImGui::CollapsingHeader("aperture")) {

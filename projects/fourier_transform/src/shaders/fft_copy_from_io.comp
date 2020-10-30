@@ -10,8 +10,13 @@ layout(binding = 1) buffer fft_buffer {
 };
 
 layout(binding = 2) uniform Settings {
-	int tile_size;
-} settings;
+	int  tile_size;
+	bool zero_padding;
+}
+settings;
+
+#include "modules/tiling.glsl"
+#include "modules/random.glsl"
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
@@ -19,20 +24,16 @@ void main() {
 	if(idx >= size.x * size.y) {
 		return;
 	}
-	
-	ivec2 tiling = size / ivec2(settings.tile_size);
 
-	int t_x = (idx % (tiling.x * settings.tile_size)) / settings.tile_size;
-	int t_y = idx / (tiling.x * settings.tile_size * settings.tile_size);
-	int t_i = (t_x + t_y * tiling.x) * settings.tile_size * settings.tile_size;
-	
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-	ivec2 coord_local = ivec2(coord.x % settings.tile_size, coord.y % settings.tile_size);
-	coord_local = ivec2((vec2(1) - coord_local / vec2(settings.tile_size)) * vec2(settings.tile_size));
-	uint px_t_idx = coord_local.x + coord_local.y * settings.tile_size;
-	uint data_offset = t_i + px_t_idx;
+	TileCoordinate coord =
+	    tiled_coord(size, settings.tile_size, settings.zero_padding);
+	vec2 f = fft_output[coord.idx];
 
-	vec2 f = fft_output[data_offset];
-
-	imageStore(out_image, coord, vec4(f, vec2(0)));
+	// flip coords since, somehow, fft flips the image
+	coord.tile_local =
+	    ivec2((1.f - vec2(coord.tile_local) / vec2(settings.tile_size)) *
+	          settings.tile_size);
+	imageStore(out_image,
+	           coord.tile * ivec2(settings.tile_size) + coord.tile_local,
+	           vec4(f, vec2(0)));
 }
