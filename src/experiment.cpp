@@ -37,6 +37,7 @@ Experiment::Experiment(Experiment &&other) :
     handle(std::move(other.handle)),
     init_fn(std::move(other.init_fn)),
     update_fn(std::move(other.update_fn)),
+    destruct_fn(std::move(other.destruct_fn)),
     load_time(std::move(other.load_time))
 {
 	other.handle = nullptr;
@@ -48,6 +49,7 @@ Experiment & Experiment::operator=(Experiment &&other)
 	settings     = std::move(other.settings);
 	init_fn      = std::move(other.init_fn);
 	update_fn    = std::move(other.update_fn);
+	destruct_fn  = std::move(other.destruct_fn);
 	handle       = std::move(other.handle);
 	load_time    = std::move(other.load_time);
 	other.handle = nullptr;

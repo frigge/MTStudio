@@ -95,13 +95,8 @@ void init_fft_computation(App &               app,
 	}
 }
 
-struct VkFFT_Setup
-{
-	VkFFTConfiguration config;
-	VkFFTApplication   app;
-};
-
-hashmap<String, VkFFT_Setup> vkfft_passes;
+Array<VkFFTApplication> fft_applications;
+hashmap<String, uint32_t> vkfft_passes;
 
 void init_fft(App &               app,
               RenderGraph::Graph &graph,
@@ -117,25 +112,38 @@ void init_fft(App &               app,
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
 
 	auto &inputImageNode = graph.imageNodes[descNode.imageViewMeta[0].imageIdx];
-	auto &ioBufferNode   = graph.bufferNodes[descNode.descriptors[1].idx];
+	uint32_t ioBufferIdx = descNode.descriptors[1].idx;
+	auto &ioBufferNode   = graph.bufferNodes[ioBufferIdx];
 
 	if (vkfft_passes.contains(rpNode.name)) {
-		auto &setup = vkfft_passes[rpNode.name];
+		auto &fftApp = fft_applications[vkfft_passes[rpNode.name]];
 		renderer.ctx.dev.waitIdle();
-		deleteVulkanFFT(&setup.app);
+		deleteVulkanFFT(&fftApp);
 		size_t size = sizeof(float) * 2 * inputImageNode.width *
 		              inputImageNode.height * inputImageNode.depth;
 		size = settings.zero_padding ? size * 4 : size;
 		ioBufferNode.size = size;
-		for (auto &buffer : ioBufferNode.buffers) {
-			buffer.resize(size);
+		ioBufferNode.buffers.clear();
+		ioBufferNode.bufferRefs.clear();
+		ioBufferNode.create(&graph, &renderer);
+
+		for (auto &descNode : graph.descriptorSetNodes) {
+			for (auto &desc : descNode.descriptors) {
+				if (desc.type == vk::DescriptorType::eStorageBuffer &&
+				    desc.idx == ioBufferIdx) {
+					auto &d = renderer.descriptorSets[descNode.idx];
+					d.buffers[0] = ioBufferNode.buffers[0].ref;
+					d.buffers[1] = ioBufferNode.buffers[0].ref;
+					d.updateDescriptorSets(renderer.ctx);
+				}
+			}
 		}
 	}
-	vkfft_passes.insert(rpNode.name, VkFFT_Setup());
-	auto &setup = vkfft_passes[rpNode.name];
+	vkfft_passes.insert(rpNode.name, fft_applications.size());
+	fft_applications.add(defaultVkFFTApplication);
+	auto &fftApp = fft_applications.last();
 
-	setup.config = defaultVkFFTConfiguration;
-	auto &config = setup.config;
+	auto config = defaultVkFFTConfiguration;
 	strcpy(config.shaderPath, "../lib/VkFFT/shaders/");
 	// Configuration + FFT application .
 	// FFT + iFFT sample code.
@@ -201,16 +209,20 @@ void init_fft(App &               app,
 	config.outputBufferSize = &ioBufferNode.size;
 
 	// Initialize each app.
-	initializeVulkanFFT(&setup.app, config);
+	initializeVulkanFFT(&fftApp, config);
 
 	auto &pass = renderer.passes[rpNodeIdx];
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto cmd = pass.beginSubCommandBuffer(i);
-		VkFFTAppend(&setup.app, cmd);
-		ioBufferNode.buffers[i].memoryBarrier(cmd);
+		VkFFTAppend(&fftApp, cmd);
+		ioBufferNode
+		    .buffers[std::min(ioBufferNode.buffers.size() - 1, size_t(i))]
+		    .memoryBarrier(cmd);
 		cmd.end();
 	}
 }
+
+Renderer *renderer_ = nullptr;
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -218,6 +230,8 @@ void MT_DLL_EXPORT init(App &               app,
                         RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
+
+void MT_DLL_EXPORT destruct();
 
 void MT_DLL_EXPORT update(App &               app,
                           RenderGraph::Graph &graph,
@@ -231,7 +245,17 @@ void init(App &app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
+	renderer_ = &renderer;
 	init_fft_computation(app, graph, renderer, cfg);
+}
+
+void destruct()
+{
+	for (auto &fftApp : fft_applications) {
+		renderer_->ctx.dev.waitIdle();
+		//this crashes for whatever reason
+		//deleteVulkanFFT(&fftApp);
+	}
 }
 
 void update(App &               app,

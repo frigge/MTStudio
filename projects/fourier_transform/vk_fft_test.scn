@@ -1,6 +1,6 @@
 [Scene]
 	rendergraph = rendergraphs/vk_fft.rg;
-	modules     = shader_watcher fourier_transform fft_copy_image fourier_transform_test;
+	modules     = fourier_transform fft_copy_image fourier_transform_test;
 
 [FourierTransform]
 	tilesize = 1024 1024;
