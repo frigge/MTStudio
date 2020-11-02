@@ -115,8 +115,10 @@ void init_fft(App &               app,
 	uint32_t ioBufferIdx = descNode.descriptors[1].idx;
 	auto &ioBufferNode   = graph.bufferNodes[ioBufferIdx];
 
+	uint32_t appIdx = ~0u;
 	if (vkfft_passes.contains(rpNode.name)) {
-		auto &fftApp = fft_applications[vkfft_passes[rpNode.name]];
+		appIdx       = vkfft_passes[rpNode.name];
+		auto &fftApp = fft_applications[appIdx];
 		renderer.ctx.dev.waitIdle();
 		deleteVulkanFFT(&fftApp);
 		size_t size = sizeof(float) * 2 * inputImageNode.width *
@@ -139,9 +141,12 @@ void init_fft(App &               app,
 			}
 		}
 	}
-	vkfft_passes.insert(rpNode.name, fft_applications.size());
-	fft_applications.add(defaultVkFFTApplication);
-	auto &fftApp = fft_applications.last();
+	else {
+		appIdx = fft_applications.size();
+		fft_applications.add(defaultVkFFTApplication);
+	}
+	vkfft_passes.insert(rpNode.name, appIdx);
+	auto &fftApp = fft_applications[appIdx];
 
 	auto config = defaultVkFFTConfiguration;
 	strcpy(config.shaderPath, "../lib/VkFFT/shaders/");
@@ -254,7 +259,7 @@ void destruct()
 	for (auto &fftApp : fft_applications) {
 		renderer_->ctx.dev.waitIdle();
 		//this crashes for whatever reason
-		//deleteVulkanFFT(&fftApp);
+		deleteVulkanFFT(&fftApp);
 	}
 }
 

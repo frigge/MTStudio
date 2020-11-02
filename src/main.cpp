@@ -363,6 +363,7 @@ int main(int argc, char **argv)
 			graph.configureRenderer(&renderer);
 			mainLoop(app, window, graph, renderer);
 			renderer.ctx.dev.waitIdle();
+			app.gui_callbacks.clear();
 			app.experiments.clear();
 		}
 	}
