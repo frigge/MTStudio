@@ -247,6 +247,10 @@ void aperture_image_gui(App &               app,
 	if (ImGui::Checkbox("Forward + Inverse", &inverse)) {
 		renderer.passes[graph.renderPassNodeMap["ifft_test/fft_pass"]].enabled =
 		    inverse;
+
+		RenderGraph::create_layout_transitions(graph, graph.queues[0]);
+		graph.fillCommandBuffers(&renderer);
+
 		app.reset = true;
 	}
 }
@@ -289,6 +293,28 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	     GuiCallbackType::PROPERTIES});
 }
 
+void enable_renderpass(RenderGraph::Graph &graph,
+                       Renderer &          renderer,
+                       uint32_t            idx,
+                       const char *        name,
+                       bool                enable)
+{
+	auto &rpNode = graph.getRenderPassNode(name);
+	uint32_t rpIdx = graph.renderPassNodeMap[name];
+
+	bool was_enabled = rpNode.enabled && renderer.passes[rpIdx].enabled;
+
+	if (enable == was_enabled) return;
+
+	//TODO too lazy to find the renderpasses i actually need to re
+	//record, so just re record everything. For each image that is
+	//used in this renderpass the set of transitions in the previous
+	//and next renderpass have potentially changed
+	for (auto &node : graph.renderPassNodes) {
+		node.fillCommandBuffer(&graph, &renderer, idx);
+	}
+}
+
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
@@ -306,17 +332,16 @@ void update(App &               app,
 	}
 	
 	auto s = app.scenes[app.active_scene].commonGPUState.s;
-	graph.getRenderPassNode("init/rp").enable(graph, renderer, s == 0);
-	graph.getRenderPassNode("update/rp")
-	    .enable(graph, renderer, s > 0 && s < settings.max_steps);
+	enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
+	enable_renderpass(
+	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
 
 	for (const char *name : {"propagation/rp",
 	                         // "ifft_test/fft_pass",
 	                         // "lowpass/rp"
 	                         // "fft_test/fft_pass"
 				}) {
-		graph.getRenderPassNode(name).enable(
-		    graph, renderer, s < settings.max_steps);
+		enable_renderpass(graph, renderer, idx, name, s < settings.max_steps);
 	}
 }
 }

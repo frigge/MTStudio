@@ -58,6 +58,8 @@ void Experiment::close()
 {
 	if (!handle) return;
 
+	if (destruct_fn) destruct_fn();
+
 #ifdef linux
 	dlclose(handle);
 #elif defined(WIN32)
@@ -106,7 +108,8 @@ void *Experiment::try_load()
 		assert(false);
 		exit(EXIT_FAILURE);
 	}
-	update_fn = (update_fn_t)dlsym(new_handle, "update");
+	update_fn   = (update_fn_t)dlsym(new_handle, "update");
+	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
 	new_handle = LoadLibraryA(filename.begin());
@@ -117,6 +120,8 @@ void *Experiment::try_load()
 
 	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
 	update_fn = (update_fn_t)GetProcAddress((HMODULE)new_handle, "update");
+	destruct_fn =
+	    (destruct_fn_t)GetProcAddress((HMODULE)new_handle, "destruct");
 #endif
 	load_time = last_written();
 	if (load_time == old_load_time) {

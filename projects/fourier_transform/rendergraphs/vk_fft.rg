@@ -75,8 +75,8 @@
 [Module:copy_out] path = modules/fft_copy_image_from_buffer.rg;
 	fft_output = fft_images/out;
 	io_buffer  = io_buffer;
-	dependency = ifft_test/fft_pass;
-	# dependency = copy_in/fft_in/rp;
+	# dependency = ifft_test/fft_pass;
+	dependency = copy_in/fft_in/rp;
 	settings   = fft_copy_settings;
 
 [Buffer:radiance_settings]
