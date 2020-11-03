@@ -1,6 +1,7 @@
 [Image:aperture]
-	size  = 1024 1024;
-	format = r32;
+	size                 = 1024 1024;
+	format               = r32;
+	transfer_destination = true;
 
 [Module:fft_images] path = modules/fft_images.rg;
 	width  = 1024;
