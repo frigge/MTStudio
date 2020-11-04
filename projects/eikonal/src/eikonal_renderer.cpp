@@ -102,7 +102,6 @@ void step_eikonal_wavefront(RenderGraph::Graph &graph,
 	                         renderer.ctx.graphicsQueue};
 }
 
-
 enum NodeType
 {
 	NODETYPE_Settings,

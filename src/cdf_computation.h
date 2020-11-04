@@ -19,7 +19,7 @@ inline void copy_image(vk::CommandBuffer cmd,
 	    .setOldLayout(oldLayout)
 	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
 
-	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	cmd.pipelineBarrier(StageFlags::eAllCommands,
 	                    StageFlags::eTransfer,
 	                    {},
 	                    {},

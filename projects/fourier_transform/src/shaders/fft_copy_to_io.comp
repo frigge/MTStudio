@@ -27,11 +27,8 @@ void main() {
 
 	TileCoordinate coord =
 	    tiled_coord(size, settings.tile_size, settings.zero_padding);
-	vec2 value =
-	    imageLoad(input_image,
-	              coord.tile * ivec2(settings.tile_size) + coord.tile_local)
-	        .rg /
-	    (settings.tile_size * settings.tile_size);
+	ivec2 co = coord.tile * ivec2(settings.tile_size) + coord.tile_local;
+	vec2 value = imageLoad(input_image, co).rg;
 
 	fft_input[coord.idx] = value;
 }

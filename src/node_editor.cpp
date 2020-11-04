@@ -76,11 +76,22 @@ struct Rect
 	}
 };
 
+enum class NodeType
+{
+	Overlay,
+	RenderPass,
+	Pipeline,
+	DescriptorSet,
+	Image,
+	Buffer
+};
+
 struct Node
 {
 	String   name;
 	Rect     rect;
 	uint32_t color;
+	NodeType type;
 	bool     enabled;
 	bool     is_overlay_node;
 };
@@ -169,7 +180,7 @@ bool is_node_hovered(int i)
 	       !renderGraphView.nodes[i].is_overlay_node;
 }
 
-bool draw_node(int i)
+bool draw_node(RenderGraph::Graph &graph, int i)
 {
 	auto &node = renderGraphView.nodes[i];
 
@@ -223,6 +234,19 @@ bool draw_node(int i)
 	} else {
 		ImGui::BeginTooltip();
 		ImGui::Text("%s", node.name.begin());
+		switch (node.type) {
+		case NodeType::Pipeline: {
+			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
+			ImGui::Text("Compute Threads: %i", pipelineNode.compute_threads);
+			break;
+		}
+		case NodeType::Image: {
+			auto &imageNode = graph.getImageNode(node.name.begin());
+			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
+			break;
+		}
+		default: break;
+		}
 		ImGui::EndTooltip();
 	}
 	return hovered;
@@ -255,7 +279,7 @@ bool draw_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 
 	bool any_node_hovered = false;
 	for (uint32_t i = 0; i < renderGraphView.nodes.size(); ++i) {
-		any_node_hovered |= draw_node(i);
+		any_node_hovered |= draw_node(graph, i);
 	}
 
 	return any_node_hovered;
@@ -312,8 +336,12 @@ void layout_nodes(const RenderGraph::Graph &graph)
 
 		uint32_t queueRectIdx = renderGraphView.nodes.size();
 		String name = String().format("Queue %i", queueIdx);
-		renderGraphView.nodes.add(
-		    {name, queueRect, IM_COL32(80, 50, 20, 100), true, true});
+		renderGraphView.nodes.add({name,
+		                           queueRect,
+		                           IM_COL32(80, 50, 20, 100),
+		                           NodeType::Overlay,
+		                           true,
+		                           true});
 
 		Stack<String>   moduleNames;
 		Stack<uint32_t> moduleNodeIdx;
@@ -360,6 +388,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				renderGraphView.nodes.add({newModuleName,
 				                           {nodeRect.tl, -FLT_MAX},
 				                           moduleColor.col_int,
+										   NodeType::Overlay,
 				                           true,
 				                           true});
 				nodeRect += Vec2f(0, 20);
@@ -372,6 +401,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			renderGraphView.nodes.add({rpNode.name,
 			                           nodeRect,
 			                           IM_COL32(200, 150, 150, 255),
+									   NodeType::RenderPass,
 			                           true,
 			                           false});
 
@@ -391,6 +421,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				renderGraphView.nodes.add({pipeNode.name,
 				                           nodeRect,
 				                           IM_COL32(150, 200, 150, 255),
+										   NodeType::Pipeline,
 				                           true,
 				                           false});
 				for (uint32_t dIdx = 0; dIdx < pipeNode.descriptorSets.size();
@@ -413,6 +444,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 					renderGraphView.nodes.add({descriptorSetNode.name,
 					                           nodeRect,
 					                           IM_COL32(150, 150, 200, 255),
+											   NodeType::DescriptorSet,
 					                           true,
 					                           false});
 				}
@@ -448,6 +480,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		renderGraphView.nodes.add({imageNode.name,
 		                           nodeRect,
 		                           IM_COL32(150, 200, 200, 255),
+								   NodeType::Image,
 		                           true,
 		                           false});
 
