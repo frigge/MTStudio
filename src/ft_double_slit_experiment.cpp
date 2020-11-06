@@ -228,29 +228,30 @@ void init_double_slit_test(App &               app,
 		    }
 	    });
 	auto &partNode      = graph.getRenderPassNode("aperture_partitioning/rp");
-	partNode.customDraw = [&partNode](RenderGraph::Graph *graph,
-	                                  Renderer *          renderer,
-	                                  uint32_t            i) {
-		uint32_t renderPassIdx = graph->renderPassNodeMap[partNode.name];
-		auto &   pass          = renderer->passes[renderPassIdx];
-		auto     cmd           = pass.beginSubCommandBuffer(i);
-		partNode.preTransitions(graph, renderer, i);
-		for (uint32_t pipelineIdx : partNode.pipelines) {
-			auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
-			auto &pipeline     = renderer->computePipelines[pipelineNode.idx];
-			for (uint32_t lvl = 0; lvl < 8; lvl++) {
-				cmd.pushConstants(*pipeline.pipelineLayout,
-				                  vk::ShaderStageFlagBits::eCompute,
-				                  0,
-				                  sizeof(uint32_t),
-				                  &lvl);
-				pipelineNode.execute(
-				    graph, renderer, i, cmd, partNode.width, partNode.height);
-			}
-		}
-		partNode.postTransitions(graph, renderer, i);
-		cmd.end();
-	};
+	//TODO
+	// partNode.customDraw = [&partNode](RenderGraph::Graph *graph,
+	//                                   Renderer *          renderer,
+	//                                   uint32_t            i) {
+	// 	uint32_t renderPassIdx = graph->renderPassNodeMap[partNode.name];
+	// 	auto &   pass          = renderer->passes[renderPassIdx];
+	// 	auto     cmd           = pass.beginSubCommandBuffer(i);
+	// 	partNode.preTransitions(graph, renderer, i);
+	// 	for (uint32_t pipelineIdx : partNode.pipelines) {
+	// 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
+	// 		auto &pipeline     = renderer->computePipelines[pipelineNode.idx];
+	// 		for (uint32_t lvl = 0; lvl < 8; lvl++) {
+	// 			cmd.pushConstants(*pipeline.pipelineLayout,
+	// 			                  vk::ShaderStageFlagBits::eCompute,
+	// 			                  0,
+	// 			                  sizeof(uint32_t),
+	// 			                  &lvl);
+	// 			pipelineNode.execute(
+	// 			    graph, renderer, i, cmd, partNode.width, partNode.height);
+	// 		}
+	// 	}
+	// 	partNode.postTransitions(graph, renderer, i);
+	// 	cmd.end();
+	// };
 
 	app.gui_callbacks.push_back({[&renderer, &graph, &app]() {
 		    if (ImGui::CollapsingHeader("Kinoform")) {

@@ -2,7 +2,6 @@ add_experiment(double_slit
   src/wave_optics.cpp
   src/double_slit_experiment.cpp
   ${CMAKE_SOURCE_DIR}/src/deferred_rendering.cpp
-  ${CMAKE_SOURCE_DIR}/src/mip_generation.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_partitioning.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_diffraction.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffraction_spheremap.comp

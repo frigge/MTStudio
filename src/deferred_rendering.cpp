@@ -83,23 +83,24 @@ void material_gui(App &               app,
 void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &outputNode = graph.getRenderPassNode("output");
-	outputNode.customDraw =
-	    [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
-		    auto &renderPass =
-		        renderer->passes[graph->renderPassNodeMap["output"]];
-		    auto  cmd             = renderPass.beginSubCommandBuffer(idx);
-		    auto &outputImageNode = graph->getImageNode("output");
-		    auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
+	//TODO
+	// outputNode.customDraw =
+	//     [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
+	// 	    auto &renderPass =
+	// 	        renderer->passes[graph->renderPassNodeMap["output"]];
+	// 	    auto  cmd             = renderPass.beginSubCommandBuffer(idx);
+	// 	    auto &outputImageNode = graph->getImageNode("output");
+	// 	    auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
 
-		    copy_image(cmd,
-		               outputImage.image,
-		               renderer->ctx.swapchain.images[idx],
-					   outputImage.width,
-					   outputImage.height,
-		               vk::ImageLayout::eGeneral,
-					   vk::ImageLayout::ePresentSrcKHR);
-		    cmd.end();
-	    };
+	// 	    copy_image(cmd,
+	// 	               outputImage.image,
+	// 	               renderer->ctx.swapchain.images[idx],
+	// 				   outputImage.width,
+	// 				   outputImage.height,
+	// 	               vk::ImageLayout::eGeneral,
+	// 				   vk::ImageLayout::ePresentSrcKHR);
+	// 	    cmd.end();
+	//     };
 }
 
 void init_deferred_rendering(App &               app,

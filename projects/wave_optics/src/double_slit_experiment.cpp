@@ -506,10 +506,10 @@ void init_double_slit_test(App &               app,
 	}
 
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp")
-	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+	    .customDraw = true;
 
 	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_v/rp")
-	    .customDraw = [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+	    .customDraw = true;
 
 	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
 	graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;

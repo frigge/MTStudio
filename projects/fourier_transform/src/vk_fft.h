@@ -2,8 +2,9 @@
 
 struct FFTSettings
 {
-	uint32_t tile_size = 1024;
-	bool zero_padding = false;
+	int       tile_size    = 1024;
+	int       zero_padding = false;
+	glm::vec2 size;
 };
 
 void enable_fft_computation(RenderGraph::Graph &graph, Renderer &renderer);

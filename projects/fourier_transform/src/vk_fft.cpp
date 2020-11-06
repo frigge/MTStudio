@@ -57,7 +57,9 @@ void init_fft_computation(App &               app,
 				     settings.tile_size = 1024;
 					 reset_fft = true;
 			     }
-				 reset_fft |= ImGui::Checkbox("Zero Padding", &settings.zero_padding);
+				 bool zero_padding = settings.zero_padding;
+				 reset_fft |= ImGui::Checkbox("Zero Padding", &zero_padding);
+				 settings.zero_padding = zero_padding;
 		     }
 
 			 if (reset_fft) {
@@ -81,16 +83,18 @@ void init_fft_computation(App &               app,
 			    graph.imageNodes[descNode
 			                         .imageViewMeta[descNode.descriptors[0].idx]
 			                         .imageIdx];
-			uint32_t computeThreads  = imgNode.width * imgNode.height + 64;
-			pipeNode.compute_threads = computeThreads;
+
+			settings.size = glm::vec2(imgNode.width, imgNode.height);
+			pipeNode.compute_threads = settings.size.x * settings.size.y + 64;
+
 
 			// Allocate buffer for the input data.
 			graph.bufferNodes[descNode.descriptors[1].idx].size =
 			    sizeof(float) * 2 * imgNode.width * imgNode.height *
 			    imgNode.depth;
-			if (settings.zero_padding) {
+			// if (settings.zero_padding) {
 				graph.bufferNodes[descNode.descriptors[1].idx].size *= 4;
-			}
+			// }
 		}
 	}
 }
@@ -108,6 +112,7 @@ void init_fft(App &               app,
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
+	rpNode.customDraw = [] (RenderGraph::Graph *, Renderer *, uint32_t) {};
 	const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
 
@@ -123,25 +128,13 @@ void init_fft(App &               app,
 		deleteVulkanFFT(&fftApp);
 		size_t size = sizeof(float) * 2 * inputImageNode.width *
 		              inputImageNode.height * inputImageNode.depth;
-		size = settings.zero_padding ? size * 4 : size;
-		ioBufferNode.size = size;
-		ioBufferNode.buffers.clear();
-		ioBufferNode.bufferRefs.clear();
-		ioBufferNode.create(&graph, &renderer);
-
-		for (auto &descNode : graph.descriptorSetNodes) {
-			for (auto &desc : descNode.descriptors) {
-				if (desc.type == vk::DescriptorType::eStorageBuffer &&
-				    desc.idx == ioBufferIdx) {
-					auto &d = renderer.descriptorSets[descNode.idx];
-					d.buffers[0] = ioBufferNode.buffers[0].ref;
-					d.buffers[1] = ioBufferNode.buffers[0].ref;
-					d.updateDescriptorSets(renderer.ctx);
-				}
-			}
+		// size = settings.zero_padding ? size * 4 : size;
+		size *= 4;
+		if (size != ioBufferNode.size) {
+			ioBufferNode.size = size;
+			ioBufferNode.recreate(graph, renderer);
 		}
-	}
-	else {
+	} else {
 		appIdx = fft_applications.size();
 		fft_applications.add(defaultVkFFTApplication);
 	}
@@ -150,22 +143,16 @@ void init_fft(App &               app,
 
 	auto config = defaultVkFFTConfiguration;
 	strcpy(config.shaderPath, "../lib/VkFFT/shaders/");
-	// Configuration + FFT application .
-	// FFT + iFFT sample code.
-	// Setting up FFT configuration for forward and inverse FFT.
-	/*config.numberBatches = 1;
-	config.FFTdim =
-	    inputImageNode.depth > 1 ? 3 : (inputImageNode.height > 1 ? 2 : 1);
-	config.size[0] = inputImageNode.width;
-	config.size[1] = inputImageNode.height;
-	config.size[2] = inputImageNode.depth;*/
 	uint32_t tile_cnt = inputImageNode.width * inputImageNode.height /
 	                    (settings.tile_size * settings.tile_size);
 	config.FFTdim        = 2;
 	config.numberBatches = tile_cnt;
-	uint32_t imageSize = settings.tile_size;
-	if (settings.zero_padding) {
-		imageSize *= 2;
+	uint32_t imageSize   = settings.tile_size;
+	size_t   bufferSize  = ioBufferNode.size;
+	if (!settings.zero_padding) {
+		bufferSize /= 4;
+	} else {
+		// imageSize *= 2;
 	}
 	config.size[0] = imageSize;
 	config.size[1] = imageSize;
@@ -209,9 +196,9 @@ void init_fft(App &               app,
 	    false;  // set to true if output is a different buffer, so it
 	            // can have zeropadding/C2R automatically removed
 	config.outputBuffer     = buffer;
-	config.bufferSize       = &ioBufferNode.size;
-	config.inputBufferSize  = &ioBufferNode.size;
-	config.outputBufferSize = &ioBufferNode.size;
+	config.bufferSize       = &bufferSize;
+	config.inputBufferSize  = &bufferSize;
+	config.outputBufferSize = &bufferSize;
 
 	// Initialize each app.
 	initializeVulkanFFT(&fftApp, config);
@@ -220,9 +207,7 @@ void init_fft(App &               app,
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto cmd = pass.beginSubCommandBuffer(i);
 		VkFFTAppend(&fftApp, cmd);
-		ioBufferNode
-		    .buffers[std::min(ioBufferNode.buffers.size() - 1, size_t(i))]
-		    .memoryBarrier(cmd);
+		ioBufferNode.buffers[0].memoryBarrier(cmd);
 		cmd.end();
 	}
 }

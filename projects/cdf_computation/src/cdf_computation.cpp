@@ -34,8 +34,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 			auto &cdfPipelineNode =
 			    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
 			auto &cdfRenderPass = renderer.passes[cdfUIdx];
-			cdfuRenderPassNode.customDraw =
-			    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+			cdfuRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
@@ -65,9 +64,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 			auto &cdfPipelineNode =
 			    graph.pipelineNodes[cdfvRenderPassNode.pipelines[0]];
 			auto &cdfRenderPass = renderer.passes[cdfVIdx];
-			cdfvRenderPassNode.customDraw =
-			    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
-
+			cdfvRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 

@@ -7,6 +7,11 @@
 	width  = 1024;
 	height = 1024;
 
+	[Image:fft_images/in]
+		levels               = 2;
+		transfer_destination = true;
+		transfer_source      = true;
+
 [Buffer:io_buffer]
 [Buffer:settings]
 
@@ -39,9 +44,14 @@
 
 [Buffer:fft_copy_settings]
 
+[Module:mip] path = modules/mipmaps.rg;
+	image      = fft_images/in;
+	dependency = init/rp update/rp;
+
 [Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = fft_images/in;
 	io_buffer  = io_buffer;
+	# dependency = mip/mipmap;
 	dependency = init/rp update/rp;
 	settings   = fft_copy_settings;
 
