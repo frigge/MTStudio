@@ -9,9 +9,9 @@ layout(binding = 1) buffer fft_buffer {
 };
 
 layout(binding = 2) uniform Settings {
-	vec2 size;
 	int  tile_size;
 	int  zero_padding;
+	vec2 size;
 }
 settings;
 
@@ -19,19 +19,19 @@ settings;
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	if (idx >= settings.size.x * settings.size.y) { return; }
+	ivec2 size = textureSize(input_image, 0);
+	if (idx >= size.x * size.y) { return; }
 
 	TileCoordinate coord = tiled_coord(idx,
-	                                   ivec2(settings.size),
+	                                   size,
 	                                   settings.tile_size,
 	                                   bool(settings.zero_padding));
 
-	vec2 co = (coord.tile * ivec2(settings.tile_size) + coord.tile_local) /
-	          settings.size;
+	vec2 co =
+	    (coord.tile * ivec2(settings.tile_size) + coord.tile_local) / vec2(size);
 
-	float lod = float(findMSB(textureSize(input_image, 0).x) - findMSB(int(settings.size.x)));
-	vec2 value = textureLod(input_image, co, lod).rg;
+	// float lod = float(findMSB(textureSize(input_image, 0).x) - findMSB(int(settings.size.x)));
+	vec2 value = textureLod(input_image, co, 2).rg;
 
-	// fft_input[coord.idx] = value;
-	fft_input[coord.idx] = vec2(1);
+	fft_input[coord.idx] = value;
 }

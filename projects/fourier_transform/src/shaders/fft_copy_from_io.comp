@@ -10,9 +10,9 @@ layout(binding = 1) buffer fft_buffer {
 };
 
 layout(binding = 2) uniform Settings {
-	vec2 size;
 	int  tile_size;
 	int  zero_padding;
+	vec2 size;
 }
 settings;
 
@@ -27,7 +27,8 @@ void main() {
 
 	TileCoordinate coord =
 	    tiled_coord(idx, size, settings.tile_size, bool(settings.zero_padding));
-	vec2 f = fft_output[coord.idx] / float(settings.tile_size * settings.tile_size);
+	// vec2 f = fft_output[coord.idx] / float(settings.tile_size * settings.tile_size);
+	vec2 f = fft_output[coord.idx];
 
 	// flip coords since, somehow, fft flips the image
 	coord.tile_local =
@@ -36,5 +37,6 @@ void main() {
 
 	ivec2 co = tile_local_to_global(
 	    coord.tile, coord.tile_local, ivec2(settings.tile_size));
+
 	imageStore(out_image, co, vec4(f, vec2(0)));
 }

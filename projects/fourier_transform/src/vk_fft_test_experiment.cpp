@@ -306,7 +306,7 @@ void enable_renderpass(RenderGraph::Graph &graph,
 
 	if (enable == was_enabled) return;
 
-	rpNode.enable(graph, renderer, true);
+	rpNode.enable(graph, renderer, enable);
 
 	//TODO too lazy to find the renderpasses i actually need to re
 	//record, so just re record everything. For each image that is

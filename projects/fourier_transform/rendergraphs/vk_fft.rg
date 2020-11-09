@@ -8,7 +8,7 @@
 	height = 1024;
 
 	[Image:fft_images/in]
-		levels               = 2;
+		levels               = all;
 		transfer_destination = true;
 		transfer_source      = true;
 
@@ -30,7 +30,7 @@
 
 	[DescriptorSet:init/desc]
 		textures      = aperture:compute;
-		storageimages = fft_images/in:compute;
+		storageimages = fft_images/in<0>:compute;
 
 [Module:update] path = modules/compute.rg;
 	shaderpath = shaders/ias_update.comp.spv;
@@ -51,8 +51,8 @@
 [Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = fft_images/in;
 	io_buffer  = io_buffer;
-	# dependency = mip/mipmap;
-	dependency = init/rp update/rp;
+	dependency = mip/mipmap;
+	# dependency = init/rp update/rp;
 	settings   = fft_copy_settings;
 
 [Module:fft_test] path = modules/fft_computation.rg;

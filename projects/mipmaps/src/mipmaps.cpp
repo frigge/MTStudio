@@ -20,7 +20,6 @@ void MT_DLL_EXPORT update(App &               app,
 void init_mipmapping_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t rpIdx)
 {
 	auto &rpNode = graph.renderPassNodes[rpIdx];
-	rpNode.customDraw = true;
 
 	const auto &pNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
@@ -32,7 +31,7 @@ void init_mipmapping_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t 
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto &img = graph.imageStore[imgNode.idx[i]];
 		auto cmd = pass.beginSubCommandBuffer(i);
-		img.createMipmaps(cmd);
+		img.createMipmaps(cmd, vk::Filter::eLinear, 0, img.levels);
 		cmd.end();
 	}
 }
@@ -46,6 +45,12 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
+		auto &rpNode = graph.renderPassNodes[i];
+		if (rpNode.name.endsWith("mipmap")) {
+			rpNode.customDraw = true;
+		}
+	}
 	graph_ = &graph;
 }
 
