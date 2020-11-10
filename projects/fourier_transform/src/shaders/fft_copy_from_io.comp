@@ -27,8 +27,7 @@ void main() {
 
 	TileCoordinate coord =
 	    tiled_coord(idx, size, settings.tile_size, bool(settings.zero_padding));
-	// vec2 f = fft_output[coord.idx] / float(settings.tile_size * settings.tile_size);
-	vec2 f = fft_output[coord.idx];
+	vec2 f = fft_output[coord.idx] / float(settings.tile_size * settings.tile_size);
 
 	// flip coords since, somehow, fft flips the image
 	coord.tile_local =

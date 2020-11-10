@@ -235,6 +235,20 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		ImGui::BeginTooltip();
 		ImGui::Text("%s", node.name.begin());
 		switch (node.type) {
+		case NodeType::RenderPass: {
+			auto &rpNode = graph.getRenderPassNode(node.name.begin());
+			if (!rpNode.pre_transitions.empty()) {
+				ImGui::Text("Transitions:");
+				for (auto &trans : rpNode.pre_transitions) {
+					ImGui::Text(
+					    "\t[%s]\t%s -> %s",
+					    graph.imageNodes[trans.imageIdx].name.begin(),
+					    vk::to_string(trans.transition.oldLayout).c_str(),
+					    vk::to_string(trans.transition.newLayout).c_str());
+				}
+			}
+			break;
+		}
 		case NodeType::Pipeline: {
 			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
 			ImGui::Text("Compute Threads: %i", pipelineNode.compute_threads);

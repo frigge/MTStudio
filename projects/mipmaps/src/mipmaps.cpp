@@ -31,7 +31,7 @@ void init_mipmapping_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t 
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto &img = graph.imageStore[imgNode.idx[i]];
 		auto cmd = pass.beginSubCommandBuffer(i);
-		img.createMipmaps(cmd, vk::Filter::eLinear, 0, img.levels);
+		img.createMipmaps(cmd, vk::Filter::eLinear, img.levels);
 		cmd.end();
 	}
 }

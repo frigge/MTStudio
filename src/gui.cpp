@@ -258,9 +258,27 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		}
 	}
 
-	static int descIdx = initialIdx;
+	static int descIdx   = initialIdx;
+	auto &     descNode  = graph.getDescriptorSetNode(images[descIdx]);
+	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
+	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
 
 	ImGui::Columns(3, nullptr, false);
+	int baselvl = imgMeta.baseMipLevel;
+	if (ImGui::DragInt("Mip Level", &baselvl, 1, 0, imageNode.levels - 1)) {
+		if (baselvl != imgMeta.baseMipLevel && baselvl < imageNode.levels) {
+			imgMeta.baseMipLevel = baselvl;
+			renderer.ctx.dev.waitIdle();
+			auto &desc = renderer.descriptorSets[descNode.idx];
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				auto &img = graph.imageStore[imageNode.idx[i]];
+				vkDestroyImageView(renderer.ctx.dev, desc.images[i], nullptr);
+				desc.images[i] = img.createView(imgMeta.baseMipLevel);
+			}
+			desc.updateDescriptorSets(renderer.ctx);
+		}
+	}
+	ImGui::SameLine();
 	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
 	ImGui::NextColumn();
 	static String filename;
@@ -268,11 +286,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	filename.updateSize();
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
-		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
-		auto &imageNode =
-		    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
-		                         .imageIdx];
-		auto &img       = graph.imageStore[imageNode.idx[0]];
+		auto &img = graph.imageStore[imageNode.idx[0]];
 		if (StringView(filename.begin() + filename.size() - 6)
 		        .contains(".holo")) {
 			exportHoloFile(renderer, img, filename.begin());
@@ -293,7 +307,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				    filename.begin(), buffer.begin(), img.width, img.height);
 			}
 		}
-		}
+	    }
 	ImGui::Columns(1);
 
 	return graph.descriptorSetNodeMap[images[descIdx]];
