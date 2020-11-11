@@ -1,19 +1,11 @@
-[Image:aperture]
-	size = 1024 1024;
-	format = r32;
-
-[DescriptorSet:aperture]
-	textures = aperture:allgraphics;
-
-[DescriptorSet:output_aperture]
-	textures = aperture:allgraphics;
-
 [DescriptorSet:output_heightfield_cx]
 	textures = heightfield_cx:allgraphics;
 
 [Image:heightfield_cx]
 	size = 1024 1024;
 	format = rg32;
+
+[Module:aperture] path = modules/paintable_aperture.rg;
 
 # [Buffer:perlin_settings]
 # [Module:heightfield_generator] path = modules/compute.rg;
@@ -31,7 +23,7 @@
 
 	[DescriptorSet:kernel_test/desc]
 		ubos          = kernel_settings:compute;
-		storageimages = aperture:compute heightfield_cx:compute imgui/output:compute;
+		storageimages = aperture/aperture:compute heightfield_cx:compute imgui/output:compute;
 
 [Buffer:radiance_settings]
 

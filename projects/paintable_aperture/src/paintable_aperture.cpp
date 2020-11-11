@@ -13,7 +13,7 @@ void aperture_image_gui(App &               app,
                         const char *        aperture_image_name)
 {
 	auto &       imageNode  = graph.getImageNode(aperture_image_name);
-	intptr_t     descIdx    = graph.descriptorSetNodeMap["aperture"];
+	intptr_t     descIdx    = graph.descriptorSetNodeMap[aperture_image_name];
 	static float fill_value = 0.f;
 	ImGui::DragFloat("Fill", &fill_value, 0.01f, 0.f, 1.0f);
 	ImGui::SameLine();
@@ -109,7 +109,7 @@ void init(App &               app,
 		}
 	}
 
-	app.default_output = "output_aperture";
+	// app.default_output = "output_aperture";
 
 	if (aperture_image_name) {
 		auto &imageNode = graph.getImageNode(aperture_image_name);
