@@ -2,10 +2,10 @@
 	size = 1024 1024;
 	format = r32;
 
-[DescriptorSet:output_heightfield_in]
+[DescriptorSet:output_heightfield]
 	textures = heightfield:allgraphics;
 
-[DescriptorSet:output_heightfield_out]
+[DescriptorSet:output_heightfield_cx]
 	textures = heightfield_cx:allgraphics;
 
 [Image:heightfield_cx]

@@ -19,30 +19,42 @@ void MT_DLL_EXPORT update(App &               app,
 
 struct ZeroPadSettings
 {
-	bool initialized;
-	int  scaleFactor;
-};
+	bool initialized = false;
+	int  scaleFactor = 2;
+} settings;
 
-void zero_pad(Image &imgInput, Image &imgOutput,
+void zero_pad(Renderer &         renderer,
+              Image &            imgInput,
+              Image &            imgOutput,
               vk::CommandBuffer &cmd,
               int                factor,
               vk::Filter         filter = vk::Filter::eLinear)
 {
-	auto inputBarrier  = Image::getMemoryBarrier(imgInput.image, 1);
-	inputBarrier.oldLayout  = imgInput.layout;
-	inputBarrier.newLayout = vk::ImageLayout::eTransferSrcOptimal;
-	inputBarrier.subresourceRange.baseMipLevel = 0;
-	inputBarrier.subresourceRange.levelCount   = 1;
+	vk::ImageSubresourceRange imgRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1);
+	vk::ClearColorValue clearValue;
+	clearValue.setFloat32({0.f, 0.f, 0.f, 0.f});
+	cmd.clearColorImage(imgOutput.image, imgOutput.layout, clearValue, {imgRange});
+
+	auto outputBarrier          = Image::getMemoryBarrier(imgOutput.image, 1);
+	outputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
+	outputBarrier.newLayout     = vk::ImageLayout::eTransferDstOptimal;
+	outputBarrier.srcAccessMask = vk::AccessFlagBits::eMemoryWrite;
+	outputBarrier.dstAccessMask = vk::AccessFlagBits::eTransferWrite;
+
+	Image::memoryBarrier(cmd,
+	                     outputBarrier,
+	                     vk::PipelineStageFlagBits::eTransfer,
+	                     vk::PipelineStageFlagBits::eTransfer);
+
+	auto inputBarrier          = Image::getMemoryBarrier(imgInput.image, 1);
+	inputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
+	inputBarrier.newLayout     = vk::ImageLayout::eTransferSrcOptimal;
 	inputBarrier.srcAccessMask = vk::AccessFlagBits::eMemoryRead;
 	inputBarrier.dstAccessMask = vk::AccessFlagBits::eTransferRead;
-
-	auto outputBarrier      = Image::getMemoryBarrier(imgOutput.image, 1);
-	outputBarrier.oldLayout = imgOutput.layout;
-	outputBarrier.newLayout = vk::ImageLayout::eTransferDstOptimal;
-	outputBarrier.subresourceRange.baseMipLevel = 0;
-	outputBarrier.subresourceRange.levelCount   = 1;
-	outputBarrier.srcAccessMask = vk::AccessFlagBits::eTransferWrite;
-	//inputBarrier.dstAccessMask = vk::AccessFlagBits::;
+	Image::memoryBarrier(cmd,
+	                     inputBarrier,
+	                     vk::PipelineStageFlagBits::eTransfer,
+	                     vk::PipelineStageFlagBits::eTransfer);
 
 	vk::ImageBlit blit;
 	blit.srcSubresource.mipLevel       = 0;
@@ -61,14 +73,6 @@ void zero_pad(Image &imgInput, Image &imgOutput,
 	                                  std::max(int32_t(imgInput.height / factor), 1),
 	                                  1};
 	blit.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
-	Image::memoryBarrier(cmd,
-	                     inputBarrier,
-	                     vk::PipelineStageFlagBits::eTransfer,
-	                     vk::PipelineStageFlagBits::eTransfer);
-	Image::memoryBarrier(cmd,
-	                     outputBarrier,
-	                     vk::PipelineStageFlagBits::eTransfer,
-	                     vk::PipelineStageFlagBits::eTransfer);
 	cmd.blitImage(imgInput.image,
 	              vk::ImageLayout::eTransferSrcOptimal,
 	              imgOutput.image,
@@ -76,17 +80,19 @@ void zero_pad(Image &imgInput, Image &imgOutput,
 	              {blit},
 	              filter);
 
+	inputBarrier.oldLayout = vk::ImageLayout::eTransferSrcOptimal;
+	inputBarrier.newLayout = vk::ImageLayout::eGeneral;
 	Image::memoryBarrier(cmd,
 	                     inputBarrier,
 	                     vk::PipelineStageFlagBits::eAllCommands,
 	                     vk::PipelineStageFlagBits::eAllCommands);
+	outputBarrier.oldLayout = vk::ImageLayout::eTransferDstOptimal;
+	outputBarrier.newLayout = vk::ImageLayout::eGeneral;
 	Image::memoryBarrier(cmd,
 	                     outputBarrier,
 	                     vk::PipelineStageFlagBits::eAllCommands,
 	                     vk::PipelineStageFlagBits::eAllCommands);
 }
-
-static ZeroPadSettings settings{false, 2};
 
 void init_zero_padding_rp(RenderGraph::Graph &graph,
                           Renderer &          renderer,
@@ -102,14 +108,15 @@ void init_zero_padding_rp(RenderGraph::Graph &graph,
 	    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[1].idx]
 	                         .imageIdx];
 	auto &pass = renderer.passes[rpIdx];
+	renderer.ctx.dev.waitIdle();
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto &imgInput = graph.imageStore[imgInputNode.idx[i]];
 		auto &imgOutput = graph.imageStore[imgOutputNode.idx[i]];
 		auto  cmd      = pass.beginSubCommandBuffer(i);
-		zero_pad(imgInput, imgOutput, cmd, settings.scaleFactor);
+		rpNode.preTransitions(&graph, &renderer, i);
+		zero_pad(renderer, imgInput, imgOutput, cmd, settings.scaleFactor);
+		rpNode.postTransitions(&graph, &renderer, i);
 		cmd.end();
-        Texture tmpTx(imgOutput.width, imgOutput.height, VkFormat::VK_FORMAT_R32G32B32A32_SFLOAT);
-        RenderGraph::uploadTexture(&renderer, tmpTx, imgOutput, false);
 	}
 }
 
@@ -153,8 +160,7 @@ void update(App &               app,
 		settings.initialized = true;
 		for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 			const auto &rpNode = graph.renderPassNodes[i];
-			bool target = rpNode.name.endsWith("zero_pad");
-			if (target) {
+			if (rpNode.name.endsWith("zero_pad")) {
 				init_zero_padding_rp(graph, renderer, i);
 			}
 		}
