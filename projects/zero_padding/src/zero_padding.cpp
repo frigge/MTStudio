@@ -8,7 +8,7 @@ namespace {
 struct
 {
 	bool initialized = false;
-	int  scaleFactor = 2;
+	int  scaleExp = -1;
 } settings;
 }
 
@@ -65,10 +65,11 @@ void zero_pad(vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 	    vk::Offset3D{int32_t(inImg.width), int32_t(inImg.height), 1};
 	blit.srcSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
 
+	float scale = pow(2, settings.scaleExp);
 	blit.dstSubresource.layerCount     = 1;
 	blit.dstOffsets[1]                 = vk::Offset3D{
-        std::max(int32_t(inImg.width / settings.scaleFactor), 1),
-        std::max(int32_t(inImg.height / settings.scaleFactor), 1),
+        std::max(int32_t(inImg.width * scale), 1),
+        std::max(int32_t(inImg.height * scale), 1),
         1};
 	blit.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
 	cmd.blitImage(inImg.image,
@@ -136,7 +137,7 @@ void init(App &               app,
 		    if (ImGui::CollapsingHeader("Zero Padding")) {
 			    ImGui::PushID("zero_padding");
 					if (ImGui::DragInt(
-						"Factor (1/N)", &settings.scaleFactor, 2, 2, 16)) {
+						"Factor (1/N)", &settings.scaleExp, 1, -10, 10)) {
 						app.reset = true;
 						settings.initialized = false;
 					}
