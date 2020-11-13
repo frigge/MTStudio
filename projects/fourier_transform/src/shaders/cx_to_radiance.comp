@@ -23,5 +23,5 @@ void main()
 	float gain = settings.range_end - settings.range_start;
 	radiance -= settings.range_start;
 	radiance /= gain;
-	imageStore(output_image, coord, vec4(dot(cx, cx)));
+	imageStore(output_image, coord, vec4(radiance));
 }

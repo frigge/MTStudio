@@ -5,11 +5,10 @@
 #include "scene_config_parser.h"
 
 namespace {
-struct
-{
+struct Settings {
+	int scaleExp = -1;
 	bool initialized = false;
-	int  scaleExp = -1;
-} settings;
+};
 }
 
 extern "C" {
@@ -25,8 +24,10 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void zero_pad(vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
+void zero_pad(App &app, vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 {
+	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &settings = cast<Settings>(experiment.settings[0]);
 	auto outputBarrier          = Image::getMemoryBarrier(outImg.image, 1);
 	outputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
 	outputBarrier.newLayout     = vk::ImageLayout::eTransferDstOptimal;
@@ -60,24 +61,24 @@ void zero_pad(vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 	                     vk::PipelineStageFlagBits::eTransfer);
 
 	vk::ImageBlit blit;
-	blit.srcSubresource.layerCount     = 1;
+	blit.srcSubresource.layerCount = 1;
+	blit.dstSubresource.layerCount = 1;
+
 	blit.srcOffsets[1] =
 	    vk::Offset3D{int32_t(inImg.width), int32_t(inImg.height), 1};
 	blit.srcSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
 
-	float scale = pow(2, settings.scaleExp);
-	blit.dstSubresource.layerCount     = 1;
-	blit.dstOffsets[1]                 = vk::Offset3D{
-        std::max(int32_t(inImg.width * scale), 1),
-        std::max(int32_t(inImg.height * scale), 1),
-        1};
+	float scale        = pow(2, settings.scaleExp);
+	blit.dstOffsets[1] = vk::Offset3D{
+	    int32_t(inImg.width * scale), int32_t(inImg.height * scale), 1};
 	blit.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
+
 	cmd.blitImage(inImg.image,
 	              vk::ImageLayout::eTransferSrcOptimal,
 	              outImg.image,
 	              vk::ImageLayout::eTransferDstOptimal,
 	              {blit},
-				  vk::Filter::eLinear);
+	              vk::Filter::eLinear);
 
 	inputBarrier.oldLayout = vk::ImageLayout::eTransferSrcOptimal;
 	inputBarrier.newLayout = vk::ImageLayout::eGeneral;
@@ -93,7 +94,8 @@ void zero_pad(vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 	                     vk::PipelineStageFlagBits::eAllCommands);
 }
 
-void init_zero_padding_rp(RenderGraph::Graph &graph,
+void init_zero_padding_rp(App &               app,
+                          RenderGraph::Graph &graph,
                           Renderer &          renderer,
                           uint32_t            rpIdx)
 {
@@ -113,7 +115,7 @@ void init_zero_padding_rp(RenderGraph::Graph &graph,
 		auto &outImg = graph.imageStore[outImgNode.idx[i]];
 		auto  cmd      = pass.beginSubCommandBuffer(i);
 		rpNode.preTransitions(&graph, &renderer, i);
-		zero_pad(cmd, inImg, outImg);
+		zero_pad(app, cmd, inImg, outImg);
 		rpNode.postTransitions(&graph, &renderer, i);
 		cmd.end();
 	}
@@ -128,26 +130,34 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	experiment.settings.add(Settings{});
+	auto &settings = cast<Settings>(experiment.settings.last());
+
 	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 		auto &rpNode = graph.renderPassNodes[i];
 		if (rpNode.name.endsWith("zero_pad")) { rpNode.customDraw = true; }
 	}
 	app.gui_callbacks.push_back(
-	  {[&app]() {
-		    if (ImGui::CollapsingHeader("Zero Padding")) {
-			    ImGui::PushID("zero_padding");
-					if (ImGui::DragInt(
-						"Factor (1/N)", &settings.scaleExp, 1, -10, 10)) {
-						app.reset = true;
-						settings.initialized = false;
-					}
-			    ImGui::PopID();
-		    }
-		    return false;
-	    },
-	    GuiCallbackType::PROPERTIES});
+	    {[&app]() {
+		     if (ImGui::CollapsingHeader("Zero Padding")) {
+			     ImGui::PushID("zero_padding");
+			     auto &experiment =
+			         app.experiments[app.experimentMap["zero_padding"]];
+			     auto &settings = cast<Settings>(experiment.settings.last());
+			     if (ImGui::DragInt(
+			             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
+				     app.reset            = true;
+				     settings.initialized = false;
+			     }
+			     ImGui::PopID();
+		     }
+		     return false;
+	     },
+	     GuiCallbackType::PROPERTIES});
 	graph_ = &graph;
 }
+
 
 void update(App &               app,
             RenderGraph::Graph &graph,
@@ -155,12 +165,15 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &settings = cast<Settings>(experiment.settings.last());
+
 	if (!settings.initialized) {
 		settings.initialized = true;
 		for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 			const auto &rpNode = graph.renderPassNodes[i];
 			if (rpNode.name.endsWith("zero_pad")) {
-				init_zero_padding_rp(graph, renderer, i);
+				init_zero_padding_rp(app, graph, renderer, i);
 			}
 		}
 	}

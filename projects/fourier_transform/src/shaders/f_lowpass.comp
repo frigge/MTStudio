@@ -27,5 +27,5 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	float maxk = settings.lowpass;
-	fft_output[idx] = fft_output[idx] * float(length(coord) < maxk);
+	fft_output[idx] = fft_output[idx] * float(coord.x < maxk && coord.y < maxk);
 }
