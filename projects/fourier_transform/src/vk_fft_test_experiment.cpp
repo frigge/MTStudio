@@ -339,10 +339,13 @@ void update(App &               app,
 	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
 
 	for (const char *name : {"propagation/rp",
-	                         // "ifft_test/fft_pass",
-	                         // "lowpass/rp"
-	                         // "fft_test/fft_pass"
-				}) {
+	                         "copy_in/fft_in/rp",
+	                         "copy_out/fft_out/rp",
+	                         "upscale/upscale",
+	                         "zero_padding/zero_pad",
+	                         "ifft_test/fft_pass",
+	                         "lowpass/rp",
+	                         "fft_test/fft_pass"}) {
 		enable_renderpass(graph, renderer, idx, name, s < settings.max_steps);
 	}
 }

@@ -72,7 +72,7 @@ void material_gui(App &               app,
 		auto *albedoData = (glm::vec4 *)albedoMapper.data;
 		auto *roughnessData = (float *)roughnessMapper.data;
 
-		ImGui::Text(scene.names[object.nameIdx].begin());
+		ImGui::Text("%s", scene.names[object.nameIdx].begin());
 		app.reset |= ImGui::ColorEdit3(
 			"Albedo", (float *)&albedoData[idx], ImGuiColorEditFlags_Float);
 

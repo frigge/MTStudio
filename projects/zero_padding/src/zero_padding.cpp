@@ -4,6 +4,14 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+namespace {
+struct
+{
+	bool initialized = false;
+	int  scaleFactor = 2;
+} settings;
+}
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -17,25 +25,9 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-struct ZeroPadSettings
+void zero_pad(vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 {
-	bool initialized = false;
-	int  scaleFactor = 2;
-} settings;
-
-void zero_pad(Renderer &         renderer,
-              Image &            imgInput,
-              Image &            imgOutput,
-              vk::CommandBuffer &cmd,
-              int                factor,
-              vk::Filter         filter = vk::Filter::eLinear)
-{
-	vk::ImageSubresourceRange imgRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1);
-	vk::ClearColorValue clearValue;
-	clearValue.setFloat32({0.f, 0.f, 0.f, 0.f});
-	cmd.clearColorImage(imgOutput.image, imgOutput.layout, clearValue, {imgRange});
-
-	auto outputBarrier          = Image::getMemoryBarrier(imgOutput.image, 1);
+	auto outputBarrier          = Image::getMemoryBarrier(outImg.image, 1);
 	outputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
 	outputBarrier.newLayout     = vk::ImageLayout::eTransferDstOptimal;
 	outputBarrier.srcAccessMask = vk::AccessFlagBits::eMemoryWrite;
@@ -46,7 +38,18 @@ void zero_pad(Renderer &         renderer,
 	                     vk::PipelineStageFlagBits::eTransfer,
 	                     vk::PipelineStageFlagBits::eTransfer);
 
-	auto inputBarrier          = Image::getMemoryBarrier(imgInput.image, 1);
+	vk::ImageSubresourceRange imgRange(vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1);
+	vk::ClearColorValue clearValue;
+	clearValue.setFloat32({0.f, 0.f, 0.f, 0.f});
+	cmd.clearColorImage(outImg.image, outImg.layout, clearValue, {imgRange});
+
+	outputBarrier.oldLayout = vk::ImageLayout::eTransferDstOptimal;
+	Image::memoryBarrier(cmd,
+	                     outputBarrier,
+	                     vk::PipelineStageFlagBits::eTransfer,
+	                     vk::PipelineStageFlagBits::eTransfer);
+
+	auto inputBarrier          = Image::getMemoryBarrier(inImg.image, 1);
 	inputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
 	inputBarrier.newLayout     = vk::ImageLayout::eTransferSrcOptimal;
 	inputBarrier.srcAccessMask = vk::AccessFlagBits::eMemoryRead;
@@ -57,28 +60,23 @@ void zero_pad(Renderer &         renderer,
 	                     vk::PipelineStageFlagBits::eTransfer);
 
 	vk::ImageBlit blit;
-	blit.srcSubresource.mipLevel       = 0;
-	blit.srcSubresource.baseArrayLayer = 0;
 	blit.srcSubresource.layerCount     = 1;
-	blit.srcOffsets[0]                 = vk::Offset3D{0, 0, 0};
 	blit.srcOffsets[1] =
-	    vk::Offset3D{int32_t(imgInput.width), int32_t(imgInput.height), 1};
+	    vk::Offset3D{int32_t(inImg.width), int32_t(inImg.height), 1};
 	blit.srcSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
 
-	blit.dstSubresource.mipLevel       = 0;
-	blit.dstSubresource.baseArrayLayer = 0;
 	blit.dstSubresource.layerCount     = 1;
-	blit.dstOffsets[0]                 = vk::Offset3D{0, 0, 0};
-	blit.dstOffsets[1] = vk::Offset3D{std::max(int32_t(imgInput.width / factor), 1),
-	                                  std::max(int32_t(imgInput.height / factor), 1),
-	                                  1};
+	blit.dstOffsets[1]                 = vk::Offset3D{
+        std::max(int32_t(inImg.width / settings.scaleFactor), 1),
+        std::max(int32_t(inImg.height / settings.scaleFactor), 1),
+        1};
 	blit.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
-	cmd.blitImage(imgInput.image,
+	cmd.blitImage(inImg.image,
 	              vk::ImageLayout::eTransferSrcOptimal,
-	              imgOutput.image,
+	              outImg.image,
 	              vk::ImageLayout::eTransferDstOptimal,
 	              {blit},
-	              filter);
+				  vk::Filter::eLinear);
 
 	inputBarrier.oldLayout = vk::ImageLayout::eTransferSrcOptimal;
 	inputBarrier.newLayout = vk::ImageLayout::eGeneral;
@@ -101,20 +99,20 @@ void init_zero_padding_rp(RenderGraph::Graph &graph,
 	auto &      rpNode   = graph.renderPassNodes[rpIdx];
 	const auto &pNode    = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-	const auto &imgInputNode =
+	const auto &inImgNode =
 	    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
 	                         .imageIdx];
-	const auto &imgOutputNode =
+	const auto &outImgNode =
 	    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[1].idx]
 	                         .imageIdx];
 	auto &pass = renderer.passes[rpIdx];
 	renderer.ctx.dev.waitIdle();
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		auto &imgInput = graph.imageStore[imgInputNode.idx[i]];
-		auto &imgOutput = graph.imageStore[imgOutputNode.idx[i]];
+		auto &inImg = graph.imageStore[inImgNode.idx[i]];
+		auto &outImg = graph.imageStore[outImgNode.idx[i]];
 		auto  cmd      = pass.beginSubCommandBuffer(i);
 		rpNode.preTransitions(&graph, &renderer, i);
-		zero_pad(renderer, imgInput, imgOutput, cmd, settings.scaleFactor);
+		zero_pad(cmd, inImg, outImg);
 		rpNode.postTransitions(&graph, &renderer, i);
 		cmd.end();
 	}

@@ -238,10 +238,20 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		case NodeType::RenderPass: {
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
 			if (!rpNode.pre_transitions.empty()) {
-				ImGui::Text("Transitions:");
+				ImGui::Text("Pre Transitions:");
 				for (auto &trans : rpNode.pre_transitions) {
 					ImGui::Text(
-					    "\t[%s]\t%s -> %s",
+					    "\t[%s] %s -> %s",
+					    graph.imageNodes[trans.imageIdx].name.begin(),
+					    vk::to_string(trans.transition.oldLayout).c_str(),
+					    vk::to_string(trans.transition.newLayout).c_str());
+				}
+			}
+			if (!rpNode.post_transitions.empty()) {
+				ImGui::Text("Post Transitions:");
+				for (auto &trans : rpNode.post_transitions) {
+					ImGui::Text(
+					    "\t[%s] %s -> %s",
 					    graph.imageNodes[trans.imageIdx].name.begin(),
 					    vk::to_string(trans.transition.oldLayout).c_str(),
 					    vk::to_string(trans.transition.newLayout).c_str());

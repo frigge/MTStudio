@@ -28,6 +28,14 @@ void init(App &               app,
 {
 	auto  &copySettingsBufferNode = graph.getBufferNode("fft_copy_settings");
 	copySettingsBufferNode.size = sizeof(FFTSettings);
+
+	// for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+	// 	auto &rpNode = graph.renderPassNodes[i];
+	// 	if (rpNode.name.endsWith("fft_in/rp")) {
+	// 		// rpNode.customDraw = true;
+	// 		break;
+	// 	}
+	// }
 }
 
 void update(App &               app,
@@ -45,36 +53,37 @@ void update(App &               app,
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
 
-	static bool initialized = false;
-	if (!initialized) {
-		initialized = true;
+	// static bool initialized = false;
+	// if (!initialized) {
+	// 	initialized = true;
 
-		// uint32_t rpNodeIdx = 0;
-		// for (rpNodeIdx = 0; rpNodeIdx < graph.renderPassNodes.size();
-		//      ++rpNodeIdx) {
-		// 	if (graph.renderPassNodes[rpNodeIdx].name.endsWith("fft_in/rp")) {
-		// 		break;
-		// 	}
-		// }
+	// 	uint32_t rpNodeIdx = ~0u;
+	// 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+	// 		if (graph.renderPassNodes[i].name.endsWith("fft_in/rp")) break;
+	// 	}
 
-		// auto &rpNode = graph.renderPassNodes[rpNodeIdx];
+	// 	if (rpNodeIdx == ~0u) return;
 
-		// auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
-		// auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
-		// auto &ioBufferNode = graph.bufferNodes[descNode.descriptors[1].idx];
-
-		// auto &pass = renderer.passes[rpNodeIdx];
-		// for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		// 	auto cmd = pass.beginSubCommandBuffer(i);
-		// 	rpNode.preTransitions(&graph, &renderer, i);
-		// 	cmd.fillBuffer(
-		// 	    ioBufferNode.buffers[0].ref.vkbuffer, 0, ioBufferNode.size, 0);
-		// 	auto &pipelineNode = graph.pipelineNodes[rpNode.pipelines[0]];
-		// 	pipelineNode.execute(
-		// 	    &graph, &renderer, i, cmd, rpNode.width, rpNode.height);
-		// 	rpNode.postTransitions(&graph, &renderer, i);
-		// 	cmd.end();
-		// }
-	}
+	// 	auto &rpNode = graph.renderPassNodes[rpNodeIdx];
+	// 	auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
+	// 	auto &descNode =
+	// 	    graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
+	// 	auto &inImgNode =
+	// 	    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
+	// 	                         .imageIdx];
+	// 	{
+	// 		auto &ioBufferNode = graph.bufferNodes[descNode.descriptors[1].idx];
+	// 		auto &pass = renderer.passes[rpNodeIdx];
+	// 		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+	// 			auto cmd = pass.beginSubCommandBuffer(i);
+	// 			rpNode.preTransitions(&graph, &renderer, i);
+	// 			auto &pipelineNode = graph.pipelineNodes[rpNode.pipelines[0]];
+	// 			pipelineNode.execute(
+	// 				&graph, &renderer, i, cmd, rpNode.width, rpNode.height);
+	// 			rpNode.postTransitions(&graph, &renderer, i);
+	// 			cmd.end();
+	// 		}
+	// 	}
+	// }
 }
 }

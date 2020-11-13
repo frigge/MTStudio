@@ -4,6 +4,13 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+namespace
+{
+struct
+{
+} settings;
+}  // namespace
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,

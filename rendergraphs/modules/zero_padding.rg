@@ -1,10 +1,6 @@
-# parameters
-# in_image
-# out_image
-# dependency
 [DescriptorSet:desc]
-	storageimages  = $in_image;
-	storageimages  = $out_image;
+	storageimages  = $in_image:compute
+	                 $out_image:compute;
 
 [Pipeline:pipeline]
 	type           = none;
@@ -12,4 +8,4 @@
 
 [RenderPass:zero_pad]
 	dependencies = $dependency;
-	pipelines     = pipeline;
+	pipelines    = pipeline;
