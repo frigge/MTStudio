@@ -7,8 +7,6 @@
 #include "ImGuizmo.h"
 #include "gui.h"
 
-#include "deferred_rendering.h"
-
 #include "wave_optics.h"
 
 namespace  {
@@ -78,8 +76,6 @@ void init_surface_diffraction(App &               app,
 
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 
-	create_and_init_materials(
-	    graph, renderer, "scene_geometry", "pbr_materials");
 	create_and_init_surface_height(graph, renderer);
 
 	// init_aperture_image(app, graph, renderer, "aperture");
@@ -112,7 +108,6 @@ void init_surface_diffraction(App &               app,
 			                               heightsBufferNode.buffers[0]);
 
 			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
-			     material_gui(app, graph, renderer, "pbr_materials");
 
 			     app.reset |= ImGui::SliderFloat(
 			         "Height", &heightData[idx].height, 0.f, 10.f);

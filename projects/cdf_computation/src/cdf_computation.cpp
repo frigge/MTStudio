@@ -13,7 +13,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 	uint32_t cdfUIdx            = cdfvRenderPassNode.dependencies[0];
 	auto &   cdfuRenderPassNode = graph.renderPassNodes[cdfUIdx];
 
-	const auto &pipelineNode =
+	auto &pipelineNode =
 	    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
 	const auto &descriptorSetNode =
 	    graph.descriptorSetNodes[pipelineNode.descriptorSets[0]];
@@ -25,6 +25,9 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 	        .imageIdx;
 	RenderGraph::ImageNode &dstImageNode = graph.imageNodes[dstIdx];
 	RenderGraph::ImageNode &tmpImageNode = graph.imageNodes[tmpIdx];
+	uint32_t threadCnt = dstImageNode.width * dstImageNode.height + 64;
+	pipelineNode.compute_threads = threadCnt;
+
 	for (uint32_t idx = 0; idx < renderer.MAX_FRAMES_IN_FLIGHT; ++idx) {
 		auto & dstImage = graph.imageStore[dstImageNode.idx[idx]];
 		auto & tmpImage = graph.imageStore[tmpImageNode.idx[idx]];
@@ -40,7 +43,6 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 
 			cdfuRenderPassNode.preTransitions(&graph, &renderer, idx);
 
-			uint32_t threadCnt = dstImage.width * dstImage.height + 64;
 			auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
 			pipeline.bind(cmd);
 			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
@@ -63,12 +65,14 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 		{
 			auto &cdfPipelineNode =
 			    graph.pipelineNodes[cdfvRenderPassNode.pipelines[0]];
+
+			uint32_t threadCnt = dstImage.width + 64;
+			cdfPipelineNode.compute_threads = threadCnt;
 			auto &cdfRenderPass = renderer.passes[cdfVIdx];
 			cdfvRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
-			uint32_t threadCnt = dstImage.width + 64;
 			auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
 			pipeline.bind(cmd);
 			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);

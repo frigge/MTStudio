@@ -1,7 +1,6 @@
 add_experiment(double_slit
   src/wave_optics.cpp
   src/double_slit_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/deferred_rendering.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_partitioning.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_diffraction.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffraction_spheremap.comp
@@ -13,7 +12,6 @@ add_experiment(double_slit
 add_experiment(surface_diffraction
   src/wave_optics.cpp
   src/surface_diffraction_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/deferred_rendering.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/surface_diffraction_deferred.comp)
 
 add_experiment(gabor_kernel_test

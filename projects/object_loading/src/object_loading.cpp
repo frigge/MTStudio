@@ -4,7 +4,12 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-#include "deferred_rendering.h"
+namespace
+{
+struct
+{
+} settings;
+}  // namespace
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -13,12 +18,26 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
+
 {
-	init_deferred_rendering(app, window, graph, renderer, cfg);
+}
+
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
 }
 }

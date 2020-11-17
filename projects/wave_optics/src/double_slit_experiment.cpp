@@ -18,7 +18,6 @@
 #include <fstream>
 
 #include "defer.h"
-#include "deferred_rendering.h"
 #include "cdf_computation.h"
 
 #include "wave_optics.h"
@@ -439,12 +438,6 @@ void init_double_slit_test(App &               app,
                            const SceneConfig & cfg)
 {
 
-	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-	settingsNode.size += sizeof(ShaderSettings);
-
-	auto &apertureSettingsNode = graph.getBufferNode("aperture_settings");
-	apertureSettingsNode.size += sizeof(Aperture);
-
 	auto &hologramViewProjNode = graph.getBufferNode("hologram_recording/hologram_geometry/vp");
 	hologramViewProjNode.size  = sizeof(glm::mat4) * 2;
 
@@ -474,23 +467,10 @@ void init_double_slit_test(App &               app,
 		}
 	}
 
-
-	auto &lightBufferNode = graph.getBufferNode("lights");
-	auto &spectralLightBufferNode = graph.getBufferNode("spectral_lights");
-	spectralLightBufferNode.size = sizeof(SpectralLight) * MAX_LIGHTS;
-	lightBufferNode.create(&graph, &renderer);
-	spectralLightBufferNode.create(&graph, &renderer);
-
 	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 	loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
 	loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
 	
-	{
-		BufferMapper mapper(renderer.ctx.dev, spectralLightBufferNode.buffers[0]);
-		SpectralLight * data = (SpectralLight *)mapper.data;
-		data[0] = SpectralLight();
-	}
-
 	parse_objects(app, graph, renderer, cfg);
 	{
 		auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
@@ -500,29 +480,12 @@ void init_double_slit_test(App &               app,
 		    graph.getBufferNode("hologram_recording/hologram_materials/roughness");
 		albedoBufferNode.size     = sizeof(glm::vec4) * assetNode.objectCount;
 		roughnessBufferNode.size  = sizeof(float) * assetNode.objectCount;
-
-		create_and_init_materials(
-		    graph, renderer, "hologram_recording/hologram_geometry", "hologram_recording/hologram_materials");
 	}
-
-	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_u/rp")
-	    .customDraw = true;
-
-	graph.getRenderPassNode("aperture_cdf/cdf_computation/cdf_v/rp")
-	    .customDraw = true;
 
 	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
 	graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;
 	graph.getPipelineNode("aperture_cdf/pdf_computation/pipe").compute_threads =
 	    compute_threads;
-	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_u/pipe")
-	    .compute_threads = compute_threads;
-	graph.getPipelineNode("aperture_cdf/cdf_computation/cdf_v/pipe")
-	    .compute_threads = compute_threads;
-	graph.getPipelineNode("hologram_recording/compute_hologram_geometry_cdf/cdf_u/pipe")
-	    .compute_threads = compute_threads;
-	graph.getPipelineNode("hologram_recording/compute_hologram_geometry_cdf/cdf_v/pipe")
-	    .compute_threads = compute_threads;
 	graph.getPipelineNode("hologram_recording/hologram_deferred/pipe")
 	    .compute_threads = compute_threads;
 	graph.getPipelineNode("hologram_recording/hologram_geometry_pdf/pipe")
@@ -539,8 +502,6 @@ void init_double_slit_test(App &               app,
 	hologram_view_rp.width  = specleImageNode.width;
 	hologram_view_rp.height = specleImageNode.height;
 	hologram_view_rp.inherit_swapchain_resolution = false;
-
-	init_aperture_image(app, graph, renderer, "aperture");
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
@@ -609,10 +570,6 @@ void init_double_slit_test(App &               app,
 		     //                           *));
 		     // }
 			 bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
-		     spectral_gui(app,
-		                  renderer,
-		                  graph.getBufferNode("spectral_lights"),
-						  settings.gpu.spectral);
 			 settings.gpu_aperture_settings.importance_sampling = importance_sampling;
 		     if (ImGui::CollapsingHeader("Settings IO")) {
 			     static String filename(".dss");
@@ -812,13 +769,6 @@ void init_double_slit_test(App &               app,
 			    std::memcpy(mapper.data,
 			                &settings.gpu_aperture_settings,
 			                sizeof(Aperture));
-		    }
-
-		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-		    {
-			    BufferMapper mapper(renderer.ctx.dev,
-			                        settingsNode.buffers[idx]);
-			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 		    }
 	    });
 }

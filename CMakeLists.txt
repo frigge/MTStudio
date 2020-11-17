@@ -264,21 +264,6 @@ foreach(project ${projects})
   add_subdirectory(${project})
 endforeach()
 
-add_experiment(deferred_rendering
-  src/deferred_rendering.cpp
-  src/deferred_rendering_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer_jittered.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer_no_textures.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer_debug_normal.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer_pos.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/deferred.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/deferred.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/basic_deferred.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/basic_deferred.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/pbr_deferred.comp)
-
 add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 

@@ -18,7 +18,6 @@
 #include <fstream>
 
 #include "defer.h"
-#include "deferred_rendering.h"
 #include "cdf_computation.h"
 
 #include "wave_optics.h"
@@ -51,9 +50,6 @@ struct Settings
 	ShaderSettings gpu;
 	Aperture       gpu_aperture_settings;
 	bool           symmetric_aperture{true};
-	bool           cdf_cmd_buffers_initialized{false};
-	bool           hologram_mode{false};
-	bool           capture_speckle{false};
 } settings;
 }
 
@@ -117,6 +113,14 @@ void init(App &               app,
 		SpectralLight * data = (SpectralLight *)mapper.data;
 		data[0] = SpectralLight();
 	}
+
+
+	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
+	settingsNode.size += sizeof(ShaderSettings);
+
+	auto &apertureSettingsNode = graph.getBufferNode("aperture_settings");
+	apertureSettingsNode.size += sizeof(Aperture);
+
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app, &lightBufferNode]() {
 		     spectral_gui(
@@ -132,5 +136,10 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
+	{
+		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
+	}
 }
 }

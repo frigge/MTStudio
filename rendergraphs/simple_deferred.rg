@@ -85,7 +85,7 @@
 		storageimages = accumulation:compute imgui/output:compute;
 
 [Module:overlay] path = modules/compute.rg;
-	shaderpath = path = shaders/overlay.comp.spv;
+	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
