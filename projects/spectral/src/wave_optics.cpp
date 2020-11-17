@@ -23,6 +23,40 @@
 
 #include "wave_optics.h"
 
+namespace {
+struct alignas(16) Aperture
+{
+	glm::vec4 right{1, 0, 0, 0.0};
+	glm::vec4 up{0, 1, 0, 0.0};
+	glm::vec4 normal{0, 0, 1, 0.0};
+	glm::vec4 pos{0, 0, 0.4, 1.0};
+	float     width{1.5};
+	float     height{1.5};
+	float     importance_sampling{1.f};
+};
+
+#define MAX_HOLOGRAM_POINTS 1024
+
+struct alignas(16) ShaderSettings
+{
+	SpectralSettings spectral;
+
+	glm::vec4 hologram_pos[32];
+	int       n_hologram_points{0};
+	int       aperture_samples{1};
+};
+
+struct Settings
+{
+	ShaderSettings gpu;
+	Aperture       gpu_aperture_settings;
+	bool           symmetric_aperture{true};
+	bool           cdf_cmd_buffers_initialized{false};
+	bool           hologram_mode{false};
+	bool           capture_speckle{false};
+} settings;
+}
+
 void spectral_gui(App &                    app,
                   Renderer &               renderer,
                   RenderGraph::BufferNode &lightBufferNode,
@@ -55,111 +89,48 @@ void spectral_gui(App &                    app,
 	}
 }
 
-struct WaveOpticMaterial
-{
-	float scale;
-	float height;
-};
+extern "C" {
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg);
 
-void enable_hologram_camera(RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_view/gbuffer"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_deferred/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_geometry_pdf/rp"]]
-	    .enabled = enable;
-}
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
 
-void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
-                                     Renderer &          renderer,
-                                     bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/cdf_computation/cdf_u/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
-	    .enabled = enable;
-}
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg)
 
-void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
-                                     Renderer &          renderer,
-                                     bool                enable)
 {
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["compute_hologram_geometry_cdf/cdf_v/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["compute_hologram_geometry_cdf/cdf_u/rp"]]
-	    .enabled = enable;
-}
-
-void init_aperture_image(App &               app,
-                         RenderGraph::Graph &graph,
-                         Renderer &          renderer,
-                         const char *        aperture_image_name)
-{
-	auto &apertureImageNode = graph.getImageNode(aperture_image_name);
-	aperture_tx             = Texture{apertureImageNode.width,
-                          apertureImageNode.height,
-                          VK_FORMAT_R32_SFLOAT};
-
-	apertureImageNode.create(&graph, &renderer);
-	auto *data = (float *)aperture_tx.data();
-	for (uint32_t i = 0; i < aperture_tx.size() / sizeof(float); ++i) {
-		data[i] = 0.f;
+	auto &lightBufferNode = graph.getBufferNode("spectral_lights");
+	lightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
+	lightBufferNode.create(&graph, &renderer);
+	{
+		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+		SpectralLight * data = (SpectralLight *)mapper.data;
+		data[0] = SpectralLight();
 	}
-	RenderGraph::uploadTexture(
-	    &renderer, aperture_tx, graph.imageStore[apertureImageNode.idx[0]]);
+	app.gui_callbacks.push_back(
+	    {[&renderer, &graph, &app, &lightBufferNode]() {
+		     spectral_gui(
+		         app, renderer, lightBufferNode, settings.gpu.spectral);
+		     return false;
+	     },
+	     GuiCallbackType::PROPERTIES});
+}
 
-	// init aperture cdf and tmp_cdf images
-	auto &pdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/pdf");
-	auto &cdfImageNode = graph.getImageNode("aperture_cdf/cdf_images/cdf");
-	auto &tmpcdfImageNode =
-	    graph.getImageNode("aperture_cdf/cdf_images/cdf_tmp");
-
-	auto &hologramPDFImageNode =
-	    graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
-	auto &hologramCDFImageNode =
-	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf");
-	auto &specleAccImageNode =
-	    graph.getImageNode("hologram_recording/specle_accumulation");
-	auto &hologramCDFTMPImageNode =
-	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
-
-	uint32_t w = apertureImageNode.width;
-	uint32_t h = apertureImageNode.height;
-
-	pdfImageNode.width        = w;
-	pdfImageNode.height       = h;
-	cdfImageNode.width        = w;
-	cdfImageNode.height       = h + 1;
-	tmpcdfImageNode.width     = w;
-	tmpcdfImageNode.height    = h + 1;
-	specleAccImageNode.width  = w;
-	specleAccImageNode.height = h;
-
-	hologramPDFImageNode.width     = w;
-	hologramPDFImageNode.height    = h;
-	hologramCDFImageNode.width     = w;
-	hologramCDFImageNode.height    = h + 1;
-	hologramCDFTMPImageNode.width  = w;
-	hologramCDFTMPImageNode.height = h + 1;
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
+}
 }

@@ -23,23 +23,6 @@ struct alignas(16) SpectralLight
 	float wavelength_deviation{0};
 };
 
-void init_surface_diffraction(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg);
-
-void init_aperture_image(App &               app,
-                         RenderGraph::Graph &graph,
-                         Renderer &          renderer,
-                         const char *        aperture_image_name);
-
-void aperture_image_gui(App &               app,
-                        RenderGraph::Graph &graph,
-                        Renderer &          renderer,
-                        const char *        aperture_image_name,
-                        bool *              importance_sampling);
-
 void spectral_gui(App &                    app,
                   Renderer &               renderer,
                   RenderGraph::BufferNode &lightBufferNode,
