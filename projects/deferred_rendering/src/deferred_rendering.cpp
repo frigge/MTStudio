@@ -166,7 +166,7 @@ void init_deferred_rendering(App &               app,
 		}
 	});
 
-	const char *skyFileName;
+	const char *skyFileName = nullptr;
 	for (const auto &node : cfg.nodes) {
 		if (node.type == 1) {
 			for (const auto &kv : node.settings) {
@@ -177,31 +177,33 @@ void init_deferred_rendering(App &               app,
 		}
 	}
 
-	Texture skytx;
-	skytx.load(skyFileName, 4);
-	auto &skyImageNode  = graph.getImageNode("sky");
-	skyImageNode.width = skytx.width();
-	skyImageNode.height = skytx.height();
+	if (skyFileName) {
+		Texture skytx;
+		skytx.load(skyFileName, 4);
+		auto &skyImageNode  = graph.getImageNode("sky");
+		skyImageNode.width  = skytx.width();
+		skyImageNode.height = skytx.height();
 
-	auto &skypdfPipelineNode  = graph.getPipelineNode("sky_pdf/pipe");
-	auto &skycdfuPipelineNode = graph.getPipelineNode("sky_cdf/cdf_u/pipe");
-	auto &skycdfvPipelineNode = graph.getPipelineNode("sky_cdf/cdf_v/pipe");
-	skypdfPipelineNode.compute_threads  = skytx.width() * skytx.height();
-	skycdfuPipelineNode.compute_threads = skytx.width() * skytx.height();
-	skycdfvPipelineNode.compute_threads = skytx.width() * skytx.height();
-	auto &skypdfImageNode  = graph.getImageNode("sky_cdf_images/pdf");
-	auto &skycdfNode       = graph.getImageNode("sky_cdf_images/cdf");
-	auto &skytmpCDFNode    = graph.getImageNode("sky_cdf_images/cdf_tmp");
-	skypdfImageNode.width  = skytx.width();
-	skypdfImageNode.height = skytx.height();
-	skycdfNode.width       = skytx.width();
-	skycdfNode.height      = skytx.height() + 1;
-	skytmpCDFNode.width    = skytx.width();
-	skytmpCDFNode.height   = skytx.height() + 1;
+		auto &skypdfPipelineNode  = graph.getPipelineNode("sky_pdf/pipe");
+		auto &skycdfuPipelineNode = graph.getPipelineNode("sky_cdf/cdf_u/pipe");
+		auto &skycdfvPipelineNode = graph.getPipelineNode("sky_cdf/cdf_v/pipe");
+		skypdfPipelineNode.compute_threads  = skytx.width() * skytx.height();
+		skycdfuPipelineNode.compute_threads = skytx.width() * skytx.height();
+		skycdfvPipelineNode.compute_threads = skytx.width() * skytx.height();
+		auto &skypdfImageNode  = graph.getImageNode("sky_cdf_images/pdf");
+		auto &skycdfNode       = graph.getImageNode("sky_cdf_images/cdf");
+		auto &skytmpCDFNode    = graph.getImageNode("sky_cdf_images/cdf_tmp");
+		skypdfImageNode.width  = skytx.width();
+		skypdfImageNode.height = skytx.height();
+		skycdfNode.width       = skytx.width();
+		skycdfNode.height      = skytx.height() + 1;
+		skytmpCDFNode.width    = skytx.width();
+		skytmpCDFNode.height   = skytx.height() + 1;
 
-	skyImageNode.create(&graph, &renderer);
-	RenderGraph::uploadTexture(
-	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);
+		skyImageNode.create(&graph, &renderer);
+		RenderGraph::uploadTexture(
+		    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);
+	}
 }
 
 extern "C" {
