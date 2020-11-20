@@ -5,6 +5,7 @@
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
 	transfer_destination         = true;
+	size                         = 1024 1024;
 
 [DescriptorSet:output_specle_accumulation]
 	textures = specle_accumulation:allgraphics;

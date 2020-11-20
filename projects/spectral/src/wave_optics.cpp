@@ -39,10 +39,6 @@ struct alignas(16) Aperture
 struct alignas(16) ShaderSettings
 {
 	SpectralSettings spectral;
-
-	glm::vec4 hologram_pos[32];
-	int       n_hologram_points{0};
-	int       aperture_samples{1};
 };
 
 struct Settings
@@ -64,23 +60,36 @@ void spectral_gui(App &                    app,
 		exit(EXIT_FAILURE);
 	}
 	if (ImGui::CollapsingHeader("Spectral Light Settings")) {
-		auto &scene = app.scenes[app.active_scene];
 		app.reset |= ImGui::SliderInt("phase_bins", &spectral.phase_bins, 1, 8);
 		app.reset |= ImGui::DragInt(
 		    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);
+		app.reset |= ImGui::DragFloat(
+		    "phase_range", &spectral.phase_range, 0.1f, 0.0f, 2.f * PI);
 		app.reset |= ImGui::DragInt(
 		    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
+
 		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 		auto *       lights = (SpectralLight *)mapper.data;
-		for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
-			app.reset |= ImGui::DragFloat(
-			    "phase_range", &lights[i].phase_range, 0.1f, 0.0f, 2.f * PI);
-			app.reset |= ImGui::SliderFloat(
-			    "wavelength_mean", &lights[i].wavelength_mean, 0.4f, 0.7f);
-			app.reset |= ImGui::SliderFloat("wavelength_deviation",
-			                                &lights[i].wavelength_deviation,
-			                                0.0f,
-			                                0.3f);
+
+		auto &scene = app.scenes[app.active_scene];
+		auto idx = scene.commonGPUState.current_selection;
+		if (idx == ~0u) return;
+		
+		auto &obj = scene.objects[idx];
+		if (obj.type == SceneObjectType::POINTLIGHT) {
+			ImGui::Text("Light Idx: %i", obj.dataIdx);
+			app.reset |=
+			    ImGui::SliderFloat("wavelength_mean",
+			                       &lights[obj.dataIdx].wavelength_mean,
+			                       0.4f,
+			                       0.7f);
+			app.reset |=
+			    ImGui::SliderFloat("wavelength_deviation",
+			                       &lights[obj.dataIdx].wavelength_deviation,
+			                       0.0f,
+			                       0.3f);
+			app.reset |= ImGui::SliderInt(
+			    "wave_samples", &settings.gpu.spectral.wave_samples, 0, 64);
 		}
 	}
 }
@@ -105,15 +114,19 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	static bool init = false;
+	assert(!init);
+	if (!init) {
+		init = true;
+	}
 	auto &lightBufferNode = graph.getBufferNode("spectral_lights");
 	lightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
 	lightBufferNode.create(&graph, &renderer);
 	{
 		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
 		SpectralLight * data = (SpectralLight *)mapper.data;
-		data[0] = SpectralLight();
+		for (int i = 0; i < MAX_LIGHTS; ++i) { data[i] = SpectralLight(); }
 	}
-
 
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);

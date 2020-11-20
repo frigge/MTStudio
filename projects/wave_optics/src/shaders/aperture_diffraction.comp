@@ -7,17 +7,11 @@ layout (local_size_x = 64) in;
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
-#include "modules/wave_optic_inputs.glsl"
+#include "modules/wave_optics.glsl"
 
-#define MAX_HOLOGRAM_POINTS 32
-
-layout(std430, binding = 2) uniform Settings
+layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
-
-	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
-	int   n_hologram_points;
-	int   aperture_samples;
 }
 settings;
 
@@ -32,8 +26,6 @@ layout (binding = 4) buffer SpectralLights {
 #define MAX_PHASE_BINS 8
 layout(binding = 6,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
-#define WAVEFRONT_ACCUMULATION_BUFFER phase_accumbuffer[phase_bin]
-#include "modules/wave_optics.glsl"
 
 layout(binding = 7, rgba32f) uniform image2D output_image;
 
@@ -58,12 +50,24 @@ void main()
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	int   phase_bin;
-	float phase_shift;
-	float wavelength;
-	vec4  oldCx;
-	PointLight point_light = init_spectral_settings(
-	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
+	float phase_shift = 0.f;
+	float wavelength  = 0.f;
+	vec4  oldCx       = vec4(0);
+	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
+	if (commonState.s > 0)
+		oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
+
+	PointLight point_light = lights[0];
+	init_spectral_settings(px_seed,
+	                       coord,
+	                       size,
+	                       oldCx,
+	                       settings.light,
+						   spectral_lights[0],
+	                       point_light,
+	                       phase_bin,
+	                       phase_shift,
+	                       wavelength);
 
 	if (commonState.s == 0) {
 		for (int i = 0; i < settings.light.phase_bins; ++i) {
@@ -93,7 +97,7 @@ void main()
 
 		float value = 0.f;
 		#pragma unroll
-		for (int j = 0; j < settings.aperture_samples; ++j) {
+		for (int j = 0; j < settings.light.wave_samples; ++j) {
 			px_seed = int(wang_hash(uint(px_seed)));
 
 			vec2 aperture_size =
@@ -159,25 +163,24 @@ void main()
 			    new, unmodulated, float(aperture_settings.importance_sampling));
 			// new *= sqrt(lambert(vec3(l2.dir.xyz), n));
 
-			float newvalue = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
+			float newvalue = apply_complex_sample(new, oldCx);
 
-			//update for next iteration
-			oldCx = imageLoad(phase_accumbuffer[phase_bin], coord);
 			// value = (value * j + newvalue) / (j + 1);
 			value = newvalue;
 		}
+		imageStore(phase_accumbuffer[phase_bin], coord, oldCx);
 		Light std_point_light = standard_light(point_light, hitp);
 
 		// float light_vis = 1.f - imageLoad(light_visibility, coord).r;
 		float light_vis = 1;
 
-		float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
-		                        (std_point_light.dir.w * std_point_light.dir.w);
+		// float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
+		//                         (std_point_light.dir.w * std_point_light.dir.w);
 		// vec2 new_direct = compute_complex_intensity(
 		//     wavelength, phase_shift, std_point_light.dir.w);
 		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
-		value     = mix(diffuse_shading, value, light_vis);
+		// value     = mix(diffuse_shading, value, light_vis);
 		new_color = value * point_light.color.xyz;
 	}
 	else {

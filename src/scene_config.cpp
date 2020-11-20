@@ -406,16 +406,25 @@ void add_point_light(Scene &             scene,
                      Renderer &          renderer,
                      PointLight          light)
 {
-	BufferMapper mapper(renderer.ctx.dev,
-	                    graph.getBufferNode("lights").buffers[0]);
-	PointLight * data                    = (PointLight *)mapper.data;
-	data[scene.commonGPUState.numLights] = light;
-	add_object(scene,
-	           "Light",
-	           SceneObjectType::POINTLIGHT,
-	           scene.commonGPUState.numLights,
-	           glm::translate(glm::mat4(1), data->pos.xyz()));
-	++scene.commonGPUState.numLights;
+	glm::mat4 trans{1};
+	size_t lightBufferNodeIdx = graph.bufferNodeMap.find("lights");
+	if (lightBufferNodeIdx < graph.bufferNodes.size()) {
+		auto &lightBufferNode = graph.bufferNodes[lightBufferNodeIdx];
+		if (!lightBufferNode.buffers.empty()) {
+			BufferMapper mapper(renderer.ctx.dev,
+			                    lightBufferNode.buffers[0]);
+			PointLight * data = (PointLight *)mapper.data;
+			trans             = glm::translate(glm::mat4(1), data->pos.xyz());
+			data[scene.commonGPUState.numLights] = light;
+
+			add_object(scene,
+			           "Light",
+			           SceneObjectType::POINTLIGHT,
+			           scene.commonGPUState.numLights,
+			           trans);
+			++scene.commonGPUState.numLights;
+		}
+	}
 }
 
 void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model)

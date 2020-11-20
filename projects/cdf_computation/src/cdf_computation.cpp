@@ -5,9 +5,9 @@
 
 #include "cdf_computation.h"
 
-void compute_cdf_2d(RenderGraph::Graph &graph,
-                    Renderer &          renderer,
-                    uint32_t            cdfVIdx)
+using namespace RenderGraph;
+
+void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 {
 	auto &   cdfvRenderPassNode = graph.renderPassNodes[cdfVIdx];
 	uint32_t cdfUIdx            = cdfvRenderPassNode.dependencies[0];
@@ -23,8 +23,8 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 	uint32_t dstIdx =
 	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[2].idx]
 	        .imageIdx;
-	RenderGraph::ImageNode &dstImageNode = graph.imageNodes[dstIdx];
-	RenderGraph::ImageNode &tmpImageNode = graph.imageNodes[tmpIdx];
+	ImageNode &dstImageNode = graph.imageNodes[dstIdx];
+	ImageNode &tmpImageNode = graph.imageNodes[tmpIdx];
 	uint32_t threadCnt = dstImageNode.width * dstImageNode.height + 64;
 	pipelineNode.compute_threads = threadCnt;
 
@@ -47,7 +47,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 			pipeline.bind(cmd);
 			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
 
-			for (uint32_t i = 0; i < ceil(log2(double(dstImage.width))); ++i) {
+			for (uint32_t i = 0; i < uint32_t(ceil(log2f(float(dstImage.width)))); ++i) {
 				copy_image(cmd,
 				           dstImage.image,
 				           tmpImage.image,
@@ -77,7 +77,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 			pipeline.bind(cmd);
 			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);
 
-			for (uint32_t i = 0; i < ceil(log2(double(dstImage.height - 1))); ++i) {
+			for (uint32_t i = 0; i < uint32_t(ceil(log2f(float(dstImage.width)))); ++i) {
 				copy_image(cmd,
 				           dstImage.image,
 				           tmpImage.image,
@@ -96,7 +96,7 @@ void compute_cdf_2d(RenderGraph::Graph &graph,
 	}
 }
 
-void init_cdf_computation_commandbuffers(RenderGraph::Graph &graph, Renderer &renderer)
+void init_cdf_computation_commandbuffers(Graph &graph, Renderer &renderer)
 {
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		if (graph.renderPassNodes[i].name.contains("cdf_v/rp")) {
@@ -125,6 +125,38 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+		if (graph.renderPassNodes[i].name.endsWith("cdf_v/rp")) {
+			auto &   cdfvRenderPassNode = graph.renderPassNodes[i];
+			uint32_t cdfUIdx            = cdfvRenderPassNode.dependencies[0];
+			auto &   cdfuRenderPassNode = graph.renderPassNodes[cdfUIdx];
+
+			auto &pipelineNode =
+			    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
+			const auto &descriptorSetNode =
+			    graph.descriptorSetNodes[pipelineNode.descriptorSets[0]];
+			uint32_t pdfIdx =
+			    descriptorSetNode
+			        .imageViewMeta[descriptorSetNode.descriptors[0].idx]
+			        .imageIdx;
+			uint32_t tmpIdx =
+			    descriptorSetNode
+			        .imageViewMeta[descriptorSetNode.descriptors[1].idx]
+			        .imageIdx;
+			uint32_t cdfIdx =
+			    descriptorSetNode
+			        .imageViewMeta[descriptorSetNode.descriptors[2].idx]
+			        .imageIdx;
+			ImageNode &pdfImageNode = graph.imageNodes[pdfIdx];
+			ImageNode &cdfImageNode = graph.imageNodes[cdfIdx];
+			ImageNode &tmpImageNode = graph.imageNodes[tmpIdx];
+
+			cdfImageNode.width  = pdfImageNode.width;
+			cdfImageNode.height = pdfImageNode.height + 1;
+			tmpImageNode.width  = pdfImageNode.width;
+			tmpImageNode.height = pdfImageNode.height + 1;
+		}
+	}
 }
 
 void update(App &               app,

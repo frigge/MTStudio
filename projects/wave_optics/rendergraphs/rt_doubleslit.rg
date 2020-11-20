@@ -41,19 +41,17 @@
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-[Module:hologram_recording] path = modules/hologram_recording.rg;
-	scene_module      = scene_geometry;
-	common_state      = common_state;
-	settings          = waveoptic_settings;
-	aperture_settings = aperture_settings;
-	aperture          = aperture;
-	deferred_output   = radiance;
-	lights            = lights;
+# [Module:hologram_recording] path = modules/hologram_recording.rg;
+# 	scene_module      = scene_geometry;
+# 	common_state      = common_state;
+# 	settings          = waveoptic_settings;
+# 	aperture_settings = aperture_settings;
+# 	aperture          = aperture;
+# 	deferred_output   = radiance;
+# 	lights            = lights;
 
-# [Module:pbr_materials] path = modules/materials.rg;
-
-[RenderPass:gbuffer/gbuffer]
-	pipelines = hologram_recording/gbuffer_wire/pipeline;
+# [RenderPass:gbuffer/gbuffer]
+	# pipelines = hologram_recording/gbuffer_wire/pipeline;
 
 [Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
 	aperture     = aperture;
@@ -63,8 +61,7 @@
 	shaderpath = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
-		dependencies = hologram_recording/specle/rp
-		               gbuffer/gbuffer
+		dependencies = gbuffer/gbuffer
 		               aperture_cdf/cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]

@@ -14,13 +14,13 @@ void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
 	ivec2 size = imageSize(input_image).xy;
-	if (idx > size.x) return;
+	if (idx >= size.x) return;
 
 	int dist = 1 << invocation;
 
 	ivec2 coord = ivec2(idx, size.y - 1);
 	if (idx - dist < 0) {
-		if (dist == 1) {
+		if (idx == 0) {
 			imageStore(output_image,
 			           coord,
 			           vec4(imageLoad(input_image, ivec2(size.x - 1, idx)).r,
@@ -32,7 +32,7 @@ void main()
 	float value           = 0;
 	float neighbour_value = 0;
 
-	if (dist == 1) {
+	if (invocation == 0) {
 		value = imageLoad(input_image, ivec2(size.x - 1, idx)).r;
 		neighbour_value =
 		    imageLoad(input_image, ivec2(size.x - 1, idx - dist)).r;

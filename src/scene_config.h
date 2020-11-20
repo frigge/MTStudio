@@ -94,7 +94,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	uint32_t   object_under_mouse{~0u};
 };
 
-#define MAX_LIGHTS 16;
+#define MAX_LIGHTS 16
 
 enum class SceneObjectType : uint8_t
 {
@@ -116,8 +116,8 @@ struct MT_DLL_EXPORT Camera
 
 struct MT_DLL_EXPORT PointLight
 {
-	glm::vec4 pos;
-	glm::vec4 color;
+	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
 };
 
 //TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?

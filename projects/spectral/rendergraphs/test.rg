@@ -1,4 +1,5 @@
 [Image:phase_accumbuffer]
+	format                       = rgba32;
 	arraysize					 = 8;
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;

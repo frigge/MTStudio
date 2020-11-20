@@ -376,7 +376,7 @@ void common_properties_gui(App &               app,
 			auto *meshTransforms = (glm::mat4 *)mapper.data;
 			auto *pointLights    = (PointLight *)pointLightMapper.data;
 
-			ImGui::Text(name);
+			ImGui::Text("%s", name);
 			bool changed = false;
 			auto &trans = scene.transformations[obj.transformationIdx];
 			changed |= ImGui::DragFloat3("Translation", (float*)&trans[3]);
@@ -712,8 +712,15 @@ void draw_outliner_nodes(App &                  app,
 		}
 
 		ImGui::PushID(i);
+		if (object.type == SceneObjectType::POINTLIGHT) {
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 0, 255));
+		}
 		bool node_open =
 		    ImGui::TreeNodeEx(name.begin(), flags) && object.dataIdx == ~0u;
+
+		if (object.type == SceneObjectType::POINTLIGHT) {
+			ImGui::PopStyleColor();
+		}
 
 		if (ImGui::IsItemClicked()) { scene.commonGPUState.current_selection = i; }
 		ImGui::PopID();

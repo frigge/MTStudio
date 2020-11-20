@@ -4,6 +4,7 @@
 #define PI 3.1415926535
 #endif
 #include "random.glsl"
+#include "shading.glsl"
 
 const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
@@ -43,6 +44,21 @@ struct Aperture
 	float importance_sampling;
 };
 
+struct SpectralSettings
+{
+	float phase_range;
+	int   phase_bins;
+	int   phase_samples;
+	int   wave_magnitude;
+	int   wave_samples;
+};
+
+struct SpectralLight
+{
+	float wavelength_mean; 
+	float wavelength_deviation;
+};
+
 dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 slit_size)
 {
 	return vec3((sample_pos - vec2(0.5)) * slit_size, 0.f);
@@ -74,15 +90,15 @@ float sine_lookup[] = {
 
 vec2 cx_exp_lookup(float x)
 {
-	float k_sin = fract(x / (2.f * PI));
-	float k_cos = fract((x + PI * 0.5f) / (2.f * PI));
+	float one_over_2pi = 1.f / (2.f * PI);
+	float k_sin = fract(x * one_over_2pi);
+	float k_cos = fract((x + PI * 0.5f) * one_over_2pi);
 
 	return vec2(sine_lookup[int(k_cos * 5)], sine_lookup[int(k_sin * 5)]);
 }
 
 vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 {
-	// return vec2(cx_a.x - cx_a.y*cx_b.y, cx_a.x*cx_b.y + cx_a.y);
 	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
 }
 
@@ -167,50 +183,45 @@ vec3 wavelength_to_rgb_old(float wavelength, float intensity)
 	return hsv2rgb(vec3(wavelength_to_hue(wavelength), 1.f, intensity));
 }
 
-#ifdef WAVEFRONT_ACCUMULATION_BUFFER
-PointLight init_spectral_settings(uint  px_seed,
-                                  ivec2 coord,
-                                  ivec2 size,
-                                  out vec4  oldCx,
-                                  out int   phase_bin,
-                                  out float phase_shift,
-                                  out float wavelength)
+int compute_phase_bin(uint px_seed, SpectralSettings spectral_settings)
 {
 	float rand_phase_bin = randFloat(px_seed + RANDOM_PHASE_BIN);
-	phase_bin   = int(rand_phase_bin * settings.light.phase_bins);
+	return int(rand_phase_bin * spectral_settings.phase_bins);
+}
 
-	oldCx = vec4(0);
-	if (commonState.s > 0)
-		oldCx = imageLoad(WAVEFRONT_ACCUMULATION_BUFFER, coord);
-
+void init_spectral_settings(uint             px_seed,
+                            ivec2            coord,
+                            ivec2            size,
+                            vec4             oldCx,
+                            SpectralSettings spectral_settings,
+                            SpectralLight    spectral_light,
+                            inout PointLight light,
+                            out int          phase_bin,
+                            out float        phase_shift,
+                            out float        wavelength)
+{
 	uint phase_seed = computeSeed(phase_bin + int(oldCx.b), RANDOM_PHASE_DIMENSIONS, size);
-	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * spectral_lights[0].phase_range;
+	phase_shift = randFloat(phase_seed + RANDOM_PHASE) * spectral_settings.phase_range;
 
-	mod(phase_shift, spectral_lights[0].phase_range);
+	mod(phase_shift, spectral_settings.phase_range);
 
 	// float rand = randFloat(px_seed + RANDOM_WAVELENGTH_THETA) *
 	//              settings.light.wavelength_deviation;
-	if (settings.light.phase_samples == 0) phase_seed = px_seed;
+	if (spectral_settings.phase_samples == 0) phase_seed = px_seed;
 	vec2 gauss2d = randNormal(ivec2(phase_seed + RANDOM_WAVELENGTH_THETA,
 	                                phase_seed + RANDOM_WAVELENGTH_PHI)) *
-	               spectral_lights[0].wavelength_deviation;
+	               spectral_light.wavelength_deviation;
 	float rand = gauss2d.x;
 
-	PointLight point_light;
-	point_light.pos  = lights[0].pos;
-	wavelength       = spectral_lights[0].wavelength_mean + rand;
-	point_light.color =
-	    vec4(wavelength_to_rgb_old(wavelength * 1000.f, length(lights[0].color)), 1);
-
-	return point_light;
+	wavelength = spectral_light.wavelength_mean + rand;
+	light.color = vec4(
+	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
 
-float accumulate_and_apply_complex_sample(ivec2 coord, vec2 new, vec4 oldCx, int phase_bin)
+float apply_complex_sample(vec2 new, inout vec4 cx)
 {
-	new = (oldCx.rg * oldCx.a + new.rg) / (oldCx.a + 1.f);
-	imageStore(WAVEFRONT_ACCUMULATION_BUFFER,
-				coord,
-				vec4(new, oldCx.b, oldCx.a + 1.f));
+	new = (cx.rg * cx.a + new.rg) / (cx.a + 1.f);
+	cx = vec4(new, cx.b, cx.a + 1.f);
 
 	// bool bin_finished = settings.light.phase_samples == 0;
 	// if (!bin_finished &&
@@ -223,5 +234,4 @@ float accumulate_and_apply_complex_sample(ivec2 coord, vec2 new, vec4 oldCx, int
 	return dot(new, new);
 }
 
-#endif // WAVEFRONT_ACCUMULATION_BUFFER
 #endif // WAVE_OPTICS_MODULE

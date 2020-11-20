@@ -1,3 +1,5 @@
+#ifndef SHADING_H
+#define SHADING_H
 #include "utils.glsl"
 
 struct Light
@@ -285,3 +287,5 @@ vec3 sample_ggx(
 
 // 	return newdir;
 // }
+
+#endif // SHADING_H

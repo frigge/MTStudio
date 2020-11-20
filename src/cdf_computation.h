@@ -14,7 +14,7 @@ inline void copy_image(vk::CommandBuffer cmd,
 	if (newLayout == vk::ImageLayout::eUndefined) newLayout = oldLayout;
 
 	auto srcBarrier = Image::getMemoryBarrier(src, 1);
-	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
+	srcBarrier.setSrcAccessMask(AccessFlags::eMemoryWrite)
 	    .setDstAccessMask(AccessFlags::eTransferRead)
 	    .setOldLayout(oldLayout)
 	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
@@ -27,11 +27,13 @@ inline void copy_image(vk::CommandBuffer cmd,
 	                    {srcBarrier});
 
 	auto dstBarrier = Image::getMemoryBarrier(dst, 1);
-	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
+	dstBarrier
+	    .setSrcAccessMask(AccessFlags::eMemoryWrite | AccessFlags::eMemoryRead)
+	    .setDstAccessMask(AccessFlags::eTransferWrite)
 	    .setOldLayout(vk::ImageLayout::eUndefined)
 	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
 
-	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	cmd.pipelineBarrier(StageFlags::eAllCommands,
 	                    StageFlags::eTransfer,
 	                    {},
 	                    {},
@@ -69,7 +71,7 @@ inline void copy_image(vk::CommandBuffer cmd,
 	    .setNewLayout(newLayout);
 
 	cmd.pipelineBarrier(StageFlags::eTransfer,
-	                    vk::PipelineStageFlagBits::eAllCommands,
+	                    StageFlags::eAllCommands,
 	                    {},
 	                    {},
 	                    {},

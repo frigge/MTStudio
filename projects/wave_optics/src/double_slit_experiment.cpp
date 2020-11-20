@@ -52,10 +52,6 @@ struct alignas(16) Aperture
 struct alignas(16) ShaderSettings
 {
 	SpectralSettings spectral;
-
-	glm::vec4 hologram_pos[32];
-	int       n_hologram_points{0};
-	int       aperture_samples{1};
 };
 
 struct Settings
@@ -384,24 +380,6 @@ void parse_objects(App &app,
 
 Texture aperture_tx;
 
-void enable_hologram_camera(RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_recording/hologram_view/gbuffer"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_recording/hologram_deferred/rp"]]
-	    .enabled = enable;
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_recording/hologram_geometry_pdf/rp"]]
-	    .enabled = enable;
-}
-
 void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
                                      Renderer &          renderer,
                                      bool                enable)
@@ -414,21 +392,6 @@ void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
 	enable_cdf_computation(graph, renderer, "aperture_cdf/cdf_computation", enable);
 }
 
-void enable_hologram_cdf_computation(RenderGraph::Graph &graph,
-                                     Renderer &          renderer,
-                                     bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["hologram_recording/hologram_geometry_pdf/rp"]]
-	    .enabled = enable;
-
-	enable_cdf_computation(graph,
-	                       renderer,
-	                       "hologram_recording/compute_hologram_geometry_cdf",
-	                       enable);
-}
-
 }  // namespace
 
 void init_double_slit_test(App &               app,
@@ -438,100 +401,98 @@ void init_double_slit_test(App &               app,
                            const SceneConfig & cfg)
 {
 
-	auto &hologramViewProjNode = graph.getBufferNode("hologram_recording/hologram_geometry/vp");
-	hologramViewProjNode.size  = sizeof(glm::mat4) * 2;
+	// auto &specleImageNode = graph.getImageNode("aperture");
 
-	if (graph.imageNodeMap.contains("debug")) {
-		auto &debugImage  = graph.getImageNode("debug");
-		debugImage.width  = renderer.ctx.swapchain.width;
-		debugImage.height = renderer.ctx.swapchain.height;
-	}
-	auto &specleImageNode = graph.getImageNode("aperture");
+	// app.scenes.add(Scene());
+	// app.scenes.last().modulePath = "hologram_recording/hologram_geometry";
+	// app.scenes.last().camIdx = 1;
+	// Camera cam;
+	// cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
+	// add_camera(app, app.scenes[1], cam, glm::inverse(
+	//     glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
-	app.scenes.add(Scene());
-	app.scenes.last().modulePath = "hologram_recording/hologram_geometry";
-	app.scenes.last().camIdx = 1;
-	Camera cam;
-	cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
-	add_camera(app, app.scenes[1], cam, glm::inverse(
-	    glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
+	// String hologramGeometryFile;
+	// for (const auto &node : cfg.nodes) {
+	// 	if (parse_node_type(node) == NODETYPE_Hologram) {
+	// 		for (const auto &kv : node.settings) {
+	// 			if (kv.key == "path") {
+	// 				hologramGeometryFile = kv.value;
+	// 			}
+	// 		}
+	// 	}
+	// }
 
-	String hologramGeometryFile;
-	for (const auto &node : cfg.nodes) {
-		if (parse_node_type(node) == NODETYPE_Hologram) {
-			for (const auto &kv : node.settings) {
-				if (kv.key == "path") {
-					hologramGeometryFile = kv.value;
-				}
-			}
-		}
-	}
+	auto &apertureImage = graph.getImageNode("aperture");
+	auto &aperturePdfImage =
+	    graph.getImageNode("aperture_cdf/cdf_images/pdf");
+	aperturePdfImage.width  = apertureImage.width;
+	aperturePdfImage.height = apertureImage.height;
 
 	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
-	loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
+	// loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
+	// loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
 	
 	parse_objects(app, graph, renderer, cfg);
 	{
-		auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
-		auto &albedoBufferNode =
-		    graph.getBufferNode("hologram_recording/hologram_materials/albedo");
-		auto &roughnessBufferNode =
-		    graph.getBufferNode("hologram_recording/hologram_materials/roughness");
-		albedoBufferNode.size     = sizeof(glm::vec4) * assetNode.objectCount;
-		roughnessBufferNode.size  = sizeof(float) * assetNode.objectCount;
+		// auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
+		// auto &albedoBufferNode =
+		//     graph.getBufferNode("hologram_recording/hologram_materials/albedo");
+		// auto &roughnessBufferNode =
+		//     graph.getBufferNode("hologram_recording/hologram_materials/roughness");
+		// albedoBufferNode.size     = sizeof(glm::vec4) * assetNode.objectCount;
+		// roughnessBufferNode.size  = sizeof(float) * assetNode.objectCount;
 	}
 
-	uint32_t compute_threads = specleImageNode.width * specleImageNode.height;
-	graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;
+	uint32_t compute_threads = apertureImage.width * apertureImage.height;
+	// graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;
 	graph.getPipelineNode("aperture_cdf/pdf_computation/pipe").compute_threads =
 	    compute_threads;
-	graph.getPipelineNode("hologram_recording/hologram_deferred/pipe")
-	    .compute_threads = compute_threads;
-	graph.getPipelineNode("hologram_recording/hologram_geometry_pdf/pipe")
-	    .compute_threads = compute_threads;
+	// graph.getPipelineNode("hologram_recording/hologram_deferred/pipe")
+	    // .compute_threads = compute_threads;
+	// graph.getPipelineNode("hologram_recording/hologram_geometry_pdf/pipe")
+	//     .compute_threads = compute_threads;
 
-	auto &hologram_view_rp  = graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer");
-	for (const uint32_t outputIdx : hologram_view_rp.outputs) {
-		auto &imageNode = graph.imageNodes[outputIdx];
-		imageNode.inherit_swapchain_resolution = false;
+	// auto &hologram_view_rp  = graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer");
+	// for (const uint32_t outputIdx : hologram_view_rp.outputs) {
+	// 	auto &imageNode = graph.imageNodes[outputIdx];
+	// 	imageNode.inherit_swapchain_resolution = false;
 
-		imageNode.width  = specleImageNode.width;
-		imageNode.height = specleImageNode.width;
-	}
-	hologram_view_rp.width  = specleImageNode.width;
-	hologram_view_rp.height = specleImageNode.height;
-	hologram_view_rp.inherit_swapchain_resolution = false;
+	// 	imageNode.width  = specleImageNode.width;
+	// 	imageNode.height = specleImageNode.width;
+	// }
+	// hologram_view_rp.width  = specleImageNode.width;
+	// hologram_view_rp.height = specleImageNode.height;
+	// hologram_view_rp.inherit_swapchain_resolution = false;
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 		     // static Camera tmp_cam;
-		     if (ImGui::CollapsingHeader("Camera")) {
-			     uint32_t hologramDeferredPassIdx =
-			         graph.renderPassNodeMap["hologram_recording/hologram_deferred/rp"];
-			     uint32_t apertureDiffractionPassIdx =
-			         graph.renderPassNodeMap["aperture_diffraction/rp"];
+		     // if (ImGui::CollapsingHeader("Camera")) {
+			 //     // uint32_t hologramDeferredPassIdx =
+			 //     //     graph.renderPassNodeMap["hologram_recording/hologram_deferred/rp"];
+			 //     uint32_t apertureDiffractionPassIdx =
+			 //         graph.renderPassNodeMap["aperture_diffraction/rp"];
 
-			     auto &hologramPass = renderer.passes[hologramDeferredPassIdx];
-			     auto &apertureDiffractionPass =
-			         renderer.passes[apertureDiffractionPassIdx];
+			 //     // auto &hologramPass = renderer.passes[hologramDeferredPassIdx];
+			 //     auto &apertureDiffractionPass =
+			 //         renderer.passes[apertureDiffractionPassIdx];
 
-			     bool hologramMode = hologramPass.enabled;
-			     if (ImGui::RadioButton("Hologram Cam", hologramMode) &&
-			         !hologramMode) {
-				     enable_hologram_camera(graph, renderer, true);
-				     apertureDiffractionPass.enabled = false;
-				     app.active_scene                = 1;
-				     app.reset                       = true;
-			     }
-			     if (ImGui::RadioButton("Scene Cam", !hologramMode) &&
-			         hologramMode) {
-				     enable_hologram_camera(graph, renderer, false);
-				     apertureDiffractionPass.enabled = true;
-				     app.active_scene                = 0;
-				     app.reset                       = true;
-			     }
-		     }
+			 //     // bool hologramMode = hologramPass.enabled;
+			 //     // if (ImGui::RadioButton("Hologram Cam", hologramMode) &&
+			 //     //     !hologramMode) {
+			 // 	 //     enable_hologram_camera(graph, renderer, true);
+			 // 	 //     apertureDiffractionPass.enabled = false;
+			 // 	 //     app.active_scene                = 1;
+			 // 	 //     app.reset                       = true;
+			 //     // }
+			 //     // if (ImGui::RadioButton("Scene Cam", !hologramMode) &&
+			 //     //     hologramMode) {
+			 // 	 //     enable_hologram_camera(graph, renderer, false);
+			 // 	 //     apertureDiffractionPass.enabled = true;
+			 // 	 //     app.active_scene                = 0;
+			 // 	 //     app.reset                       = true;
+			 //     // }
+		     // }
 		     if (ImGui::CollapsingHeader("Aperture")) {
 			     app.reset |= ImGui::Checkbox("symmetric_aperture",
 			                                  &settings.symmetric_aperture);
@@ -552,12 +513,12 @@ void init_double_slit_test(App &               app,
 				     settings.gpu_aperture_settings.height =
 				         settings.gpu_aperture_settings.width;
 			     }
-
-			     app.reset |= ImGui::DragInt("Aperture Samples",
-			                                 &settings.gpu.aperture_samples,
-			                                 1,
-			                                 1,
-			                                 64);
+			     bool importance_sampling =
+			         settings.gpu_aperture_settings.importance_sampling;
+			     app.reset |= ImGui::Checkbox("Importance Sampling",
+			                                  &importance_sampling);
+			     settings.gpu_aperture_settings.importance_sampling =
+			         importance_sampling;
 		     }
 
 		     // if (ImGui::CollapsingHeader("Method")) {
@@ -569,8 +530,6 @@ void init_double_slit_test(App &               app,
 		     //                           sizeof(methods) / sizeof(const char
 		     //                           *));
 		     // }
-			 bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
-			 settings.gpu_aperture_settings.importance_sampling = importance_sampling;
 		     if (ImGui::CollapsingHeader("Settings IO")) {
 			     static String filename(".dss");
 			     ImGui::InputText(
@@ -676,67 +635,67 @@ void init_double_slit_test(App &               app,
 
 		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
-			     enable_hologram_cdf_computation(graph, renderer, false);
+			     // enable_hologram_cdf_computation(graph, renderer, false);
 		     }
 
-		     if (ImGui::CollapsingHeader("Kinoform")) {
-				 bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
-			     aperture_image_gui(
-			         app,
-			         graph,
-			         renderer,
-			         "aperture",
-			         &importance_sampling);
-				 settings.gpu_aperture_settings.importance_sampling = importance_sampling;
-		     }
+		     // if (ImGui::CollapsingHeader("Kinoform")) {
+				 // bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
+			     // aperture_image_gui(
+			     //     app,
+			     //     graph,
+			     //     renderer,
+			     //     "aperture",
+			     //     &importance_sampling);
+				 // settings.gpu_aperture_settings.importance_sampling = importance_sampling;
+		     // }
 
-		     if (ImGui::CollapsingHeader("hologram")) {
-			     auto        &hologram_geo_wireframe_pipeline_node =
-			         graph.getPipelineNode("hologram_recording/gbuffer_wire/pipeline");
-			     if (ImGui::Checkbox(
-			             "Show Hologram Geometry Wireframe",
-			             &hologram_geo_wireframe_pipeline_node.enabled)) {
-				     for (uint32_t i = 0;
-				          i < renderer.MAX_FRAMES_IN_FLIGHT;
-				          ++i) {
-					     graph.getRenderPassNode("gbuffer/gbuffer")
-					         .fillCommandBuffer(&graph, &renderer, i);
-				     }
-					 app.reset = true;
-			     }
-			     if (ImGui::Checkbox("Capture Specle Pattern",
-			                         &settings.capture_speckle)) {
-				     app.reset = true;
-				     renderer
-				         .passes[graph.renderPassNodeMap
-				                     ["hologram_recording/specle/rp"]]
-				         .enabled             = settings.capture_speckle;
-				     auto &wire_pipeline_node = graph.getPipelineNode(
-				         "hologram_recording/hologram_gbuffer_wire/pipeline");
-				     wire_pipeline_node.enabled = !settings.capture_speckle;
+		     // if (ImGui::CollapsingHeader("hologram")) {
+			 //     auto        &hologram_geo_wireframe_pipeline_node =
+			 //         graph.getPipelineNode("hologram_recording/gbuffer_wire/pipeline");
+			 //     if (ImGui::Checkbox(
+			 //             "Show Hologram Geometry Wireframe",
+			 //             &hologram_geo_wireframe_pipeline_node.enabled)) {
+			 // 	     for (uint32_t i = 0;
+			 // 	          i < renderer.MAX_FRAMES_IN_FLIGHT;
+			 // 	          ++i) {
+			 // 		     graph.getRenderPassNode("gbuffer/gbuffer")
+			 // 		         .fillCommandBuffer(&graph, &renderer, i);
+			 // 	     }
+			 // 		 app.reset = true;
+			 //     }
+			 //     if (ImGui::Checkbox("Capture Specle Pattern",
+			 //                         &settings.capture_speckle)) {
+			 // 	     app.reset = true;
+			 // 	     renderer
+			 // 	         .passes[graph.renderPassNodeMap
+			 // 	                     ["hologram_recording/specle/rp"]]
+			 // 	         .enabled             = settings.capture_speckle;
+			 // 	     auto &wire_pipeline_node = graph.getPipelineNode(
+			 // 	         "hologram_recording/hologram_gbuffer_wire/pipeline");
+			 // 	     wire_pipeline_node.enabled = !settings.capture_speckle;
 
-				     for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-					     graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer")
-					         .fillCommandBuffer(&graph, &renderer, i);
-				     }
+			 // 	     for (uint32_t i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
+			 // 		     graph.getRenderPassNode("hologram_recording/hologram_view/gbuffer")
+			 // 		         .fillCommandBuffer(&graph, &renderer, i);
+			 // 	     }
 
-				     enable_hologram_cdf_computation(
-				         graph, renderer, settings.capture_speckle);
-				     // enable_aperture_cdf_computation(
-				     //     graph, renderer, settings.capture_speckle);
-			     }
-			     auto &descNodeIdx = graph.descriptorSetNodeMap["aperture"];
-			     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
-			                  ImVec2(256, 256));
+			 // 	     enable_hologram_cdf_computation(
+			 // 	         graph, renderer, settings.capture_speckle);
+			 // 	     // enable_aperture_cdf_computation(
+			 // 	     //     graph, renderer, settings.capture_speckle);
+			 //     }
+			 //     auto &descNodeIdx = graph.descriptorSetNodeMap["aperture"];
+			 //     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
+			 //                  ImVec2(256, 256));
 
-			     app.reset |= ImGui::DragInt("N Hologram Positions",
-			                                 &settings.gpu.n_hologram_points,
-			                                 1,
-			                                 0,
-			                                 MAX_HOLOGRAM_POINTS);
-		     }
+			 //     app.reset |= ImGui::DragInt("N Hologram Positions",
+			 //                                 &settings.gpu.n_hologram_points,
+			 //                                 1,
+			 //                                 0,
+			 //                                 MAX_HOLOGRAM_POINTS);
+		     // }
 		     if (app.active_scene == 1  && app.reset) {
-				 enable_hologram_cdf_computation(graph, renderer, true);
+				 // enable_hologram_cdf_computation(graph, renderer, true);
 			 }
 		     return true;
 	     },

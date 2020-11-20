@@ -32,26 +32,26 @@ void spectral_gui(App &                    app,
 		assert(false);
 		exit(EXIT_FAILURE);
 	}
-	if (ImGui::CollapsingHeader("Spectral Light Settings")) {
-		auto &scene = app.scenes[app.active_scene];
-		app.reset |= ImGui::SliderInt("phase_bins", &spectral.phase_bins, 1, 8);
-		app.reset |= ImGui::DragInt(
-		    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);
-		app.reset |= ImGui::DragInt(
-		    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
-		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
-		auto *       lights = (SpectralLight *)mapper.data;
-		for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
-			app.reset |= ImGui::DragFloat(
-			    "phase_range", &lights[i].phase_range, 0.1f, 0.0f, 2.f * PI);
-			app.reset |= ImGui::SliderFloat(
-			    "wavelength_mean", &lights[i].wavelength_mean, 0.4f, 0.7f);
-			app.reset |= ImGui::SliderFloat("wavelength_deviation",
-			                                &lights[i].wavelength_deviation,
-			                                0.0f,
-			                                0.3f);
-		}
-	}
+	// if (ImGui::CollapsingHeader("Spectral Light Settings")) {
+	// 	auto &scene = app.scenes[app.active_scene];
+	// 	app.reset |= ImGui::SliderInt("phase_bins", &spectral.phase_bins, 1, 8);
+	// 	app.reset |= ImGui::DragInt(
+	// 	    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);
+	// 	app.reset |= ImGui::DragInt(
+	// 	    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
+	// 	BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+	// 	auto *       lights = (SpectralLight *)mapper.data;
+	// 	for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
+	// 		app.reset |= ImGui::DragFloat(
+	// 		    "phase_range", &lights[i].phase_range, 0.1f, 0.0f, 2.f * PI);
+	// 		app.reset |= ImGui::SliderFloat(
+	// 		    "wavelength_mean", &lights[i].wavelength_mean, 0.4f, 0.7f);
+	// 		app.reset |= ImGui::SliderFloat("wavelength_deviation",
+	// 		                                &lights[i].wavelength_deviation,
+	// 		                                0.0f,
+	// 		                                0.3f);
+	// 	}
+	// }
 }
 
 struct WaveOpticMaterial

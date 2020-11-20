@@ -8,11 +8,11 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 
 #include "modules/common_inputs.glsl"
-#include "modules/wave_optic_inputs.glsl"
+#include "modules/wave_optics.glsl"
 
 #define MAX_HOLOGRAM_POINTS 32
 
-layout(std430, binding = 2) uniform Settings
+layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
 
@@ -34,9 +34,6 @@ layout (binding = 5, rgba16f) uniform image2D position;
 layout (binding = 6, rgba16f) uniform image2D normal;
 
 layout (binding = 7, rgba32f) uniform image2D specle_accumulation;
-
-#define WAVEFRONT_ACCUMULATION_BUFFER specle_accumulation
-#include "modules/wave_optics.glsl"
 
 layout (binding = 4) buffer Apertures {
 	Aperture aperture_settings;
@@ -61,12 +58,25 @@ void main()
 	uint i = commonState.s;
 	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 
-	int   phase_bin;
 	float phase_shift;
 	float wavelength;
-	vec4  oldCx;
-	PointLight point_light = init_spectral_settings(
-	    px_seed, coord, size, oldCx, phase_bin, phase_shift, wavelength);
+
+	vec4  oldCx = vec4(0);
+	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
+	if (commonState.s > 0)
+		oldCx = imageLoad(specle_accumulation, coord);
+
+	PointLight point_light = lights[0];
+	init_spectral_settings(px_seed,
+	                       coord,
+	                       size,
+	                       oldCx,
+	                       settings.light,
+						   spectral_lights[0],
+	                       point_light,
+	                       phase_bin,
+	                       phase_shift,
+	                       wavelength);
 
 	float wavelength_scale = 1.f / pow(10, 5);
 	vec2  aperture_size =
@@ -134,8 +144,10 @@ void main()
 		new += cx;
 	}
 
-	float res = accumulate_and_apply_complex_sample(coord, new, oldCx, phase_bin);
+	float res = apply_complex_sample(new, oldCx);
+	imageStore(specle_accumulation, coord, oldCx);
 	// res = res / (res + 1);
+	//tonemapping
 	res = 1.f - exp(-res);
 	imageStore(phase_shift_tx, coord, vec4(res));
 }
