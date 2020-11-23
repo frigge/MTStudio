@@ -12,5 +12,5 @@ void main()
 	ivec2 size = textureSize(aperture, 0).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	imageStore(cx_out, coord, vec4(texelFetch(aperture, coord, 0).r, vec3(0)));
+	imageStore(cx_out, coord, vec4(texelFetch(aperture, coord, 0).rg, vec2(0)));
 }

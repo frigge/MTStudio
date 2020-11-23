@@ -54,7 +54,7 @@ void create_and_init_surface_height(RenderGraph::Graph &graph,
 	auto &heightsBufferNode = graph.getBufferNode("heights");
 	heightsBufferNode.size  = sizeof(WaveOpticMaterial) * objectCnt;
 	heightsBufferNode.create(&graph, &renderer);
-	BufferMapper heightMapper(renderer.ctx.dev,
+	BufferMapper heightMapper(
 						heightsBufferNode.buffers[0]);
 	auto *wave_materials = (WaveOpticMaterial *)heightMapper.data;
 
@@ -104,7 +104,7 @@ void init_surface_diffraction(App &               app,
 		     auto idx = scene.commonGPUState.current_selection - 1;
 		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
 			     auto &heightsBufferNode = graph.getBufferNode("heights");
-			     BufferMapper heightMapper(renderer.ctx.dev,
+			     BufferMapper heightMapper(
 			                               heightsBufferNode.buffers[0]);
 
 			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
@@ -126,7 +126,7 @@ void init_surface_diffraction(App &               app,
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 		    {
-			    BufferMapper mapper(renderer.ctx.dev,
+			    BufferMapper mapper(
 			                        settingsNode.buffers[idx]);
 			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 		    }

@@ -68,7 +68,7 @@ void spectral_gui(App &                    app,
 		app.reset |= ImGui::DragInt(
 		    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
 
-		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+		BufferMapper mapper(lightBufferNode.buffers[0]);
 		auto *       lights = (SpectralLight *)mapper.data;
 
 		auto &scene = app.scenes[app.active_scene];
@@ -131,7 +131,7 @@ void init(App &               app,
 		lightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 		{
-			BufferMapper   mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+			BufferMapper   mapper(lightBufferNode.buffers[0]);
 			SpectralLight *data = (SpectralLight *)mapper.data;
 			for (int i = 0; i < MAX_LIGHTS; ++i) { data[i] = SpectralLight(); }
 		}
@@ -153,7 +153,7 @@ void update(App &               app,
 {
 	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
 	{
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
 	}
 }

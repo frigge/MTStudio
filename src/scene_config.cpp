@@ -158,7 +158,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&graph, &renderer);
 	{
-		BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
+		BufferMapper mapper(txIndicesBufferNode.buffers[0]);
 		std::memcpy(mapper.data,
 		            textureIndices.begin(),
 		            sizeof(TextureIdx) * textureIndices.size());
@@ -198,7 +198,7 @@ void loadScene(Scene &             scene,
 	transformationNode.create(&graph, &renderer);
 
 	if (transformationNode.buffers.size() > 0){
-		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
+		BufferMapper mapper(transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			data[i] = meshData.perObject.transformations[i];
@@ -211,7 +211,7 @@ void loadScene(Scene &             scene,
 
 	scene.drawIdxMap.resize(objCnt);
 	{
-		// BufferMapper mapper(renderer.ctx.dev, objIdxMap.buffers[0]);
+		// BufferMapper mapper(objIdxMap.buffers[0]);
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
@@ -305,7 +305,7 @@ void updateCameraBuffer(App &               app,
 	if (graph.bufferNodeMap.contains(str)) {
 		auto &bufferNode = graph.getBufferNode(str.begin());
 		auto device = renderer.ctx.dev;
-		BufferMapper mapper(device, bufferNode.buffers[idx]);
+		BufferMapper mapper(bufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
 		std::memcpy((uint8_t*)mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
 	}
@@ -361,7 +361,7 @@ void downloadImage(const Renderer &renderer,
 		img.setLayout(cmd.cmd, prev_layout);
 	}
 	{
-		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
+		BufferMapper mapper(stagingBuffer);
 		std::memcpy(dst, mapper.data, stagingBuffer.info.size);
 	}
 }
@@ -411,7 +411,7 @@ void add_point_light(Scene &             scene,
 	if (lightBufferNodeIdx < graph.bufferNodes.size()) {
 		auto &lightBufferNode = graph.bufferNodes[lightBufferNodeIdx];
 		if (!lightBufferNode.buffers.empty()) {
-			BufferMapper mapper(renderer.ctx.dev,
+			BufferMapper mapper(
 			                    lightBufferNode.buffers[0]);
 			PointLight * data = (PointLight *)mapper.data;
 			trans             = glm::translate(glm::mat4(1), data->pos.xyz());

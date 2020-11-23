@@ -55,7 +55,7 @@ void update(App &               app,
 {
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &       lightBufferNode = graph.getBufferNode("lights");
-		BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+		BufferMapper mapper(lightBufferNode.buffers[0]);
 
 		auto *       data  = (PointLight *)mapper.data;
 		static float phase = 0;

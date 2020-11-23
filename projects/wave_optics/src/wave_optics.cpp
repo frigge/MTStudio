@@ -39,7 +39,7 @@ void spectral_gui(App &                    app,
 	// 	    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);
 	// 	app.reset |= ImGui::DragInt(
 	// 	    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
-	// 	BufferMapper mapper(renderer.ctx.dev, lightBufferNode.buffers[0]);
+	// 	BufferMapper mapper(lightBufferNode.buffers[0]);
 	// 	auto *       lights = (SpectralLight *)mapper.data;
 	// 	for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
 	// 		app.reset |= ImGui::DragFloat(

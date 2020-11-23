@@ -293,30 +293,6 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	     GuiCallbackType::PROPERTIES});
 }
 
-void enable_renderpass(RenderGraph::Graph &graph,
-                       Renderer &          renderer,
-                       uint32_t            idx,
-                       const char *        name,
-                       bool                enable)
-{
-	auto &rpNode = graph.getRenderPassNode(name);
-	uint32_t rpIdx = graph.renderPassNodeMap[name];
-
-	bool was_enabled = rpNode.enabled && renderer.passes[rpIdx].enabled;
-
-	if (enable == was_enabled) return;
-
-	rpNode.enable(graph, renderer, enable);
-
-	//TODO too lazy to find the renderpasses i actually need to re
-	//record, so just re record everything. For each image that is
-	//used in this renderpass the set of transitions in the previous
-	//and next renderpass have potentially changed
-	for (auto &node : graph.renderPassNodes) {
-		node.fillCommandBuffer(&graph, &renderer, idx);
-	}
-}
-
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
@@ -324,18 +300,19 @@ void update(App &               app,
 {
 	{
 		auto &settingsBuffer = graph.getBufferNode("settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
+		BufferMapper mapper(settingsBuffer.buffers[idx]);
 		std::memcpy(mapper.data, &gpuSettings, sizeof(gpuSettings));
 	}
 	{
 		auto &settingsBuffer = graph.getBufferNode("radiance_settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsBuffer.buffers[idx]);
+		BufferMapper mapper(settingsBuffer.buffers[idx]);
 		std::memcpy(mapper.data, &radianceSettings, sizeof(radianceSettings));
 	}
-	
+
 	auto s = app.scenes[app.active_scene].commonGPUState.s;
-	enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
-	enable_renderpass(
+	bool enabled_changed =
+	    RenderGraph::enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
+	enabled_changed |= RenderGraph::enable_renderpass(
 	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
 
 	for (const char *name : {"propagation/rp",
@@ -346,7 +323,18 @@ void update(App &               app,
 	                         "ifft_test/fft_pass",
 	                         "lowpass/rp",
 	                         "fft_test/fft_pass"}) {
-		enable_renderpass(graph, renderer, idx, name, s < settings.max_steps);
+		enabled_changed |= RenderGraph::enable_renderpass(
+		    graph, renderer, idx, name, s < settings.max_steps);
+	}
+
+	if (enabled_changed) {
+		// TODO too lazy to find the renderpasses i actually need to re
+		// record, so just re record everything. For each image that is
+		// used in this renderpass the set of transitions in the previous
+		// and next renderpass have potentially changed
+		for (auto &node : graph.renderPassNodes) {
+			node.fillCommandBuffer(&graph, &renderer, idx);
+		}
 	}
 }
 }

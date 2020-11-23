@@ -3,8 +3,8 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0)       uniform sampler2D input_image;
-layout (binding = 1, r32f) uniform image2D   output_image;
+layout(binding = 0) uniform sampler2D input_image;
+layout(binding = 1, rgba8) uniform image2D output_image;
 
 layout (binding = 2) uniform Settings {
 	float range_start;
@@ -14,14 +14,17 @@ layout (binding = 2) uniform Settings {
 
 void main()
 {
-	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = textureSize(input_image, 0).xy;
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-
-	vec2  cx   = texelFetch(input_image, coord, 0).rg;
+	uint  idx         = gl_GlobalInvocationID.x;
+	ivec2 input_size  = textureSize(input_image, 0).xy;
+	ivec2 output_size = imageSize(output_image).xy;
+	ivec2 output_coord = ivec2(int(idx % output_size.x), int(idx / output_size.x));
+	float aspect = float(output_size.x) / float(output_size.y);
+	vec2  uv       = vec2(output_coord) / vec2(output_size);
+	uv.x = min(1, uv.x * aspect);
+	vec2  cx       = texture(input_image, uv).rg;
 	float radiance = dot(cx, cx);
-	float gain = settings.range_end - settings.range_start;
-	radiance -= settings.range_start;
-	radiance /= gain;
-	imageStore(output_image, coord, vec4(radiance));
+	// float gain = settings.range_end - settings.range_start;
+	// radiance -= settings.range_start;
+	// radiance /= gain;
+	imageStore(output_image, output_coord, vec4(vec3(radiance), 1));
 }

@@ -7,23 +7,37 @@
 namespace {
 	struct GaborSettings
 	{
-		int kernel_size{4};
-	} gabor_settings;
+	    uint32_t kernel_size{4};
+	    uint32_t max_steps;
+	    float    propagation_distance = 0.f;
+	    float    receiver_scale = 1.f;
+    } settings;
 }
 
 void init_gabor_kernel_test(App &               app,
-          GLFWwindow *        window,
-          RenderGraph::Graph &graph,
-          Renderer &          renderer,
-          const SceneConfig & cfg)
+                            GLFWwindow *        window,
+                            RenderGraph::Graph &graph,
+                            Renderer &          renderer,
+                            const SceneConfig & cfg)
 {
 	auto &gaborSettingsNode = graph.getBufferNode("kernel_settings");
-	gaborSettingsNode.size = sizeof(gabor_settings);
+
+	gaborSettingsNode.size = sizeof(settings);
+	auto &scene = app.scenes[app.active_scene];
+	uint32_t lightIdx = scene.objects.size();
+	add_point_light(scene,
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	scene.commonGPUState.current_selection = lightIdx;
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 			 if (ImGui::CollapsingHeader("kernel settings")) {
-				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&gabor_settings.kernel_size, 1, 1, 32);
+				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&settings.kernel_size, 1, 1, 32);
+				 app.reset |= ImGui::DragInt("Max Steps Size", (int*)&settings.max_steps, 1, 1, 32);
+				 app.reset |= ImGui::DragFloat("Propagation Distance", &settings.propagation_distance, 0.01f, 0.f, 1000.f);
+				 app.reset |= ImGui::DragFloat("Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);
 			 }
 			 return true;
 		 }, GuiCallbackType::PROPERTIES});
@@ -58,12 +72,30 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	//todo do filtering iteratively, similar to angular spectrum
+	auto s = app.scenes[app.active_scene].commonGPUState.s;
+	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
+	enabled_changed |= RenderGraph::enable_renderpass(
+	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
+
+	enabled_changed |= RenderGraph::enable_renderpass(
+	    graph, renderer, idx, "kernel_test/rp", s < settings.max_steps);
+
+	if (enabled_changed) {
+		renderer.ctx.dev.waitIdle();
+		// TODO too lazy to find the renderpasses i actually need to re
+		// record, so just re record everything. For each image that is
+		// used in this renderpass the set of transitions in the previous
+		// and next renderpass have potentially changed
+		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+			for (auto &node : graph.renderPassNodes) {
+				node.fillCommandBuffer(&graph, &renderer, i);
+			}
+		}
+	}
 	{
 		auto &       settingsNode = graph.getBufferNode("kernel_settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
-		std::memcpy(mapper.data, &gabor_settings, sizeof(gabor_settings));
+		BufferMapper mapper(settingsNode.buffers[idx]);
+		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
-	
 }
 }

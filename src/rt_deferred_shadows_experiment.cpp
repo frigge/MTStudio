@@ -40,7 +40,7 @@ void init_rt_deferred_shadows(App &               app,
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    auto &       settingsNode = graph.getBufferNode("waveoptic_settings");
-		    BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		    BufferMapper mapper(settingsNode.buffers[idx]);
 		    std::memcpy(
 		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
 	    });

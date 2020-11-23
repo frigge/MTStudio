@@ -60,7 +60,7 @@ void update(App &               app,
 {
 	{
 		auto &       settingsNode = graph.getBufferNode("gabor_settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &gabor_settings, sizeof(gabor_settings));
 	}
 }

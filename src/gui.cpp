@@ -367,34 +367,42 @@ void common_properties_gui(App &               app,
 			auto &obj   = scene.objects[objIdx];
 			const char *name = scene.names[obj.nameIdx].begin();
 
+			BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
+			auto *pointLights    = (PointLight *)pointLightMapper.data;
 			String str;
 			str.format("%s/transformations", scene.modulePath.begin());
-			BufferMapper mapper(renderer.ctx.dev, graph.getBufferNode(str.begin()).buffers[0]);
-			BufferMapper pointLightMapper(renderer.ctx.dev, graph.getBufferNode("lights").buffers[0]);
-			// <==
-			//Data now contains the gpu transformations
-			auto *meshTransforms = (glm::mat4 *)mapper.data;
-			auto *pointLights    = (PointLight *)pointLightMapper.data;
+			if (graph.bufferNodeMap.contains(str.begin())) {
+				BufferMapper mapper(
+				    graph.getBufferNode(str.begin()).buffers[0]);
+				// <==
+				// Data now contains the gpu transformations
+				auto *meshTransforms = (glm::mat4 *)mapper.data;
 
-			ImGui::Text("%s", name);
-			bool changed = false;
-			auto &trans = scene.transformations[obj.transformationIdx];
-			changed |= ImGui::DragFloat3("Translation", (float*)&trans[3]);
-			glm::vec3 scale(glm::length(trans[0]), glm::length(trans[1]), glm::length(trans[2]));
-			if (ImGui::DragFloat3("Scale", (float*)&scale)) {
-				trans[0] = scale.x > 0 ? glm::normalize(trans[0]) * scale.x : trans[0];
-				trans[1] = scale.y > 0 ? glm::normalize(trans[1]) * scale.y : trans[1];
-				trans[2] = scale.z > 0 ? glm::normalize(trans[2]) * scale.z : trans[2];
-				changed = true;
-			}
-			if (changed) {
-				apply_transforms_to_leafs(app,
-				                          graph,
-										  renderer,
-				                          objIdx,
-				                          meshTransforms,
-				                          pointLights,
-				                          glm::mat4(1));
+				ImGui::Text("%s", name);
+				bool  changed = false;
+				auto &trans   = scene.transformations[obj.transformationIdx];
+				changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
+				glm::vec3 scale(glm::length(trans[0]),
+				                glm::length(trans[1]),
+				                glm::length(trans[2]));
+				if (ImGui::DragFloat3("Scale", (float *)&scale)) {
+					trans[0] = scale.x > 0 ? glm::normalize(trans[0]) * scale.x
+					                       : trans[0];
+					trans[1] = scale.y > 0 ? glm::normalize(trans[1]) * scale.y
+					                       : trans[1];
+					trans[2] = scale.z > 0 ? glm::normalize(trans[2]) * scale.z
+					                       : trans[2];
+					changed = true;
+				}
+				if (changed) {
+					apply_transforms_to_leafs(app,
+					                          graph,
+					                          renderer,
+					                          objIdx,
+					                          meshTransforms,
+					                          pointLights,
+					                          glm::mat4(1));
+				}
 			}
 
 			switch (obj.type) {
@@ -606,8 +614,8 @@ bool common_viewport_gui(App &               app,
 		//TODO use the BufferMapper struct to map transNode.buffers[0]
 		//into host memory.
 		//@EXERCISE
-		BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
-		BufferMapper pointLightMapper(renderer.ctx.dev, graph.getBufferNode("lights").buffers[0]);
+		BufferMapper mapper(transNode.buffers[0]);
+		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
 		// <==
 		//Data now contains the gpu transformations
 		auto *       data = (glm::mat4 *)mapper.data;
@@ -735,9 +743,6 @@ void draw_outliner_nodes(App &                  app,
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	String scene_path = (app.scenes[app.active_scene].modulePath + "/scene").build();
-	if (!graph.assetNodeMap.contains(scene_path)) {
-		return;
-	}
 	static Array<const char *> scenes;
 	if (scenes.empty()) {
 		for (const Scene &scene : app.scenes) {
@@ -753,12 +758,17 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		add_object(scene, "Empty");
 	}
 
-	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
-	auto &meshData = sceneAssetNode.objects.meshData;
+
+	auto meshCnt = 0;
+	if (graph.assetNodeMap.contains(scene_path)) {
+		auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
+		auto &meshData = sceneAssetNode.objects.meshData;
+		meshCnt = meshData.perObject.names.size();
+	}
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
-		if (scene.commonGPUState.current_selection > meshData.perObject.names.size())
+		if (scene.commonGPUState.current_selection >= meshCnt)
 			remove_object(scene, scene.names[scene.commonGPUState.current_selection]);
 	}
 
@@ -827,9 +837,13 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	if (popup_selection.size() > 0 && ImGui::IsKeyReleased(GLFW_KEY_ENTER)) {
 		String str;
 		str.format("%s/transformations", scene.modulePath.begin());
-		auto &       transNode = graph.getBufferNode(str.begin());
-		BufferMapper transformationBufferMapper(renderer.ctx.dev, transNode.buffers[0]);
-		BufferMapper pointLightMapper(renderer.ctx.dev, graph.getBufferNode("lights").buffers[0]);
+		glm::mat4 * transformationData = nullptr;
+		PointLight *pointLightData     = nullptr;
+		if (graph.bufferNodeMap.contains(str)) {
+			auto &       transNode = graph.getBufferNode(str.begin());
+			transformationData = (glm::mat4*)transNode.buffers[0].map();
+		}
+		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
 
 		for (uint32_t item : popup_selection) {
 			set_parent(app, item, scene.commonGPUState.current_selection);
@@ -838,10 +852,14 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			    graph,
 			    renderer,
 			    scene.commonGPUState.current_selection,
-			    (glm::mat4 *)transformationBufferMapper.data,
+			    transformationData,
 			    (PointLight *)pointLightMapper.data);
 		}
 		popup_selection.clear();
+		if (transformationData) {
+			auto &       transNode = graph.getBufferNode(str.begin());
+			transNode.buffers[0].unmap();
+		}
 	}
 
 	static String filter;

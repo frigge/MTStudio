@@ -38,7 +38,7 @@ void update(App &               app,
 	}
 	if (graph.bufferNodeMap.contains("common_state")) {
 		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(renderer.ctx.dev, stateBufferNode.buffers[idx]);
+		BufferMapper mapper(stateBufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
 	}
 

@@ -48,7 +48,7 @@ void update(App &               app,
 	auto &settings = cast<FFTSettings>(exp.settings[0]);
 
 	{
-		BufferMapper mapper(renderer.ctx.dev,
+		BufferMapper mapper(
 							graph.getBufferNode("fft_copy_settings").buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}

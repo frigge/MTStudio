@@ -79,7 +79,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 	    glm::vec3(0), glm::normalize(glm::vec3(-1, -1, 0)), glm::vec3(0, 1, 0));
 
 	{
-		BufferMapper mapper(renderer.ctx.dev, lightViewNode.buffers[0]);
+		BufferMapper mapper(lightViewNode.buffers[0]);
 		std::memcpy(mapper.data, &light_view, sizeof(light_view));
 	}
 
@@ -88,7 +88,7 @@ void init_eikonal_wavefront_buffers(RenderGraph::Graph &graph, Renderer &rendere
 	settingsNode.create(&graph, &renderer);
 
 	{
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[0]);
+		BufferMapper mapper(settingsNode.buffers[0]);
 		std::memcpy(mapper.data, &eikonal_settings, sizeof(eikonal_settings));
 	}
 }

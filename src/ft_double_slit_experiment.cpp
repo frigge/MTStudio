@@ -69,7 +69,7 @@ void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 		img.setLayout(cmd.cmd, prev_layout);
 	}
 	{
-		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
+		BufferMapper mapper(stagingBuffer);
 		for (uint32_t i = 0; i < img.width; ++i) {
 			glm::vec4 px = ((glm::vec4 *)mapper.data)[i];
 			data[i]      = (px.x + px.y + px.z) / 3.f;
@@ -189,7 +189,7 @@ void init_double_slit_test(App &               app,
 	spectralLightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
 	spectralLightBufferNode.create(&renderer);
 	{
-		BufferMapper   mapper(renderer.ctx.dev,
+		BufferMapper   mapper(
                             spectralLightBufferNode.buffers[0]);
 		SpectralLight *data = (SpectralLight *)mapper.data;
 		data[0]             = SpectralLight();
@@ -222,7 +222,6 @@ void init_double_slit_test(App &               app,
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t i, float) {
 		    {
 			    BufferMapper mapper(
-			        renderer.ctx.dev,
 			        graph.getBufferNode("quad_locations").buffers[i]);
 			    *((uint32_t *)mapper.data) = 0;
 		    }

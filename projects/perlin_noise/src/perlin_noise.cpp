@@ -50,7 +50,7 @@ void update(App &               app,
             float               delta)
 {
 	auto &       settingsNode = graph.getBufferNode("perlin_settings");
-	BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+	BufferMapper mapper(settingsNode.buffers[idx]);
 	std::memcpy(mapper.data, &perlin_settings, sizeof(perlin_settings));
 }
 }

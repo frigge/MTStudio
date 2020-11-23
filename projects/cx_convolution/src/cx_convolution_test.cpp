@@ -69,12 +69,12 @@ void update(App &               app,
 {
 	{
 		auto &       settingsNode = graph.getBufferNode("perlin_settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &perlin_settings, sizeof(perlin_settings));
 	}
 	{
 		auto &       settingsNode = graph.getBufferNode("gabor_settings");
-		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &gabor_settings, sizeof(gabor_settings));
 	}
 }

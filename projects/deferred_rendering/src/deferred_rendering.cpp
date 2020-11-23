@@ -30,9 +30,9 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	roughnessBufferNode.create(&graph, &renderer);
 
 	{
-		BufferMapper albedoMapper(renderer.ctx.dev,
+		BufferMapper albedoMapper(
 		                          albedoBufferNode.buffers[0]);
-		BufferMapper roughnessMapper(renderer.ctx.dev,
+		BufferMapper roughnessMapper(
 		                             roughnessBufferNode.buffers[0]);
 		auto *       albedoData    = (glm::vec4 *)albedoMapper.data;
 		auto *       roughnessData = (float *)roughnessMapper.data;
@@ -70,9 +70,9 @@ void material_gui(App &               app,
 		str.format("%s/roughness", material_module_path);
 		auto &roughnessBufferNode = graph.getBufferNode(str.begin());
 
-		BufferMapper albedoMapper(renderer.ctx.dev,
+		BufferMapper albedoMapper(
 							albedoBufferNode.buffers[0]);
-		BufferMapper roughnessMapper(renderer.ctx.dev,
+		BufferMapper roughnessMapper(
 							roughnessBufferNode.buffers[0]);
 
 		auto *albedoData = (glm::vec4 *)albedoMapper.data;

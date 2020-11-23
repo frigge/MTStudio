@@ -93,7 +93,7 @@ void downloadData(const Renderer &renderer, Image &img, int row, float *data)
 		img.setLayout(cmd.cmd, prev_layout);
 	}
 	{
-		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
+		BufferMapper mapper(stagingBuffer);
 		for (uint32_t i = 0; i < img.width; ++i) {
 			glm::vec4 px = ((glm::vec4 *)mapper.data)[i];
 			data[i]      = (px.x + px.y + px.z) / 3.f;
@@ -282,8 +282,8 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	                            instanceDataBuffer.buffers[0].ref.size);
 
 	{
-		BufferMapper mapper(renderer.ctx.dev, stagingBuffer);
-		BufferMapper transformMapper(renderer.ctx.dev,
+		BufferMapper mapper(stagingBuffer);
+		BufferMapper transformMapper(
 		                             transformationNode.buffers[0]);
 
 		auto *instanceData  = (VkGeometryInstanceNV *)mapper.data;
@@ -349,7 +349,7 @@ void parse_objects(App &app,
 
 	auto &scene = app.scenes[app.active_scene];
 
-	BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
+	BufferMapper mapper(transformationNode.buffers[0]);
 	auto *       data = (glm::mat4 *)mapper.data;
 
 	for (auto &node : cfg.nodes) {
@@ -708,7 +708,7 @@ void init_double_slit_test(App &               app,
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
 			    auto &names     = sceneNode.objects.meshData.perObject.names;
-			    BufferMapper mapper(renderer.ctx.dev, transNode.buffers[0]);
+			    BufferMapper mapper(transNode.buffers[0]);
 			    auto *       data = (glm::mat4 *)mapper.data;
 			    for (uint32_t i = 0; i < names.size(); ++i) {
 				    if (names[i] == "aperture") {
@@ -723,7 +723,7 @@ void init_double_slit_test(App &               app,
 		    {
 			    auto &apertureSettingsNode =
 			        graph.getBufferNode("aperture_settings");
-			    BufferMapper mapper(renderer.ctx.dev,
+			    BufferMapper mapper(
 			                        apertureSettingsNode.buffers[0]);
 			    std::memcpy(mapper.data,
 			                &settings.gpu_aperture_settings,
