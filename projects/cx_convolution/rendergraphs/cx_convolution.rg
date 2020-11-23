@@ -2,7 +2,7 @@
 	textures = heightfield_cx:allgraphics;
 
 [Image:heightfield_cx]
-	size = 1024 1024;
+	size = 256 256;
 	format = rg32;
 
 [Module:aperture] path = modules/paintable_aperture.rg;
@@ -15,17 +15,29 @@
 # 		ubos          = perlin_settings:compute;
 # 		storageimages = aperture:compute;
 
+
 [Buffer:kernel_settings]
 
 [Module:kernel_test] path = modules/compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
-	# dependency = heightfield_generator/rp;
 
 	[DescriptorSet:kernel_test/desc]
-		ubos          = kernel_settings:compute;
-		storageimages = aperture/aperture:compute heightfield_cx:compute imgui/output:compute;
+		textures      = aperture/aperture:compute;
+		storageimages = heightfield_cx:compute;
 
-[Buffer:radiance_settings]
+		ubos = kernel_settings:compute
+		       waveoptic_settings:compute;
+
+		storagebuffers = lights:compute
+		                 spectral_lights:compute
+		                 aperture_settings:compute;
+
+[Buffer:radiance_settings]  hostvisible = true;
+[Buffer:aperture_settings]  hostvisible = true;
+[Buffer:spectral_lights]    hostvisible = true;
+[Buffer:waveoptic_settings] hostvisible = true;
+
+[Buffer:lights]             hostvisible = true;
 
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
@@ -38,4 +50,4 @@
 
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = kernel_test/rp;
+	final_pass = cx_to_radiance/rp;

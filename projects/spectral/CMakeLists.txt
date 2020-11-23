@@ -1,2 +1,2 @@
-add_experiment(wave_optics
+add_experiment(spectral
   src/wave_optics.cpp)

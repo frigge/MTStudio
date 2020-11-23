@@ -3,7 +3,7 @@
 	rendergraph = rendergraphs/rt_doubleslit.rg;
 	modules     = paintable_aperture
 	              deferred_rendering
-	              wave_optics
+	              spectral
 	              double_slit
 	              cdf_computation;
 

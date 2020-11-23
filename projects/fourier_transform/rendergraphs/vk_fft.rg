@@ -21,10 +21,6 @@
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[DescriptorSet:init_desc]
-	textures      = aperture:compute fft_images/out:compute;
-	storageimages = fft_images/in:compute;
-
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 

@@ -23,6 +23,10 @@ layout (binding = 4) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
+layout (binding = 5) buffer Apertures {
+	Aperture aperture_settings;
+};
+
 #define MAX_PHASE_BINS 8
 layout(binding = 6,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
@@ -34,10 +38,6 @@ layout(binding = 9) uniform sampler2D normal;
 layout(binding = 10) uniform sampler2D aperture_pdf;
 layout(binding = 11) uniform sampler2D aperture_cdf;
 layout(binding = 12) uniform sampler2D aperture;
-
-layout (binding = 5) buffer Apertures {
-	Aperture aperture_settings;
-};
 
 void main()
 {

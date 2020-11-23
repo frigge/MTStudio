@@ -12,6 +12,9 @@ void aperture_image_gui(App &               app,
                         Renderer &          renderer,
                         const char *        aperture_image_name)
 {
+	if (!ImGui::CollapsingHeader("Paintable")) {
+		return;
+	}
 	auto &       imageNode  = graph.getImageNode(aperture_image_name);
 	intptr_t     descIdx    = graph.descriptorSetNodeMap[aperture_image_name];
 	static float fill_value = 0.f;

@@ -5,42 +5,70 @@ layout (local_size_x = 64) in;
 
 #include "modules/wave_optics.glsl"
 
-layout (binding = 0) uniform GaborSettings {
+layout (binding = 0) uniform sampler2D input_image;
+layout (binding = 1, rg32f) uniform image2D output_image;
+
+layout (binding = 2) uniform GaborSettings {
 	int kernel_size;
 } gabor_settings;
 
-layout (binding = 1, r32f)  uniform image2D heightfield;
-layout (binding = 2, rg32f) uniform image2D heightfield_cx;
-layout (binding = 3, rgba8) uniform image2D output_image;
+layout(binding = 3) uniform Settings
+{
+	SpectralSettings light;
+}
+settings;
+
+
+layout (binding = 4) buffer Lights {
+	PointLight lights[];
+};
+
+layout (binding = 5) buffer Spectral {
+	SpectralLight spectral_lights[];
+};
+
+layout (binding = 5) buffer Apertures {
+	Aperture aperture_settings;
+};
 
 void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
-	ivec2 size        = imageSize(heightfield).xy;
+	ivec2 size        = textureSize(input_image, 0).xy;
 	ivec2 output_size = imageSize(output_image).xy;
 	ivec2 output_coord =
 	    ivec2(int(idx % output_size.x), int(idx / output_size.x));
-	vec2  uv     = vec2(output_coord) / vec2(min(output_size.x, output_size.y));
-	ivec2 coord  = ivec2(uv * size);
+	vec2 output_uv =
+	    vec2(output_coord) / vec2(min(output_size.x, output_size.y));
+	ivec2 coord = ivec2(output_uv * size);
 
 	float wavelength_scale = 1/pow(10, 5);
 	float lambda = .650 * wavelength_scale;
 
 	float k = 2.f * PI / lambda;
 
+	// float propagation_depth = 10.f * lambda;
+	float propagation_depth = 0.f;
+
+	vec2 aperture_scale =
+	    vec2(aperture_settings.width, aperture_settings.height);
+	vec3 destination_point =
+	    vec3(output_uv * aperture_scale, propagation_depth);
+
 	vec2 cx = vec2(0);
 	for (int y = 0; y < gabor_settings.kernel_size; y++) {
 		for (int x = 0; x < gabor_settings.kernel_size; x++) {
 			ivec2 offset = ivec2(x, y) - ivec2(gabor_settings.kernel_size / 2);
-			float height = imageLoad(heightfield, coord + offset).r;
-			height *= wavelength_scale;
+			vec2  uv     = vec2(coord + offset) / vec2(size);
+			float v      = 1.f - texture(input_image, uv).r;
 
-			cx += cx_exp(k * 2.f * height) * -1;
+			vec3 point_on_aperture = vec3(
+			    uv * vec2(aperture_settings.width, aperture_settings.height),
+			    0);
+			float d = distance(point_on_aperture, destination_point);
+			cx += compute_complex_intensity(lambda, 0, d) * v;
 		}
 	}
 	cx /= gabor_settings.kernel_size * gabor_settings.kernel_size;
-	float output_value = (cx.r + 1.f) * 0.5f;
-	// imageStore(output_image, output_coord, vec4(cx.r));
-	imageStore(output_image, output_coord, vec4(hsv2rgb(vec3(output_value)), 1));
-	// imageStore(output_image, output_coord, vec4(height));
+	imageStore(output_image, output_coord, vec4(cx, vec2(0)));
 }

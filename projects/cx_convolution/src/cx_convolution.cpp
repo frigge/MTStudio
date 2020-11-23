@@ -23,7 +23,7 @@ void init_gabor_kernel_test(App &               app,
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 			 if (ImGui::CollapsingHeader("kernel settings")) {
-				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&gabor_settings.kernel_size, 1);
+				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&gabor_settings.kernel_size, 1, 1, 32);
 			 }
 			 return true;
 		 }, GuiCallbackType::PROPERTIES});
@@ -58,8 +58,12 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &       settingsNode = graph.getBufferNode("kernel_settings");
-	BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
-	std::memcpy(mapper.data, &gabor_settings, sizeof(gabor_settings));
+	//todo do filtering iteratively, similar to angular spectrum
+	{
+		auto &       settingsNode = graph.getBufferNode("kernel_settings");
+		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		std::memcpy(mapper.data, &gabor_settings, sizeof(gabor_settings));
+	}
+	
 }
 }
