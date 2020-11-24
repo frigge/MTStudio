@@ -14,7 +14,8 @@
 
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
-		size = 512 512;
+		size   = 512 512;
+		levels = all;
 
 # [Buffer:perlin_settings]
 # [Module:heightfield_generator] path = modules/compute.rg;
@@ -24,12 +25,16 @@
 # 		ubos          = perlin_settings:compute;
 # 		storageimages = aperture:compute;
 
+[Module:mipmaps] path = modules/mipmaps.rg;
+	image = aperture/aperture;
+
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
+	dependency = mipmaps/mipmap;
 
 	[DescriptorSet:init/desc]
 		textures      = aperture/aperture:compute;
-		storageimages = aperture_cx:compute;
+		storageimages = aperture_cx<1>:compute;
 
 [Module:update] path = modules/compute.rg;
 	shaderpath = shaders/ias_update.comp.spv;

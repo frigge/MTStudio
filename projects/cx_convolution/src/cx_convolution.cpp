@@ -8,7 +8,7 @@ namespace {
 	struct GaborSettings
 	{
 	    uint32_t kernel_size{4};
-	    uint32_t max_steps;
+	    uint32_t max_steps = 1;
 	    float    propagation_distance = 0.f;
 	    float    receiver_scale = 1.f;
     } settings;

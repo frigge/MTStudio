@@ -1,4 +1,4 @@
 [Scene]
 	# modules     = perlin_noise cx_convolution;
-	modules     = spectral paintable_aperture aperture cx_convolution;
+	modules     = mipmaps spectral paintable_aperture aperture cx_convolution;
 	rendergraph = rendergraphs/cx_convolution.rg
