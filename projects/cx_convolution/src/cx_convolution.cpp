@@ -7,12 +7,13 @@
 namespace {
 	struct GaborSettings
 	{
-	    uint32_t kernel_size{4};
-	    uint32_t max_steps = 1;
+	    uint32_t kernel_size          = 4;
+	    uint32_t max_steps            = 1;
+	    float    coherence_scale      = 1.f;
 	    float    propagation_distance = 0.f;
-	    float    receiver_scale = 1.f;
+	    float    receiver_scale       = 1.f;
     } settings;
-}
+    }  // namespace
 
 void init_gabor_kernel_test(App &               app,
                             GLFWwindow *        window,
@@ -35,6 +36,7 @@ void init_gabor_kernel_test(App &               app,
 	    {[&renderer, &graph, &app]() {
 			 if (ImGui::CollapsingHeader("kernel settings")) {
 				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&settings.kernel_size, 1, 1, 32);
+				 app.reset |= ImGui::DragFloat("Coherence Scale", &settings.coherence_scale, 0.01, 0.01f, 100.f);
 				 app.reset |= ImGui::DragInt("Max Steps Size", (int*)&settings.max_steps, 1, 1, 32);
 				 app.reset |= ImGui::DragFloat("Propagation Distance", &settings.propagation_distance, 0.01f, 0.f, 1000.f);
 				 app.reset |= ImGui::DragFloat("Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);

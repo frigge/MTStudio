@@ -16,6 +16,7 @@ layout(binding = 0) uniform CommonState
 layout (binding = 1) uniform GaborSettings {
 	int   kernel_size;
 	int   maxSteps;
+	float coherence_scale;
 	float propagation_distance;
 	float receiver_scale;
 }
@@ -50,7 +51,7 @@ void main()
 	ivec2 output_coord =
 	    ivec2(int(idx % output_size.x), int(idx / output_size.x));
 	vec2 output_uv =
-	    vec2(output_coord) / vec2(min(output_size.x, output_size.y));
+	    vec2(output_coord) / vec2(output_size);
 	ivec2 coord = ivec2(output_uv * size);
 
 	uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
@@ -74,28 +75,39 @@ void main()
 
 	vec2 aperture_scale =
 	    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
-	vec3 destination_point = vec3((output_uv * 2.f - vec2(1.f)) * gabor_settings.receiver_scale,
+	vec3 destination_point = vec3((output_uv - vec2(0.5f)) * gabor_settings.receiver_scale,
 	                              gabor_settings.propagation_distance);
+
+	float max_filter_radius = gabor_settings.coherence_scale;
+	float step_size = max_filter_radius / (gabor_settings.kernel_size * 0.5f);
+	vec2 uv = output_uv;
+
+	// int step_offset = int(gabor_settings.kernel_size * -0.5);
+	int step_offset = 0;
 
 	for (int i = 0; i < settings.light.wave_samples; ++i) {
 		for (int y = 0; y < gabor_settings.kernel_size; y++) {
 			for (int x = 0; x < gabor_settings.kernel_size; x++) {
 				px_seed = int(wang_hash(uint(px_seed)));
-				ivec2 offset =
-				    ivec2(x, y) - ivec2(gabor_settings.kernel_size / 2);
-				vec2 sample_pos = vec2(coord + offset) / vec2(size);
+				vec2 jitter =
+				    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
+				// vec2 jitter = vec2(0);
+				vec2 offset = vec2(ivec2(x, y) + step_offset + jitter * 1.5f) * step_size;
+				vec2 sample_pos = vec2(uv + offset);
 				// vec2 sample_pos =
 				//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-				// vec2 sample_pos = vec2(0.5);
 				vec3 aperture_p = vec3(
 				    random_sample_rectangular_slit(sample_pos, aperture_scale));
 				vec2  initialCx = texture(input_image, sample_pos).rg;
 				float d         = distance(aperture_p, destination_point);
+				// float d         = distance(aperture_p, aperture_p);
 				cx +=
-				    vec4(cx_mul(initialCx, compute_complex_intensity(wavelength, 0, d)), 0, 1);
+				    vec4(cx_mul(initialCx, compute_complex_intensity(wavelength, phase_shift, d)), 0, 1);
+				// cx +=
+				//     vec4(compute_complex_intensity(wavelength, phase_shift, d), 0, 1);
 			}
 		}
 	}
 	cx /= cx.a;
-	imageStore(output_image, output_coord, vec4(cx));
+	imageStore(output_image, output_coord, cx);
 }

@@ -33,8 +33,8 @@
 	dependency = mipmaps/mipmap;
 
 	[DescriptorSet:init/desc]
-		textures      = aperture/aperture:compute;
-		storageimages = aperture_cx<1>:compute;
+		textures      = aperture/aperture<0>:compute;
+		storageimages = aperture_cx:compute;
 
 [Module:update] path = modules/compute.rg;
 	shaderpath = shaders/ias_update.comp.spv;
@@ -83,9 +83,9 @@
 	dependency = kernel_test/rp;
 
 	[DescriptorSet:cx_to_radiance/desc]
-		textures      = aperture_cx_filtered:compute;
-		storageimages = radiance:compute;
-		ubos          = radiance_settings:compute;
+		storageimages       = aperture_cx_filtered:compute
+							  radiance:compute;
+		# ubos          = radiance_settings:compute;
 
 [Image:accumulation]
 	inherit_swapchain_resolution = true;

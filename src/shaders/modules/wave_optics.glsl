@@ -59,9 +59,9 @@ struct SpectralLight
 	float wavelength_deviation;
 };
 
-dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 slit_size)
+dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 aperture_size)
 {
-	return vec3((sample_pos - vec2(0.5)) * slit_size, 0.f);
+	return vec3((sample_pos - vec2(0.5)) * aperture_size, 0.f);
 }
 
 float random_phase_shift(int seed, float phase_range)
