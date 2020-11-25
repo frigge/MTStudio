@@ -83,8 +83,8 @@
 	dependency = kernel_test/rp;
 
 	[DescriptorSet:cx_to_radiance/desc]
-		storageimages       = aperture_cx_filtered:compute
-							  radiance:compute;
+		textures      = aperture_cx_filtered:compute;
+		storageimages = radiance:compute;
 		# ubos          = radiance_settings:compute;
 
 [Image:accumulation]

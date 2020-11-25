@@ -91,20 +91,14 @@ void main()
 				px_seed = int(wang_hash(uint(px_seed)));
 				vec2 jitter =
 				    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
-				// vec2 jitter = vec2(0);
 				vec2 offset = vec2(ivec2(x, y) + step_offset + jitter * 1.5f) * step_size;
 				vec2 sample_pos = vec2(uv + offset);
-				// vec2 sample_pos =
-				//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 				vec3 aperture_p = vec3(
 				    random_sample_rectangular_slit(sample_pos, aperture_scale));
 				vec2  initialCx = texture(input_image, sample_pos).rg;
 				float d         = distance(aperture_p, destination_point);
-				// float d         = distance(aperture_p, aperture_p);
 				cx +=
 				    vec4(cx_mul(initialCx, compute_complex_intensity(wavelength, phase_shift, d)), 0, 1);
-				// cx +=
-				//     vec4(compute_complex_intensity(wavelength, phase_shift, d), 0, 1);
 			}
 		}
 	}

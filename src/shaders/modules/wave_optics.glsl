@@ -189,6 +189,27 @@ int compute_phase_bin(uint px_seed, SpectralSettings spectral_settings)
 	return int(rand_phase_bin * spectral_settings.phase_bins);
 }
 
+vec2 cx_interpolate(vec2 a, vec2 b, float alpha)
+{
+	return cx_mul(a, cx_exp(acos(dot(a, b)) * alpha)) *
+	       mix(length(a), length(b), alpha);
+}
+
+vec2 cx_texture(sampler2D img, vec2 uv)
+{
+	vec2 size = textureSize(img, 0);
+	ivec2 coord = ivec2(uv * size);
+	vec2 alpha = uv * size - vec2(coord);
+
+	vec2 a = cx_interpolate(texelFetch(img, coord + ivec2(0, 0), 0).rg,
+	                        texelFetch(img, coord + ivec2(1, 0), 0).rg,
+	                        alpha.x);
+	vec2 b = cx_interpolate(texelFetch(img, coord + ivec2(0, 1), 0).rg,
+	                        texelFetch(img, coord + ivec2(1, 1), 0).rg,
+	                        alpha.x);
+	return cx_interpolate(a, b, alpha.y);
+}
+
 void init_spectral_settings(uint             px_seed,
                             ivec2            coord,
                             ivec2            size,
