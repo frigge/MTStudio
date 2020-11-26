@@ -24,9 +24,9 @@ void init_raytracer(App &               app,
 	});
 	
 	app.gui_callbacks.push_back({[](){
-	  ImGui::ColorEdit4("Color", (float *)&settings.color, ImGuiColorEditFlags_Float);
-	  return true;
-	}, GuiCallback::PROPERTIES});
+		ImGui::ColorEdit4("Color", (float *)&settings.color, ImGuiColorEditFlags_Float);
+		return true;
+	}, GuiCallbackType::PROPERTIES});
 }
 
 extern "C" {
