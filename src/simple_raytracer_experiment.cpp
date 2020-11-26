@@ -5,9 +5,9 @@
 #include "scene_config_parser.h"
 
 namespace {
-struct Settings{
-	glm::vec4 color;
-} settings;
+	struct Settings{
+		glm::vec4 color;
+	} settings;
 }
 
 void init_raytracer(App &               app,
@@ -19,8 +19,8 @@ void init_raytracer(App &               app,
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
 	app.update_callbacks.push_back([&settingsNode](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float){
-	  BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
-	  std::memcpy(mapper.data, &settings, sizeof(Settings));
+		BufferMapper mapper(renderer.ctx.dev, settingsNode.buffers[idx]);
+		std::memcpy(mapper.data, &settings, sizeof(Settings));
 	});
 	
 	app.gui_callbacks.push_back({[](){
