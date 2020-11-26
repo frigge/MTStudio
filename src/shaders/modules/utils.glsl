@@ -78,21 +78,23 @@ Ray createCameraRay(vec2 pixelCenter,
 
 // #include "wavelength_cie_conversion.glsl"
 
-float binary_search(sampler2D cdf_image, float x, int row)
+float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 {
 	ivec2 size = textureSize(cdf_image, 0).xy;
 
 	row = min(row, size.y - 1);
 
-	int start = 0;
-	int end = size.x;
+	end = min(size.x, end);
+
 	int idx = 0;
 
-	float inv_max_value = 1.f / texelFetch(cdf_image, ivec2(size.x - 1, row), 0).r;
+	float inv_max_value =
+	    1.f / (texelFetch(cdf_image, ivec2(end - 1, row), 0).r -
+	           texelFetch(cdf_image, ivec2(start, row), 0).r);
 	if (isnan(inv_max_value)) return x;
 
 	while (true) {
-		if ((end - start) == 1) {
+		if ((end - start) <= 1) {
 			idx = start;
 			break;
 		}
@@ -120,17 +122,30 @@ float binary_search(sampler2D cdf_image, float x, int row)
 	return s;
 }
 
-vec3 importance_sample(sampler2D cdf_image, vec2 xi)
+float invsqrt2pi = inversesqrt(2.f * PI);
+
+float gaussian(float x, float sigma)
+{
+	return 1.f / sigma * invsqrt2pi * exp(-0.5f * (x * x) / (sigma * sigma));
+}
+
+vec3 importance_sample(sampler2D cdf_image, vec2 xi, vec2 cdf_min, vec2 cdf_max)
 {
 	ivec2 size = textureSize(cdf_image, 0).xy;
 	vec3 ret = vec3(xi.x, xi.y, 1.f);
-	ret.y = binary_search(cdf_image, xi.x, size.y - 1);
+
+	int start = int(size.x * cdf_min.y);
+	int end   = int(size.x * cdf_max.y);
+	ret.y     = binary_search(cdf_image, xi.x, size.y - 1, start, end);
+
+	start = int(size.x * cdf_min.x);
+	end   = int(size.x * cdf_max.x);
 
 	float y     = ret.y * (size.y - 1);
 	float frac  = ret.z * size.y;
 	frac        = frac - int(frac);
-	ret.x = binary_search(cdf_image, xi.y, int(y)) * (1.f - frac) +
-	        binary_search(cdf_image, xi.y, int(y + 1)) * frac;
+	ret.x = binary_search(cdf_image, xi.y, int(y), start, end) * (1.f - frac) +
+	        binary_search(cdf_image, xi.y, int(y + 1), start, end) * frac;
 
 	// float pdf = texture(aperture_pdf, ret.xy).r * size.x * size.y /
 	//             imageLoad(aperture_cdf, ivec2(size.x - 1, size.y - 1)).r;
@@ -139,6 +154,11 @@ vec3 importance_sample(sampler2D cdf_image, vec2 xi)
 	float pdf = 1.f;
 
 	return vec3(ret.xy, pdf);
+}
+
+vec3 importance_sample(sampler2D cdf_image, vec2 xi)
+{
+	return importance_sample(cdf_image, xi, vec2(0), vec2(1));
 }
 
 mat3 get_tangent_space(vec3 tangent, vec3 n)

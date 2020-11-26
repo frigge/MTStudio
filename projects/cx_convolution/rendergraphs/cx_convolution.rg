@@ -46,19 +46,36 @@
 	[RenderPass:update/rp]
 		enabled = false;
 
+[Module:cdf_images] path = modules/cdf_images.rg;
+	[Image:cdf_images/pdf]
+		size = 512 512;
+
+[Module:aperture_wavefront_pdf] path = modules/cx_to_radiance.rg;
+	dependency = init/rp update/rp;
+	cx         = aperture_cx:compute;
+	radiance   = cdf_images/pdf:compute;
+
+[Module:cdf_computation] path = modules/compute_cdf.rg;
+	dependency     = aperture_wavefront_pdf/compute/rp;
+	pdf_image      = cdf_images/pdf;
+	cdf_image      = cdf_images/cdf;
+	tmp_cdf_image  = cdf_images/cdf_tmp;
+
 [Buffer:kernel_settings]
 [Buffer:common_state]
 
 [Module:kernel_test] path = modules/compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
-	dependency = update/rp init/rp;
+	dependency = cdf_computation/cdf_v/rp;
 
 	[DescriptorSet:kernel_test/desc]
 		ubos = common_state:compute
 		       kernel_settings:compute
 		       waveoptic_settings:compute;
 
-		textures      = aperture_cx:compute;
+		textures      = aperture_cx:compute
+		                cdf_images/cdf:compute
+		                cdf_images/pdf:compute;
 		storageimages = aperture_cx_filtered:compute;
 
 
@@ -78,14 +95,10 @@
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
 
-[Module:cx_to_radiance] path = modules/compute.rg;
-	shaderpath = shaders/cx_to_radiance.comp.spv;
+[Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
 	dependency = kernel_test/rp;
-
-	[DescriptorSet:cx_to_radiance/desc]
-		textures      = aperture_cx_filtered:compute;
-		storageimages = radiance:compute;
-		# ubos          = radiance_settings:compute;
+	cx         = aperture_cx_filtered:compute;
+	radiance   = radiance:compute;
 
 [Image:accumulation]
 	inherit_swapchain_resolution = true;
@@ -94,8 +107,7 @@
 	transfer_source              = true;
 
 [Module:accumulation] path = modules/xma.rg;
-	[RenderPass:accumulation/compute/rp]
-		dependencies = cx_to_radiance/rp;
+	dependency = cx_to_radiance/compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = common_state:compute;

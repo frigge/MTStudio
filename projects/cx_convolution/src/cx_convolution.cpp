@@ -12,6 +12,7 @@ namespace {
 	    float    coherence_scale      = 1.f;
 	    float    propagation_distance = 0.f;
 	    float    receiver_scale       = 1.f;
+	    float    jitter_radius        = 1.f;
     } settings;
     }  // namespace
 
@@ -40,6 +41,7 @@ void init_gabor_kernel_test(App &               app,
 				 app.reset |= ImGui::DragInt("Max Steps Size", (int*)&settings.max_steps, 1, 1, 32);
 				 app.reset |= ImGui::DragFloat("Propagation Distance", &settings.propagation_distance, 0.01f, 0.f, 1000.f);
 				 app.reset |= ImGui::DragFloat("Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);
+				 app.reset |= ImGui::DragFloat("Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 			 }
 			 return true;
 		 }, GuiCallbackType::PROPERTIES});
@@ -75,12 +77,12 @@ void update(App &               app,
             float               delta)
 {
 	auto s = app.scenes[app.active_scene].commonGPUState.s;
-	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
+	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
+	    graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
 
 	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, idx, "kernel_test/rp", s < settings.max_steps);
+	    graph, renderer, "kernel_test/rp", s < settings.max_steps);
 
 	if (enabled_changed) {
 		renderer.ctx.dev.waitIdle();

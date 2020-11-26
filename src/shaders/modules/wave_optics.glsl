@@ -191,21 +191,39 @@ int compute_phase_bin(uint px_seed, SpectralSettings spectral_settings)
 
 vec2 cx_interpolate(vec2 a, vec2 b, float alpha)
 {
-	return cx_mul(a, cx_exp(acos(dot(a, b)) * alpha)) *
-	       mix(length(a), length(b), alpha);
+	float la = length(a);
+	float lb = length(b);
+
+	if(la < 0.001f) return b;
+	if(lb < 0.001f) return a;
+	if (dot(a, b) < 0 && (1 - abs(dot(a, b))) < 0.00001f) return vec2(0);
+
+	vec2 na = a/la;
+	vec2 nb = b/lb;
+
+	vec3 c   = cross(vec3(na, 0), vec3(nb, 0));
+	vec2 ref = mix(nb, na, (sign(c.z) + 1) * 0.5f);
+
+	return cx_mul(ref, cx_exp(acos(dot(na, nb)) * alpha)) *
+	       mix(la, lb, alpha);
+}
+
+ivec2 clamp_to_size(ivec2 coord, ivec2 size)
+{
+	return ivec2(max(0, min(coord.x, size.x - 1)), max(0, min(coord.y, size.y - 1)));
 }
 
 vec2 cx_texture(sampler2D img, vec2 uv)
 {
-	vec2 size = textureSize(img, 0);
+	ivec2 size = ivec2(textureSize(img, 0));
 	ivec2 coord = ivec2(uv * size);
 	vec2 alpha = uv * size - vec2(coord);
 
-	vec2 a = cx_interpolate(texelFetch(img, coord + ivec2(0, 0), 0).rg,
-	                        texelFetch(img, coord + ivec2(1, 0), 0).rg,
+	vec2 a = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), 0).rg,
+	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), 0).rg,
 	                        alpha.x);
-	vec2 b = cx_interpolate(texelFetch(img, coord + ivec2(0, 1), 0).rg,
-	                        texelFetch(img, coord + ivec2(1, 1), 0).rg,
+	vec2 b = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), 0).rg,
+	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), 0).rg,
 	                        alpha.x);
 	return cx_interpolate(a, b, alpha.y);
 }

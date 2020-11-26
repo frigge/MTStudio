@@ -311,9 +311,9 @@ void update(App &               app,
 
 	auto s = app.scenes[app.active_scene].commonGPUState.s;
 	bool enabled_changed =
-	    RenderGraph::enable_renderpass(graph, renderer, idx, "init/rp", s == 0);
+	    RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, idx, "update/rp", s > 0 && s < settings.max_steps);
+	    graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
 
 	for (const char *name : {"propagation/rp",
 	                         "copy_in/fft_in/rp",
@@ -324,7 +324,7 @@ void update(App &               app,
 	                         "lowpass/rp",
 	                         "fft_test/fft_pass"}) {
 		enabled_changed |= RenderGraph::enable_renderpass(
-		    graph, renderer, idx, name, s < settings.max_steps);
+		    graph, renderer, name, s < settings.max_steps);
 	}
 
 	if (enabled_changed) {

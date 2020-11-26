@@ -23,7 +23,6 @@ void parse_scene(SceneConfig &config, Array<Node> &nodes)
 	for (auto &node : nodes) {
 		if (node.type != NODETYPE_Scene) continue;
 
-		config.name = node.name;
 		for (auto &kv : node.settings) {
 			if (kv.key == "modules") {
 				for (kv.value_parser.str = kv.value;
@@ -55,6 +54,7 @@ SceneConfig load_scene_config(String filename)
 	SceneConfig config;
 	parser.parse_file(filename);
 
+	config.name = filename;
 	config.nodes = parser.nodes;
 	parse_config(config, config.nodes);
 	return config;

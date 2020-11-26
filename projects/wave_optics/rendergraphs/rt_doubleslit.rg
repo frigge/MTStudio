@@ -23,6 +23,22 @@
 	transfer_destination         = true;
 	transfer_source              = true;
 
+[Module:init] path = modules/compute.rg;
+	shaderpath = shaders/ias_init.comp.spv;
+	dependency = mipmaps/mipmap;
+
+	[DescriptorSet:init/desc]
+		textures      = aperture/aperture<0>:compute;
+		storageimages = aperture_cx:compute;
+
+[Image:aperture_cx]
+	size = 512 512;
+	format = rg32;
+
+[Image:aperture_cx_filtered]
+	size = 512 512;
+	format = rg32;
+
 [Buffer:waveoptic_settings] hostvisible = true;
 [Buffer:spectral_lights]    hostvisible = true;
 [Buffer:aperture_settings]  hostvisible = true;

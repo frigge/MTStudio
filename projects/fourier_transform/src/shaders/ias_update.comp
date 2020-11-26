@@ -3,14 +3,14 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0) uniform sampler2D aperture;
+layout (binding = 0) uniform sampler2D cx_in;
 layout (binding = 1, rg32f) uniform image2D cx_out;
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = textureSize(aperture, 0).xy;
+	ivec2 size = textureSize(cx_in, 0).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	imageStore(cx_out, coord, vec4(texelFetch(aperture, coord, 0).rg, vec2(0)));
+	imageStore(cx_out, coord, vec4(texelFetch(cx_in, coord, 0).rg, vec2(0)));
 }
