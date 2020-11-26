@@ -2,10 +2,9 @@ resources/
 lib/assimp/
 lib/glfw/
 
-build/
-build_win/
-build_ubuntu/
+*build*
 .vs/
+.idea/
 
 *.bat
 *.spv
