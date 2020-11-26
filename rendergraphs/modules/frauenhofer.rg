@@ -1,14 +1,13 @@
 [Module:frauenhofer_nslit] path = modules/compute.rg;
-	[Shader:frauenhofer_nslit/shader]
-		path = shaders/frauenhofer_diffraction.comp.spv;
+	shaderpath = shaders/frauenhofer_diffraction.comp.spv;
+	dependency = gbuffer/gbuffer specle/rp;
 
 	[RenderPass:frauenhofer_nslit/rp]
-		enabled         = false;
-		dependencies    = gbuffer/gbuffer specle/rp;
+		enabled = false;
 
 	[DescriptorSet:frauenhofer_nslit/desc]
 		ubos          = scene_geometry/vp:compute imgui/settings:compute;
+		textures      = gbuffer/position:compute
+		                gbuffer/normal:compute;
 		storageimages = accumbuffer:compute
-		                gbuffer/position:compute
-		                gbuffer/normal:compute
 		                imgui/output:compute;

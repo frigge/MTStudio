@@ -10,7 +10,7 @@
 #include "imgui_vkrenderer.h"
 #include "img_io.h"
 
-// #include "node_editor.h"
+#include "node_editor.h"
 #include "gui.h"
 
 //@EXERCISE_FN 04
@@ -120,7 +120,7 @@ void initDockLayout(App &app)
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
-	// ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
+	ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
 	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
 	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
 	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
@@ -171,22 +171,114 @@ bool drawMainWindow(App &app)
 	return true;
 }
 
-uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
+#pragma pack(push, 1)
+struct alignas(64) HoloFileHeader
+{
+	const char magic[4]      = {'H', 'O', 'L', 'O'};
+	uint16_t   versionNumber = 1u;
+	uint16_t   bitsPerPixel  = 4 * sizeof(char);
+	uint32_t   width         = 0;
+	uint32_t   height        = 0;
+	uint32_t   numImages     = 1;
+	uint64_t   rawSize       = 0;
+	uint8_t    endianness    = 0;  // 0 = little endian, 1 = big endian
+};
+#pragma pack(pop)
+
+void exportHoloFile(const Renderer &renderer,
+                    Image &         img,
+                    const char *    out = NULL)
+{
+	HoloFileHeader header;
+	header.width        = img.width;
+	header.height       = img.height;
+	header.bitsPerPixel = 8;
+	size_t im_bytes_per_pixel = 0;
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R8G8B8A8_SNORM:
+		im_bytes_per_pixel = sizeof(char) * 4;
+		break;
+	case VK_FORMAT_R8G8B8A8_UNORM:
+		im_bytes_per_pixel      = sizeof(char) * 4;
+		break;
+	case VK_FORMAT_R32G32B32A32_SFLOAT:
+		im_bytes_per_pixel      = sizeof(float) * 4;
+		break;
+	case VK_FORMAT_R32_SFLOAT:
+		im_bytes_per_pixel      = sizeof(float) * 1;
+		break;
+	case VK_FORMAT_R16_UINT:
+		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
+		break;
+	}
+
+	header.rawSize = ((uint64_t)img.width) * img.height * img.depth *
+	                 (header.bitsPerPixel / 8);
+	header.numImages = 1;
+
+	size_t total_px = size_t(img.width) * img.height;
+	size_t bufSize  = im_bytes_per_pixel * total_px;
+	void *rawData  = malloc(bufSize);
+
+	downloadImage(renderer,
+	              img,
+	              rawData,
+	              glm::ivec2(0),
+	              glm::ivec2(img.width, img.height));
+
+	
+	auto outfile = fopen(out, "w");
+	fwrite((void *)&header, 64, 1, outfile);
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R32_SFLOAT: {
+		float *pxData = (float*)rawData;
+		uint8_t r;
+		for (size_t px = 0; px < total_px; px++) {
+			r = uint8_t(pxData[px] * float(256));
+			fwrite(&r, sizeof(uint8_t), 1, outfile);
+		}
+	} break;
+	default: printf("Currently, only R32_SFLOAT is supported.");
+	}
+	fwrite("{}", 1, 3, outfile);
+	fclose(outfile);
+	free(rawData);
+}
+
+uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
 	uint32_t i{0};
 	int initialIdx = 0;
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (desc.name.contains("output")) {
-			if (desc.name == "imgui/output") initialIdx = i;
+			if (desc.name == app.default_output) initialIdx = i;
 			images.add(desc.name.begin());
 			++i;
 		}
 	}
 
-	static int descIdx = initialIdx;
+	static int descIdx   = initialIdx;
+	auto &     descNode  = graph.getDescriptorSetNode(images[descIdx]);
+	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
+	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
 
 	ImGui::Columns(3, nullptr, false);
+	int baselvl = imgMeta.baseMipLevel;
+	if (ImGui::DragInt("Mip Level", &baselvl, 1, 0, imageNode.levels - 1)) {
+		if (baselvl != imgMeta.baseMipLevel && baselvl < imageNode.levels) {
+			imgMeta.baseMipLevel = baselvl;
+			renderer.ctx.dev.waitIdle();
+			auto &desc = renderer.descriptorSets[descNode.idx];
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				auto &img = graph.imageStore[imageNode.idx[i]];
+				vkDestroyImageView(renderer.ctx.dev, desc.images[i], nullptr);
+				desc.images[i] = img.createView(imgMeta.baseMipLevel);
+			}
+			desc.updateDescriptorSets(renderer.ctx);
+		}
+	}
+	ImGui::SameLine();
 	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
 	ImGui::NextColumn();
 	static String filename;
@@ -194,26 +286,28 @@ uint32_t imageComboBox(RenderGraph::Graph &graph, Renderer &renderer)
 	filename.updateSize();
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
-		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
-		auto &imageNode =
-		    graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
-		                         .imageIdx];
-		auto &img       = graph.imageStore[imageNode.idx[0]];
-		if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-			// auto buffer = downloadImage<float>(renderer, img);
-			// writeImage(filename.begin(), buffer, img.width, img.height);
+		auto &img = graph.imageStore[imageNode.idx[0]];
+		if (StringView(filename.begin() + filename.size() - 6)
+		        .contains(".holo")) {
+			exportHoloFile(renderer, img, filename.begin());
+		} else {
+			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
+				// auto buffer = downloadImage<float>(renderer, img);
+				// writeImage(filename.begin(), buffer, img.width, img.height);
+			}
+			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+				Array<uint32_t> buffer;
+				buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer,
+				              img,
+				              buffer.begin(),
+				              glm::ivec2(0),
+				              glm::ivec2(img.width, img.height));
+				writeImage(
+				    filename.begin(), buffer.begin(), img.width, img.height);
+			}
 		}
-		if (img.format == vk::Format::eR8G8B8A8Unorm) {
-			Array<uint32_t> buffer;
-			buffer.resize(img.width * img.height * img.depth * 4);
-			downloadImage(renderer,
-			              img,
-			              buffer.begin(),
-			              glm::ivec2(0),
-			              glm::ivec2(img.width, img.height));
-			writeImage(filename.begin(), buffer.begin(), img.width, img.height);
-		}
-	}
+	    }
 	ImGui::Columns(1);
 
 	return graph.descriptorSetNodeMap[images[descIdx]];
@@ -225,25 +319,16 @@ void pause_rendering(App &               app,
                      bool                pause)
 {
 	if (pause == app.paused) return;
-	static Array<bool> was_enabled;
-	if (was_enabled.empty()) was_enabled.resize(renderer.passes.size());
-	if (pause && !app.paused) {
-		for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-			was_enabled[i] = renderer.passes[i].enabled;
-		}
+	static RenderQueueElement cachedQueue;
+	if (cachedQueue.queue.empty())
+		cachedQueue.queue.add(graph.queues[0].queue.last());
+
+	if (app.paused != pause) {
+		auto tmp = graph.queues[0];
+		graph.queues[0] = cachedQueue;
+		cachedQueue = tmp;
 	}
 
-	for (uint32_t i = 0; i < renderer.passes.size(); ++i) {
-		if (pause) {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = false;
-			}
-		} else {
-			if (i != graph.renderPassNodeMap["imgui/imgui"]) {
-				renderer.passes[i].enabled = was_enabled[i];
-			}
-		}
-	}
 	app.paused = pause;
 }
 
@@ -291,7 +376,7 @@ void common_properties_gui(App &               app,
 			auto *meshTransforms = (glm::mat4 *)mapper.data;
 			auto *pointLights    = (PointLight *)pointLightMapper.data;
 
-			ImGui::Text(name);
+			ImGui::Text("%s", name);
 			bool changed = false;
 			auto &trans = scene.transformations[obj.transformationIdx];
 			changed |= ImGui::DragFloat3("Translation", (float*)&trans[3]);
@@ -442,7 +527,7 @@ bool common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)
 {
-	uint32_t descriptorSetNodeIdx = imageComboBox(graph, renderer);
+	uint32_t descriptorSetNodeIdx = imageComboBox(app, graph, renderer);
 	auto &   descriptorSetNode = graph.descriptorSetNodes[descriptorSetNodeIdx];
 	auto &   imageviewMeta =
 	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[0].idx];
@@ -463,19 +548,26 @@ bool common_viewport_gui(App &               app,
 
 	ImVec2   windowSize = ImGui::GetWindowSize();
 
-	windowSize.y -= 200;
+	//approx. the combo box stuff above the viewport
+	windowSize.y -= 64;
 
 	glm::vec2 scale(windowSize.x / width, windowSize.y / height);
 
 	float final_scale = scale.x;
-	if (scale.x < scale.y) {
+	if (scale.x > scale.y) {
 		final_scale = scale.y;
 	} 
-	width  = imageNode.width  * final_scale;
-	height = imageNode.height * final_scale;
+	width  = original_width  * final_scale;
+	height = original_height * final_scale;
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
+
+	if (!ImGui::IsItemVisible()) {
+		// pause_rendering(app, graph, renderer, true);
+		return false;
+	}
+
 	ImRect rect(ImGui::GetItemRectMin(),
 	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(width, height));
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
@@ -584,7 +676,12 @@ bool common_viewport_gui(App &               app,
 
 	app.reset |= ImGuizmo::IsUsing();
 
-	return ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
+	bool clicked = ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
+	for (auto cb : app.gui_callbacks) {
+		if (cb.type == GuiCallbackType::VIEWPORT)
+			clicked = !cb.cb() && clicked;
+	}
+	return clicked;
 }
 
 namespace
@@ -618,8 +715,15 @@ void draw_outliner_nodes(App &                  app,
 		}
 
 		ImGui::PushID(i);
+		if (object.type == SceneObjectType::POINTLIGHT) {
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 0, 255));
+		}
 		bool node_open =
 		    ImGui::TreeNodeEx(name.begin(), flags) && object.dataIdx == ~0u;
+
+		if (object.type == SceneObjectType::POINTLIGHT) {
+			ImGui::PopStyleColor();
+		}
 
 		if (ImGui::IsItemClicked()) { scene.commonGPUState.current_selection = i; }
 		ImGui::PopID();
@@ -633,20 +737,27 @@ void draw_outliner_nodes(App &                  app,
 
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes[app.active_scene];
-	String scene_path = (scene.modulePath + "/scene").build();
+	String scene_path = (app.scenes[app.active_scene].modulePath + "/scene").build();
 	if (!graph.assetNodeMap.contains(scene_path)) {
 		return;
 	}
+	static Array<const char *> scenes;
+	if (scenes.empty()) {
+		for (const Scene &scene : app.scenes) {
+			scenes.add(scene.modulePath.begin());
+		}
+	}
+
 	ImGui::Begin("Outliner");
+	ImGui::Combo("Active Scene", (int*)&app.active_scene, scenes.begin(), scenes.size());
 
-	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
-	auto &meshData = sceneAssetNode.objects.meshData;
-
-	ImGui::Text("Scene: %s", scene.modulePath.begin());
+	auto &scene = app.scenes[app.active_scene];
 	if (ImGui::Button("Add Empty")) {
 		add_object(scene, "Empty");
 	}
+
+	auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
+	auto &meshData = sceneAssetNode.objects.meshData;
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
@@ -654,7 +765,6 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			remove_object(scene, scene.names[scene.commonGPUState.current_selection]);
 	}
 
-	ImGuiIO &io = ImGui::GetIO();
 
 	bool noValidItemSelected =
 	    scene.commonGPUState.current_selection == ~0u ||
@@ -696,6 +806,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			if (ImGui::IsMouseDown(0) && ImGui::IsItemHovered() &&
 			    i != popup_hovered_item) {
 				popup_hovered_item = i;
+
+				ImGuiIO &io = ImGui::GetIO();
 				if (io.KeyCtrl) {
 					if (popup_selection.contains(i))
 						popup_selection.remove(i);
@@ -840,6 +952,7 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 	ImGui::SliderFloat("Nominal Alpha", &nominal_alpha, 0.f, 1.f);
 	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
 }
+
 void drawGUI(App &               app,
              RenderGraph::Graph &graph,
              Renderer &          renderer,
@@ -850,13 +963,11 @@ void drawGUI(App &               app,
 	ImGui::NewFrame();
 	drawMainWindow(app);
 	ImGuizmo::BeginFrame();
+
+	draw_node_graph(app, graph, renderer);
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::VIEWPORT)
-			viewport_clicked = !cb.cb() && viewport_clicked;
-	}
 
 	auto &scene = app.scenes[app.active_scene];
 	if (viewport_clicked) {
@@ -866,7 +977,6 @@ void drawGUI(App &               app,
 			captureMouse(app, window);
 	}
 	ImGui::End();
-	// draw_node_graph(app, graph, renderer);
 
 	draw_outliner(app, graph, renderer);
 

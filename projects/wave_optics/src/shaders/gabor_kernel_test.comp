@@ -1,0 +1,46 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/wave_optics.glsl"
+
+layout (binding = 0) uniform GaborSettings {
+	int kernel_size;
+} gabor_settings;
+
+layout (binding = 1, r32f)  uniform image2D heightfield;
+layout (binding = 2, rg32f) uniform image2D heightfield_cx;
+layout (binding = 3, rgba8) uniform image2D output_image;
+
+void main()
+{
+	uint  idx         = gl_GlobalInvocationID.x;
+	ivec2 size        = imageSize(heightfield).xy;
+	ivec2 output_size = imageSize(output_image).xy;
+	ivec2 output_coord =
+	    ivec2(int(idx % output_size.x), int(idx / output_size.x));
+	vec2  uv     = vec2(output_coord) / vec2(min(output_size.x, output_size.y));
+	ivec2 coord  = ivec2(uv * size);
+
+	float wavelength_scale = 1/pow(10, 5);
+	float lambda = .650 * wavelength_scale;
+
+	float k = 2.f * PI / lambda;
+
+	vec2 cx = vec2(0);
+	for (int y = 0; y < gabor_settings.kernel_size; y++) {
+		for (int x = 0; x < gabor_settings.kernel_size; x++) {
+			ivec2 offset = ivec2(x, y) - ivec2(gabor_settings.kernel_size / 2);
+			float height = imageLoad(heightfield, coord + offset).r;
+			height *= wavelength_scale;
+
+			cx += cx_exp(k * 2.f * height) * -1;
+		}
+	}
+	cx /= gabor_settings.kernel_size * gabor_settings.kernel_size;
+	float output_value = (cx.r + 1.f) * 0.5f;
+	// imageStore(output_image, output_coord, vec4(cx.r));
+	imageStore(output_image, output_coord, vec4(hsv2rgb(vec3(output_value)), 1));
+	// imageStore(output_image, output_coord, vec4(height));
+}

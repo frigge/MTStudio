@@ -49,7 +49,7 @@ void update(App &               app,
 		if (experiment.load_time != experiment.last_written())
 			experiment.reload();
 
-		experiment.update(graph, renderer, idx, delta);
+		experiment.update(app, graph, renderer, idx, delta);
 	}
 }
 App app;
@@ -202,11 +202,35 @@ void initKeyState()
 	}
 }
 
+struct ResizeHandler
+{
+	Renderer *          renderer;
+	Device *            ctx;
+	RenderGraph::Graph *graph;
+	void                resize(GLFWwindow *win, int width, int height)
+	{
+		ctx->resize();
+
+		for (auto &rpNode : graph->renderPassNodes) {
+			rpNode.init(graph, renderer);
+		}
+	}
+};
+
+ResizeHandler resizeHandlerTmp;
+
+
 GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window =
-	    glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	{  // Temporary resize handler struct
+		resizeHandlerTmp.ctx = &ctx;
+		// glfwSetWindowSizeCallback(
+		//     window, [](GLFWwindow *window, int width, int height) {
+		// 	    resizeHandlerTmp.resize(window, width, height);
+		//     });
+	}
 
 	if (!window) {
 		throw std::runtime_error("ERROR: Could not create GLFW Window");
@@ -245,7 +269,8 @@ void mainLoop(App &               app,
 		updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+			gui_update(
+			    app, window, graph, renderer, delta, renderer.currentFrame);
 		renderer.draw(graph.queues[0], renderer.currentFrame);
 		renderer.present(idx);
 		if (!app.paused)
@@ -291,13 +316,19 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
-	auto sceneConfig = load_scene_config(argv[1]);
+	auto *scene_file   = argv[1];
+	auto  sceneConfig  = load_scene_config(scene_file);
+	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
+	Array<String> rendergraph_searchpaths;
+	rendergraph_searchpaths.add("./");
+	rendergraph_searchpaths.add("../");
+	rendergraph_searchpaths.add(String(scene_folder));
 
 	app.scenes.add(Scene());
 	app.scenes[0].modulePath = "scene_geometry";
-	app.scenes[0].camIdx          = 0;
+	app.scenes[0].camIdx     = 0;
 	add_camera(app,
-			   app.scenes[0],
+	           app.scenes[0],
 	           Camera(),
 	           glm::inverse(glm::lookAt(
 	               glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
@@ -316,7 +347,7 @@ int main(int argc, char **argv)
 
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(
-			    sceneConfig.rendergraph_file.begin(), width, height);
+			    sceneConfig.rendergraph_file, rendergraph_searchpaths);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
@@ -332,6 +363,8 @@ int main(int argc, char **argv)
 			graph.configureRenderer(&renderer);
 			mainLoop(app, window, graph, renderer);
 			renderer.ctx.dev.waitIdle();
+			app.gui_callbacks.clear();
+			app.experiments.clear();
 		}
 	}
 	glfwTerminate();

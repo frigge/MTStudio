@@ -56,6 +56,10 @@ if (UNIX)
 		dl)
 endif()
 
+set(VKFFT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/VkFFT)
+set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
+
+include_directories(${VKFFT_INCLUDE_DIR})
 
 set(files
   lib/vkrenderer/src/img_io.cpp
@@ -67,68 +71,35 @@ set(files
   src/node_editor.cpp)
 
 set(shader_src
-  src/shaders/gbuffer.vert
-  src/shaders/gbuffer_jittered.vert
-  src/shaders/gbuffer.frag
-  src/shaders/gbuffer_no_textures.frag
-  src/shaders/gbuffer_debug_normal.frag
-  src/shaders/gbuffer_pos.frag
-  src/shaders/deferred.vert
-  src/shaders/deferred.frag
-  src/shaders/basic_deferred.frag
-  src/shaders/basic_deferred.comp
-  src/shaders/pbr_deferred.comp
-  src/shaders/diffuse_forward.frag
-  src/shaders/diffuse_forward.vert
-  src/shaders/forward.frag
-  src/shaders/forward.vert
-  src/shaders/deferred_rt_shadows.comp
-  src/shaders/raymarcher.comp
-  src/shaders/memset_image.comp
-  src/shaders/eikonal_camera.comp
-  src/shaders/volume_vert.vert
-  src/shaders/wavefront_vert.vert
-  src/shaders/sphere_volume.comp
-  src/shaders/init_wavefront.comp
-  src/shaders/step_wavefront.comp
-  src/shaders/constant.frag
-  src/shaders/constant_color.frag
-  src/shaders/imgui.vert
-  src/shaders/imgui.frag
-  src/shaders/raygen.rgen
-  src/shaders/rt_gbuffer.rgen
-  src/shaders/rt_gbuffer.rchit
-  src/shaders/rt_gbuffer.rmiss
-  src/shaders/gbuffer.rgen
-  src/shaders/anyhit.rahit
-  src/shaders/miss.rmiss
-  src/shaders/reduce_rows.comp
-  src/shaders/reduce_columns.comp
-  src/shaders/sobel.comp
-  src/shaders/intersect_occlusion_rays.rgen
-  src/shaders/occlusion_ray_directions.comp
-  src/shaders/tonemapping.comp
-  src/shaders/accumulation.comp
-  src/shaders/xma.comp
-  src/shaders/turbulence.comp
-  src/shaders/sine.comp
-  src/shaders/overlay.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/deferred_rt_shadows.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/memset_image.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/constant.frag
+  ${CMAKE_SOURCE_DIR}/src/shaders/constant_color.frag
+  ${CMAKE_SOURCE_DIR}/src/shaders/imgui.vert
+  ${CMAKE_SOURCE_DIR}/src/shaders/imgui.frag
+  ${CMAKE_SOURCE_DIR}/src/shaders/raygen.rgen
+  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer.rgen
+  ${CMAKE_SOURCE_DIR}/src/shaders/anyhit.rahit
+  ${CMAKE_SOURCE_DIR}/src/shaders/miss.rmiss
+  ${CMAKE_SOURCE_DIR}/src/shaders/reduce_rows.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/reduce_columns.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/sobel.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/intersect_occlusion_rays.rgen
+  ${CMAKE_SOURCE_DIR}/src/shaders/occlusion_ray_directions.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/tonemapping.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/accumulation.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/xma.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
 
-  #experiments stuff
-  src/shaders/aperture_partitioning.comp
-  src/shaders/aperture_evaluation.comp
-  src/shaders/compute_cdf_u.comp
-  src/shaders/compute_cdf_v.comp
-  src/shaders/aperture_diffraction.comp
-  src/shaders/frauenhofer_diffraction.comp
-  src/shaders/specle_aperture.comp
-  src/shaders/surface_diffraction_deferred.comp
-  src/shaders/pdf_from_visible_geometry.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
 
-  src/shaders/simple_raytracer.rahit
-  src/shaders/simple_raytracer.rchit
-  src/shaders/simple_raytracer.rgen
-  src/shaders/simple_raytracer.rmiss
+  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rahit
+  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rchit
+  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rgen
+  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rmiss
   )
 
 set(imgui_files
@@ -145,12 +116,31 @@ set(imgui_files
 
 add_subdirectory(lib/vkrenderer)
 
+function(add_glsl_shader filepath)
+  get_filename_component(filename ${filepath} NAME)
+  add_custom_command(
+	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=vulkan1.1 ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	OUTPUT ${filename}.spv
+	MAIN_DEPENDENCY ${filepath}
+	USES_TERMINAL)
+endfunction()
+
 function(add_experiment name)
   set(target_name ${name}_experiment)
+  foreach(source_file ${ARGN})
+	get_filename_component(ext ${source_file} EXT)
+	if (${ext} STREQUAL ".cpp")
+	  list(APPEND cpp_files ${source_file})
+	elseif(${ext} MATCHES "^.glsl$|^.comp$|^.frag$|^.vert$|^.geom$|^.rgen$|^.rmiss$|^.rahit$|^.rchit$")
+	  add_glsl_shader(${source_file})
+	  list(APPEND glsl_files ${source_file})
+	endif()
+  endforeach()
+
   if (EXCLUSIVE_EXPERIMENT)
-	add_library(${target_name} STATIC ${ARGN})
+	add_library(${target_name} STATIC ${cpp_files} ${glsl_files})
   else()
-	add_library(${target_name} MODULE ${ARGN})
+	add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
 	target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
 	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
@@ -160,6 +150,7 @@ function(add_experiment name)
   set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
   target_link_libraries(${target_name} PUBLIC mtstudio_core)
   target_include_directories(${target_name} PUBLIC
+	${CMAKE_SOURCE_DIR}/src/
 	lib/vkrenderer/src
 	lib/imgui/examples
 	lib/imgui
@@ -215,16 +206,10 @@ function(add_hlsl_shader_module name filepath)
 	# set(shaders ${shaders} "${filepath}" PARENT_SCOPE)
 endfunction()
 
-add_hlsl_shader_module(compute_cdf src/shaders/compute_cdf.hlsl cdf_u compute cdf_v compute)
 add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
 foreach(shader ${shader_src})
-  get_filename_component(filename ${shader} NAME)
-  add_custom_command(
-	COMMAND glslc --target-env=vulkan1.1 ${CMAKE_SOURCE_DIR}/${shader} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	OUTPUT ${filename}.spv
-	MAIN_DEPENDENCY ${shader}
-	USES_TERMINAL)
+  add_glsl_shader(${shader})
   list(APPEND shaders ${shader})
 endforeach()
 
@@ -236,7 +221,7 @@ else()
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
-add_dependencies(mtstudio compute_cdf compute_pdf)
+add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)
@@ -280,50 +265,34 @@ target_include_directories(mtstudio PUBLIC
 
 #EXPERIMENTS GO HERE
 #=============================================================================
-add_experiment(ft_double_slit
-  src/wave_optics.cpp
-  src/cdf_computation.cpp
-  src/mip_generation.cpp
-  src/deferred_rendering.cpp
-  src/ft_double_slit_experiment.cpp)
+file(GLOB projects "projects/" "projects/*")
 
-add_experiment(double_slit
-  src/wave_optics.cpp
-  src/cdf_computation.cpp
-  src/mip_generation.cpp
-  src/deferred_rendering.cpp
-  src/double_slit_experiment.cpp)
-
-add_experiment(surface_diffraction
-  src/wave_optics.cpp
-  src/cdf_computation.cpp
-  src/deferred_rendering.cpp
-  src/surface_diffraction_experiment.cpp)
-
-add_experiment(deferred_rendering
-  src/cdf_computation.cpp
-  src/deferred_rendering.cpp
-  src/deferred_rendering_experiment.cpp)
-
-add_experiment(eikonal_rendering
-  src/eikonal_renderer.cpp
-  src/eikonal_renderer_experiment.cpp)
+foreach(project ${projects})
+  add_subdirectory(${project})
+endforeach()
 
 add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
 add_experiment(rt_gbuffer
-  src/cdf_computation.cpp
-  src/rt_gbuffer_experiment.cpp)
+  src/rt_gbuffer_experiment.cpp
+  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rgen
+  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rchit
+  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rmiss)
 
 add_experiment(simple_raymarcher
-  src/simple_raymarcher_experiment.cpp)
+  src/simple_raymarcher_experiment.cpp
+  ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)
+
+add_experiment(forward_rendering
+  src/forward_rendering_experiment.cpp
+  ${CMAKE_SOURCE_DIR}/src/shaders/diffuse_forward.frag
+  ${CMAKE_SOURCE_DIR}/src/shaders/diffuse_forward.vert
+  ${CMAKE_SOURCE_DIR}/src/shaders/forward.frag
+  ${CMAKE_SOURCE_DIR}/src/shaders/forward.vert)
 
 add_experiment(simple_raytracer
   src/simple_raytracer_experiment.cpp)
-
-add_experiment(forward_rendering
-  src/forward_rendering_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)

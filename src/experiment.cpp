@@ -24,7 +24,7 @@ Experiment::Experiment(const String &filename_) :
     handle = try_load();
 	if (!handle) {
 		fprintf(stderr, "ERROR: could not load experiment\n");
-		assert(false);
+ 		assert(false);
 		exit(EXIT_FAILURE);
 	}
 }
@@ -32,22 +32,26 @@ Experiment::Experiment(const String &filename_) :
 Experiment::~Experiment() { close(); }
 
 Experiment::Experiment(Experiment &&other) :
-    filename(other.filename),
-    handle(other.handle),
-    init_fn(other.init_fn),
-    update_fn(other.update_fn),
-    load_time(other.load_time)
+    filename(std::move(other.filename)),
+    settings(std::move(other.settings)),
+    handle(std::move(other.handle)),
+    init_fn(std::move(other.init_fn)),
+    update_fn(std::move(other.update_fn)),
+    destruct_fn(std::move(other.destruct_fn)),
+    load_time(std::move(other.load_time))
 {
 	other.handle = nullptr;
 }
 
 Experiment & Experiment::operator=(Experiment &&other)
 {
-	filename     = other.filename;
-	init_fn      = other.init_fn;
-	update_fn    = other.update_fn;
-	handle       = other.handle;
-	load_time    = other.load_time;
+	filename     = std::move(other.filename);
+	settings     = std::move(other.settings);
+	init_fn      = std::move(other.init_fn);
+	update_fn    = std::move(other.update_fn);
+	destruct_fn  = std::move(other.destruct_fn);
+	handle       = std::move(other.handle);
+	load_time    = std::move(other.load_time);
 	other.handle = nullptr;
 	return *this;
 }
@@ -55,6 +59,8 @@ Experiment & Experiment::operator=(Experiment &&other)
 void Experiment::close()
 {
 	if (!handle) return;
+
+	if (destruct_fn) destruct_fn();
 
 #ifdef linux
 	dlclose(handle);
@@ -75,12 +81,13 @@ void Experiment::init(App &               app,
 	init_fn(app, window, graph, renderer, cfg);
 }
 
-void Experiment::update(RenderGraph::Graph &graph,
+void Experiment::update(App &               app,
+                        RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         uint32_t            idx,
                         float               delta)
 {
-	if (update_fn) update_fn(graph, renderer, idx, delta);
+	if (update_fn) update_fn(app, graph, renderer, idx, delta);
 }
 
 void *Experiment::try_load()
@@ -103,7 +110,8 @@ void *Experiment::try_load()
 		assert(false);
 		exit(EXIT_FAILURE);
 	}
-	update_fn = (update_fn_t)dlsym(new_handle, "update");
+	update_fn   = (update_fn_t)dlsym(new_handle, "update");
+	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
 	new_handle = LoadLibraryA(filename.begin());
@@ -114,6 +122,8 @@ void *Experiment::try_load()
 
 	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
 	update_fn = (update_fn_t)GetProcAddress((HMODULE)new_handle, "update");
+	destruct_fn =
+	    (destruct_fn_t)GetProcAddress((HMODULE)new_handle, "destruct");
 #endif
 	load_time = last_written();
 	if (load_time == old_load_time) {
@@ -160,13 +170,6 @@ void load_and_init_experiment(App &               app,
                               const SceneConfig & cfg,
                               const String &      experiment)
 {
-	if (!experiment.contains("experiment")) return;
-	app.update_callbacks.push_back([&app](RenderGraph::Graph &graph,
-	                                      Renderer &          renderer,
-	                                      uint32_t            i,
-	                                      float               delta) {
-	});
-	app.experiments.add(experiment);
 	app.experiments.last().init(app, window, graph, renderer, cfg);
 }
 
@@ -197,7 +200,6 @@ void init_experiment(App &               app,
 #endif
 
 	static int exp_filename_idx{-1};
-	String     exp_filename;
 #ifdef WIN32
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
@@ -214,20 +216,29 @@ void init_experiment(App &               app,
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
-	exp_filename.format("%s%s%s%s",
-	                    "./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE,
-	                    lib_pref,
-	                    cfg.name.begin(),
-	                    lib_ext);
+	for (const auto &experiment_name : cfg.experiment_files) {
+		StringBuilder builder;
+		builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+		builder.add(lib_pref);
+		builder.add(experiment_name);
+		if (!experiment_name.contains("_experiment"))
+			builder.add("_experiment");
+		builder.add(lib_ext);
 
-	if (!exp_filename.empty())
-		load_and_init_experiment(app, window, graph, renderer, cfg, exp_filename);
-	else {
-		fprintf(stderr,
-		        "ERROR: could not find module: %s (expected file: %s)\n",
-		        cfg.name.begin(),
-		        exp_filename.begin());
-		exit(EXIT_FAILURE);
+		String exp_filename = builder.build();
+
+		if (!exp_filename.empty()) {
+			app.experimentMap.insert(experiment_name, app.experiments.size());
+			app.experiments.add(exp_filename);
+			load_and_init_experiment(
+			    app, window, graph, renderer, cfg, exp_filename);
+		} else {
+			fprintf(stderr,
+			        "ERROR: could not find module: %s (expected file: %s)\n",
+			        cfg.name.begin(),
+			        exp_filename.begin());
+			exit(EXIT_FAILURE);
+		}
 	}
 }
 }

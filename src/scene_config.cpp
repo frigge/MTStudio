@@ -1,6 +1,7 @@
 #include "glm_include.h"
 #include "scene_config.h"
 
+// TODO texture index fix
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
                   RenderGraph::AssetNode & assetNode,
@@ -34,7 +35,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		albedoTexturesNode.idx.push_back(graph.imageStore.size());
+		albedoTexturesNode.idx.add(graph.imageStore.size());
 	}
 
 	uint32_t imageStoreSize = graph.imageStore.size();
@@ -99,7 +100,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	// }
 
 	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		specularTexturesNode.idx.push_back(graph.imageStore.size());
+		specularTexturesNode.idx.add(graph.imageStore.size());
 	}
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 	    const auto &tx     = assetNode.objects.textures[i];
@@ -155,7 +156,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	// }
 
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
-	txIndicesBufferNode.create(&renderer);
+	txIndicesBufferNode.create(&graph, &renderer);
 	{
 		BufferMapper mapper(renderer.ctx.dev, txIndicesBufferNode.buffers[0]);
 		std::memcpy(mapper.data,
@@ -194,7 +195,7 @@ void loadScene(Scene &             scene,
 	auto &meshData = assetNode.objects.meshData;
 	auto  objCnt = meshData.perObject.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
-	transformationNode.create(&renderer);
+	transformationNode.create(&graph, &renderer);
 
 	if (transformationNode.buffers.size() > 0){
 		BufferMapper mapper(renderer.ctx.dev, transformationNode.buffers[0]);
@@ -335,7 +336,7 @@ void downloadImage(const Renderer &renderer,
 			break;
 	}
 
-	Buffer stagingBuffer(VmaVulkanAllocator{renderer.ctx.vma_allocator},
+	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
 	                     size.x * size.y * size_per_pixel,
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
@@ -384,7 +385,6 @@ void add_object(Scene &         scene,
 	}
 
 	String final_name = name;
-	final_name.reserve(128);
 	for (uint32_t i = 0; scene.objectMap.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}
@@ -406,16 +406,25 @@ void add_point_light(Scene &             scene,
                      Renderer &          renderer,
                      PointLight          light)
 {
-	BufferMapper mapper(renderer.ctx.dev,
-	                    graph.getBufferNode("lights").buffers[0]);
-	PointLight * data                    = (PointLight *)mapper.data;
-	data[scene.commonGPUState.numLights] = light;
-	add_object(scene,
-	           "Light",
-	           SceneObjectType::POINTLIGHT,
-	           scene.commonGPUState.numLights,
-	           glm::translate(glm::mat4(1), data->pos.xyz()));
-	++scene.commonGPUState.numLights;
+	glm::mat4 trans{1};
+	size_t lightBufferNodeIdx = graph.bufferNodeMap.find("lights");
+	if (lightBufferNodeIdx < graph.bufferNodes.size()) {
+		auto &lightBufferNode = graph.bufferNodes[lightBufferNodeIdx];
+		if (!lightBufferNode.buffers.empty()) {
+			BufferMapper mapper(renderer.ctx.dev,
+			                    lightBufferNode.buffers[0]);
+			PointLight * data = (PointLight *)mapper.data;
+			trans             = glm::translate(glm::mat4(1), data->pos.xyz());
+			data[scene.commonGPUState.numLights] = light;
+
+			add_object(scene,
+			           "Light",
+			           SceneObjectType::POINTLIGHT,
+			           scene.commonGPUState.numLights,
+			           trans);
+			++scene.commonGPUState.numLights;
+		}
+	}
 }
 
 void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model)

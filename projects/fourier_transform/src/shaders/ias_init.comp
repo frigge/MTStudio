@@ -1,0 +1,16 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform sampler2D aperture;
+layout (binding = 1, rg32f) uniform image2D cx_out;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = textureSize(aperture, 0).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	imageStore(cx_out, coord, vec4(1 - texelFetch(aperture, coord, 0).r, vec3(0)));
+}

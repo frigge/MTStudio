@@ -94,7 +94,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	uint32_t   object_under_mouse{~0u};
 };
 
-#define MAX_LIGHTS 16;
+#define MAX_LIGHTS 16
 
 enum class SceneObjectType : uint8_t
 {
@@ -116,8 +116,8 @@ struct MT_DLL_EXPORT Camera
 
 struct MT_DLL_EXPORT PointLight
 {
-	glm::vec4 pos;
-	glm::vec4 color;
+	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
 };
 
 //TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?
@@ -145,12 +145,14 @@ struct Scene
 
 struct App
 {
-	Array<Experiment> experiments;
+	Array<Experiment>         experiments;
+	hashmap<String, uint32_t> experimentMap;
 
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
 	                         update_callbacks;
 	std::vector<GuiCallback> gui_callbacks;
+	String                   default_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 
@@ -163,7 +165,7 @@ struct App
 	Array<Scene>  scenes;
 	Array<Camera> cameras;
 
-	uint32_t active_scene{0};
+	int active_scene{0};
 
 	uint32_t selection_idx{0};
 

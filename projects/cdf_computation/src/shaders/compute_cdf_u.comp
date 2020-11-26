@@ -1,0 +1,41 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#include "modules/utils.glsl"
+
+layout (local_size_x = 64) in;
+
+layout(binding = 0) uniform sampler2D pdf;
+layout(binding = 1, r32f) uniform image2D input_image;
+layout(binding = 2, r32f) uniform image2D output_image;
+
+layout(push_constant) uniform Distance { int invocation; };
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(input_image).xy;
+	int dist = 1 << invocation;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	if (invocation == 0 && coord.x == 0) {
+		imageStore(
+		    output_image, coord, vec4(texelFetch(pdf, coord, 0).r, vec3(0)));
+		return;
+	}
+
+	if (idx >= size.x * (size.y - 1) || (coord.x - dist) < 0) { return; }
+
+	float value           = 0;
+	float neighbour_value = 0;
+
+	if (invocation == 0) {
+		value           = texelFetch(pdf, coord, 0).r;
+		neighbour_value = texelFetch(pdf, ivec2(coord.x - dist, coord.y), 0).r;
+	} else {
+		value = imageLoad(input_image, coord).r;
+		neighbour_value =
+		    imageLoad(input_image, ivec2(coord.x - dist, coord.y)).r;
+	}
+	imageStore(output_image, coord, vec4(value + neighbour_value, vec3(0)));
+}

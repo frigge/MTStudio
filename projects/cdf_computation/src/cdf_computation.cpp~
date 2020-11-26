@@ -1,0 +1,227 @@
+#include "rendergraph.h"
+#include "defer.h"
+#include "scene_config.h"
+#include "scene_config_parser.h"
+
+#include "cdf_computation.h"
+
+void copy_image(vk::CommandBuffer cmd,
+                vk::Image &       src,
+                vk::Image &       dst,
+                uint32_t          width,
+                uint32_t          height,
+                vk::ImageLayout   oldLayout,
+                vk::ImageLayout   newLayout)
+{
+	using StageFlags  = vk::PipelineStageFlagBits;
+	using AccessFlags = vk::AccessFlagBits;
+
+	if (newLayout == vk::ImageLayout::eUndefined)
+		newLayout = oldLayout;
+
+	auto srcBarrier = Image::getMemoryBarrier(src, 1);
+	srcBarrier.setSrcAccessMask(AccessFlags::eShaderWrite)
+	    .setDstAccessMask(AccessFlags::eTransferRead)
+	    .setOldLayout(oldLayout)
+	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
+
+	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	auto dstBarrier = Image::getMemoryBarrier(dst, 1);
+	dstBarrier.setDstAccessMask(AccessFlags::eTransferWrite)
+	    .setOldLayout(vk::ImageLayout::eUndefined)
+	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
+
+	cmd.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+
+	vk::ImageCopy region;
+	region.setExtent({width, height, 1});
+	region.srcSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	region.dstSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	cmd.copyImage(src,
+	              vk::ImageLayout::eTransferSrcOptimal,
+	              dst,
+	              vk::ImageLayout::eTransferDstOptimal,
+	              1,
+	              &region);
+
+	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
+	    .setNewLayout(oldLayout)
+	    .setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    StageFlags::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead)
+	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
+	    .setNewLayout(newLayout);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    vk::PipelineStageFlagBits::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+}
+
+void compute_cdf_2d(RenderGraph::Graph &graph,
+                    Renderer &          renderer,
+                    uint32_t            cdfVIdx)
+{
+	auto &   cdfvRenderPassNode = graph.renderPassNodes[cdfVIdx];
+	uint32_t cdfUIdx            = cdfvRenderPassNode.dependencies[0];
+	auto &   cdfuRenderPassNode = graph.renderPassNodes[cdfUIdx];
+
+	const auto &pipelineNode =
+	    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
+	const auto &descriptorSetNode =
+	    graph.descriptorSetNodes[pipelineNode.descriptorSets[0]];
+	uint32_t tmpIdx =
+	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[1].idx]
+	        .imageIdx;
+	uint32_t dstIdx =
+	    descriptorSetNode.imageViewMeta[descriptorSetNode.descriptors[2].idx]
+	        .imageIdx;
+	RenderGraph::ImageNode &dstImageNode = graph.imageNodes[dstIdx];
+	RenderGraph::ImageNode &tmpImageNode = graph.imageNodes[tmpIdx];
+	for (uint32_t idx = 0; idx < renderer.MAX_FRAMES_IN_FLIGHT; ++idx) {
+		auto & dstImage = graph.imageStore[dstImageNode.idx[idx]];
+		auto & tmpImage = graph.imageStore[tmpImageNode.idx[idx]];
+		String str;
+
+		{
+			auto &cdfPipelineNode =
+			    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
+			auto &cdfRenderPass = renderer.passes[cdfUIdx];
+			cdfuRenderPassNode.customDraw =
+			    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
+			Deferred destroy_cmd([&cmd]() { cmd.end(); });
+
+			cdfuRenderPassNode.preTransitions(&graph, &renderer, idx);
+
+			uint32_t threadCnt = dstImage.width * dstImage.height + 64;
+			auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
+			pipeline.bind(cmd);
+			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
+
+			for (uint32_t i = 0; i < ceil(log2(double(dstImage.width))); ++i) {
+				copy_image(cmd,
+				           dstImage.image,
+				           tmpImage.image,
+				           dstImage.width,
+				           dstImage.height,
+				           vk::ImageLayout::eGeneral);
+				cmd.pushConstants(*pipeline.pipelineLayout,
+				                  vk::ShaderStageFlagBits::eCompute,
+				                  0,
+				                  sizeof(uint32_t),
+				                  &i);
+				cmd.dispatch(threadCnt / 64, 1, 1);
+			}
+		}
+		{
+			auto &cdfPipelineNode =
+			    graph.pipelineNodes[cdfvRenderPassNode.pipelines[0]];
+			auto &cdfRenderPass = renderer.passes[cdfVIdx];
+			cdfvRenderPassNode.customDraw =
+			    [](RenderGraph::Graph *, Renderer *, uint32_t) {};
+
+			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
+			Deferred destroy_cmd([&cmd]() { cmd.end(); });
+
+			uint32_t threadCnt = dstImage.width + 64;
+			auto &   pipeline  = renderer.computePipelines[cdfPipelineNode.idx];
+			pipeline.bind(cmd);
+			cdfPipelineNode.bindDescriptorSets(&graph, &renderer, 0, cmd);
+
+			for (uint32_t i = 0; i < ceil(log2(double(dstImage.height - 1))); ++i) {
+				copy_image(cmd,
+				           dstImage.image,
+				           tmpImage.image,
+				           dstImage.width,
+				           dstImage.height,
+				           vk::ImageLayout::eGeneral);
+				cmd.pushConstants(*pipeline.pipelineLayout,
+				                  vk::ShaderStageFlagBits::eCompute,
+				                  0,
+				                  sizeof(uint32_t),
+				                  &i);
+				cmd.dispatch(threadCnt / 64, 1, 1);
+			}
+			cdfvRenderPassNode.postTransitions(&graph, &renderer, idx);
+		}
+	}
+}
+
+void init_cdf_computation_commandbuffers(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	for (auto &pass : graph.renderPassNodes) {
+		if (pass.name.contains("cdf_u/rp")) {
+			
+		}
+	}
+}
+
+void enable_cdf_computation(RenderGraph::Graph &graph,
+                            Renderer &          renderer,
+                            const char *        cdf_module_path,
+                            bool                enable)
+{
+	String rpname = String().format("%s/cdf_u/rp", cdf_module_path);
+	renderer.passes[graph.renderPassNodeMap[rpname.begin()]].enabled = enable;
+	rpname.format("%s/cdf_v/rp", cdf_module_path);
+	renderer.passes[graph.renderPassNodeMap[rpname.begin()]].enabled = enable;
+}
+
+// extern "C" {
+// void MT_DLL_EXPORT init(App &               app,
+//                         GLFWwindow *        window,
+//                         RenderGraph::Graph &graph,
+//                         Renderer &          renderer,
+//                         const SceneConfig & cfg);
+
+// void MT_DLL_EXPORT update(RenderGraph::Graph &graph,
+//                           Renderer &          renderer,
+//                           uint32_t            idx,
+//                           float               delta);
+
+// void init(App &               app,
+//           GLFWwindow *        window,
+//           RenderGraph::Graph &graph,
+//           Renderer &          renderer,
+//           const SceneConfig & cfg)
+
+// {
+// }
+
+// void update(RenderGraph::Graph &graph,
+//             Renderer &          renderer,
+//             uint32_t            idx,
+//             float               delta)
+// {
+// 	static bool initialized = false;
+// 	if (!initialized) {
+// 		initialized = true;
+// 		init_cdf_computation_commandbuffers(graph, renderer);
+// 	}
+// }
+// }

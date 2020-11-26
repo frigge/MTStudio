@@ -1,0 +1,6 @@
+ [Scene]
+	# geometry    = ../resources/cornell/cornell_box.obj;
+	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	rendergraph = ../rendergraphs/simple_deferred.rg;
+	sky         = ../resources/skies/Bistro_Exterior.hdr;
+	modules     = deferred_rendering;

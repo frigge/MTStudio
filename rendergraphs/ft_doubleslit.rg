@@ -1,4 +1,3 @@
-[Module:scene_geometry] path = modules/geometry.rg;
 
 [Image:aperture]
 	per_swapchain_image          = false;
@@ -7,32 +6,42 @@
 	size                         = 256 256;
 	transfer_destination         = true;
 	transfer_source              = true;
+
+[Image:aperture_partition_tmp]
+	per_swapchain_image          = true;
+	inherit_swapchain_resolution = false;
+	format                       = r32;
+	size                         = 256 256;
+	transfer_destination         = true;
+	transfer_source              = true;
 	levels                       = full;
 
 [Image:diffraction_out]
-	per_swapchain_image          = false;
+	per_swapchain_image          = true;
 	inherit_swapchain_resolution = false;
 	format                       = rgba16;
 	size                         = 256 256;
 	transfer_destination         = true;
 
 	
-[DescriptorSet:output_mip_access_test_0]
-	textures = aperture<1>:allgraphics;
+[DescriptorSet:output_diffraction]
+	textures = diffraction_out:allgraphics;
 
-[DescriptorSet:output_mip_access_test_1]
-	textures = aperture<7>:allgraphics;
 [Buffer:quad_locations]
+	per_swapchain_image          = true;
 	hostvisible = true;
 	size = 524288;
 	transfer_destination = true;
 
 [Module:aperture_partitioning] path = modules/compute.rg;
+	shaderpath = shaders/aperture_partitioning.comp.spv;
+
 	[DescriptorSet:aperture_partitioning/desc]
-		storageimages = aperture<0,8>:compute;
+		storageimages = aperture:compute;
+		storageimages = aperture_partition_tmp<0,8>:compute;
 		storagebuffers = quad_locations:compute;
-	[Shader:aperture_partitioning/shader]
-		path = shaders/aperture_partitioning.comp.spv;
+		storagebuffers = aperture_settings:compute;
+
 	[Pipeline:aperture_partitioning/pipe]
 		pushconstants = 4:compute;
 
@@ -43,25 +52,20 @@
 	textures = aperture:allgraphics;
 
 [Buffer:waveoptic_settings] hostvisible = true;
-[Buffer:common_state]       hostvisible = true;
 [Buffer:lights]             hostvisible = true;
 [Buffer:spectral_lights]    hostvisible = true;
 
 [Buffer:aperture_settings] hostvisible = true;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
+shaderpath = shaders/aperture_evaluation.comp.spv;
 	[DescriptorSet:aperture_diffraction/desc]
-		textures = aperture:compute;
 		storageimages = diffraction_out:compute;
 		storagebuffers = quad_locations:compute;
-		storagebuffers = lights:compute;
 		storagebuffers = spectral_lights:compute;
-		storagebuffers = scene_geometry/vp:allgraphics;
-		storagebuffers = common_state:allgraphics;
-		storagebuffers = aperture_settings:allgraphics;
-		storagebuffers = scene_geometry/transformations:allgraphics;
-	[Shader:aperture_diffraction/shader]
-		path = shaders/aperture_diffraction.comp.spv;
+		storagebuffers = aperture_settings:compute;
+		storageimages = aperture_partition_tmp:compute;
+
 	[RenderPass:aperture_diffraction/rp]
 		dependencies = aperture_partitioning/rp;
 

@@ -18,31 +18,38 @@ NodeType parse_node_type(const Node &node)
 	return NODETYPE_Ignore;
 }
 
-void parse_scene(SceneConfig &config, std::vector<Node> &nodes)
+void parse_scene(SceneConfig &config, Array<Node> &nodes)
 {
 	for (auto &node : nodes) {
 		if (node.type != NODETYPE_Scene) continue;
 
-		config.name = node.name.c_str();
+		config.name = node.name;
 		for (auto &kv : node.settings) {
+			if (kv.key == "modules") {
+				for (kv.value_parser.str = kv.value;
+				     kv.value_parser.i < kv.value.size();) {
+					config.experiment_files.add(
+					    String(parse_next_token(kv.value_parser).str));
+				}
+			}
 			if (kv.key == "geometry") {
-				config.geometry_file = kv.value.c_str();
+				config.geometry_file = kv.value;
 			}
 			if (kv.key == "rendergraph") {
-				config.rendergraph_file = kv.value.c_str();
+				config.rendergraph_file = kv.value;
 			}
 		}
 	}
 }
 
-void parse_config(SceneConfig &config, std::vector<Node> &nodes)
+void parse_config(SceneConfig &config, Array<Node> &nodes)
 {
 	for (auto &node : nodes) { node.type = parse_node_type(node); }
 	parse_scene(config, nodes);
 }
 }
 
-SceneConfig load_scene_config(std::string filename)
+SceneConfig load_scene_config(String filename)
 {
 	Parser parser;
 	SceneConfig config;

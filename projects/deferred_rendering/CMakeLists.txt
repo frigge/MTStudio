@@ -1,0 +1,13 @@
+add_experiment(deferred_rendering
+  src/deferred_rendering.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer.vert
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer_jittered.vert
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer_no_textures.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer_debug_normal.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gbuffer_pos.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/deferred.vert
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/deferred.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/basic_deferred.frag
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/basic_deferred.comp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_deferred.comp)
