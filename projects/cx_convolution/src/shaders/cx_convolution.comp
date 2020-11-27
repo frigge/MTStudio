@@ -80,7 +80,7 @@ void main()
 	    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
 	// vec3 destination_point = vec3((output_uv - vec2(0.5f)) * gabor_settings.receiver_scale,
 	//                               gabor_settings.propagation_distance);
-	vec3 destination_point = vec3((output_uv - vec2(0.5f)), 0);
+	vec3 destination_point = vec3((output_uv * 2.f - vec2(1.0f)), 0);
 	destination_point.z    = max(0, 1 - destination_point.x * destination_point.x -
 	                      destination_point.y * destination_point.z);
 

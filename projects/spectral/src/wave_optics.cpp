@@ -120,14 +120,14 @@ void init(App &               app,
 		init = true;
 	}
 
-	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
+	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(ShaderSettings);
 
-	auto &apertureSettingsNode = graph.getBufferNode("aperture_settings");
+	auto &apertureSettingsNode = graph.getBufferNode("spectral_settings/aperture_settings");
 	apertureSettingsNode.size += sizeof(Aperture);
 
-	if (graph.bufferNodeMap.contains("spectral_lights")) {
-		auto &lightBufferNode = graph.getBufferNode("spectral_lights");
+	if (graph.bufferNodeMap.contains("spectral_settings/spectral_lights")) {
+		auto &lightBufferNode = graph.getBufferNode("spectral_settings/spectral_lights");
 		lightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 		{
@@ -151,7 +151,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &settingsNode = graph.getBufferNode("waveoptic_settings");
+	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	{
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));

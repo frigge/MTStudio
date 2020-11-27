@@ -1,3 +1,12 @@
+[Module:spectral_settings] path = modules/spectral_settings.rg;
+
+[Module:cx_convolution] path = modules/cx_convolution.rg;
+	waveoptic_settings = spectral_settings/waveoptic_settings;
+	spectral_lights    = spectral_settings/spectral_lights;
+	aperture_settings  = spectral_settings/aperture_settings;
+	lights             = lights;
+	common_state       = common_state;
+
 [DescriptorSet:output_aperture_cx]
 	textures = aperture_cx:allgraphics;
 
@@ -16,14 +25,6 @@
 	[Image:aperture/aperture]
 		size   = 512 512;
 		levels = all;
-
-# [Buffer:perlin_settings]
-# [Module:heightfield_generator] path = modules/compute.rg;
-# 	shaderpath = shaders/perlin_noise.comp.spv;
-
-# 	[DescriptorSet:heightfield_generator/desc]
-# 		ubos          = perlin_settings:compute;
-# 		storageimages = aperture:compute;
 
 [Module:mipmaps] path = modules/mipmaps.rg;
 	image = aperture/aperture;
@@ -61,34 +62,8 @@
 	cdf_image      = cdf_images/cdf;
 	tmp_cdf_image  = cdf_images/cdf_tmp;
 
-[Buffer:kernel_settings]
-[Buffer:common_state]
-
-[Module:kernel_test] path = modules/compute.rg;
-	shaderpath = shaders/cx_convolution.comp.spv;
-	dependency = cdf_computation/cdf_v/rp;
-
-	[DescriptorSet:kernel_test/desc]
-		ubos = common_state:compute
-		       kernel_settings:compute
-		       waveoptic_settings:compute;
-
-		textures      = aperture_cx:compute
-		                cdf_images/cdf:compute
-		                cdf_images/pdf:compute;
-		storageimages = aperture_cx_filtered:compute;
-
-
-		storagebuffers = lights:compute
-		                 spectral_lights:compute
-		                 aperture_settings:compute;
-
-[Buffer:radiance_settings]  hostvisible = true;
-[Buffer:aperture_settings]  hostvisible = true;
-[Buffer:waveoptic_settings] hostvisible = true;
-
-[Buffer:lights]             hostvisible = true;
-[Buffer:spectral_lights]    hostvisible = true;
+[Buffer:common_state] hostvisible = true;
+[Buffer:lights]       hostvisible = true;
 
 [Image:radiance]
 	format                       = rgba32;
@@ -96,7 +71,7 @@
 	per_swapchain_image          = false;
 
 [Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
-	dependency = kernel_test/rp;
+	dependency = cx_convolution/kernel/rp;
 	cx         = aperture_cx_filtered:compute;
 	radiance   = radiance:compute;
 
