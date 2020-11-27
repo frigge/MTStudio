@@ -1,9 +1,19 @@
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
+[Image:aperture_cx]
+	size = 512 512;
+	format = rg32;
+
+[Image:aperture_cx_filtered]
+	size = 512 512;
+	format = rg32;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
+	cx                 = aperture_cx:compute;
+	cx_filtered        = aperture_cx_filtered;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;
-	aperture_settings  = spectral_settings/aperture_settings;
+	settings           = spectral_settings/aperture_settings;
 	lights             = lights;
 	common_state       = common_state;
 
@@ -13,25 +23,14 @@
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
 
-[Image:aperture_cx]
-	size = 512 512;
-	format = rg32;
-
-[Image:aperture_cx_filtered]
-	size = 512 512;
-	format = rg32;
-
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
-		size   = 512 512;
-		levels = all;
-
-[Module:mipmaps] path = modules/mipmaps.rg;
-	image = aperture/aperture;
+		size            = 512 512;
+		transfer_source = true;
+		levels          = all;
 
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
-	dependency = mipmaps/mipmap;
 
 	[DescriptorSet:init/desc]
 		textures      = aperture/aperture<0>:compute;
@@ -46,21 +45,6 @@
 
 	[RenderPass:update/rp]
 		enabled = false;
-
-[Module:cdf_images] path = modules/cdf_images.rg;
-	[Image:cdf_images/pdf]
-		size = 512 512;
-
-[Module:aperture_wavefront_pdf] path = modules/cx_to_radiance.rg;
-	dependency = init/rp update/rp;
-	cx         = aperture_cx:compute;
-	radiance   = cdf_images/pdf:compute;
-
-[Module:cdf_computation] path = modules/compute_cdf.rg;
-	dependency     = aperture_wavefront_pdf/compute/rp;
-	pdf_image      = cdf_images/pdf;
-	cdf_image      = cdf_images/cdf;
-	tmp_cdf_image  = cdf_images/cdf_tmp;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
@@ -82,7 +66,7 @@
 	transfer_source              = true;
 
 [Module:accumulation] path = modules/xma.rg;
-	dependency = cx_to_radiance/compute/rp;
+	dependency = cx_to_radiance/compute_module/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = common_state:compute;

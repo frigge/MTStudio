@@ -1,15 +1,9 @@
-[DescriptorSet:output_aperture_cx]
-	textures = aperture_cx:allgraphics;
-
-[DescriptorSet:output_aperture_cx_filtered]
-	textures = aperture_cx_filtered:allgraphics;
-
 [Module:update] path = compute.rg;
 	shaderpath = shaders/ias_update.comp.spv;
 
 	[DescriptorSet:update/desc]
-		textures      = aperture_cx_filtered:compute;
-		storageimages = aperture_cx:compute;
+		textures      = $cx_filtered:compute;
+		storageimages = $cx;
 
 	[RenderPass:update/rp]
 		enabled = false;
@@ -18,13 +12,13 @@
 	[Image:cdf_images/pdf]
 		size = 512 512;
 
-[Module:aperture_wavefront_pdf] path = cx_to_radiance.rg;
+[Module:wavefront_pdf] path = cx_to_radiance.rg;
 	dependency = init/rp update/rp;
-	cx         = aperture_cx:compute;
+	cx         = $cx;
 	radiance   = cdf_images/pdf:compute;
 
 [Module:cdf_computation] path = compute_cdf.rg;
-	dependency     = aperture_wavefront_pdf/compute/rp;
+	dependency     = wavefront_pdf/compute_module/rp;
 	pdf_image      = cdf_images/pdf;
 	cdf_image      = cdf_images/cdf;
 	tmp_cdf_image  = cdf_images/cdf_tmp;
@@ -40,12 +34,11 @@
 		       kernel_settings:compute
 		       $waveoptic_settings:compute;
 
-		textures      = aperture_cx:compute
-		                cdf_images/cdf:compute
-		                cdf_images/pdf:compute;
-		storageimages = aperture_cx_filtered:compute;
-
+		textures       = $cx
+		                 cdf_images/cdf:compute
+		                 cdf_images/pdf:compute;
+		storageimages  = $cx_filtered:compute;
 
 		storagebuffers = $lights:compute
 		                 $spectral_lights:compute
-		                 $aperture_settings:compute;
+		                 $settings:compute;

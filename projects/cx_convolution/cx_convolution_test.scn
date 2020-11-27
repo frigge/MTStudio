@@ -1,4 +1,8 @@
 [Scene]
-	# modules     = perlin_noise cx_convolution;
-	modules     = mipmaps cdf_computation spectral paintable_aperture aperture cx_convolution;
+	modules = cdf_computation
+	          spectral
+	          paintable_aperture
+	          aperture
+	          cx_convolution;
+
 	rendergraph = rendergraphs/cx_convolution.rg

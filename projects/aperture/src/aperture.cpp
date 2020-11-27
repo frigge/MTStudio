@@ -85,7 +85,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-		auto &apertureSettingsNode = graph.getBufferNode("aperture_settings");
+		auto &apertureSettingsNode = graph.getBufferNode("spectral_settings/aperture_settings");
 		BufferMapper mapper(apertureSettingsNode.buffers[0]);
 		std::memcpy(
 		    mapper.data, &settings.gpu_aperture_settings, sizeof(Aperture));

@@ -22,7 +22,7 @@ void init_gabor_kernel_test(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	auto &gaborSettingsNode = graph.getBufferNode("kernel_settings");
+	auto &gaborSettingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 
 	gaborSettingsNode.size = sizeof(settings);
 	auto &scene = app.scenes[app.active_scene];
@@ -82,7 +82,7 @@ void update(App &               app,
 	    graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
 
 	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, "kernel_test/rp", s < settings.max_steps);
+	    graph, renderer, "cx_convolution/kernel/rp", s < settings.max_steps);
 
 	if (enabled_changed) {
 		renderer.ctx.dev.waitIdle();
@@ -97,7 +97,7 @@ void update(App &               app,
 		}
 	}
 	{
-		auto &       settingsNode = graph.getBufferNode("kernel_settings");
+		auto &       settingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}

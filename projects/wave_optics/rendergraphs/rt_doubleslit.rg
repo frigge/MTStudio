@@ -23,13 +23,13 @@
 	transfer_destination         = true;
 	transfer_source              = true;
 
-[Module:init] path = modules/compute.rg;
-	shaderpath = shaders/ias_init.comp.spv;
-	dependency = mipmaps/mipmap;
+# [Module:init] path = modules/compute.rg;
+# 	shaderpath = shaders/ias_init.comp.spv;
+# 	dependency = mipmaps/mipmap;
 
-	[DescriptorSet:init/desc]
-		textures      = aperture/aperture<0>:compute;
-		storageimages = aperture_cx:compute;
+# 	[DescriptorSet:init/desc]
+# 		textures      = aperture/aperture:compute;
+# 		storageimages = aperture_cx:compute;
 
 [Image:aperture_cx]
 	size = 512 512;
@@ -39,9 +39,7 @@
 	size = 512 512;
 	format = rg32;
 
-[Buffer:waveoptic_settings] hostvisible = true;
-[Buffer:spectral_lights]    hostvisible = true;
-[Buffer:aperture_settings]  hostvisible = true;
+[Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
@@ -83,8 +81,10 @@
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute
 		                 common_state:compute
-		                 waveoptic_settings:compute;
-		storagebuffers = lights:compute spectral_lights:compute aperture_settings:compute;
+		                 spectral_settings/waveoptic_settings:compute;
+		storagebuffers = lights:compute
+		                 spectral_settings/spectral_lights:compute
+						 spectral_settings/aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 radiance:compute;
 		textures       = gbuffer/position:compute

@@ -704,30 +704,25 @@ void init_double_slit_test(App &               app,
 	app.update_callbacks.push_back(
 	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
 		    {
+			    auto &apertureSettingsNode =
+			        graph.getBufferNode("spectral_settings/aperture_settings");
 			    auto &transNode =
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
 			    auto &names     = sceneNode.objects.meshData.perObject.names;
 			    BufferMapper mapper(transNode.buffers[0]);
+			    BufferMapper aperture_mapper(
+			                        apertureSettingsNode.buffers[0]);
 			    auto *       data = (glm::mat4 *)mapper.data;
+				auto * aperture_data = (Aperture*)aperture_mapper.data;
 			    for (uint32_t i = 0; i < names.size(); ++i) {
 				    if (names[i] == "aperture") {
-					    settings.gpu_aperture_settings.right  = data[i][0];
-					    settings.gpu_aperture_settings.up     = data[i][1];
-					    settings.gpu_aperture_settings.normal = data[i][2];
-					    settings.gpu_aperture_settings.pos    = data[i][3];
+					    aperture_data->right  = data[i][0];
+					    aperture_data->up     = data[i][1];
+					    aperture_data->normal = data[i][2];
+					    aperture_data->pos    = data[i][3];
 				    }
 			    }
-		    }
-
-		    {
-			    auto &apertureSettingsNode =
-			        graph.getBufferNode("aperture_settings");
-			    BufferMapper mapper(
-			                        apertureSettingsNode.buffers[0]);
-			    std::memcpy(mapper.data,
-			                &settings.gpu_aperture_settings,
-			                sizeof(Aperture));
 		    }
 	    });
 }
