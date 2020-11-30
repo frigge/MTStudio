@@ -140,9 +140,7 @@ void main()
 			float len = l1.dir.w + l2.dir.w;
 			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
-			float aperture_value = texture(aperture, aperture_uv).r;
-			//phase modulation for hologram
-			float aperture_phase_shift = aperture_value * 2.f * PI;
+			vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
 
 			//phase modulation hologram
 			// phase_shift += aperture_phase_shift;
@@ -157,7 +155,7 @@ void main()
 
 			//amplitude modulation
 			vec2 unmodulated = new;
-			new *= 1.f - aperture_value;
+			new = cx_mul(new, aperture_cx);
 
 			new = mix(
 			    new, unmodulated, float(aperture_settings.importance_sampling));

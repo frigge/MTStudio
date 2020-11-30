@@ -26,12 +26,12 @@ void init_gabor_kernel_test(App &               app,
 
 	gaborSettingsNode.size = sizeof(settings);
 	auto &scene = app.scenes[app.active_scene];
-	uint32_t lightIdx = scene.objects.size();
-	add_point_light(scene,
-	                graph,
-	                renderer,
-	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	scene.commonGPUState.current_selection = lightIdx;
+	// uint32_t lightIdx = scene.objects.size();
+	// add_point_light(scene,
+	//                 graph,
+	//                 renderer,
+	//                 PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	// scene.commonGPUState.current_selection = lightIdx;
 
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {

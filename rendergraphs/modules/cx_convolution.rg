@@ -12,13 +12,22 @@
 	[Image:cdf_images/pdf]
 		size = 512 512;
 
-[Module:wavefront_pdf] path = cx_to_radiance.rg;
+# [Module:wavefront_pdf] path = cx_to_radiance.rg;
+# 	dependency = init/rp update/rp;
+# 	cx         = $cx;
+# 	radiance   = cdf_images/pdf:compute;
+
+[Module:sobel] path = compute.rg;
 	dependency = init/rp update/rp;
-	cx         = $cx;
-	radiance   = cdf_images/pdf:compute;
+	shaderpath  = shaders/sobel.comp.spv;
+
+	[DescriptorSet:sobel/desc]
+		storageimages = aperture/aperture:compute
+		                cx_convolution/cdf_images/pdf:compute;
 
 [Module:cdf_computation] path = compute_cdf.rg;
-	dependency     = wavefront_pdf/compute_module/rp;
+	# dependency     = wavefront_pdf/compute_module/rp;
+	dependency     = sobel/rp;
 	pdf_image      = cdf_images/pdf;
 	cdf_image      = cdf_images/cdf;
 	tmp_cdf_image  = cdf_images/cdf_tmp;

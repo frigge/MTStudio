@@ -296,6 +296,7 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
+		lightBufferNode.create(&graph, &renderer);
 	}
 }
 

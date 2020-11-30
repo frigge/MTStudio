@@ -57,7 +57,6 @@ struct alignas(16) ShaderSettings
 struct Settings
 {
 	ShaderSettings gpu;
-	Aperture       gpu_aperture_settings;
 	bool           symmetric_aperture{true};
 	bool           cdf_cmd_buffers_initialized{false};
 	int            current_method{METHOD_MONTECARLO};
@@ -386,10 +385,10 @@ void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
 {
 	renderer
 	    .passes
-	        [graph.renderPassNodeMap["aperture_cdf/pdf_computation/rp"]]
+	        [graph.renderPassNodeMap["aperture_pdf/rp"]]
 	    .enabled = enable;
 
-	enable_cdf_computation(graph, renderer, "aperture_cdf/cdf_computation", enable);
+	enable_cdf_computation(graph, renderer, "aperture_cdf", enable);
 }
 
 }  // namespace
@@ -422,9 +421,9 @@ void init_double_slit_test(App &               app,
 	// 	}
 	// }
 
-	auto &apertureImage = graph.getImageNode("aperture");
+	auto &apertureImage = graph.getImageNode("aperture/aperture");
 	auto &aperturePdfImage =
-	    graph.getImageNode("aperture_cdf/cdf_images/pdf");
+	    graph.getImageNode("aperture_cdf_images/pdf");
 	aperturePdfImage.width  = apertureImage.width;
 	aperturePdfImage.height = apertureImage.height;
 
@@ -445,7 +444,7 @@ void init_double_slit_test(App &               app,
 
 	uint32_t compute_threads = apertureImage.width * apertureImage.height;
 	// graph.getPipelineNode("hologram_recording/specle/pipe").compute_threads = compute_threads;
-	graph.getPipelineNode("aperture_cdf/pdf_computation/pipe").compute_threads =
+	graph.getPipelineNode("aperture_pdf/pipe").compute_threads =
 	    compute_threads;
 	// graph.getPipelineNode("hologram_recording/hologram_deferred/pipe")
 	    // .compute_threads = compute_threads;
@@ -493,34 +492,6 @@ void init_double_slit_test(App &               app,
 			 // 	 //     app.reset                       = true;
 			 //     // }
 		     // }
-		     if (ImGui::CollapsingHeader("Aperture")) {
-			     app.reset |= ImGui::Checkbox("symmetric_aperture",
-			                                  &settings.symmetric_aperture);
-			     app.reset |= ImGui::DragFloat(
-			         settings.symmetric_aperture ? "aperture_size" : "aperture_width",
-			         &settings.gpu_aperture_settings.width,
-			         0.01f,
-			         0.0f,
-			         100.f);
-			     if (!settings.symmetric_aperture) {
-				     app.reset |= ImGui::DragFloat(
-				         "aperture_height",
-				         &settings.gpu_aperture_settings.height,
-				         0.01f,
-				         0.0f,
-				         100.f);
-			     } else {
-				     settings.gpu_aperture_settings.height =
-				         settings.gpu_aperture_settings.width;
-			     }
-			     bool importance_sampling =
-			         settings.gpu_aperture_settings.importance_sampling;
-			     app.reset |= ImGui::Checkbox("Importance Sampling",
-			                                  &importance_sampling);
-			     settings.gpu_aperture_settings.importance_sampling =
-			         importance_sampling;
-		     }
-
 		     // if (ImGui::CollapsingHeader("Method")) {
 		     //     static const char *methods[] = {"Monte-Carlo Huygens",
 		     //                                     "Frauenhofer"};
@@ -541,7 +512,7 @@ void init_double_slit_test(App &               app,
 				     stream.write((const char *)&settings, sizeof(settings));
 				     stream.write((const char *)&app.cameras[0],
 				                  sizeof(Camera));
-				     auto &apertureImageNode = graph.getImageNode("aperture");
+				     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
 				     stream.write((const char *)&apertureImageNode.width,
 				                  sizeof(uint32_t));
 				     stream.write((const char *)&apertureImageNode.height,
@@ -576,7 +547,7 @@ void init_double_slit_test(App &               app,
 				         std::ostream::binary);
 				     stream.read((char *)&settings, sizeof(settings));
 				     stream.read((char *)&app.cameras[0], sizeof(Camera));
-				     auto &apertureImageNode = graph.getImageNode("aperture");
+				     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
 					 uint32_t w, h;
 					 stream.read((char *)&w, sizeof(uint32_t));
 					 stream.read((char *)&h, sizeof(uint32_t));
@@ -637,17 +608,6 @@ void init_double_slit_test(App &               app,
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     // enable_hologram_cdf_computation(graph, renderer, false);
 		     }
-
-		     // if (ImGui::CollapsingHeader("Kinoform")) {
-				 // bool importance_sampling = settings.gpu_aperture_settings.importance_sampling;
-			     // aperture_image_gui(
-			     //     app,
-			     //     graph,
-			     //     renderer,
-			     //     "aperture",
-			     //     &importance_sampling);
-				 // settings.gpu_aperture_settings.importance_sampling = importance_sampling;
-		     // }
 
 		     // if (ImGui::CollapsingHeader("hologram")) {
 			 //     auto        &hologram_geo_wireframe_pipeline_node =

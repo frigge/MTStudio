@@ -8,6 +8,12 @@
 	size = 512 512;
 	format = rg32;
 
+[Module:aperture] path = modules/paintable_aperture.rg;
+	[Image:aperture/aperture]
+		size            = 512 512;
+		transfer_source = true;
+		levels          = all;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	cx                 = aperture_cx:compute;
 	cx_filtered        = aperture_cx_filtered;
@@ -22,12 +28,6 @@
 
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
-
-[Module:aperture] path = modules/paintable_aperture.rg;
-	[Image:aperture/aperture]
-		size            = 512 512;
-		transfer_source = true;
-		levels          = all;
 
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;

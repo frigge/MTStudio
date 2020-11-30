@@ -194,17 +194,16 @@ vec2 cx_interpolate(vec2 a, vec2 b, float alpha)
 	float la = length(a);
 	float lb = length(b);
 
-	if(la < 0.001f) return b;
-	if(lb < 0.001f) return a;
-	if (dot(a, b) < 0 && (1 - abs(dot(a, b))) < 0.00001f) return vec2(0);
-
 	vec2 na = a/la;
 	vec2 nb = b/lb;
 
 	vec3 c   = cross(vec3(na, 0), vec3(nb, 0));
 	vec2 ref = mix(nb, na, (sign(c.z) + 1) * 0.5f);
 
-	return cx_mul(ref, cx_exp(acos(dot(na, nb)) * alpha)) *
+	float costheta = acos(dot(na, nb));
+	if (isnan(costheta) || isinf(costheta)) return vec2(0);
+
+	return cx_mul(ref, cx_exp(costheta * alpha)) *
 	       mix(la, lb, alpha);
 }
 

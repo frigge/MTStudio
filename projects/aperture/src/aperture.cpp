@@ -12,8 +12,8 @@ struct alignas(16) Aperture
 	glm::vec4 up{0, 1, 0, 0.0};
 	glm::vec4 normal{0, 0, 1, 0.0};
 	glm::vec4 pos{0, 0, 0.4, 1.0};
-	float     width{1.5};
-	float     height{1.5};
+	float     width{10.f};
+	float     height{10.f};
 	float     importance_sampling{1.f};
 };
 

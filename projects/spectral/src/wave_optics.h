@@ -15,7 +15,7 @@ struct alignas(16) SpectralSettings
 	int   phase_bins{1};
 	int   phase_samples{0};
 	int   wave_magnitude{15};
-	int   wave_samples{1};
+	int   wave_samples{2};
 };
 
 struct alignas(16) SpectralLight

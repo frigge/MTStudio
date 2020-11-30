@@ -15,21 +15,7 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Image:aperture]
-	per_swapchain_image          = false;
-	inherit_swapchain_resolution = false;
-	format                       = r32;
-	size                         = 256 256;
-	transfer_destination         = true;
-	transfer_source              = true;
-
-# [Module:init] path = modules/compute.rg;
-# 	shaderpath = shaders/ias_init.comp.spv;
-# 	dependency = mipmaps/mipmap;
-
-# 	[DescriptorSet:init/desc]
-# 		textures      = aperture/aperture:compute;
-# 		storageimages = aperture_cx:compute;
+[Module:aperture] path = modules/paintable_aperture.rg;
 
 [Image:aperture_cx]
 	size = 512 512;
@@ -39,10 +25,24 @@
 	size = 512 512;
 	format = rg32;
 
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Module:init] path = modules/compute.rg;
+	shaderpath = shaders/ias_init.comp.spv;
 
-[DescriptorSet:aperture]
-	textures = aperture:allgraphics;
+	[DescriptorSet:init/desc]
+		textures      = aperture/aperture:compute;
+		storageimages = aperture_cx:compute;
+
+[Module:update] path = modules/compute.rg;
+	shaderpath = shaders/ias_update.comp.spv;
+
+	[DescriptorSet:update/desc]
+		textures      = aperture_cx_filtered:compute;
+		storageimages = aperture_cx:compute;
+
+	[RenderPass:update/rp]
+		enabled = false;
+
+[Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
     asset = scene_geometry/scene;
@@ -67,16 +67,39 @@
 # [RenderPass:gbuffer/gbuffer]
 	# pipelines = hologram_recording/gbuffer_wire/pipeline;
 
-[Module:aperture_cdf] path = modules/importance_sample_aperture.rg;
-	aperture     = aperture;
-	aperture_pdf = aperture_cdf/cdf_images/pdf;
+[Module:cx_convolution] path = modules/cx_convolution.rg;
+	cx                 = aperture_cx:compute;
+	cx_filtered        = aperture_cx_filtered;
+	waveoptic_settings = spectral_settings/waveoptic_settings;
+	spectral_lights    = spectral_settings/spectral_lights;
+	settings           = spectral_settings/aperture_settings;
+	lights             = lights;
+	common_state       = common_state;
+
+[Module:aperture_cdf_images] path = modules/cdf_images.rg;
+
+[Module:aperture_pdf] path = modules/compute.rg;
+	shaderpath  = shaders/sobel.comp.spv;
+
+	[DescriptorSet:aperture_pdf/desc]
+		storageimages = aperture/aperture:compute
+		                aperture_cdf_images/pdf:compute;
+
+[Module:aperture_cdf] path = modules/compute_cdf.rg;
+	pdf_image     = aperture_cdf_images/pdf;
+	cdf_image     = aperture_cdf_images/cdf;
+	tmp_cdf_image = aperture_cdf_images/cdf_tmp;
+
+	[RenderPass:aperture_cdf/cdf_u/rp]
+		dependencies = aperture_pdf/rp;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
 	shaderpath = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
 		dependencies = gbuffer/gbuffer
-		               aperture_cdf/cdf_computation/cdf_v/rp;
+		               aperture_cdf/cdf_v/rp
+					   init/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute
@@ -89,9 +112,9 @@
 		                 radiance:compute;
 		textures       = gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 aperture_cdf/cdf_images/pdf:compute
-		                 aperture_cdf/cdf_images/cdf:compute
-		                 aperture:compute;
+		                 aperture_cdf_images/pdf:compute
+		                 aperture_cdf_images/cdf:compute
+		                 aperture_cx:compute;
 
 ######### Output
 [Module:output] path = modules/accumulation_tonemapping.rg;

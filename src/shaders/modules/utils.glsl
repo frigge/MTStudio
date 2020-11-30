@@ -76,6 +76,13 @@ Ray createCameraRay(vec2 pixelCenter,
 	return r;
 }
 
+float invsqrt2pi = inversesqrt(2.f * PI);
+
+float gaussian(float x, float sigma)
+{
+	return 1.f / sigma * invsqrt2pi * exp(-0.5f * (x * x) / (sigma * sigma));
+}
+
 // #include "wavelength_cie_conversion.glsl"
 
 float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
@@ -120,13 +127,6 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 	s = min(1.f, max(0.f, s));
 
 	return s;
-}
-
-float invsqrt2pi = inversesqrt(2.f * PI);
-
-float gaussian(float x, float sigma)
-{
-	return 1.f / sigma * invsqrt2pi * exp(-0.5f * (x * x) / (sigma * sigma));
 }
 
 vec3 importance_sample(sampler2D cdf_image, vec2 xi, vec2 cdf_min, vec2 cdf_max)

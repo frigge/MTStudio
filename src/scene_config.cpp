@@ -407,9 +407,8 @@ void add_point_light(Scene &             scene,
                      PointLight          light)
 {
 	glm::mat4 trans{1};
-	size_t lightBufferNodeIdx = graph.bufferNodeMap.find("lights");
-	if (lightBufferNodeIdx < graph.bufferNodes.size()) {
-		auto &lightBufferNode = graph.bufferNodes[lightBufferNodeIdx];
+	if (graph.bufferNodeMap.contains("lights")) {
+		auto &lightBufferNode = graph.bufferNodes[graph.bufferNodeMap["lights"]];
 		if (!lightBufferNode.buffers.empty()) {
 			BufferMapper mapper(
 			                    lightBufferNode.buffers[0]);

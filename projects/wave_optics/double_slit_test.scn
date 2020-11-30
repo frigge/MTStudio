@@ -4,6 +4,8 @@
 	modules     = paintable_aperture
 	              deferred_rendering
 	              spectral
+				  aperture
+				  # cx_convolution
 	              double_slit
 	              cdf_computation;
 
