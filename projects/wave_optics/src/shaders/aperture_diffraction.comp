@@ -96,8 +96,8 @@ void main()
 		wavelength *= wavelength_scale;
 
 		float value = 0.f;
-		#pragma unroll
-		for (int j = 0; j < settings.light.wave_samples; ++j) {
+		// for (int j = 0; j < settings.light.wave_samples; ++j) {
+		int j = 0; {
 			px_seed = int(wang_hash(uint(px_seed)));
 
 			vec2 aperture_size =
@@ -110,11 +110,11 @@ void main()
 			vec2 sample_pos = aperture_uv;
 			// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
-			vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
+			// vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
 
-			sample_pos = mix(sample_pos,
-			                 important_sample_pos.xy,
-			                 float(aperture_settings.importance_sampling));
+			// sample_pos = mix(sample_pos,
+			//                  important_sample_pos.xy,
+			//                  float(aperture_settings.importance_sampling));
 			aperture_uv = sample_pos;
 
 			mat4 aperture_trans = mat4(aperture_settings.right,
@@ -128,10 +128,11 @@ void main()
 			                            1))
 			        .xyz;
 
-			float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
+			// float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
+			float inv_aperture_sample_prob = 1.f;
 			// inv_aperture_sample_prob *= aperture_size.x * aperture_size.y;
-			if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
-				inv_aperture_sample_prob = 0;
+			// if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
+			// 	inv_aperture_sample_prob = 0;
 
 			Light l1 = standard_light(point_light, aperture_p.xyz);
 			Light l2 = standard_light(

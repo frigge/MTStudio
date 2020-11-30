@@ -7,6 +7,7 @@ layout (local_size_x = 64) in;
 
 layout (binding = 0)  uniform PerlinSettings {
 	ivec2 n;
+	int octaves;
 } settings;
 
 layout (binding = 1, r32f) uniform image2D output_image;
@@ -18,5 +19,6 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	vec2 uv = vec2(coord) / vec2(size);
-	imageStore(output_image, coord, vec4(perlin(uv, settings.n)));
+	// imageStore(output_image, coord, vec4(perlin(uv, settings.n)));
+	imageStore(output_image, coord, vec4(turbulence(uv, settings.n, settings.octaves)));
 }

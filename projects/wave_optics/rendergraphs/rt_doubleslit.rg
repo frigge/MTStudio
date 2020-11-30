@@ -25,6 +25,12 @@
 	size = 512 512;
 	format = rg32;
 
+[DescriptorSet:output_aperture_cx]
+	textures = aperture_cx:allgraphics;
+
+[DescriptorSet:output_aperture_cx_filtered]
+	textures = aperture_cx_filtered:allgraphics;
+
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
@@ -98,8 +104,9 @@
 
 	[RenderPass:aperture_diffraction/rp]
 		dependencies = gbuffer/gbuffer
-		               aperture_cdf/cdf_v/rp
-					   init/rp;
+		               # aperture_cdf/cdf_v/rp
+					   init/rp
+					   cx_convolution/kernel/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute
@@ -114,7 +121,7 @@
 		                 gbuffer/normal:compute
 		                 aperture_cdf_images/pdf:compute
 		                 aperture_cdf_images/cdf:compute
-		                 aperture_cx:compute;
+		                 aperture_cx_filtered:compute;
 
 ######### Output
 [Module:output] path = modules/accumulation_tonemapping.rg;

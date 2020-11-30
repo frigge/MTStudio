@@ -46,6 +46,11 @@ layout (binding = 9) buffer Apertures {
 	Aperture aperture_settings;
 };
 
+float intersect_plane(Ray r, Plane p)
+{
+	return (dot(r.o, p.n) + dot(p.p, p.n)) / dot(r.dir, p.n);
+}
+
 void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
@@ -123,13 +128,14 @@ void main()
 					new = cx_mul(
 					    initialCx,
 					    compute_complex_intensity(wavelength, phase_shift, d));
-					float gauss = gaussian(distance(sample_pos.rg, uv) / max_filter_radius, 1.0);
-					weight      = gauss;
+					float gauss = gaussian(
+					    distance(sample_pos.rg, uv) / max_filter_radius, 1.0);
+					weight = gauss;
 
 					float inclination =
 					    dot(vec3(0, 0, 1),
 					        normalize(destination_point - aperture_p));
-					new *= inclination *weight;
+					new *= inclination * weight;
 				}
 				// if (dot(new, new) > 0.f) cx += vec4(new, 0, weight);
 				if (any(isnan(new)) || any(isinf(new))) new = vec2(0);

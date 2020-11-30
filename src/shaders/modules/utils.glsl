@@ -14,7 +14,14 @@ struct BBox
 
 struct Ray
 {
-	vec3 o, dir;
+	vec3 o;
+	vec3 dir;
+};
+
+struct Plane
+{
+	vec3 p;
+	vec3 n;
 };
 
 float sum(vec4 x)
