@@ -9,25 +9,28 @@
 
 [AccelerationStructure:accel]
 	asset = $asset;
+	instancedata = rt_gbuffer/instancedata;
+	transformations = $transformations;
+
+[Buffer:instancedata]
 
 [Image:position]
 	format                       = rgba16;
-	storage                      = true;
 	inherit_swapchain_resolution = true;
 
 [Image:normal]
 	format = rgba16;
-	storage                      = true;
 	inherit_swapchain_resolution = true;
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
 	storageimages          = position:raygen
 						   	 normal:raygen;
+    ubos = $vp:raygen;
 
 [Pipeline:rt_gbuffer]
 	type              = raytracing;
-	descriptorsets    = descset;
+	descriptorsets    = desc;
 	shaders           = primary_raygen:raygen:main
 	                    primary_closesthit:closesthit:main
 	                    primary_miss:miss:main;
