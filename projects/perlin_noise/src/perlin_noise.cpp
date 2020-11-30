@@ -8,6 +8,7 @@ namespace {
 	struct PerlinSettings
 	{
 		glm::ivec2 n{4};
+		int octaves = 1;
 	} perlin_settings;
 }
 
@@ -38,6 +39,7 @@ void init(App &               app,
 	    {[&renderer, &graph, &app]() {
 			 if (ImGui::CollapsingHeader("perlin noise settings")) {
 				 app.reset |= ImGui::DragInt2("perlin repeat", (int*)&perlin_settings.n, 1);
+				 app.reset |= ImGui::DragInt("Octaves", (int*)&perlin_settings.octaves, 1, 1, 10);
 			 }
 			 return true;
 		 }, GuiCallbackType::PROPERTIES});

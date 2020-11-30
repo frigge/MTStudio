@@ -143,10 +143,14 @@ float perlin(vec2 uv, ivec2 n)
 float turbulence(vec2 uv, ivec2 n, int octaves)
 {
 	float ret = 0.f;
+	float sum_weights = 0;
 	for (int i = 0; i < octaves; ++i) {
 		int scale = 1 << i;
-		ret += perlin(uv, n * scale) * 1.f / float(scale);
+		float weight = 1.f / float(scale);
+		sum_weights += weight;
+		ret += perlin(uv, n * scale) * weight;
 	}
+	ret /= sum_weights;
 	return ret;
 }
 

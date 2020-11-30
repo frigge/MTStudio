@@ -1,0 +1,3 @@
+[Scene]
+	modules     = perlin_noise;
+	rendergraph = rendergraphs/perlin_test.rg;
