@@ -15,29 +15,39 @@ layout(binding = 2) uniform Settings
 }
 settings;
 
-layout (binding = 3) buffer Lights {
+layout (binding = 3) uniform FilterSettings {
+	int   kernel_size;
+	int   maxSteps;
+	float coherence_scale;
+	float propagation_distance;
+	float receiver_scale;
+	float jitter_radius;
+}
+gabor_settings;
+
+layout (binding = 4) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 4) buffer SpectralLights {
+layout (binding = 5) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (binding = 5) buffer Apertures {
+layout (binding = 6) buffer Apertures {
 	Aperture aperture_settings;
 };
 
 #define MAX_PHASE_BINS 8
-layout(binding = 6,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
+layout(binding = 7,  rgba16f) uniform image2D   phase_accumbuffer[MAX_PHASE_BINS];
 
 
-layout(binding = 7, rgba32f) uniform image2D output_image;
+layout(binding = 8, rgba32f) uniform image2D output_image;
 
-layout(binding = 8) uniform sampler2D position;
-layout(binding = 9) uniform sampler2D normal;
-layout(binding = 10) uniform sampler2D aperture_pdf;
-layout(binding = 11) uniform sampler2D aperture_cdf;
-layout(binding = 12) uniform sampler2D aperture;
+layout(binding = 9) uniform sampler2D position;
+layout(binding = 10) uniform sampler2D normal;
+layout(binding = 11) uniform sampler2D aperture_pdf;
+layout(binding = 12) uniform sampler2D aperture_cdf;
+layout(binding = 13) uniform sampler2D aperture;
 
 void main()
 {

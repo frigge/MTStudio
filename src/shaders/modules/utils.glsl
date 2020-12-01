@@ -40,7 +40,12 @@ int smallest_dim(vec3 value)
 	return int(value.y < value.x || value.z < value.x) * (1 + int(value.z < value.y));
 }
 
-bool intersectBox(BBox box, Ray r, out float nearPlane, out float farPlane)
+float intersect(Plane p, Ray r)
+{
+	return (dot(p.p, p.n) - dot(r.o, p.n)) / dot(r.dir, p.n);
+}
+
+bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
 {
 	nearPlane = -FLT_MAX;
 	farPlane  = FLT_MAX;

@@ -111,7 +111,8 @@
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute
 		                 common_state:compute
-		                 spectral_settings/waveoptic_settings:compute;
+		                 spectral_settings/waveoptic_settings:compute
+						 cx_convolution/kernel_settings:compute;
 		storagebuffers = lights:compute
 		                 spectral_settings/spectral_lights:compute
 						 spectral_settings/aperture_settings:compute;
