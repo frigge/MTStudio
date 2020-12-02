@@ -39,16 +39,6 @@
 		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
 
-[Module:update] path = modules/compute.rg;
-	shaderpath = shaders/ias_update.comp.spv;
-
-	[DescriptorSet:update/desc]
-		textures      = aperture_cx_filtered:compute;
-		storageimages = aperture_cx:compute;
-
-	[RenderPass:update/rp]
-		enabled = false;
-
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;

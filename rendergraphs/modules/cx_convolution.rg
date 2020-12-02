@@ -1,4 +1,5 @@
 [Module:update] path = compute.rg;
+	dependency = $dependency;
 	shaderpath = shaders/ias_update.comp.spv;
 
 	[DescriptorSet:update/desc]

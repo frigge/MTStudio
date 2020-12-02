@@ -106,6 +106,8 @@ void main()
             r);
 		vec3 point_on_filter_plane = r.o + d * r.dir;
 
+
+
 		float distance_to_aperture = length(hitp_to_aperture);
 		float flod = 1;
 		// flod *= dot(hitp_to_aperture / distance_to_aperture, n);
@@ -129,13 +131,19 @@ void main()
 			    vec2(aperture_settings.width, aperture_settings.height) *
 			    wavelength_scale;
 
-			// vec2 aperture_uv =
-			//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-			vec2 aperture_uv = point_on_filter_plane.xy  * filter_settings.receiver_scale;
+			vec2 aperture_uv = point_on_filter_plane.xy  / filter_settings.receiver_scale;
+
 			aperture_uv += vec2(1);
 			aperture_uv *= 0.5f;
 
+			if (aperture_uv.x < 0 || aperture_uv.y < 0 || aperture_uv.x > 1 ||
+			    aperture_uv.y > 1) {
+				imageStore(output_image, coord, vec4(0));
+				return;
+			}
+
 			vec2 sample_pos = aperture_uv;
+
 			// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
 			// vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
@@ -143,7 +151,6 @@ void main()
 			// sample_pos = mix(sample_pos,
 			//                  important_sample_pos.xy,
 			//                  float(aperture_settings.importance_sampling));
-			aperture_uv = sample_pos;
 
 			mat4 aperture_trans = mat4(aperture_settings.right,
 			                           aperture_settings.up,
@@ -169,7 +176,8 @@ void main()
 			float len = l1.dir.w + l2.dir.w;
 			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
-			vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
+			// vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
+			vec2 new = cx_texture(aperture, aperture_uv).rg;
 
 			//phase modulation hologram
 			// phase_shift += aperture_phase_shift;
@@ -177,14 +185,14 @@ void main()
 			//random phase after diffuse scattering
 			// phase_shift += randFloat(wang_hash(px_seed));
 
-			vec2 new =
-			    compute_complex_intensity(
-			        wavelength, phase_shift, len) *
-			    inclination *inv_aperture_sample_prob;
+			// vec2 new =
+			//     compute_complex_intensity(
+			//         wavelength, phase_shift, len) *
+			//     inclination *inv_aperture_sample_prob;
 
 			//amplitude modulation
 			vec2 unmodulated = new;
-			new = cx_mul(new, aperture_cx);
+			// new = cx_mul(new, aperture_cx);
 
 			new = mix(
 			    new, unmodulated, float(aperture_settings.importance_sampling));
