@@ -194,6 +194,8 @@ vec2 cx_interpolate(vec2 a, vec2 b, float alpha)
 	float la = length(a);
 	float lb = length(b);
 
+	if (la < 0.0001f) return b;
+	if (lb < 0.0001f) return a;
 	vec2 na = a/la;
 	vec2 nb = b/lb;
 
@@ -203,8 +205,10 @@ vec2 cx_interpolate(vec2 a, vec2 b, float alpha)
 	float costheta = acos(dot(na, nb));
 	if (isnan(costheta) || isinf(costheta)) return vec2(0);
 
-	return cx_mul(ref, cx_exp(costheta * alpha)) *
+	vec2 ret = cx_mul(ref, cx_exp(costheta * alpha)) *
 	       mix(la, lb, alpha);
+	if (any(isnan(ret)) || any(isinf(ret))) return vec2(0);
+	return ret;
 }
 
 ivec2 clamp_to_size(ivec2 coord, ivec2 size)

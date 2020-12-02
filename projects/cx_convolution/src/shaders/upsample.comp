@@ -1,0 +1,50 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#include "modules/wave_optics.glsl"
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform sampler2D input_image;
+layout (binding = 1, rg32f) uniform image2D output_image;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 output_size = imageSize(output_image).xy;
+	ivec2 input_size = textureSize(input_image, 0).xy;
+	ivec2 output_coord = ivec2(int(idx % output_size.x), int(idx / output_size.x));
+	vec2 uv = vec2(output_coord) / vec2(output_size);
+	ivec2 input_coord = ivec2(uv * input_size);
+
+	vec2 value = vec2(0);
+	if (output_coord.x > 0 && output_coord.y > 0 && (output_coord.x % 2) == 0 &&
+	    (output_coord.y % 2) == 0) {
+		// interpolate
+		// get surrounding interpolated values;
+		vec2 px =
+		    cx_texture(input_image,
+		               vec2(output_coord + ivec2(-1, 0)) / vec2(output_size));
+		vec2 nx =
+		    cx_texture(input_image,
+		               vec2(output_coord + ivec2(1, 0)) / vec2(output_size))
+		        .rg;
+		vec2 py =
+		    cx_texture(input_image,
+		               vec2(output_coord + ivec2(0, -1)) / vec2(output_size))
+		        .rg;
+		vec2 ny =
+		    cx_texture(input_image,
+		               vec2(output_coord + ivec2(0, 1)) / vec2(output_size))
+		        .rg;
+
+		vec2 x = cx_interpolate(px, nx, 0.5f);
+		vec2 y = cx_interpolate(py, ny, 0.5f);
+		value = cx_interpolate(x, y, 0.5f);
+	} else {
+		//load interpolated from surrounding
+		value = cx_texture(input_image, uv).rg;
+	}
+
+	imageStore(output_image, output_coord, vec4(value, vec2(0)));
+}

@@ -33,6 +33,20 @@ void init_gabor_kernel_test(App &               app,
 	//                 PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 	// scene.commonGPUState.current_selection = lightIdx;
 
+	auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
+	auto &dNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
+	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[3].idx];
+	auto &imgNode = graph.imageNodes[imgMeta.imageIdx];
+
+	uint32_t w = imgNode.width >> 1;
+	uint32_t h = imgNode.height >> 1;
+
+	pNode.compute_threads = w * h + 64;
+
+	uint32_t threads = w * h * 4;
+	threads *= 4;
+	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads = threads + 64;
+
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {
 			 if (ImGui::CollapsingHeader("kernel settings")) {
@@ -79,7 +93,7 @@ void update(App &               app,
 	auto s = app.scenes[app.active_scene].commonGPUState.s;
 	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
+	    graph, renderer, "cx_convolution/update/rp", s > 0 && s < settings.max_steps);
 
 	enabled_changed |= RenderGraph::enable_renderpass(
 	    graph, renderer, "cx_convolution/kernel/rp", s < settings.max_steps);

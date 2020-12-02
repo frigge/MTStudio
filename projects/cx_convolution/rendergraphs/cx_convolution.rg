@@ -2,21 +2,22 @@
 
 [Image:aperture_cx]
 	size = 512 512;
-	format = rg32;
+	format = rg16;
 
 [Image:aperture_cx_filtered]
-	size = 512 512;
-	format = rg32;
+	size   = 512 512;
+	levels = 2;
+	format = rg16;
 
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
 		size            = 512 512;
 		transfer_source = true;
-		levels          = all;
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
+	size               = 512;
 	cx                 = aperture_cx:compute;
-	cx_filtered        = aperture_cx_filtered;
+	cx_filtered        = aperture_cx_filtered<1>;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;
 	settings           = spectral_settings/aperture_settings;
@@ -33,18 +34,8 @@
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:init/desc]
-		textures      = aperture/aperture<0>:compute;
+		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
-
-[Module:update] path = modules/compute.rg;
-	shaderpath = shaders/ias_update.comp.spv;
-
-	[DescriptorSet:update/desc]
-		textures      = aperture_cx_filtered:compute;
-		storageimages = aperture_cx:compute;
-
-	[RenderPass:update/rp]
-		enabled = false;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
@@ -55,7 +46,7 @@
 	per_swapchain_image          = false;
 
 [Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
-	dependency = cx_convolution/kernel/rp;
+	dependency = cx_convolution/filter/rp;
 	cx         = aperture_cx_filtered:compute;
 	radiance   = radiance:compute;
 

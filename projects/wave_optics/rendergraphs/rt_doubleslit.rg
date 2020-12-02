@@ -23,6 +23,7 @@
 
 [Image:aperture_cx_filtered]
 	size = 512 512;
+	levels = 2;
 	format = rg32;
 
 [DescriptorSet:output_aperture_cx]
@@ -74,8 +75,9 @@
 	# pipelines = hologram_recording/gbuffer_wire/pipeline;
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
+	size               = 512;
 	cx                 = aperture_cx:compute;
-	cx_filtered        = aperture_cx_filtered;
+	cx_filtered        = aperture_cx_filtered<1>;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;
 	settings           = spectral_settings/aperture_settings;
@@ -106,7 +108,8 @@
 		dependencies = gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
 					   init/rp
-					   cx_convolution/kernel/rp;
+					   # cx_convolution/kernel/rp
+					   cx_convolution/filter/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute

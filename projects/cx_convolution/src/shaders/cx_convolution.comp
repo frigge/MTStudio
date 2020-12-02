@@ -85,7 +85,7 @@ void main()
 	    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
 	//plane representation
 	vec3 destination_point = vec3((output_uv - vec2(0.5f)) * filter_settings.receiver_scale,
-	                              filter_settings.propagation_distance);
+	                              filter_settings.propagation_distance) * (commonState.s + 1);
 	//hemisphere representation
 	// vec3 destination_point = vec3((output_uv * 2.f - vec2(1.0f)), 0);
 	// destination_point.z    = max(0, 1 - destination_point.x * destination_point.x -
@@ -94,7 +94,7 @@ void main()
 	destination_point.z *= filter_settings.receiver_scale;
 	destination_point.z += filter_settings.propagation_distance;
 
-	float max_filter_radius = filter_settings.coherence_scale;
+	float max_filter_radius = filter_settings.coherence_scale * 1.f / float(commonState.s + 1);
 	float step_size = max_filter_radius / (filter_settings.kernel_size * 0.5f);
 	vec2 uv = output_uv;
 
@@ -118,7 +118,7 @@ void main()
 				if (sample_uv.x > 0.f && sample_uv.y > 0.f &&
 				    sample_uv.x < 1.f && sample_uv.y < 1.f) {
 					vec2 sample_pos = sample_uv;
-					if (bool(aperture_settings.importance_sampling))
+					if (bool(aperture_settings.importance_sampling) && commonState.s == 0)
 						sample_pos = importance_sample(
 						                 cdf_image, sample_uv, cdf_min, cdf_max)
 						                 .xy;
