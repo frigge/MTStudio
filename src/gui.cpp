@@ -367,49 +367,52 @@ void common_properties_gui(App &               app,
 			auto &obj   = scene.objects[objIdx];
 			const char *name = scene.names[obj.nameIdx].begin();
 
-			BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
-			auto *pointLights    = (PointLight *)pointLightMapper.data;
-			String str;
-			str.format("%s/transformations", scene.modulePath.begin());
-			if (graph.bufferNodeMap.contains(str.begin())) {
-				BufferMapper mapper(
-				    graph.getBufferNode(str.begin()).buffers[0]);
-				// <==
-				// Data now contains the gpu transformations
-				auto *meshTransforms = (glm::mat4 *)mapper.data;
+			PointLight *lights         = nullptr;
+			glm::mat4 * meshTransforms = nullptr;
+			if (graph.bufferNodeMap.contains("lights")) {
+				lights = (PointLight*)graph.getBufferNode("lights").buffers[0].map();
+			}
+			String str = String().format("%s/transformations", scene.modulePath.begin());
+			uint32_t transNodeIdx = ~0u;
 
-				ImGui::Text("%s", name);
-				bool  changed = false;
-				auto &trans   = scene.transformations[obj.transformationIdx];
-				changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
-				glm::vec3 scale(glm::length(trans[0]),
-				                glm::length(trans[1]),
-				                glm::length(trans[2]));
-				if (ImGui::DragFloat3("Scale", (float *)&scale)) {
-					trans[0] = scale.x > 0 ? glm::normalize(trans[0]) * scale.x
-					                       : trans[0];
-					trans[1] = scale.y > 0 ? glm::normalize(trans[1]) * scale.y
-					                       : trans[1];
-					trans[2] = scale.z > 0 ? glm::normalize(trans[2]) * scale.z
-					                       : trans[2];
-					changed = true;
+			if (graph.bufferNodeMap.contains(str)) {
+				transNodeIdx = graph.bufferNodeMap[str];
+				auto &bufferNode = graph.bufferNodes[transNodeIdx];
+				if (!bufferNode.buffers.empty()) {
+					meshTransforms = (glm::mat4*)bufferNode.buffers[0].map();
 				}
-				if (changed) {
-					apply_transforms_to_leafs(app,
-					                          graph,
-					                          renderer,
-					                          objIdx,
-					                          meshTransforms,
-					                          pointLights,
-					                          glm::mat4(1));
-				}
+			}
+			ImGui::Text("%s", name);
+			bool  changed = false;
+			auto &trans   = scene.transformations[obj.transformationIdx];
+			changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
+			glm::vec3 scale(glm::length(trans[0]),
+			                glm::length(trans[1]),
+			                glm::length(trans[2]));
+			if (ImGui::DragFloat3("Scale", (float *)&scale)) {
+				trans[0] =
+				    scale.x > 0 ? glm::normalize(trans[0]) * scale.x : trans[0];
+				trans[1] =
+				    scale.y > 0 ? glm::normalize(trans[1]) * scale.y : trans[1];
+				trans[2] =
+				    scale.z > 0 ? glm::normalize(trans[2]) * scale.z : trans[2];
+				changed = true;
+			}
+			if (changed) {
+				apply_transforms_to_leafs(app,
+				                          graph,
+				                          renderer,
+				                          objIdx,
+				                          meshTransforms,
+				                          lights,
+				                          glm::mat4(1));
 			}
 
 			switch (obj.type) {
 			case SceneObjectType::POINTLIGHT: {
 				app.reset |= ImGui::ColorEdit3(
 				    name,
-				    (float *)&pointLights[obj.dataIdx].color,
+				    (float *)&lights[obj.dataIdx].color,
 				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR |
 				        ImGuiColorEditFlags_InputHSV);
 				break;
@@ -422,6 +425,12 @@ void common_properties_gui(App &               app,
 				break;
 			}
 			default: break;
+			}
+			if (lights) {
+				graph.getBufferNode("lights").buffers[0].unmap();
+			}
+			if (meshTransforms) {
+				graph.bufferNodes[transNodeIdx].buffers[0].unmap();
 			}
 		}
 	}

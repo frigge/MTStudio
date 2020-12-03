@@ -99,14 +99,16 @@ void main()
 
 		vec3 hitp_to_aperture = aperture_settings.pos.xyz - hitp;
 		Ray r = Ray(hitp, normalize(hitp_to_aperture));
-		float d                = intersect(
-            Plane(aperture_settings.pos.xyz +
-                      aperture_normal * filter_settings.propagation_distance,
-                  aperture_normal),
-            r);
+
+		float d = 0;
+		bool hit = intersect(
+		    Plane(aperture_settings.pos.xyz +
+		              aperture_normal * filter_settings.propagation_distance,
+		          aperture_normal),
+		    r, d);
+
+		if (!hit) return;
 		vec3 point_on_filter_plane = r.o + d * r.dir;
-
-
 
 		float distance_to_aperture = length(hitp_to_aperture);
 		float flod = 1;

@@ -332,7 +332,7 @@ int main(int argc, char **argv)
 	           app.scenes[0],
 	           Camera(),
 	           glm::inverse(glm::lookAt(
-	               glm::vec3(0, 0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
+	               glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
 	{
 		uint32_t     count;
