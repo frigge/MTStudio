@@ -24,6 +24,14 @@ struct Plane
 	vec3 n;
 };
 
+struct Rect
+{
+	Plane plane;
+	vec3  tangent;
+	vec3  bitangent;
+	vec2  size;
+};
+
 float sum(vec4 x)
 {
 	return x.x + x.y + x.z + x.w;
@@ -40,12 +48,53 @@ int smallest_dim(vec3 value)
 	return int(value.y < value.x || value.z < value.x) * (1 + int(value.z < value.y));
 }
 
-bool intersect(Plane p, Ray r, out float dist)
+bool intersect(Plane p, Ray r, inout float dist)
 {
-	float ndotd = dot(r.dir, p.n);
-	dist = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
+	float ndotd = dot(-r.dir, p.n);
+	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
-	return ndotd > 0.0001f;
+	if (d > 0.0001f && d < dist) {
+		dist = d;
+		return true;
+	}
+	return false;
+}
+
+bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
+{
+	float d   = dist;
+	bool  hit = intersect(rect.plane, r, d);
+	vec3  x   = r.o + d * r.dir;
+	vec3  px  = x - rect.plane.p;
+	uv        = vec2(dot(px, rect.tangent), dot(px, rect.bitangent));
+	uv /= rect.size;
+
+	if (hit && uv.x > 0.f && uv.y > 0.f && uv.x < 1.f && uv.y < 1.f) {
+		dist = d;
+		return true;
+	}
+	return false;
+}
+
+bool intersect_lightfield(Rect rect1, Rect rect2, Ray r, ivec2 viewcnt, out vec2 uv1, out vec2 uv2, out uvec2 lfidx, out vec4 view_weights) 
+{
+	float dist1 = 1.e30f;
+	float dist2 = 1.e30f;
+	bool hit1 = intersect(rect1, r, dist1, uv1);
+	bool hit2 = intersect(rect2, r, dist2, uv2);
+	vec2 lf = uv2 * viewcnt;
+	lfidx = uvec2(lf) % viewcnt;
+	lf -= vec2(uvec2(lf));
+	// uv2 = (vec2(lfidx) + uv2) / vec2(viewcnt);
+
+	if (hit1 && hit2) {
+		view_weights = vec4((1.f - lf.x) * (1.f - lf.y),
+		                    lf.x * (1.f - lf.y),
+		                    (1.f - lf.x) * lf.y,
+		                    lf.x * lf.y);
+		return true;
+	}
+	return false;
 }
 
 bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)

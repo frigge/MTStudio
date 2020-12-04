@@ -1,3 +1,6 @@
 [Scene]
 	modules     = lightfield;
 	rendergraph = rendergraphs/lightfield.rg;
+
+[Lightfield]
+	path = ../projects/lightfield/resources/rectified/;

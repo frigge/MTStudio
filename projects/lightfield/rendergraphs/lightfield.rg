@@ -3,6 +3,12 @@
 [Buffer:common_state] hostvisible = true;
 [Buffer:lf_settings]  hostvisible = true;
 
+[Image:lightfield]
+	transfer_destination = true;
+	format = rgba8;
+	size = 256 256;
+	arraysize = 289; #17 * 17
+
 [Module:lf] path = modules/compute.rg;
 	shaderpath = shaders/lightfield.comp.spv;
 
@@ -11,6 +17,7 @@
 		       common_state:compute
 			   lf_settings:compute;
 
+		textures      = lightfield:compute;
 		storageimages = imgui/output:compute;
 
 ######## Imgui output

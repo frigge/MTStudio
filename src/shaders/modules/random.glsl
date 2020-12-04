@@ -51,6 +51,16 @@ vec2 randFloat2(uvec2 seed)
 	return vec2(randFloat(seed.x + wang_hash(seed.y)), randFloat(wang_hash(seed.x) + seed.y));
 }
 
+vec3 randColor(uint seed)
+{
+	return vec3(randFloat(seed), randFloat(wang_hash(seed)), randFloat(wang_hash(seed) + seed));
+}
+
+vec3 randColor(uvec2 seed)
+{
+	return randColor(seed.x + wang_hash(seed.y));
+}
+
 uint randInt(uint seed, int x1, int x2)
 {
 	if ((x2 - x1) < 2) return 0;
