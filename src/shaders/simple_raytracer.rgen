@@ -1,0 +1,13 @@
+#version 460
+#extension GL_NV_ray_tracing : require
+
+layout (binding = 0, rgba8) uniform image2D input_image;
+layout (binding = 1) uniform Settings{vec4 color;} settings;
+
+void main()
+{
+	ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+//	ivec2 size = imageSize(input_image).xy;
+//	ivec2 coord = ivec2(int(gl_LaunchIDNV.x * size.x), int(gl_LaunchIDNV.y * size.y));
+	imageStore(input_image, coord, settings.color);
+}

@@ -1,0 +1,5 @@
+[Scene:simple_raytracer_experiment]
+	# geometry    = ../resources/cornell_box.dae;
+	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	rendergraph = ../rendergraphs/simple_raytracer.rg;
+	sky         = ../resources/skies/Bistro_Exterior.hdr;

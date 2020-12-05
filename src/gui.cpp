@@ -618,6 +618,9 @@ bool common_viewport_gui(App &               app,
 	{
 		String str;
 		str.format("%s/transformations", scene.modulePath.begin());
+		if(!graph.bufferNodeMap.contains(str)) {
+			return false;
+		}
 		auto &       transNode = graph.getBufferNode(str.begin());
 
 		//TODO use the BufferMapper struct to map transNode.buffers[0]
