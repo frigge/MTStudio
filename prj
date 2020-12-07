@@ -1,0 +1,44 @@
+#! /usr/bin/env bash
+
+function create
+{
+	cd projects
+	shader=0
+	while [ -n "$1" ]; do
+		case "$1" in
+			-*) case "$1" in
+				-s) shift; shader=1 ;;
+				-*) echo "unrecognized parameter: \"$1\""; print_help ;;
+			esac ;;
+			*) name=$1; break ;;
+		esac
+		shift
+	done
+
+	echo "creating project "$name
+	cp -r template $name
+	cd $name
+
+	mv template.scn $name.scn
+	mv rendergraphs/template.rg rendergraphs/$name.rg
+	mv src/template.cpp src/$name.cpp
+
+	cmakelists_content="add_experiment("$name"\n"
+	cmakelists_content=$cmakelists_content"    src/"$name".cpp\n"
+
+	if [ $shader -eq 1 ]; then
+		cmakelists_content=$cmakelists_content"    src/${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/"$name".comp\n"
+	fi
+	cmakelists_content=$cmakelists_content")"
+
+	echo -e $cmakelists_content > CMakeLists.txt
+
+	cd ..
+	cd ../..
+}
+
+mode=$1
+
+case $mode in
+	create) shift; create $@;;
+esac

@@ -1,4 +1,4 @@
-[Scene:simple_raytracer_experiment]
+[Project:simple_raytracer_experiment]
 	# geometry    = ../resources/cornell_box.dae;
 	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_raytracer.rg;

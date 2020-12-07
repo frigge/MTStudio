@@ -1,0 +1,6 @@
+[Project]
+	modules     = object_loading raytracing;
+	rendergraph = rendergraphs/raytracing.rg;
+
+[Scene]
+	geometry = ../resources/cornell_box.obj;

@@ -6,7 +6,6 @@
 struct SceneConfig
 {
 	String           name;
-	String           geometry_file;
 	String           rendergraph_file;
 	Array<String>    experiment_files;
 	Array<String>    modules;

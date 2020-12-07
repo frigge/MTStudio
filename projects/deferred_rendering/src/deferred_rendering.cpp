@@ -116,12 +116,6 @@ void init_deferred_rendering(App &               app,
                              const SceneConfig & cfg)
 {
 	auto &scene = app.scenes[app.active_scene];
-	loadScene(scene,
-	          graph,
-	          renderer,
-	          "scene",
-	          cfg.geometry_file,
-	          true);
 
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	auto &meshData = sceneAssetNode.objects.meshData;

@@ -6,22 +6,10 @@ using namespace cfg;
 
 namespace
 {
-enum NodeType
-{
-	NODETYPE_Ignore,
-	NODETYPE_Scene
-};
-
-NodeType parse_node_type(const Node &node)
-{
-	if (node.type_string == "Scene") return NODETYPE_Scene;
-	return NODETYPE_Ignore;
-}
-
-void parse_scene(SceneConfig &config, Array<Node> &nodes)
+void parse_config(SceneConfig &config, Array<Node> &nodes)
 {
 	for (auto &node : nodes) {
-		if (node.type != NODETYPE_Scene) continue;
+		if (node.type_string != "Project") continue;
 
 		for (auto &kv : node.settings) {
 			if (kv.key == "modules") {
@@ -31,20 +19,11 @@ void parse_scene(SceneConfig &config, Array<Node> &nodes)
 					    String(parse_next_token(kv.value_parser).str));
 				}
 			}
-			if (kv.key == "geometry") {
-				config.geometry_file = kv.value;
-			}
 			if (kv.key == "rendergraph") {
 				config.rendergraph_file = kv.value;
 			}
 		}
 	}
-}
-
-void parse_config(SceneConfig &config, Array<Node> &nodes)
-{
-	for (auto &node : nodes) { node.type = parse_node_type(node); }
-	parse_scene(config, nodes);
 }
 }
 

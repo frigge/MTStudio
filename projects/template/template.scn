@@ -1,2 +1,2 @@
-[Scene]
-	rendergraphs = rendergraphs/template.rg
+[Project]
+	rendergraphs = rendergraphs/template.rg;

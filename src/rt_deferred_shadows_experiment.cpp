@@ -44,7 +44,4 @@ void init_rt_deferred_shadows(App &               app,
 		    std::memcpy(
 		        mapper.data, &rt_shadow_settings, sizeof(rt_shadow_settings));
 	    });
-
-	loadScene(
-	    app.scenes[app.active_scene], graph, renderer, "scene", cfg.geometry_file);
 }

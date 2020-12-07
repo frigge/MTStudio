@@ -1,5 +1,5 @@
-[Scene:rt_gbuffer]
-    modules = rt_gbuffer;
-	geometry    = ../box.obj;
+[Project:rt_gbuffer]
+    modules = object_loading rt_gbuffer;
 	rendergraph = ../rendergraphs/rt_gbuffer.rg;
-	
+
+[Scene] geometry = ../box.obj;

@@ -1,4 +1,4 @@
-[Scene]
+[Project]
 	modules = cdf_computation
 	          spectral
 	          paintable_aperture

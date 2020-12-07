@@ -1,4 +1,4 @@
-[Scene]
+[Project]
 	rendergraph = rendergraphs/vk_fft.rg;
 	modules     = zero_padding
 	              upscale

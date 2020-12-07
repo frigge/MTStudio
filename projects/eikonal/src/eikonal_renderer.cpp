@@ -134,12 +134,6 @@ void init_eikonal_renderer(App &               app,
                            Renderer &          renderer,
                            const SceneConfig & cfg)
 {
-	loadScene(app.scenes[app.active_scene],
-	          graph,
-	          renderer,
-	          "scene",
-	          cfg.geometry_file);
-
 	init_eikonal_wavefront_buffers(graph, renderer);
 	parse_settings(cfg);
 

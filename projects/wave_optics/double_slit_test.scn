@@ -1,4 +1,4 @@
-[Scene]
+[Project]
 	geometry    = ../resources/plane.obj;
 	rendergraph = rendergraphs/rt_doubleslit.rg;
 	modules     = paintable_aperture

@@ -1,4 +1,4 @@
- [Scene]
+ [Project]
 	# geometry    = ../resources/cornell/cornell_box.obj;
 	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	rendergraph = ../rendergraphs/simple_deferred.rg;

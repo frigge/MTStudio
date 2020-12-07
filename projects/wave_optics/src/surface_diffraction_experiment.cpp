@@ -71,9 +71,6 @@ void init_surface_diffraction(App &               app,
                               const SceneConfig & cfg)
 {
 	auto  &scene = app.scenes[app.active_scene];
-	loadScene(
-	    scene, graph, renderer, "scene", cfg.geometry_file, true);
-
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 
 	create_and_init_surface_height(graph, renderer);
