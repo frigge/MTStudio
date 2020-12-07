@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
+[Module:scene_geometry] path = modules/geometry.rg;
 
 [Shader:primary_raygen]
 	path = shaders/general_closesthit.rgen.spv;
@@ -25,7 +25,7 @@
 	                         hits/uv:raygen;
 	ubos = scene_geometry/vp;
 
-	storagebuffers = scene_geometry/position:closesthit
+	storagebuffers = scene_geometry/uv:closesthit
 	                 scene_geometry/normal:closesthit
 	                 scene_geometry/indices:closesthit;
 

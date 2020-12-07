@@ -1,15 +1,16 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout (binding = 4) buffer Position { float position[]; };
-layout (binding = 5) buffer Normal   { float normal[]; };
-layout (binding = 6) buffer Index    { uint  indices[]; };
+layout(binding = 4) buffer Coordinates { vec2 coords[]; };
+layout(binding = 5) buffer Normal { float normal[]; };
+layout(binding = 6) buffer Index { uint indices[]; };
 
 #include "modules/geometry.glsl"
 
 struct HitValue {
-	vec3 position;
+	float depth;
 	vec3 normal;
+	vec2 uv;
 };
 
 hitAttributeNV vec2 uv;
@@ -27,6 +28,7 @@ void main()
 	hitValue.normal =
 	    normalize(tri.n1 * uv.x + tri.n2 * uv.y + tri.n0 * (1.f - uv.x - uv.y));
 
-	hitValue.position =
-	    tri.p1 * uv.x + tri.p2 * uv.y + tri.p0 * (1.f - uv.x - uv.y);
+	hitValue.depth = gl_HitTNV;
+	hitValue.uv =
+	    tri.st1 * uv.x + tri.st2 * uv.y + tri.st0 * (1.f - uv.x - uv.y);
 }

@@ -1,5 +1,6 @@
 [Buffer:vp]
 	hostvisible = true;
+
 [Buffer:position]
 [Buffer:normal]
 [Buffer:tangent]

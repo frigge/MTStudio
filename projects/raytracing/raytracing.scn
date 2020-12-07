@@ -3,4 +3,4 @@
 	rendergraph = rendergraphs/raytracing.rg;
 
 [Scene]
-	geometry = ../resources/cornell_box.obj;
+	geometry = ../resources/cornell/cornell_box.obj;

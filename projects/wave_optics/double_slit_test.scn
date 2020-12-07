@@ -1,13 +1,16 @@
 [Project]
-	geometry    = ../resources/plane.obj;
 	rendergraph = rendergraphs/rt_doubleslit.rg;
-	modules     = paintable_aperture
+	modules     = object_loading
+	              paintable_aperture
 	              deferred_rendering
 	              spectral
 				  aperture
 				  cx_convolution
 	              double_slit
 	              cdf_computation;
+
+[Scene]
+	geometry = ../resources/plane.obj;
 
 [Hologram:hologram]
 	path = ../resources/smiley.obj;
