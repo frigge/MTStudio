@@ -1,10 +1,10 @@
 [Buffer:vp]
 	hostvisible = true;
 
-[Buffer:position]
-[Buffer:normal]
-[Buffer:tangent]
-[Buffer:uv]
+[Buffer:position] transfer_destination = true;
+[Buffer:normal] transfer_destination = true;
+[Buffer:tangent] transfer_destination = true;
+[Buffer:uv] transfer_destination = true;
 
 [Buffer:objectIdxMap]
 

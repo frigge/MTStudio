@@ -36,10 +36,11 @@ void init(App &               app,
 		for (auto kv : node.settings) {
 			if (kv.key == "geometry") {
 				loadScene(app.scenes[app.active_scene],
-						graph,
-						renderer,
-						"scene",
-						kv.value);
+				          graph,
+				          renderer,
+				          "scene",
+				          kv.value,
+				          true);
 			}
 		}
 	}
