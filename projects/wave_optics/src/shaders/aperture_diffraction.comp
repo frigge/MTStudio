@@ -107,7 +107,7 @@ void main()
 		          aperture_normal),
 		    r, d);
 
-		if (!hit) return;
+		// if (!hit) return;
 		vec3 point_on_filter_plane = r.o + d * r.dir;
 
 		float distance_to_aperture = length(hitp_to_aperture);

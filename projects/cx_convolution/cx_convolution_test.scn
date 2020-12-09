@@ -5,4 +5,4 @@
 	          aperture
 	          cx_convolution;
 
-	rendergraph = rendergraphs/cx_convolution.rg
+	rendergraph = rendergraphs/cx_convolution.rg;

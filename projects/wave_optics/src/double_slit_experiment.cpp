@@ -428,7 +428,7 @@ void init_double_slit_test(App &               app,
 	aperturePdfImage.height = apertureImage.height;
 
 	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	// loadScene(app.scenes[0], graph, renderer, "scene", cfg.geometry_file);
+	// loadScene(app.scenes[0], graph, renderer, "scene", "../resources/plane.obj");
 	// loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
 	
 	parse_objects(app, graph, renderer, cfg);
