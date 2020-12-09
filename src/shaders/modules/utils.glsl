@@ -50,7 +50,7 @@ int smallest_dim(vec3 value)
 
 bool intersect(Plane p, Ray r, inout float dist)
 {
-	float ndotd = dot(-r.dir, p.n);
+	float ndotd = dot(r.dir, p.n);
 	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
 	if (d > 0.0001f && d < dist) {
@@ -134,7 +134,6 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
-	r.dir.y *= -1;
 	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
 
 	return r;

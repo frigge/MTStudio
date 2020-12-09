@@ -1,11 +1,14 @@
 [Image:depth]
+	inherit_swapchain_resolution = true;
 	format = r32;
 
 [Image:normal]
 	format = rgba16;
+	inherit_swapchain_resolution = true;
 
 [Image:uv]
 	format = rg16;
+	inherit_swapchain_resolution = true;
 
 [DescriptorSet:output_rt_normal]
 	textures = normal:allgraphics;

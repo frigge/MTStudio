@@ -15,6 +15,7 @@
 	transformations = scene_geometry/transformations;
 
 [Buffer:instancedata]
+	transfer_destination = true;
 
 [Module:hits] path = modules/rt_hits.rg;
 
@@ -23,7 +24,7 @@
 	storageimages          = hits/depth:raygen
 	                         hits/normal:raygen
 	                         hits/uv:raygen;
-	ubos = scene_geometry/vp;
+	ubos = scene_geometry/vp:raygen;
 
 	storagebuffers = scene_geometry/uv:closesthit
 	                 scene_geometry/normal:closesthit

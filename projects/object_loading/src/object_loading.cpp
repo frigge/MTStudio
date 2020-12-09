@@ -31,19 +31,26 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	String geometryFile;
+	bool recenter = false;
 	for (auto node : cfg.nodes) {
 		if (node.type_string != "Scene") continue;
 		for (auto kv : node.settings) {
 			if (kv.key == "geometry") {
-				loadScene(app.scenes[app.active_scene],
-						graph,
-						renderer,
-						"scene",
-						kv.value);
+				geometryFile = kv.value;
+			}
+			if (kv.key == "recenter") {
+				recenter = cfg::parse_bool(kv.value);
 			}
 		}
 	}
-
+	if (!geometryFile.empty())
+		loadScene(app.scenes[app.active_scene],
+		          graph,
+		          renderer,
+		          "scene",
+		          geometryFile,
+		          recenter);
 }
 
 void update(App &               app,

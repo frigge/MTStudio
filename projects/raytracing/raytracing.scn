@@ -4,3 +4,4 @@
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
