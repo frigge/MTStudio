@@ -21,13 +21,16 @@
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
-	storageimages          = hits/depth:raygen
-	                         hits/normal:raygen
-	                         hits/uv:raygen;
+	storageimages          = hits/normal:raygen
+	                         hits/tangent:raygen
+	                         hits/uv:raygen
+	                         hits/depth:raygen;
+
 	ubos = scene_geometry/vp:raygen;
 
-	storagebuffers = scene_geometry/uv:closesthit
-	                 scene_geometry/normal:closesthit
+	storagebuffers = scene_geometry/normal:closesthit
+	                 scene_geometry/tangent:closesthit
+	                 scene_geometry/uv:closesthit
 	                 scene_geometry/indices:closesthit;
 
 [Pipeline:closesthit_pipeline]

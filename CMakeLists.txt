@@ -274,12 +274,6 @@ endforeach()
 add_experiment(rt_deferred_shadows
   src/rt_deferred_shadows_experiment.cpp)
 
-add_experiment(rt_gbuffer
-  src/rt_gbuffer_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rchit
-  ${CMAKE_SOURCE_DIR}/src/shaders/rt_gbuffer.rmiss)
-
 add_experiment(simple_raymarcher
   src/simple_raymarcher_experiment.cpp
   ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)

@@ -2,9 +2,9 @@
 	hostvisible = true;
 
 [Buffer:position] transfer_destination = true;
-[Buffer:normal] transfer_destination = true;
-[Buffer:tangent] transfer_destination = true;
-[Buffer:uv] transfer_destination = true;
+[Buffer:normal]   transfer_destination = true;
+[Buffer:tangent]  transfer_destination = true;
+[Buffer:uv]       transfer_destination = true;
 
 [Buffer:objectIdxMap]
 
@@ -34,14 +34,14 @@
 	attributes      = position normal tangent uv;
 	transformations = transformations;
 
-[Asset:scene_no_tangent_no_uv]
-	index_buffer    = indices;
-	attributes      = position normal;
-	transformations = transformations;
-
 [Asset:scene_no_uv]
 	index_buffer    = indices;
 	attributes      = position normal tangent;
+	transformations = transformations;
+
+[Asset:scene_no_tangent_no_uv]
+	index_buffer    = indices;
+	attributes      = position normal;
 	transformations = transformations;
 
 [Asset:scene_pos_only]
