@@ -22,9 +22,9 @@ layout(location = 0) rayPayloadInNV HitValue hitValue;
 
 void main()
 {
-	ivec3 index = ivec3(indices[3 * gl_PrimitiveID],
-	                    indices[3 * gl_PrimitiveID + 1],
-	                    indices[3 * gl_PrimitiveID + 2]);
+	ivec3 index = ivec3(indices[3 * gl_PrimitiveID + gl_InstanceCustomIndexNV],
+	                    indices[3 * gl_PrimitiveID + gl_InstanceCustomIndexNV + 1],
+	                    indices[3 * gl_PrimitiveID + gl_InstanceCustomIndexNV + 2]);
 
 	Triangle tri = get_triangle(index);
 

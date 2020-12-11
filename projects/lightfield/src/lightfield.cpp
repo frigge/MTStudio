@@ -60,7 +60,7 @@ void init(App &               app,
 	if (basepath.empty()) return;
 	Array<String> paths;
 	for (const auto &it : fs::directory_iterator(basepath.begin())) {
-		paths.add(std::string(it.path()).c_str());
+		paths.add(it.path().u8string().c_str());
 	}
 
 	std::sort(paths.begin(), paths.end(), [](const String &a, const String &b) {

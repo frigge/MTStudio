@@ -304,7 +304,7 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 			instanceData[i].transform = glm::mat3x4{x.x, y.x, z.x, t[3].x,
 			                                        x.y, y.y, z.y, t[3].y,
 			                                        x.z, y.z, z.z, t[3].z};
-			instanceData[i].instanceId = i;
+			instanceData[i].instanceCustomIndex = i;
 			instanceData[i].mask       = 0xff;
 			instanceData[i].hitGroupId = 0;
 			instanceData[i].flags =

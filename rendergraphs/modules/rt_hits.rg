@@ -18,7 +18,7 @@
 	textures = normal:allgraphics;
 
 [DescriptorSet:output_rt_tangent]
-	textures = normal:allgraphics;
+	textures = tangent:allgraphics;
 
 [DescriptorSet:output_rt_depth]
 	textures = depth:allgraphics;
