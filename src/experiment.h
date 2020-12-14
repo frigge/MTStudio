@@ -47,6 +47,16 @@ struct MT_DLL_EXPORT Experiment
 
 	void update(App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
+	template<typename F>
+	F get_proc_addr(String str)
+	{
+#ifdef linux
+		return (F)dlsym(handle, str.begin());
+#elif defined(WIN32)
+		return (F)GetProcAddress((HMODULE)handle, str.begin());
+#endif
+	}
+
 	void *   try_load();
 	uint64_t last_written();
 	void     reload();
