@@ -46,6 +46,8 @@
 #include <string>
 #include <GLFW/glfw3.h>
 
+#include "ordered_hashset.h"
+
 #ifndef PI
 #define PI 3.14159265358979323846f
 #endif
@@ -147,6 +149,8 @@ struct App
 {
 	Array<Experiment>         experiments;
 	hashmap<String, uint32_t> experimentMap;
+
+	ordered_hashset<String> windows;
 
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>

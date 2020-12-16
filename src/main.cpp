@@ -22,6 +22,7 @@
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
+            GLFWwindow *        window,
             uint32_t            idx,
             float               delta)
 {
@@ -44,12 +45,16 @@ void update(App &               app,
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 
+	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
+		gui_begin(app);
+	}
 	for (auto &experiment : app.experiments) {
-		if (!experiment.update_fn) continue;
-		if (experiment.load_time != experiment.last_written())
-			experiment.reload();
-
+		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
+	}
+	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
+		gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+		gui_end(graph, renderer, idx);
 	}
 }
 App app;
@@ -267,10 +272,7 @@ void mainLoop(App &               app,
 
 		auto idx = renderer.prepareDraw();
 		updateCamera(window, graph, renderer, delta);
-		update(app, graph, renderer, renderer.currentFrame, delta);
-		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			gui_update(
-			    app, window, graph, renderer, delta, renderer.currentFrame);
+		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0], renderer.currentFrame);
 		renderer.present(idx);
 		if (!app.paused)
@@ -298,6 +300,9 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 	}
+
+	app.windows.add("Viewport");
+	app.windows.add("RenderGraph");
 }
 
 int main(int argc, char **argv)

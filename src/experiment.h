@@ -57,9 +57,9 @@ struct MT_DLL_EXPORT Experiment
 #endif
 	}
 
-	void *   try_load();
+	void     try_load();
 	uint64_t last_written();
-	void     reload();
+	void     checkAndReload();
 
 	String        filename;
 	Array<Any>    settings;

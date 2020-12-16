@@ -14,7 +14,13 @@
 #include "gui.h"
 
 //@EXERCISE_FN 04
-bool draw_3d_pos(const char *label, const Camera &cam, glm::mat4 vp, ImRect rect, glm::vec4 pos, bool selected, bool *hovered)
+bool draw_3d_pos(const char *  label,
+                 const Camera &cam,
+                 glm::mat4     vp,
+                 ImRect        rect,
+                 glm::vec4     pos,
+                 bool          selected,
+                 bool *        hovered)
 {
 	//TODO implement this
 	//@EXERCISE
@@ -120,8 +126,11 @@ void initDockLayout(App &app)
 		dock_main_id, ImGuiDir_Right, 0.2f, NULL, &dock_main_id);
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
-	ImGui::DockBuilderDockWindow("RenderGraph", dock_main_id);
-	ImGui::DockBuilderDockWindow("Viewport", dock_main_id);
+
+	for (auto &window : app.windows.list) {
+		ImGui::DockBuilderDockWindow(window.begin(), dock_main_id);
+	}
+
 	ImGui::DockBuilderDockWindow("Outliner", dock_id_outliner);
 	ImGui::DockBuilderDockWindow("Properties", dock_id_prop);
 }
@@ -980,18 +989,13 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
 }
 
-void drawGUI(App &               app,
-             RenderGraph::Graph &graph,
-             Renderer &          renderer,
-             GLFWwindow *        window,
-             float               delta)
+void draw_viewport(App &               app,
+                   RenderGraph::Graph &graph,
+                   Renderer &          renderer,
+                   GLFWwindow *        window,
+                   float               delta)
 {
-	newFrame();
-	ImGui::NewFrame();
-	drawMainWindow(app);
-	ImGuizmo::BeginFrame();
-
-	draw_node_graph(app, graph, renderer);
+	if (!app.windows.set.contains("Viewport")) return;
 	ImGuizmo::Enable(true);
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
@@ -1004,7 +1008,16 @@ void drawGUI(App &               app,
 			captureMouse(app, window);
 	}
 	ImGui::End();
+}
 
+void drawGUI(App &               app,
+             RenderGraph::Graph &graph,
+             Renderer &          renderer,
+             GLFWwindow *        window,
+             float               delta)
+{
+	draw_node_graph(app, graph, renderer);
+	draw_viewport(app, graph, renderer, window, delta);
 	draw_outliner(app, graph, renderer);
 
 	ImGui::Begin("Properties");
@@ -1017,10 +1030,23 @@ void drawGUI(App &               app,
 	for (auto cb : app.gui_callbacks) {
 		if (cb.type == GuiCallbackType::CUSTOM) cb.cb();
 	}
-	ImGui::EndFrame();
 }
 
 extern "C" {
+void gui_begin(App &app)
+{
+	newFrame();
+	ImGui::NewFrame();
+	drawMainWindow(app);
+	ImGuizmo::BeginFrame();
+}
+
+void gui_end(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
+{
+	ImGui::EndFrame();
+	renderImGui(graph, renderer, idx);
+}
+
 void gui_update(App &               app,
                 GLFWwindow *        window,
                 RenderGraph::Graph &graph,
@@ -1030,7 +1056,6 @@ void gui_update(App &               app,
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		drawGUI(app, graph, renderer, window, delta);
-		renderImGui(graph, renderer, idx);
 	}
 }
 

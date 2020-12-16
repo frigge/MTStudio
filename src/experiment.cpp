@@ -21,7 +21,7 @@ typedef void (*init_fn_t)(App &               app,
 Experiment::Experiment(const String &filename_) :
     filename(filename_)
 {
-    handle = try_load();
+    try_load();
 	if (!handle) {
 		fprintf(stderr, "ERROR: could not load experiment\n");
  		assert(false);
@@ -59,17 +59,19 @@ Experiment & Experiment::operator=(Experiment &&other)
 void Experiment::close()
 {
 	if (!handle) return;
+	printf("closing module handle\n");
 
 	if (destruct_fn) destruct_fn();
 
 #ifdef linux
 	dlclose(handle);
 #elif defined(WIN32)
-// TODO implement for windows
+	FreeLibrary((HMODULE)handle);
 #endif
-	handle    = nullptr;
-	update_fn = nullptr;
-	init_fn   = nullptr;
+	handle      = nullptr;
+	update_fn   = nullptr;
+	destruct_fn = nullptr;
+	init_fn     = nullptr;
 }
 
 void Experiment::init(App &               app,
@@ -90,17 +92,19 @@ void Experiment::update(App &               app,
 	if (update_fn) update_fn(app, graph, renderer, idx, delta);
 }
 
-void *Experiment::try_load()
+void Experiment::try_load()
 {
+	printf("try loading new version of module ...\n");
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
+	auto old_destruct_fn = destruct_fn;
 #ifdef linux
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
-		printf("ERROR: %s\n", err);
+		printf("ERROR could not load file because of:  %s\n", err);
 		if(new_handle) dlclose(new_handle);
-		return nullptr;
+		return;
 	}
 
 	init_fn = (init_fn_t)dlsym(new_handle, "init");
@@ -117,7 +121,7 @@ void *Experiment::try_load()
 	new_handle = LoadLibraryA(filename.begin());
 	if (!new_handle) {
 		GetLastError();
-		return nullptr;
+		return;
 	}
 
 	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
@@ -125,17 +129,11 @@ void *Experiment::try_load()
 	destruct_fn =
 	    (destruct_fn_t)GetProcAddress((HMODULE)new_handle, "destruct");
 #endif
+	if (!new_handle) return;
+
 	load_time = last_written();
-	if (load_time == old_load_time) {
-#ifdef linux
-		dlclose(new_handle);
-#elif defined(WIN32)
-		// TODO
-#endif
-		return nullptr;
-	}
-	printf("loaded experiment\n");
-	return new_handle;
+
+	handle = new_handle;
 }
 
 uint64_t Experiment::last_written()
@@ -149,17 +147,26 @@ uint64_t Experiment::last_written()
 		auto ftime = fs::last_write_time(filename.begin());
 		return ftime.time_since_epoch().count();
 	} catch (fs::filesystem_error &e) {
+		printf("could not read file modify date\n");
 		return load_time;
 	}
 }
 
-void Experiment::reload()
+void Experiment::checkAndReload()
 {
-	close();
-	void *new_handle = try_load();
-	if (new_handle) {
-		printf("reloading experiment ...\n");
-		handle = new_handle;
+	printf("handle: %p\n", handle);
+	if (!handle || load_time != last_written()) {
+		printf("handle changed, need to reload\n");
+		void *old_handle = handle;
+		close();
+		try_load();
+		if (handle) {
+			if (old_handle) {
+				printf("successfully reloaded module\n");
+			} else {
+				printf("successfully loaded module\n");
+			}
+		}
 	}
 }
 

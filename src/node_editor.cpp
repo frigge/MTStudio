@@ -549,6 +549,7 @@ void center_view()
 
 void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 {
+	if (!app.windows.set.contains("RenderGraph")) return;
 	ImGui::Begin("RenderGraph");
 	if (ImGui::Button("Recenter View")) {
 		center_view();
