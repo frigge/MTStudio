@@ -1,0 +1,3 @@
+[Project]
+	modules = cx_vis;
+	rendergraph = rendergraphs/cx_vis.rg;
