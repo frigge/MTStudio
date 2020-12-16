@@ -10,6 +10,5 @@ struct Plot
     const char *     name{nullptr};
 };
 
-void plot_curves(const Array<Plot> &plots);
-
-void plot_graph(const Array<float> &values, const Array<float> &nominal_values);
+typedef void(* plot_graph_fn)(const Array<float> &values, const Array<float> &nominal_values);
+typedef void(* plot_curves_fn)(const Array<Plot> &plots);

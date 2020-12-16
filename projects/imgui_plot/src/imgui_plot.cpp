@@ -3,6 +3,41 @@
 
 #include "glm_include.h"
 
+extern "C" {
+
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg);
+
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg)
+
+{
+}
+
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
+}
+
+void MT_DLL_EXPORT plot_curves(const Array<Plot> &plots);
+
+void MT_DLL_EXPORT plot_graph(const Array<float> &values, const Array<float> &nominal_values);
+
 void plot_curves(const Array<Plot> &plots)
 {
 	auto * drawList = ImGui::GetWindowDrawList();
@@ -81,4 +116,5 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
     plot_curves(plots);
     ImGui::SliderFloat("Nominal Alpha", &nominal_alpha, 0.f, 1.f);
     ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
+}
 }
