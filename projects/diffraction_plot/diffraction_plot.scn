@@ -1,0 +1,3 @@
+[Project]
+	modules     = imgui_plot diffraction_plot;
+	rendergraph = rendergraphs/diffraction_plot.rg;
