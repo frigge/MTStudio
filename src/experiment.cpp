@@ -154,7 +154,6 @@ uint64_t Experiment::last_written()
 
 void Experiment::checkAndReload()
 {
-	printf("handle: %p\n", handle);
 	if (!handle || load_time != last_written()) {
 		printf("handle changed, need to reload\n");
 		void *old_handle = handle;

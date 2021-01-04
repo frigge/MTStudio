@@ -20,5 +20,9 @@ void main()
 
 	vec2 uv = vec2(coord) / vec2(size);
 	// imageStore(output_image, coord, vec4(perlin(uv, settings.n)));
-	imageStore(output_image, coord, vec4(turbulence(uv, settings.n, settings.octaves)));
+	// imageStore(output_image, coord, vec4(turbulence(uv, settings.n, settings.octaves)));
+	imageStore(output_image,
+	           coord,
+	           vec4(vec4(0.1, 1, 0.1, 1.) *
+	                turbulence(uv, settings.n, settings.octaves)));
 }

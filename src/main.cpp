@@ -273,7 +273,7 @@ void mainLoop(App &               app,
 		auto idx = renderer.prepareDraw();
 		updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
-		renderer.draw(graph.queues[0], renderer.currentFrame);
+		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
 		if (!app.paused)
 			++scene.commonGPUState.s;
