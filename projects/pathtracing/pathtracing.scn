@@ -1,0 +1,7 @@
+[Project]
+	modules     = object_loading pathtracing;
+	rendergraph = rendergraphs/pathtracing.rg;
+
+[Scene]
+	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
