@@ -14,5 +14,4 @@
 [Buffer:settings]
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-	    dependencies = rp;
+	final_pass = rp;

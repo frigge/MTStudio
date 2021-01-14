@@ -1,14 +1,22 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(binding = 6) buffer Normal { float normal[]; };
-layout(binding = 7) buffer Tangent { float tangent[]; };
-layout(binding = 8) buffer Coordinates { vec2 coords[]; };
-layout(binding = 9) buffer Index { uint indices[]; };
+layout(binding = 7) uniform Settings {
+	vec4 light1_pos;
+	vec4 light1_color;
+	vec4 light2_pos;
+	vec4 light2_color;
+} settings;
+
+layout(binding = 8) buffer Normal { float normal[]; };
+layout(binding = 9) buffer Tangent { float tangent[]; };
+layout(binding = 10) buffer Coordinates { vec2 coords[]; };
+layout(binding = 11) buffer Index { uint indices[]; };
 
 #include "modules/geometry.glsl"
 
 struct HitValue {
+	vec4  color;
 	vec3  normal;
 	vec3  tangent;
 	vec3  bitangent;
@@ -28,6 +36,7 @@ void main()
 
 	Triangle tri = get_triangle(index);
 
+	hitValue.color = vec4(1);
 	hitValue.normal =
 	    normalize(tri.n1 * uv.x + tri.n2 * uv.y + tri.n0 * (1.f - uv.x - uv.y));
 	hitValue.tangent =

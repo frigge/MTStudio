@@ -17,16 +17,20 @@
 [Buffer:instancedata]
 	transfer_destination = true;
 
+[Buffer:settings]
+
 [Module:hits] path = modules/rt_hits.rg;
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
-	storageimages          = hits/normal:raygen
+	storageimages          = imgui/output:raygen
+	                         hits/normal:raygen
 	                         hits/tangent:raygen
 	                         hits/uv:raygen
 	                         hits/depth:raygen;
 
-	ubos = scene_geometry/vp:raygen;
+	ubos = scene_geometry/vp:raygen
+	       settings:raygen;
 
 	storagebuffers = scene_geometry/normal:closesthit
 	                 scene_geometry/tangent:closesthit
@@ -42,8 +46,8 @@
 	                    primary_miss:miss:main;
 	maxrecursiondepth = 1;
 
-[RenderPass:rt_gbuffer]
+[RenderPass:pathtracing]
 	pipelines = closesthit_pipeline;
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	final_pass = rt_gbuffer;
+	final_pass = pathtracing;

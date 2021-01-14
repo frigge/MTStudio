@@ -4,17 +4,26 @@
 #include "modules/utils.glsl"
 
 layout(binding = 0) uniform accelerationStructureNV topLevelAS;
-layout(binding = 1, rgba16f) uniform image2D normal;
-layout(binding = 2, rgba16f) uniform image2D tangent;
-layout(binding = 3, rg16f) uniform image2D uv;
-layout(binding = 4, r32f) uniform image2D depth;
+layout(binding = 1, rgba8) uniform image2D outImage;
+layout(binding = 2, rgba16f) uniform image2D normal;
+layout(binding = 3, rgba16f) uniform image2D tangent;
+layout(binding = 4, rg16f) uniform image2D uv;
+layout(binding = 5, r32f) uniform image2D depth;
 
-layout (binding = 5) uniform UniformBufferObject {
+layout(binding = 6) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
 } vp;
 
+layout(binding = 7) uniform Settings {
+	vec4 light1_pos;
+	vec4 light1_color;
+	vec4 light2_pos;
+	vec4 light2_color;
+} settings;
+
 struct HitValue {
+	vec4 color;
 	vec3 normal;
 	vec3 tangent;
 	vec3 bitangent;
@@ -37,9 +46,23 @@ void main()
 	float tmin = 0.001;
 	float tmax = 10000.0;
 
-	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
+	hitValue = HitValue(vec4(0), vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
 
+	vec4 color_acc = hitValue.color * 0.2;
+	vec3 hitPoint = r.o + r.dir * hitValue.depth;
+
+	vec3 light1_directon = settings.light1_pos.xyz - hitPoint;
+	float light1_distance = length(light1_directon);
+	float light1_angle = dot(normalize(light1_directon), hitValue.normal);
+	if (light1_angle > 0) color_acc += 1 / pow(light1_distance, 2) * light1_angle * settings.light1_color * hitValue.color;
+
+	vec3 light2_directon = settings.light2_pos.xyz - hitPoint;
+	float light2_distance = length(light2_directon);
+	float light2_angle = dot(normalize(light2_directon), hitValue.normal);
+	if (light2_angle > 0) color_acc += 1 / pow(light2_distance, 2) * light2_angle * settings.light2_color * hitValue.color;
+
+	imageStore(outImage, ivec2(gl_LaunchIDNV.xy), color_acc);
 	imageStore(normal, ivec2(gl_LaunchIDNV.xy), vec4(hitValue.normal, 1));
 	imageStore(tangent, ivec2(gl_LaunchIDNV.xy), vec4(hitValue.tangent, 1));
 	imageStore(uv, ivec2(gl_LaunchIDNV.xy), vec4(hitValue.uv, 0, 1));
