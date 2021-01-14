@@ -329,6 +329,7 @@ int main(int argc, char **argv)
 	rendergraph_searchpaths.add("./");
 	rendergraph_searchpaths.add("../");
 	rendergraph_searchpaths.add(String(scene_folder));
+	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	app.scenes.add(Scene());
 	app.scenes[0].modulePath = "scene_geometry";
@@ -364,7 +365,7 @@ int main(int argc, char **argv)
 			}
 
 			init_common(graph, renderer);
-			init_experiment(app, window, graph, renderer, sceneConfig);
+			init_experiments(app, window, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
 			mainLoop(app, window, graph, renderer);

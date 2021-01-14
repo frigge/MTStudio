@@ -169,16 +169,6 @@ void Experiment::checkAndReload()
 	}
 }
 
-void load_and_init_experiment(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg,
-                              const String &      experiment)
-{
-	app.experiments.last().init(app, window, graph, renderer, cfg);
-}
-
 extern "C" {
 
 #ifdef EXCLUSIVE_EXPERIMENT
@@ -189,22 +179,8 @@ void init(App &               app,
           const SceneConfig & cfg);
 #endif
 
-void init_experiment(App &               app,
-                     GLFWwindow *        window,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     const SceneConfig & cfg)
+void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &cfg)
 {
-	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
-		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
-		vpBufferNode.size  = sizeof(glm::mat4) * 2;
-	}
-
-#ifdef EXCLUSIVE_EXPERIMENT
-	init(app, window, graph, renderer, cfg);
-	return;
-#endif
-
 	static int exp_filename_idx{-1};
 #ifdef WIN32
 	const char *lib_pref = "";
@@ -231,13 +207,20 @@ void init_experiment(App &               app,
 			builder.add("_experiment");
 		builder.add(lib_ext);
 
+
 		String exp_filename = builder.build();
+
+		builder = {};
+		builder.add("../projects/");
+		builder.add(experiment_name);
+		builder.add("/rendergraphs");
+		searchpaths.add(builder.build());
+		builder.add("/modules/");
+		searchpaths.add(builder.build());
 
 		if (!exp_filename.empty()) {
 			app.experimentMap.insert(experiment_name, app.experiments.size());
 			app.experiments.add(exp_filename);
-			load_and_init_experiment(
-			    app, window, graph, renderer, cfg, exp_filename);
 		} else {
 			fprintf(stderr,
 			        "ERROR: could not find module: %s (expected file: %s)\n",
@@ -245,6 +228,28 @@ void init_experiment(App &               app,
 			        exp_filename.begin());
 			exit(EXIT_FAILURE);
 		}
+	}
+}
+
+void init_experiments(App &               app,
+						GLFWwindow *        window,
+						RenderGraph::Graph &graph,
+						Renderer &          renderer,
+						const SceneConfig & cfg)
+{
+#ifdef EXCLUSIVE_EXPERIMENT
+	init(app, window, graph, renderer, cfg);
+	return;
+#endif
+
+	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
+		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
+		vpBufferNode.size  = sizeof(glm::mat4) * 2;
+	}
+
+
+	for (auto &experiment : app.experiments) {
+		experiment.init(app, window, graph, renderer, cfg);
 	}
 }
 }

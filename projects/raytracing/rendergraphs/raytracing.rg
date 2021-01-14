@@ -1,3 +1,8 @@
+[Module:ray_generation] path = modules/compute.rg;
+	shaderpath = shaders/primary_rays.comp.spv;
+
+[DescriptorSet:ray_generation/desc]
+
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Shader:primary_raygen]
@@ -45,5 +50,5 @@
 [RenderPass:rt_gbuffer]
 	pipelines = closesthit_pipeline;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Module:imgui] path = modules/imgui.rg;
 	final_pass = rt_gbuffer;

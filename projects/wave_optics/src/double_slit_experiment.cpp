@@ -585,7 +585,7 @@ void init_double_slit_test(App &               app,
 			    auto &transNode =
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-			    auto &names     = sceneNode.objects.meshData.perObject.names;
+			    auto &names     = sceneNode.objects.meshData.perMesh.names;
 			    BufferMapper mapper(transNode.buffers[0]);
 			    BufferMapper aperture_mapper(
 			                        apertureSettingsNode.buffers[0]);

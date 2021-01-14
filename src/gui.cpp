@@ -378,8 +378,11 @@ void common_properties_gui(App &               app,
 
 			PointLight *lights         = nullptr;
 			glm::mat4 * meshTransforms = nullptr;
-			if (graph.bufferNodeMap.contains("lights")) {
-				lights = (PointLight*)graph.getBufferNode("lights").buffers[0].map();
+			if (graph.bufferNodeMap.contains("lights") &&
+			    !graph.getBufferNode("lights").buffers.empty()) {
+				lights = (PointLight *)graph.getBufferNode("lights")
+				             .buffers[0]
+				             .map();
 			}
 			String str = String().format("%s/transformations", scene.modulePath.begin());
 			uint32_t transNodeIdx = ~0u;
@@ -630,17 +633,27 @@ bool common_viewport_gui(App &               app,
 		if(!graph.bufferNodeMap.contains(str)) {
 			return false;
 		}
-		auto &       transNode = graph.getBufferNode(str.begin());
+		auto &transNode = graph.getBufferNode(str.begin());
 
 		//TODO use the BufferMapper struct to map transNode.buffers[0]
 		//into host memory.
 		//@EXERCISE
-		BufferMapper mapper(transNode.buffers[0]);
-		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
+
+		glm::mat4 * data        = nullptr;
+		PointLight *pointLights = nullptr;
+
+		if (!transNode.buffers.empty()) {
+			data = (glm::mat4 *)transNode.buffers[0].map();
+		}
+
+		if (graph.bufferNodeMap.contains("lights") &&
+			!graph.getBufferNode("lights").buffers.empty()) {
+			auto &lightsBufferNode = graph.getBufferNode("lights");
+			pointLights = (PointLight*) lightsBufferNode.buffers[0].map();
+		}
+
 		// <==
 		//Data now contains the gpu transformations
-		auto *       data = (glm::mat4 *)mapper.data;
-		auto *pointLights = (PointLight*)pointLightMapper.data;
 
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			auto &      object = scene.objects[i];
@@ -678,27 +691,20 @@ bool common_viewport_gui(App &               app,
 
 			++app.selection_idx;
 		}
+
+		if (data) {
+			transNode.buffers[0].unmap();
+		}
+
+		if (pointLights) {
+			auto &lightsBufferNode = graph.getBufferNode("lights");
+			lightsBufferNode.buffers[0].unmap();
+		}
+
 	}
 	if (!point_hovered) {
 		clicked_something = picking(app, graph, renderer, final_scale);
 	}
-
-	// glm::mat4 light_trans(1);
-	// light_trans[3] = app.commonSettings.lightSettings.point_light_pos;
-
-	// if (transform_3d(app,
-	//                  "Point Light",
-	//                  view,
-	//                  proj,
-	//                  rect,
-	//                  &light_trans,
-	//                  scene.commonGPUState.current_selection == app.selection_idx)) {
-	// 	scene.commonGPUState.current_selection = app.selection_idx;
-	// 	clicked_something     = true;
-	// }
-	// ++app.selection_idx;
-
-	// app.commonSettings.lightSettings.point_light_pos = light_trans[3];
 
 	app.reset |= ImGuizmo::IsUsing();
 
@@ -784,7 +790,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	if (graph.assetNodeMap.contains(scene_path)) {
 		auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
 		auto &meshData = sceneAssetNode.objects.meshData;
-		meshCnt = meshData.perObject.names.size();
+		meshCnt = meshData.perMesh.names.size();
 	}
 
 	ImGui::SameLine();

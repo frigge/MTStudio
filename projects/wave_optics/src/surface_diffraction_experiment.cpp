@@ -49,7 +49,7 @@ void create_and_init_surface_height(RenderGraph::Graph &graph,
 {
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
+	    assetNode.objects.meshData.perMesh.firstVertex.size();
 
 	auto &heightsBufferNode = graph.getBufferNode("heights");
 	heightsBufferNode.size  = sizeof(WaveOpticMaterial) * objectCnt;

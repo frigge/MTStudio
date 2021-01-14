@@ -1,0 +1,6 @@
+[Project:hologram]
+	modules     = object_loading cdf_computation;
+	rendergraph = rendergraphs/hologram.rg;
+
+[Scene:hologram]
+	geometry = ../resources/smiley.obj;
