@@ -1,54 +1,43 @@
-[Module:ray_generation] path = modules/compute.rg;
-	shaderpath = shaders/primary_rays.comp.spv;
-
-[DescriptorSet:ray_generation/desc]
-
-[Module:scene_geometry] path = modules/geometry.rg;
-
-[Shader:primary_raygen]
+[Shader:raygen]
 	path = shaders/general_closesthit.rgen.spv;
 
-[Shader:primary_closesthit]
+[Shader:closesthit]
 	path = shaders/general_closesthit.rchit.spv;
 
-[Shader:primary_miss]
+[Shader:miss]
 	path = shaders/general_closesthit.rmiss.spv;
-
-[AccelerationStructure:accel]
-	asset           = scene_geometry/scene;
-	instancedata    = instancedata;
-	transformations = scene_geometry/transformations;
 
 [Buffer:instancedata]
 	transfer_destination = true;
 
-[Module:hits] path = modules/rt_hits.rg;
+[AccelerationStructure:accel]
+	asset           = $scene_module/scene;
+	instancedata    = instancedata;
+	transformations = $scene_module/transformations;
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
-	storageimages          = hits/normal:raygen
-	                         hits/tangent:raygen
-	                         hits/uv:raygen
-	                         hits/depth:raygen;
+	storageimages          = $hits/normal:raygen
+	                         $hits/tangent:raygen
+	                         $hits/uv:raygen
+	                         $hits/depth:raygen
+							 $rays/origin:raygen
+							 $rays/direction:raygen;
 
-	ubos = scene_geometry/vp:raygen;
+	storagebuffers = $scene_module/normal:closesthit
+	                 $scene_module/tangent:closesthit
+	                 $scene_module/uv:closesthit
+	                 $scene_module/indices:closesthit;
 
-	storagebuffers = scene_geometry/normal:closesthit
-	                 scene_geometry/tangent:closesthit
-	                 scene_geometry/uv:closesthit
-	                 scene_geometry/indices:closesthit;
-
-[Pipeline:closesthit_pipeline]
+[Pipeline:pipe]
 	type              = raytracing;
-	assets            = scene_geometry/scene;
+	assets            = $scene_module/scene;
 	descriptorsets    = desc;
-	shaders           = primary_raygen:raygen:main
-	                    primary_closesthit:closesthit:main
-	                    primary_miss:miss:main;
+	shaders           = raygen:raygen:main
+	                    closesthit:closesthit:main
+	                    miss:miss:main;
 	maxrecursiondepth = 1;
 
-[RenderPass:rt_gbuffer]
-	pipelines = closesthit_pipeline;
-
-[Module:imgui] path = modules/imgui.rg;
-	final_pass = rt_gbuffer;
+[RenderPass:rp]
+	dependencies = $dependency;
+	pipelines    = closesthit_pipeline;

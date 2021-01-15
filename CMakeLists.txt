@@ -278,13 +278,6 @@ add_experiment(simple_raymarcher
   src/simple_raymarcher_experiment.cpp
   ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)
 
-add_experiment(forward_rendering
-  src/forward_rendering_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/diffuse_forward.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/diffuse_forward.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/forward.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/forward.vert)
-
 add_experiment(simple_raytracer
   src/simple_raytracer_experiment.cpp)
 

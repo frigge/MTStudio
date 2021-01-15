@@ -59,7 +59,7 @@ Experiment & Experiment::operator=(Experiment &&other)
 void Experiment::close()
 {
 	if (!handle) return;
-	printf("closing module handle\n");
+	printf("closing module handle %s\n", filename.begin());
 
 	if (destruct_fn) destruct_fn();
 
