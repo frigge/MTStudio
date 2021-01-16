@@ -1,10 +1,10 @@
-[Shader:raygen]
+[Shader:raygen_shader]
 	path = shaders/general_closesthit.rgen.spv;
 
-[Shader:closesthit]
+[Shader:closesthit_shader]
 	path = shaders/general_closesthit.rchit.spv;
 
-[Shader:miss]
+[Shader:miss_shader]
 	path = shaders/general_closesthit.rmiss.spv;
 
 [Buffer:instancedata]
@@ -33,11 +33,11 @@
 	type              = raytracing;
 	assets            = $scene_module/scene;
 	descriptorsets    = desc;
-	shaders           = raygen:raygen:main
-	                    closesthit:closesthit:main
-	                    miss:miss:main;
+	shaders           = raygen_shader:raygen:main
+	                    closesthit_shader:closesthit:main
+	                    miss_shader:miss:main;
 	maxrecursiondepth = 1;
 
 [RenderPass:rp]
 	dependencies = $dependency;
-	pipelines    = closesthit_pipeline;
+	pipelines    = pipe;

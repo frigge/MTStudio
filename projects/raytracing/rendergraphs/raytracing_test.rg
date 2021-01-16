@@ -18,4 +18,4 @@
 	rays         = rays;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = rt_gbuffer;
+	final_pass = raytracing/rp;
