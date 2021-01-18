@@ -1,5 +1,5 @@
 [Project:hologram]
-	modules     = object_loading cdf_computation;
+	modules     = object_loading cdf_computation spectral aperture;
 	rendergraph = rendergraphs/hologram.rg;
 
 [Scene:hologram]
