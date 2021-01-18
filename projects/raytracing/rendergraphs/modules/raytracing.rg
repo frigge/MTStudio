@@ -4,6 +4,9 @@
 [Shader:closesthit_shader]
 	path = shaders/general_closesthit.rchit.spv;
 
+[Shader:anyhit_shader]
+	path = shaders/general_closesthit.rchit.spv;
+
 [Shader:miss_shader]
 	path = shaders/general_closesthit.rmiss.spv;
 

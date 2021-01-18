@@ -117,9 +117,6 @@ void init_deferred_rendering(App &               app,
 {
 	auto &scene = app.scenes[app.active_scene];
 
-	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
-	auto &meshData = sceneAssetNode.objects.meshData;
-
 	auto &camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
