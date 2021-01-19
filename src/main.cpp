@@ -324,8 +324,13 @@ int main(int argc, char **argv)
 
 	auto *scene_file   = argv[1];
 	auto  sceneConfig  = load_scene_config(scene_file);
+	auto scene_folder = cfg::extract_folder(StringView(scene_file));
+
 	Array<String> rendergraph_searchpaths;
 	rendergraph_searchpaths.add("../rendergraphs/");
+	rendergraph_searchpaths.add("./");
+	rendergraph_searchpaths.add("../");
+	rendergraph_searchpaths.add(String(scene_folder));
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	app.scenes.add(Scene());

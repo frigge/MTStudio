@@ -17,7 +17,7 @@ void init_hologram_pdf(App &               app,
 {
 	// init aperture cdf and tmp_cdf images
 	auto &specleAccImageNode =
-	    graph.getImageNode("hologram_recording/specle_accumulation");
+	    graph.getImageNode("hologram_recording/speckle_accumulation");
 	auto &hologramPDFImageNode =
 	    graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
 	auto &hologramCDFTMPImageNode =
