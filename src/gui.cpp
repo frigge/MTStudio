@@ -272,6 +272,8 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
 
+	app.selected_output = imageNode.name;
+
 	ImGui::Columns(3, nullptr, false);
 	int baselvl = imgMeta.baseMipLevel;
 	if (ImGui::DragInt("Mip Level", &baselvl, 1, 0, imageNode.levels - 1)) {
@@ -604,6 +606,7 @@ bool common_viewport_gui(App &               app,
 
 	auto *drawList = ImGui::GetWindowDrawList();
 	String str;
+	glm::vec2 viewport_origin = ImGui::GetItemRectMin();
 	str.format("%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i",
 	           imageNode.name.begin(),
 	           width,
@@ -708,12 +711,8 @@ bool common_viewport_gui(App &               app,
 
 	app.reset |= ImGuizmo::IsUsing();
 
-	bool clicked = ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::VIEWPORT)
-			clicked = !cb.cb() && clicked;
-	}
-	return clicked;
+	return ImGui::IsItemClicked(0) &&
+	       !(clicked_something || ImGuizmo::IsUsing());
 }
 
 namespace
@@ -1032,10 +1031,6 @@ void drawGUI(App &               app,
 		if(cb.type == GuiCallbackType::PROPERTIES) cb.cb();
 	}
 	ImGui::End();
-
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::CUSTOM) cb.cb();
-	}
 }
 
 extern "C" {

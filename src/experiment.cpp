@@ -213,9 +213,11 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		builder = {};
 		builder.add("../projects/");
 		builder.add(experiment_name);
-		builder.add("/rendergraphs");
+		builder.add("/");
 		searchpaths.add(builder.build());
-		builder.add("/modules/");
+		builder.add("rendergraphs/");
+		searchpaths.add(builder.build());
+		builder.add("modules/");
 		searchpaths.add(builder.build());
 
 		if (!exp_filename.empty()) {

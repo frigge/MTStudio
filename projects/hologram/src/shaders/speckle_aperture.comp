@@ -30,26 +30,26 @@ layout (binding = 4) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (binding = 5, rgba16f) uniform image2D position;
-layout (binding = 6, rgba16f) uniform image2D normal;
-
-layout (binding = 7, rgba32f) uniform image2D specle_accumulation;
-
-layout (binding = 4) buffer Apertures {
+layout (binding = 5) buffer Apertures {
 	Aperture aperture_settings;
 };
 
-layout(binding = 8, r32f) uniform image2D phase_shift_tx;
-layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
+layout (binding = 6, rgba16f) uniform image2D position;
+layout (binding = 7, rgba16f) uniform image2D normal;
 
-layout(binding = 10) uniform sampler2D aperture_cdf_image;
+layout (binding = 8, rgba32f) uniform image2D specle_accumulation;
+
+layout(binding = 9, r32f) uniform image2D result;
+layout(binding = 10, r32f) uniform image2D aperture_pdf_image;
+
+layout(binding = 11) uniform sampler2D aperture_cdf_image;
 
 #define N_SAMPLES 1
 
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 size = imageSize(phase_shift_tx).xy;
+	ivec2 size = imageSize(result).xy;
 	if (idx > size.x * size.y) return;
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -149,5 +149,5 @@ void main()
 	// res = res / (res + 1);
 	//tonemapping
 	res = 1.f - exp(-res);
-	imageStore(phase_shift_tx, coord, vec4(res));
+	imageStore(result, coord, vec4(res));
 }

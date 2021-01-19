@@ -70,9 +70,7 @@ struct MT_DLL_EXPORT InputState {
 
 enum class GuiCallbackType
 {
-	VIEWPORT,
-	PROPERTIES,
-	CUSTOM
+	PROPERTIES
 };
 
 struct MT_DLL_EXPORT GuiCallback
@@ -157,6 +155,7 @@ struct App
 	                         update_callbacks;
 	std::vector<GuiCallback> gui_callbacks;
 	String                   default_output{"imgui/output"};
+	String                   selected_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 

@@ -12,12 +12,15 @@
 	format = r32;
 	size = 1024 1024;
 
-# [Image:speckle_accumulation]
-# 	per_swapchain_image          = false;
-# 	inherit_swapchain_resolution = false;
-# 	format                       = rgba32;
-# 	transfer_destination         = true;
-# 	size                         = 1024 1024;
+[Image:speckle_accumulation]
+	per_swapchain_image          = false;
+	inherit_swapchain_resolution = false;
+	format                       = rgba32;
+	transfer_destination         = true;
+	size                         = 1024 1024;
+
+[DescriptorSet:output_speckle_accumulation]
+	textures = speckle_accumulation:allgraphics;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
@@ -66,12 +69,12 @@
 						 spectral_settings/aperture_settings:compute;
 		storageimages  = gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 imgui/output:compute
-						 aperture:compute
+		                 speckle_accumulation:compute
+						 imgui/output:compute
 		                 hologram_cdf_images/pdf:compute;
 		textures       = hologram_cdf_images/cdf:compute;
 
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = compute_hologram_geometry_cdf/cdf_v/rp;
+	final_pass = speckle/rp;
