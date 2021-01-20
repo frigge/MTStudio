@@ -1,13 +1,6 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(binding = 7) uniform Settings {
-	vec4 light1_pos;
-	vec4 light1_color;
-	vec4 light2_pos;
-	vec4 light2_color;
-} settings;
-
 layout(binding = 8) buffer Normal { float normal[]; };
 layout(binding = 9) buffer Tangent { float tangent[]; };
 layout(binding = 10) buffer Coordinates { vec2 coords[]; };
