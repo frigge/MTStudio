@@ -95,11 +95,6 @@ set(shader_src
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
-
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rahit
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rchit
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rmiss
   )
 
 set(imgui_files
@@ -110,8 +105,6 @@ set(imgui_files
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp
-
-#  src/simple_raytracer_experiment.cpp
   )
 
 add_subdirectory(lib/vkrenderer)
@@ -284,9 +277,6 @@ add_experiment(forward_rendering
   ${CMAKE_SOURCE_DIR}/src/shaders/diffuse_forward.vert
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.frag
   ${CMAKE_SOURCE_DIR}/src/shaders/forward.vert)
-
-add_experiment(simple_raytracer
-  src/simple_raytracer_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
