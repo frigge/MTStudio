@@ -150,10 +150,15 @@ struct App
 
 	ordered_hashset<String> windows;
 
+	Vec2f viewport_origin{0, 0};
+	float viewport_image_scale{1};
+
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-	                         update_callbacks;
+	    update_callbacks;
+
 	std::vector<GuiCallback> gui_callbacks;
+
 	String                   default_output{"imgui/output"};
 	String                   selected_output{"imgui/output"};
 
