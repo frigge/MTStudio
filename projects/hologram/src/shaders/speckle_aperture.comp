@@ -37,7 +37,7 @@ layout (binding = 5) buffer Apertures {
 layout (binding = 6, rgba16f) uniform image2D position;
 layout (binding = 7, rgba16f) uniform image2D normal;
 
-layout (binding = 8, rgba32f) uniform image2D specle_accumulation;
+layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
 layout(binding = 9, r32f) uniform image2D result;
 layout(binding = 10, r32f) uniform image2D aperture_pdf_image;
@@ -64,7 +64,7 @@ void main()
 	vec4  oldCx = vec4(0);
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
 	if (commonState.s > 0)
-		oldCx = imageLoad(specle_accumulation, coord);
+		oldCx = imageLoad(speckle_accumulation, coord);
 
 	PointLight point_light = lights[0];
 	init_spectral_settings(px_seed,
@@ -126,26 +126,27 @@ void main()
 		// sample_coord = ivec2(
 		// 	vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) * size);
 
-		p = imageLoad(position, sample_coord);
-		// if (p.a > 0.f) {
+		// imageStore(speckle_accumulation, coord, p);
+		imageStore(speckle_accumulation, sample_coord, vec4(1, 1, 0, 1));
+		if (p.a > 0.f) {
 			// cx = vec2(1);
-			cx = compute_complex_intensity(
-			    wavelength,
-			    phase_shift,
-			    // std_light.d + distance(p.xyz, virtual_slit_pos));
-			    distance(p.xyz, virtual_slit_pos));
+			// cx = compute_complex_intensity(
+			//     wavelength,
+			//     phase_shift,
+			//     // std_light.d + distance(p.xyz, virtual_slit_pos));
+			//     distance(p.xyz, virtual_slit_pos));
 
-			cx += compute_complex_intensity(
-				wavelength,
-				phase_shift,
-				reference_light.dir.w);
-		// }
+			// cx += compute_complex_intensity(
+			// 	wavelength,
+			// 	phase_shift,
+			// 	reference_light.dir.w);
+		}
 
 		new += cx;
 	}
 
 	float res = apply_complex_sample(new, oldCx);
-	imageStore(specle_accumulation, coord, oldCx);
+	// imageStore(speckle_accumulation, coord, oldCx);
 	// res = res / (res + 1);
 	//tonemapping
 	res = 1.f - exp(-res);

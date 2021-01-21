@@ -61,17 +61,17 @@
 	dependency = compute_hologram_geometry_cdf/cdf_v/rp;
 
 	[DescriptorSet:speckle/desc]
-		ubos           = scene_geometry/vp:compute
+		ubos           = scene_geometry/vp:compute #0
 		                 common_state:compute
 		                 spectral_settings/waveoptic_settings:compute;
 		storagebuffers = lights:compute
 		                 spectral_settings/spectral_lights
-						 spectral_settings/aperture_settings:compute;
+						 spectral_settings/aperture_settings:compute; #5
 		storageimages  = gbuffer/position:compute
 		                 gbuffer/normal:compute
 		                 speckle_accumulation:compute
 						 imgui/output:compute
-		                 hologram_cdf_images/pdf:compute;
+		                 hologram_cdf_images/pdf:compute; #10
 		textures       = hologram_cdf_images/cdf:compute;
 
 ######## Imgui output
