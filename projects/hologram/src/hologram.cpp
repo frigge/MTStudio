@@ -17,11 +17,9 @@ void init_hologram_pdf(App &               app,
 {
 	// init aperture cdf and tmp_cdf images
 	auto &specleAccImageNode =
-	    graph.getImageNode("hologram_recording/speckle_accumulation");
+	    graph.getImageNode("speckle_accumulation");
 	auto &hologramPDFImageNode =
-	    graph.getImageNode("hologram_recording/hologram_cdf_images/pdf");
-	auto &hologramCDFTMPImageNode =
-	    graph.getImageNode("hologram_recording/hologram_cdf_images/cdf_tmp");
+	    graph.getImageNode("hologram_cdf_images/pdf");
 
 	uint32_t w = specleAccImageNode.width;
 	uint32_t h = specleAccImageNode.height;
@@ -50,7 +48,19 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	add_point_light(app.scenes[0],
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
 	init_hologram_pdf(app, graph, renderer);
+
+	//TODO change this, just a test
+	auto &gbufferRPNode = graph.getRenderPassNode("gbuffer/gbuffer");
+
+	auto &apertureImageNode = graph.getImageNode("aperture");
+	gbufferRPNode.width     = apertureImageNode.width;
+	gbufferRPNode.height    = apertureImageNode.height;
+	gbufferRPNode.inherit_swapchain_resolution = false;
 }
 
 void update(App &               app,

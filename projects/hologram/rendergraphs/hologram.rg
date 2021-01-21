@@ -33,14 +33,6 @@
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 [Module:hologram_cdf_images] path = modules/cdf_images.rg;
-	[Image:hologram_cdf_images/pdf]
-		inherit_swapchain_resolution = true;
-
-	[Image:hologram_cdf_images/cdf]
-		inherit_swapchain_resolution = true;
-
-	[Image:hologram_cdf_images/cdf_tmp]
-		inherit_swapchain_resolution = true;
 
 [Module:hologram_geometry_pdf] path = modules/compute.rg;
 	shaderpath = shaders/pdf_from_visible_geometry.comp.spv;
@@ -78,3 +70,7 @@
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
 	final_pass = speckle/rp;
+
+	[Image:imgui/output]
+		inherit_swapchain_resolution = false;
+		size = 1024 1024;

@@ -57,6 +57,7 @@ void main()
 
 	uint i = commonState.s;
 	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	imageStore(result, coord, vec4(0));
 
 	float phase_shift;
 	float wavelength;
@@ -112,7 +113,7 @@ void main()
 		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 		rand = importance_sample(aperture_cdf_image, rand).xy;
 
-		ivec2 sample_coord = ivec2(rand * size);
+		ivec2 sample_coord = ivec2(rand * imageSize(position));
 
 		vec4 p = imageLoad(position, sample_coord);
 		// vec4 p =
@@ -126,15 +127,12 @@ void main()
 		// sample_coord = ivec2(
 		// 	vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) * size);
 
-		// imageStore(speckle_accumulation, coord, p);
-		imageStore(speckle_accumulation, sample_coord, vec4(1, 1, 0, 1));
 		if (p.a > 0.f) {
-			// cx = vec2(1);
-			// cx = compute_complex_intensity(
-			//     wavelength,
-			//     phase_shift,
-			//     // std_light.d + distance(p.xyz, virtual_slit_pos));
-			//     distance(p.xyz, virtual_slit_pos));
+			cx = compute_complex_intensity(
+			    wavelength,
+			    phase_shift,
+			    // std_light.d + distance(p.xyz, virtual_slit_pos));
+			    distance(p.xyz, virtual_slit_pos));
 
 			// cx += compute_complex_intensity(
 			// 	wavelength,
@@ -146,7 +144,7 @@ void main()
 	}
 
 	float res = apply_complex_sample(new, oldCx);
-	// imageStore(speckle_accumulation, coord, oldCx);
+	imageStore(speckle_accumulation, coord, oldCx);
 	// res = res / (res + 1);
 	//tonemapping
 	res = 1.f - exp(-res);
