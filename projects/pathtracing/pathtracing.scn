@@ -1,5 +1,5 @@
 [Project]
-	modules     = object_loading pathtracing;
+	modules     = object_loading raytracing pathtracing;
 	rendergraph = rendergraphs/pathtracing.rg;
 
 [Scene]
