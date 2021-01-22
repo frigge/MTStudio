@@ -57,7 +57,7 @@
 		                 common_state:compute
 		                 spectral_settings/waveoptic_settings:compute;
 		storagebuffers = lights:compute
-		                 spectral_settings/spectral_lights
+		                 spectral_settings/spectral_lights:compute
 						 spectral_settings/aperture_settings:compute; #5
 		storageimages  = gbuffer/position:compute
 		                 gbuffer/normal:compute

@@ -79,6 +79,8 @@ void main()
 	                       phase_shift,
 	                       wavelength);
 
+	wavelength = spectral_lights[0].wavelength_mean;
+
 	float wavelength_scale = 1.f / pow(10, 5);
 	vec2  aperture_size =
 	    vec2(aperture_settings.width, aperture_settings.height) *
@@ -134,10 +136,10 @@ void main()
 			    // std_light.d + distance(p.xyz, virtual_slit_pos));
 			    distance(p.xyz, virtual_slit_pos));
 
-			// cx += compute_complex_intensity(
-			// 	wavelength,
-			// 	phase_shift,
-			// 	reference_light.dir.w);
+			cx += compute_complex_intensity(
+				wavelength,
+				phase_shift,
+				reference_light.dir.w);
 		}
 
 		new += cx;
