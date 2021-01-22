@@ -148,7 +148,7 @@ void init_eikonal_renderer(App &               app,
 
 			uint32_t queueIdx = graph.createRenderQueue("wavefront_vis/init");
 			RenderQueueElement &e = graph.queues[queueIdx];
-			renderer.executeQueue(cmd.cmd, e, idx);
+			renderer.executeQueue(cmd.cmd, e);
 
 			eikonal_initialized = true;
 		}
@@ -184,7 +184,7 @@ void init_eikonal_renderer(App &               app,
 			last_step_time = int(time);
 			uint32_t queueIdx = graph.createRenderQueue("wavefront_vis/step");
 			RenderQueueElement &e = graph.queues[queueIdx];
-			renderer.executeQueue(cmd.cmd, e, idx);
+			renderer.executeQueue(cmd.cmd, e);
 			for (auto bufferNodeName :
 			     {"wavefront_vis/wavefront", "wavefront_vis/normals"}) {
 				auto &buffer = graph.getBufferNode(bufferNodeName).buffers[0];

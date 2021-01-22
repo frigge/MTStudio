@@ -23,7 +23,7 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	auto &roughnessBufferNode = graph.getBufferNode(str.begin());
 
 	uint32_t objectCnt =
-	    assetNode.objects.meshData.perObject.firstVertex.size();
+	    assetNode.objects.meshData.perMesh.firstVertex.size();
 	albedoBufferNode.size  = sizeof(glm::vec4) * objectCnt;
 	roughnessBufferNode.size  = sizeof(float) * objectCnt;
 	albedoBufferNode.create(&graph, &renderer);
@@ -38,7 +38,7 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 		auto *       roughnessData = (float *)roughnessMapper.data;
 		for (uint32_t i = 0; i < objectCnt; ++i) {
 			uint32_t firstTriangle =
-			    assetNode.objects.meshData.perObject.firstIndex[i] / 3;
+			    assetNode.objects.meshData.perMesh.firstIndex[i] / 3;
 			uint32_t matIdx =
 			    assetNode.objects.meshData.perTriangle.materials[firstTriangle];
 			albedoData[i] =
@@ -116,9 +116,6 @@ void init_deferred_rendering(App &               app,
                              const SceneConfig & cfg)
 {
 	auto &scene = app.scenes[app.active_scene];
-
-	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
-	auto &meshData = sceneAssetNode.objects.meshData;
 
 	auto &camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(

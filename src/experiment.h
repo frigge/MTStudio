@@ -70,8 +70,14 @@ struct MT_DLL_EXPORT Experiment
 	uint64_t      load_time{0};
 };
 
-extern "C" void MT_DLL_EXPORT init_experiment(App &               app,
-                                              GLFWwindow *        window,
-                                              RenderGraph::Graph &graph,
-                                              Renderer &          renderer,
-                                              const SceneConfig & cfg);
+extern "C" {
+void MT_DLL_EXPORT init_experiments(App &               app,
+                                    GLFWwindow *        window,
+                                    RenderGraph::Graph &graph,
+                                    Renderer &          renderer,
+                                    const SceneConfig & cfg);
+
+void MT_DLL_EXPORT load_experiments(App &              app,
+                                    Array<String> &    searchpaths,
+                                    const SceneConfig &cfg);
+}

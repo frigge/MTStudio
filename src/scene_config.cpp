@@ -9,7 +9,7 @@ void initTextures(RenderGraph::Graph &     graph,
                   RenderGraph::ImageNode & specularTexturesNode,
                   RenderGraph::BufferNode &txIndicesBufferNode)
 {
-	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+	auto  objCnt = assetNode.objects.meshData.perMesh.firstIndex.size();
 
 	struct TextureIdx
 	{
@@ -27,7 +27,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	for (int i = 0; i < objCnt; ++i) {
 		auto matIdx =
 		    assetNode.objects.meshData.perTriangle
-		        .materials[assetNode.objects.meshData.perObject.firstIndex[i] /
+		        .materials[assetNode.objects.meshData.perMesh.firstIndex[i] /
 		                   3];
 
 		if (matIdx < materialToObjectMapping.size())
@@ -193,7 +193,7 @@ void loadScene(Scene &             scene,
 	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
 
 	auto &meshData = assetNode.objects.meshData;
-	auto  objCnt = meshData.perObject.firstIndex.size();
+	auto  objCnt = meshData.perMesh.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&graph, &renderer);
 
@@ -201,7 +201,7 @@ void loadScene(Scene &             scene,
 		BufferMapper mapper(transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			data[i] = meshData.perObject.transformations[i];
+			data[i] = meshData.perMesh.transformations[i];
 			// data[i] = glm::mat4(1);
 		}
 	}
@@ -215,10 +215,10 @@ void loadScene(Scene &             scene,
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
-					   meshData.perObject.names[i].c_str(),
+					   meshData.perMesh.names[i].c_str(),
 					   SceneObjectType::MESH,
 					   i,
-					   meshData.perObject.transformations[i]);
+					   meshData.perMesh.transformations[i]);
 		}
 	}
 	
