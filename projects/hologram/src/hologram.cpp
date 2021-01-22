@@ -72,10 +72,10 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	    app.reset |= ImGui::DragInt("N Hologram Positions",
-	                                &settings.gpu.n_hologram_points,
-	                                1,
-	                                0,
-	                                MAX_HOLOGRAM_POINTS);
+	    // app.reset |= ImGui::DragInt("N Hologram Positions",
+	    //                             &settings.gpu.n_hologram_points,
+	    //                             1,
+	    //                             0,
+	    //                             MAX_HOLOGRAM_POINTS);
 }
 }
