@@ -15,10 +15,6 @@ layout (local_size_x = 64) in;
 layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
-
-	vec4  hologram_pos[MAX_HOLOGRAM_POINTS];
-	int   n_hologram_points;
-	int   aperture_samples;
 }
 settings;
 
@@ -103,8 +99,7 @@ void main()
 	Light reference_light = standard_light(point_light, aperture_p);
 
 	vec2 new = vec2(0);
-	// for (int j = 0; j < settings.n_hologram_points; ++j) {
-	{
+	for (int j = 0; j < settings.n_hologram_points; ++j) {
 		if (settings.n_hologram_points > 0)
 			px_seed = px_seed % settings.n_hologram_points;
 

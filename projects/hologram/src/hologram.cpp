@@ -4,10 +4,13 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#define MAX_HOLOGRAM_POINTS 1024
+
 namespace
 {
 struct
 {
+	int n_hologram_points{0};
 } settings;
 }  // namespace
 
@@ -69,5 +72,10 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	    app.reset |= ImGui::DragInt("N Hologram Positions",
+	                                &settings.gpu.n_hologram_points,
+	                                1,
+	                                0,
+	                                MAX_HOLOGRAM_POINTS);
 }
 }

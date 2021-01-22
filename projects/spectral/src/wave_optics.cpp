@@ -34,8 +34,6 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
-#define MAX_HOLOGRAM_POINTS 1024
-
 struct alignas(16) ShaderSettings
 {
 	SpectralSettings spectral;

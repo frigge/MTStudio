@@ -49,8 +49,6 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
-#define MAX_HOLOGRAM_POINTS 1024
-
 struct alignas(16) ShaderSettings
 {
 	SpectralSettings spectral;
@@ -564,11 +562,6 @@ void init_double_slit_test(App &               app,
 			 //     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
 			 //                  ImVec2(256, 256));
 
-			 //     app.reset |= ImGui::DragInt("N Hologram Positions",
-			 //                                 &settings.gpu.n_hologram_points,
-			 //                                 1,
-			 //                                 0,
-			 //                                 MAX_HOLOGRAM_POINTS);
 		     // }
 		     if (app.active_scene == 1  && app.reset) {
 				 // enable_hologram_cdf_computation(graph, renderer, true);
