@@ -73,7 +73,7 @@ void update(App &               app,
             float               delta)
 {
 	    app.reset |= ImGui::DragInt("N Hologram Positions",
-	                                &settings.gpu.n_hologram_points,
+	                                &settings.n_hologram_points,
 	                                1,
 	                                0,
 	                                MAX_HOLOGRAM_POINTS);

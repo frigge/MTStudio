@@ -15,6 +15,7 @@ layout (local_size_x = 64) in;
 layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
+	int n_hologram_points;
 }
 settings;
 
