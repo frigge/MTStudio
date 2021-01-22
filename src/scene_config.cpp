@@ -325,15 +325,39 @@ void downloadImage(const Renderer &renderer,
 		case VK_FORMAT_R8G8B8A8_UNORM:
 			size_per_pixel = sizeof(char) * 4;
 			break;
+		case VK_FORMAT_R8_UNORM:
+			size_per_pixel = sizeof(char) * 1;
+			break;
+		case VK_FORMAT_R16G16B16A16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 4;
+			break;
 		case VK_FORMAT_R32G32B32A32_SFLOAT:
 			size_per_pixel = sizeof(float) * 4;
+			break;
+		case VK_FORMAT_R32G32B32_SFLOAT:
+			size_per_pixel = sizeof(float) * 3;
+			break;
+		case VK_FORMAT_R32G32_SFLOAT:
+			size_per_pixel = sizeof(float) * 2;
 			break;
 		case VK_FORMAT_R32_SFLOAT:
 			size_per_pixel = sizeof(float) * 1;
 			break;
+		case VK_FORMAT_D32_SFLOAT:
+			size_per_pixel = sizeof(float) * 1;
+			break;
+		case VK_FORMAT_R16G16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 2;
+			break;
+		case VK_FORMAT_R16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 1;
+			break;
 		case VK_FORMAT_R16_UINT:
 			size_per_pixel = sizeof(uint16_t) * 1;
 			break;
+	default:
+		fprintf(stderr, "not implemented\n");
+		exit(EXIT_FAILURE);
 	}
 
 	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},

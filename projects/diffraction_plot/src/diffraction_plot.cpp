@@ -80,6 +80,7 @@ void recalc() {
 	}
 }
 
+plot_curves_fn plot_curves;
 
 void init(App &               app,
           GLFWwindow *        window,
@@ -89,31 +90,8 @@ void init(App &               app,
 
 {
 	auto &experiment = app.experiments[app.experimentMap["imgui_plot"]];
-    auto plotCurves = experiment.get_proc_addr<plot_curves_fn>("plot_curves");
+    plot_curves = experiment.get_proc_addr<plot_curves_fn>("plot_curves");
     recalc();
-	app.gui_callbacks.push_back({
-	    [&app, plotCurves](){
-          ImGui::SetNextWindowDockID(app.dockspace_id );
-          if (ImGui::Begin("Diffraction Plot"))
-          {
-              glm::vec2 plot_size = ImVec2(0, ImGui::GetContentRegionAvail().x);
-              ImGui::Dummy({ImGui::CalcItemWidth(), ImGui::CalcItemWidth()});
-
-              ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-              ImGui::RenderFrame(
-                  rect.Min, rect.Max, IM_COL32(50, 50, 50, 255), true, false);
-              Array<Plot> plots;
-              plots.add({ArrayView<float>(real), IM_COL32(255, 50, 50, 255)});
-              plots.add({ArrayView<float>(imaginary), IM_COL32(50, 255, 50, 255)});
-              plots.add({ArrayView<float>(radiance), IM_COL32(255, 255, 255, 255)});
-			  plots.add({ArrayView<float>(xAxis), IM_COL32(255,255,255,200)});
-			  plotCurves(plots);
-          }
-          ImGui::End();
-		  return true;
-	    },
-	    GuiCallbackType::CUSTOM
-	});
 	app.gui_callbacks.push_back({
         []() {
         bool changed = false;
@@ -137,6 +115,21 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::SetNextWindowDockID(app.dockspace_id);
+	if (ImGui::Begin("Diffraction Plot")) {
+		glm::vec2 plot_size = ImVec2(0, ImGui::GetContentRegionAvail().x);
+		ImGui::Dummy({ImGui::CalcItemWidth(), ImGui::CalcItemWidth()});
 
+		ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+		ImGui::RenderFrame(
+		    rect.Min, rect.Max, IM_COL32(50, 50, 50, 255), true, false);
+		Array<Plot> plots;
+		plots.add({ArrayView<float>(real), IM_COL32(255, 50, 50, 255)});
+		plots.add({ArrayView<float>(imaginary), IM_COL32(50, 255, 50, 255)});
+		plots.add({ArrayView<float>(radiance), IM_COL32(255, 255, 255, 255)});
+		plots.add({ArrayView<float>(xAxis), IM_COL32(255, 255, 255, 200)});
+		plot_curves(plots);
+	}
+	ImGui::End();
 }
 }

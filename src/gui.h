@@ -47,5 +47,3 @@ bool MT_DLL_EXPORT draw_3d_pos(const char *label,
                                glm::vec4   pos,
                                bool        selected,
                                bool *      hovered);
-
-bool MT_DLL_EXPORT picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale);

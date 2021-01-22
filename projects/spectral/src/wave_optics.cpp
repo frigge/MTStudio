@@ -34,8 +34,6 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
-#define MAX_HOLOGRAM_POINTS 1024
-
 struct alignas(16) ShaderSettings
 {
 	SpectralSettings spectral;
@@ -127,10 +125,13 @@ void init(App &               app,
 	apertureSettingsNode.size += sizeof(Aperture);
 
 	if (graph.bufferNodeMap.contains("spectral_settings/spectral_lights")) {
-		auto &lightBufferNode = graph.getBufferNode("spectral_settings/spectral_lights");
+		auto &lightBufferNode =
+		    graph.getBufferNode("spectral_settings/spectral_lights");
 		lightBufferNode.size  = sizeof(SpectralLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
-		{
+		//buffers might still be empty if lightBufferNode is not in use and thus has no usageflags
+		//TODO might check that explicitly ...
+		if (!lightBufferNode.buffers.empty()) {
 			BufferMapper   mapper(lightBufferNode.buffers[0]);
 			SpectralLight *data = (SpectralLight *)mapper.data;
 			for (int i = 0; i < MAX_LIGHTS; ++i) { data[i] = SpectralLight(); }

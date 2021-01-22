@@ -5,7 +5,6 @@ add_experiment(double_slit
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_diffraction.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffraction_spheremap.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/frauenhofer_diffraction.comp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/specle_aperture.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pdf_from_visible_geometry.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/gabor_kernel_test.comp)
 

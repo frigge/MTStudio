@@ -272,6 +272,8 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
 
+	app.selected_output = imageNode.name;
+
 	ImGui::Columns(3, nullptr, false);
 	int baselvl = imgMeta.baseMipLevel;
 	if (ImGui::DragInt("Mip Level", &baselvl, 1, 0, imageNode.levels - 1)) {
@@ -509,15 +511,15 @@ void apply_transforms_to_leafs(App &               app,
 	// until here <==
 }
 
-bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scale)
+bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	glm::vec2 px = ImGui::GetMousePos();
-	glm::vec2 viewport_origin = ImGui::GetItemRectMin();
-	glm::vec2 cursor = px - viewport_origin;
-	auto objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
-	auto &objectIdxImg = graph.imageStore[objectIdxImageNode.idx[0]];
-	auto &scene = app.scenes[app.active_scene];
-	cursor *= 1.f/scale;
+	Vec2f px                 = ImGui::GetMousePos();
+	Vec2f cursor             = px - app.viewport_origin;
+	auto  objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
+	auto &objectIdxImg       = graph.imageStore[objectIdxImageNode.idx[0]];
+	auto &scene              = app.scenes[app.active_scene];
+
+	cursor *= 1.f/app.viewport_image_scale;
 	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
 	    cursor.y >= objectIdxImg.height) {
 		scene.commonGPUState.object_under_mouse = ~0u;
@@ -528,7 +530,7 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 	downloadImage(renderer,
 	              objectIdxImg,
 	              objectIdx.begin(),
-	              glm::ivec2(cursor),
+	              glm::ivec2(cursor.x, cursor.y),
 	              glm::ivec2(1));
 	uint32_t idx = objectIdx[0] - 1;
 
@@ -539,7 +541,7 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer, float scal
 		const char *name = scene.names[object.nameIdx].begin();
 		auto *      drawList = ImGui::GetWindowDrawList();
 		auto        color    = IM_COL32(170, 170, 255, 255);
-		drawList->AddText(px + glm::vec2(0, -20), color, name);
+		drawList->AddText(px + Vec2f(0, -20), color, name);
 		scene.commonGPUState.object_under_mouse = objectIdx[0];
 		if (ImGui::IsItemClicked()) {
 			scene.commonGPUState.current_selection = idx;
@@ -582,12 +584,12 @@ bool common_viewport_gui(App &               app,
 
 	glm::vec2 scale(windowSize.x / width, windowSize.y / height);
 
-	float final_scale = scale.x;
+	app.viewport_image_scale = scale.x;
 	if (scale.x > scale.y) {
-		final_scale = scale.y;
+		app.viewport_image_scale = scale.y;
 	} 
-	width  = original_width  * final_scale;
-	height = original_height * final_scale;
+	width  = original_width  * app.viewport_image_scale;
+	height = original_height * app.viewport_image_scale;
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
@@ -604,13 +606,19 @@ bool common_viewport_gui(App &               app,
 
 	auto *drawList = ImGui::GetWindowDrawList();
 	String str;
-	str.format("%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i",
-	           imageNode.name.begin(),
-	           width,
-	           height,
-	           original_width,
-	           original_height,
-	           imageviewMeta.baseMipLevel);
+	app.viewport_origin = ImGui::GetItemRectMin();
+	auto cursor = ImGui::GetMousePos();
+	auto scaled_cursor = cursor / app.viewport_image_scale;
+	str.format(
+	    "%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i image scale: %f, "
+	    "cursor: (%f, %f), scaled cursor: (%f, %f)",
+	    imageNode.name.begin(),
+	    width, height,
+	    original_width, original_height,
+	    imageviewMeta.baseMipLevel,
+	    app.viewport_image_scale,
+	    cursor.x, cursor.y,
+	    scaled_cursor.x, scaled_cursor.y);
 	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
 
 	float aspect = cam.res.x / float(cam.res.y);
@@ -703,17 +711,13 @@ bool common_viewport_gui(App &               app,
 
 	}
 	if (!point_hovered) {
-		clicked_something = picking(app, graph, renderer, final_scale);
+		clicked_something = picking(app, graph, renderer);
 	}
 
 	app.reset |= ImGuizmo::IsUsing();
 
-	bool clicked = ImGui::IsItemClicked(0) && !(clicked_something || ImGuizmo::IsUsing());
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::VIEWPORT)
-			clicked = !cb.cb() && clicked;
-	}
-	return clicked;
+	return ImGui::IsItemClicked(0) &&
+	       !(clicked_something || ImGuizmo::IsUsing());
 }
 
 namespace
@@ -1032,10 +1036,6 @@ void drawGUI(App &               app,
 		if(cb.type == GuiCallbackType::PROPERTIES) cb.cb();
 	}
 	ImGui::End();
-
-	for (auto cb : app.gui_callbacks) {
-		if (cb.type == GuiCallbackType::CUSTOM) cb.cb();
-	}
 }
 
 extern "C" {
