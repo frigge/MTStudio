@@ -73,4 +73,5 @@
 
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;
-		size = 1024 1024;
+		per_swapchain_image          = false;
+		size                         = 1024 1024;

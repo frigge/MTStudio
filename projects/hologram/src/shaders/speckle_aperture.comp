@@ -90,7 +90,7 @@ void main()
 	mat4 aperture_trans = vp.view;
 
 	vec3 aperture_p =
-	    (aperture_trans * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
+	    (inverse(aperture_trans) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
 	// dvec3 virtual_slit_pos =
 	//     dmat4(inverse(vp.view)) * dvec4(point_on_slit, 1)  +
 	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI *
@@ -101,7 +101,8 @@ void main()
 	Light reference_light = standard_light(point_light, aperture_p);
 
 	vec2 new = vec2(0);
-	for (int j = 0; j < settings.n_hologram_points; ++j) {
+	// for (int j = 0; j < max(1, settings.n_hologram_points); ++j) {
+	{
 		if (settings.n_hologram_points > 0)
 			px_seed = px_seed % settings.n_hologram_points;
 

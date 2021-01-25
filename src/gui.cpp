@@ -570,10 +570,10 @@ bool common_viewport_gui(App &               app,
 	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
 	const auto &cam = app.cameras[camIdx];
 
-	if (descriptorSetNode.name == "imgui/output") {
-		width  = cam.res.x;
-		height = cam.res.y;
-	}
+	// if (descriptorSetNode.name == "imgui/output") {
+	// 	width  = cam.res.x;
+	// 	height = cam.res.y;
+	// }
 	uint32_t original_width  = width;
 	uint32_t original_height = height;
 
