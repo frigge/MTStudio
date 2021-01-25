@@ -1,6 +1,7 @@
 #include "glm_include.h"
 #include "rendergraph.h"
 
+#include "../../spectral/src/wave_optics.h"
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
@@ -64,6 +65,9 @@ void init(App &               app,
 	gbufferRPNode.width     = apertureImageNode.width;
 	gbufferRPNode.height    = apertureImageNode.height;
 	gbufferRPNode.inherit_swapchain_resolution = false;
+
+	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
+	settingsNode.size += sizeof(settings);
 }
 
 void update(App &               app,
@@ -72,10 +76,20 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	    app.reset |= ImGui::DragInt("N Hologram Positions",
-	                                &settings.n_hologram_points,
-	                                1,
-	                                0,
-	                                MAX_HOLOGRAM_POINTS);
+	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Hologram")) {
+		app.reset |= ImGui::DragInt("N Hologram Positions",
+		                            &settings.n_hologram_points,
+		                            1,
+		                            0,
+		                            MAX_HOLOGRAM_POINTS);
+		}
+	ImGui::End();
+
+	{
+		BufferMapper mapper(settingsNode.buffers[idx]);
+		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
+	}
 }
 }

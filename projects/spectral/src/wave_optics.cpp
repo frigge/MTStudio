@@ -34,16 +34,11 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
-struct alignas(16) ShaderSettings
-{
-	SpectralSettings spectral;
-};
-
 struct Settings
 {
-	ShaderSettings gpu;
-	Aperture       gpu_aperture_settings;
-	bool           symmetric_aperture{true};
+	SpectralSettings gpu;
+	Aperture         gpu_aperture_settings;
+	bool             symmetric_aperture{true};
 } settings;
 }
 
@@ -87,7 +82,7 @@ void spectral_gui(App &                    app,
 			                       0.0f,
 			                       0.3f);
 			app.reset |= ImGui::SliderInt(
-			    "wave_samples", &settings.gpu.spectral.wave_samples, 0, 64);
+			    "wave_samples", &settings.gpu.wave_samples, 0, 64);
 		}
 	}
 }
@@ -119,7 +114,7 @@ void init(App &               app,
 	}
 
 	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
-	settingsNode.size += sizeof(ShaderSettings);
+	settingsNode.size += sizeof(settings.gpu);
 
 	auto &apertureSettingsNode = graph.getBufferNode("spectral_settings/aperture_settings");
 	apertureSettingsNode.size += sizeof(Aperture);
@@ -139,7 +134,7 @@ void init(App &               app,
 		app.gui_callbacks.push_back(
 		    {[&renderer, &graph, &app, &lightBufferNode]() {
 			     spectral_gui(
-			         app, renderer, lightBufferNode, settings.gpu.spectral);
+			         app, renderer, lightBufferNode, settings.gpu);
 			     return false;
 		     },
 		     GuiCallbackType::PROPERTIES});
@@ -155,7 +150,7 @@ void update(App &               app,
 	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	{
 		BufferMapper mapper(settingsNode.buffers[idx]);
-		std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
+		std::memcpy(mapper.data, &settings, sizeof(settings.gpu));
 	}
 }
 }
