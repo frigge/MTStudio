@@ -290,7 +290,7 @@ void updateCameraBuffer(App &               app,
                         const Camera &      cam,
                         uint32_t            idx)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
 
@@ -479,7 +479,7 @@ void remove_object(Scene &scene, const String &name)
 //@EXERCISE_FN 03
 glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 {
-	auto &    scene  = app.scenes[app.active_scene];
+	auto &    scene  = app.scenes.sub(app.active_scene);
 	auto *    object = &scene.objects[objIdx];
 	glm::mat4 localToWorld(1);
 
@@ -501,7 +501,7 @@ glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
 	assert(childIdx != parentIdx);
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &child  = scene.objects[childIdx];
 
 	if (child.parentIdx < ~0u) {

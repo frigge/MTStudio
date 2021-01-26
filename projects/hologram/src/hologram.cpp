@@ -52,7 +52,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	add_point_light(app.scenes[0],
+	auto &scene = app.scenes.get("hologram");
+	add_point_light(scene,
 	                graph,
 	                renderer,
 	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
@@ -69,7 +70,6 @@ void init(App &               app,
 	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(settings);
 
-	auto &scene = app.scenes[app.active_scene];
 	auto &cam   = app.cameras[scene.camIdx];
 	cam.res     = glm::ivec2(apertureImageNode.width, apertureImageNode.height);
 	auto &obj = scene.objects[cam.objIdx];

@@ -1,7 +1,7 @@
 [Project:hologram]
-	modules     = hologram
+	modules     = object_loading
+	              hologram
 	              viewport_picker
-	              object_loading
 	              cdf_computation
 	              spectral
 	              aperture;

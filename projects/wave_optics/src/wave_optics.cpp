@@ -33,7 +33,7 @@ void spectral_gui(App &                    app,
 		exit(EXIT_FAILURE);
 	}
 	// if (ImGui::CollapsingHeader("Spectral Light Settings")) {
-	// 	auto &scene = app.scenes[app.active_scene];
+	// 	auto &scene = app.scenes.sub(app.active_scene);
 	// 	app.reset |= ImGui::SliderInt("phase_bins", &spectral.phase_bins, 1, 8);
 	// 	app.reset |= ImGui::DragInt(
 	// 	    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);

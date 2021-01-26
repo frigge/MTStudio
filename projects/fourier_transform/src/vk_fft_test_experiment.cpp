@@ -309,7 +309,7 @@ void update(App &               app,
 		std::memcpy(mapper.data, &radianceSettings, sizeof(radianceSettings));
 	}
 
-	auto s = app.scenes[app.active_scene].commonGPUState.s;
+	auto s = app.scenes.sub(app.active_scene).commonGPUState.s;
 	bool enabled_changed =
 	    RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	enabled_changed |= RenderGraph::enable_renderpass(

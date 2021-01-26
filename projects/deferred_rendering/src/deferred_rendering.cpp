@@ -54,7 +54,7 @@ void material_gui(App &               app,
                   Renderer &          renderer,
                   const char *        material_module_path)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	auto idx = scene.commonGPUState.current_selection;
 	if (idx == ~0u) return;
 
@@ -115,7 +115,7 @@ void init_deferred_rendering(App &               app,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 
 	auto &camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(

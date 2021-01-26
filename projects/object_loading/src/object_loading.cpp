@@ -35,6 +35,19 @@ void init(App &               app,
 	bool recenter = false;
 	for (auto node : cfg.nodes) {
 		if (node.type_string != "Scene") continue;
+		auto sceneIdx = app.scenes.list.size();
+		app.scenes.insert(node.name, Scene());
+		auto &scene = app.scenes.sub(sceneIdx);
+		scene.modulePath = "scene_geometry";
+		scene.camIdx     = 0;
+
+		add_camera(app,
+		           scene,
+		           Camera(),
+		           glm::inverse(glm::lookAt(
+		               glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0,
+		               1, 0))));
+
 		for (auto kv : node.settings) {
 			if (kv.key == "geometry") {
 				geometryFile = kv.value;
@@ -45,7 +58,7 @@ void init(App &               app,
 		}
 	}
 	if (!geometryFile.empty())
-		loadScene(app.scenes[app.active_scene],
+		loadScene(app.scenes.list[app.active_scene],
 		          graph,
 		          renderer,
 		          "scene",

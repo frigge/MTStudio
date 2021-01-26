@@ -349,7 +349,7 @@ void common_properties_gui(App &               app,
                            float               delta)
 {
 	static bool pause_at_powers_of_two{false};
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (pause_at_powers_of_two && !app.paused) {
 		uint32_t x = scene.commonGPUState.s;
 		pause_rendering(app, graph, renderer, !(x & (x - 1)));
@@ -459,7 +459,7 @@ void apply_transforms_to_leafs(App &               app,
                                PointLight *        pointLights,
                                glm::mat4           trans)
 {
-	Scene &scene = app.scenes[app.active_scene];
+	Scene &scene = app.scenes.sub(app.active_scene);
 	auto &object = scene.objects[objIdx];
 	auto &objectTrans = scene.transformations[object.transformationIdx];
 
@@ -517,7 +517,7 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	Vec2f cursor             = px - app.viewport_origin;
 	auto  objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
 	auto &objectIdxImg       = graph.imageStore[objectIdxImageNode.idx[0]];
-	auto &scene              = app.scenes[app.active_scene];
+	auto &scene              = app.scenes.sub(app.active_scene);
 
 	cursor *= 1.f/app.viewport_image_scale;
 	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
@@ -567,7 +567,7 @@ bool common_viewport_gui(App &               app,
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
 
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	uint32_t camIdx = app.scenes.sub(app.active_scene).camIdx;
 	const auto &cam = app.cameras[camIdx];
 
 	// if (descriptorSetNode.name == "imgui/output") {
@@ -625,7 +625,7 @@ bool common_viewport_gui(App &               app,
 	glm::mat4 proj =
 	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	auto view = glm::inverse(
 	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
 	bool clicked_something{false};
@@ -734,7 +734,7 @@ void draw_outliner_nodes(App &                  app,
                          const Array<uint32_t> &nodes,
                          const String &         filter)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	for (uint32_t i : nodes) {
 		const auto &object = scene.objects[i];
 		StringView  name   = scene.names[object.nameIdx];
@@ -773,10 +773,10 @@ void draw_outliner_nodes(App &                  app,
 
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	String scene_path = (app.scenes[app.active_scene].modulePath + "/scene").build();
+	String scene_path = (app.scenes.sub(app.active_scene).modulePath + "/scene").build();
 	static Array<const char *> scenes;
 	if (scenes.empty()) {
-		for (const Scene &scene : app.scenes) {
+		for (const Scene &scene : app.scenes.list) {
 			scenes.add(scene.modulePath.begin());
 		}
 	}
@@ -784,7 +784,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::Begin("Outliner");
 	ImGui::Combo("Active Scene", (int*)&app.active_scene, scenes.begin(), scenes.size());
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (ImGui::Button("Add Empty")) {
 		add_object(scene, "Empty");
 	}
@@ -1010,7 +1010,7 @@ void draw_viewport(App &               app,
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (viewport_clicked) {
 		if (scene.commonGPUState.current_selection < ~0u)
 			scene.commonGPUState.current_selection = ~0u;
@@ -1074,7 +1074,7 @@ void captureMouse(App &app, GLFWwindow *window)
 {
 	app.state.mouse.pressed              = false;
 	app.state.mouse.captured             = true;
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	scene.commonGPUState.current_selection = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }

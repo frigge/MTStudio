@@ -170,8 +170,8 @@ struct App
 	bool           reset{true};
 	bool           paused{false};
 
-	Array<Scene>  scenes;
-	Array<Camera> cameras;
+	ordered_hashmap<String, Scene> scenes;
+	Array<Camera>                  cameras;
 
 	int active_scene{0};
 

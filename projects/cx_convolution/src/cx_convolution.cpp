@@ -25,7 +25,7 @@ void init_gabor_kernel_test(App &               app,
 	auto &gaborSettingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 
 	gaborSettingsNode.size = sizeof(settings);
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	// uint32_t lightIdx = scene.objects.size();
 	// add_point_light(scene,
 	//                 graph,
@@ -90,7 +90,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto s = app.scenes[app.active_scene].commonGPUState.s;
+	auto s = app.scenes.sub(app.active_scene).commonGPUState.s;
 	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	enabled_changed |= RenderGraph::enable_renderpass(
 	    graph, renderer, "cx_convolution/update/rp", s > 0 && s < settings.max_steps);

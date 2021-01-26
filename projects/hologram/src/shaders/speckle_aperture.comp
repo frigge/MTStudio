@@ -76,18 +76,13 @@ void main()
 	                       phase_shift,
 	                       wavelength);
 
-	wavelength = spectral_lights[0].wavelength_mean;
-
 	float wavelength_scale = 1.f / pow(10, 6);
-	// float wavelength_scale = 1.f;
+	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
 	vec2  aperture_size =
 	    vec2(aperture_settings.width, aperture_settings.height) *
 	    wavelength_scale;
-
-	mat4 aperture_trans = vp.view;
-
 	vec3 aperture_p =
-	    (inverse(aperture_trans) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
+	    (inverse(vp.view) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
 
 	Light reference_light = standard_light(point_light, aperture_p);
 
@@ -107,7 +102,7 @@ void main()
 		vec4 p = imageLoad(position, sample_coord);
 		Light std_light = standard_light(point_light, p.xyz);
 
-		imageStore(result, sample_coord, vec4(1));
+		// imageStore(result, sample_coord, vec4(1));
 
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
@@ -127,8 +122,7 @@ void main()
 
 	float res = apply_complex_sample(new, oldCx);
 	imageStore(speckle_accumulation, coord, oldCx);
-	// res = res / (res + 1);
 	//tonemapping
 	res = 1.f - exp(-res);
-	// imageStore(result, coord, vec4(res));
+	imageStore(result, coord, vec4(res));
 }
