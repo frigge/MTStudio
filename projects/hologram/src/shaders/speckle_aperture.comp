@@ -47,7 +47,7 @@ void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
 	ivec2 size = imageSize(result).xy;
-	if (idx > size.x * size.y) return;
+	if (idx >= size.x * size.y) return;
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = vec2(coord) / vec2(size);
@@ -78,35 +78,26 @@ void main()
 
 	wavelength = spectral_lights[0].wavelength_mean;
 
-	float wavelength_scale = 1.f / pow(10, 5);
+	float wavelength_scale = 1.f / pow(10, 6);
+	// float wavelength_scale = 1.f;
 	vec2  aperture_size =
 	    vec2(aperture_settings.width, aperture_settings.height) *
 	    wavelength_scale;
 
-	// mat4 aperture_trans = mat4(aperture_settings.right,
-	//                              aperture_settings.up,
-	//                              aperture_settings.normal,
-	//                              aperture_settings.pos);
 	mat4 aperture_trans = vp.view;
 
 	vec3 aperture_p =
 	    (inverse(aperture_trans) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
-	// dvec3 virtual_slit_pos =
-	//     dmat4(inverse(vp.view)) * dvec4(point_on_slit, 1)  +
-	//           dvec3(vp.view[2].xyz) * (slit_size.x / (2.f * tan(PI *
-	//           0.125)));
-
-	vec3 virtual_slit_pos = aperture_p;
 
 	Light reference_light = standard_light(point_light, aperture_p);
 
 	vec2 new = vec2(0);
 	// for (int j = 0; j < max(1, settings.n_hologram_points); ++j) {
 	{
+		px_seed = wang_hash(px_seed);
+
 		if (settings.n_hologram_points > 0)
 			px_seed = px_seed % settings.n_hologram_points;
-
-		px_seed = wang_hash(px_seed);
 
 		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 		rand = importance_sample(aperture_cdf_image, rand).xy;
@@ -116,13 +107,14 @@ void main()
 		vec4 p = imageLoad(position, sample_coord);
 		Light std_light = standard_light(point_light, p.xyz);
 
+		imageStore(result, sample_coord, vec4(1));
+
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
 			cx = compute_complex_intensity(
 			    wavelength,
 			    phase_shift,
-			    // std_light.d + distance(p.xyz, virtual_slit_pos));
-			    distance(p.xyz, virtual_slit_pos));
+			    distance(p.xyz, aperture_p));
 
 			cx += compute_complex_intensity(
 				wavelength,
@@ -138,5 +130,5 @@ void main()
 	// res = res / (res + 1);
 	//tonemapping
 	res = 1.f - exp(-res);
-	imageStore(result, coord, vec4(res));
+	// imageStore(result, coord, vec4(res));
 }

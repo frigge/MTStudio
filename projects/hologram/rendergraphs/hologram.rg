@@ -75,3 +75,4 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		size                         = 1024 1024;
+		format                       = rgba32;
