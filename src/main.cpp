@@ -341,9 +341,6 @@ int main(int argc, char **argv)
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
-		auto width         = renderer.ctx.swapchain.width;
-		auto height        = renderer.ctx.swapchain.height;
-		app.cameras[0].res = glm::ivec2(width, height);
 
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(

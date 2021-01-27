@@ -12,6 +12,7 @@
 [Scene]
 	# geometry = ../resources/plane.obj;
 	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
 
 [Hologram:hologram]
 	path = ../resources/smiley.obj;

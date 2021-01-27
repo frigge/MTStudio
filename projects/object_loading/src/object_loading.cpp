@@ -41,12 +41,16 @@ void init(App &               app,
 		scene.modulePath = "scene_geometry";
 		scene.camIdx     = 0;
 
-		add_camera(app,
-		           scene,
-		           Camera(),
-		           glm::inverse(glm::lookAt(
-		               glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0,
-		               1, 0))));
+		add_camera(
+		    app,
+		    scene,
+		    Camera(),
+		    glm::inverse(glm::lookAt(
+		        glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
+
+		auto width             = renderer.ctx.swapchain.width;
+		auto height            = renderer.ctx.swapchain.height;
+		app.cameras.last().res = glm::ivec2(width, height);
 
 		for (auto kv : node.settings) {
 			if (kv.key == "geometry") {

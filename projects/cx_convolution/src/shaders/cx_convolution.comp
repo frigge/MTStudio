@@ -122,8 +122,8 @@ void main()
 						sample_pos = importance_sample(
 						                 cdf_image, sample_uv, cdf_min, cdf_max)
 						                 .xy;
-					vec3  aperture_p = vec3(random_sample_rectangular_slit(
-                        sample_pos, aperture_scale));
+					vec3 aperture_p =
+					    vec3(sample_rectangle(sample_pos, aperture_scale));
 					vec2  initialCx  = cx_texture(input_image, sample_pos).rg;
 					float d          = distance(aperture_p, destination_point);
 
