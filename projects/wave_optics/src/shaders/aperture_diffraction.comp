@@ -89,139 +89,171 @@ void main()
 
 	vec3 new_color = vec3(0);
 
-	vec3 aperture_normal = aperture_settings.normal.xyz * -1.f;
+	vec3 aperture_normal = aperture_settings.trans[2].xyz;
 
 	vec4 p = texelFetch(position, coord, 0);
 	vec3 n = normalize(texelFetch(normal, coord, 0).xyz);
 
-	if (p.a > 0.f) {
-		vec3 hitp = p.xyz;
+	// if (p.a > 0.f) {
+	// 	vec3 hitp_to_aperture = aperture_settings.trans[3].xyz - p.xyz;
+	// 	Ray r = Ray(p.xyz, normalize(hitp_to_aperture));
 
-		vec3 hitp_to_aperture = aperture_settings.pos.xyz - hitp;
-		Ray r = Ray(hitp, normalize(hitp_to_aperture));
+	// 	float d = 100000.f;
+	// 	bool  hit = intersect(
+    //         Plane(aperture_settings.trans[3].xyz +
+    //                   aperture_normal * filter_settings.propagation_distance,
+    //               aperture_normal),
+    //         r,
+    //         d);
 
-		float d = 0;
-		bool hit = intersect(
-		    Plane(aperture_settings.pos.xyz +
-		              aperture_normal * filter_settings.propagation_distance,
-		          aperture_normal),
-		    r, d);
+	// 	if (!hit) return;
+	// 	vec3 point_on_filter_plane = r.o + d * r.dir;
 
-		// if (!hit) return;
-		vec3 point_on_filter_plane = r.o + d * r.dir;
+	// 	// float distance_to_aperture = length(hitp_to_aperture);
+	// 	// float flod = 1;
+	// 	// flod *= dot(hitp_to_aperture / distance_to_aperture, n);
+	// 	// flod *= min(log2(max(1, (distance_to_aperture - 1.f))) / 5.f, 1.f);
+	// 	// wavelength_scale *= pow(3, int(flod * settings.light.wave_magnitude));
 
-		float distance_to_aperture = length(hitp_to_aperture);
-		float flod = 1;
-		// flod *= dot(hitp_to_aperture / distance_to_aperture, n);
-		flod *= min(log2(max(1, (distance_to_aperture - 1.f))) / 5.f, 1.f);
-		wavelength_scale *= pow(3, int(flod * settings.light.wave_magnitude));
+	// 	wavelength *= wavelength_scale;
 
-		wavelength *= wavelength_scale;
+	// 	float value = 0.f;
+	// 	// for (int j = 0; j < settings.light.wave_samples; ++j) {
+	// 	int j = 0; {
+	// 		px_seed = int(wang_hash(uint(px_seed)));
 
-		Plane filtered_aperture_plane =
-		    Plane(aperture_settings.pos.xyz +
-		              aperture_settings.normal.xyz *
-		                  filter_settings.propagation_distance,
-		          aperture_settings.normal.xyz);
+	// 		vec2 aperture_size =
+	// 		    vec2(aperture_settings.width, aperture_settings.height) *
+	// 		    wavelength_scale;
 
-		float value = 0.f;
-		// for (int j = 0; j < settings.light.wave_samples; ++j) {
-		int j = 0; {
-			px_seed = int(wang_hash(uint(px_seed)));
+	// 		vec2 aperture_uv = (inverse(aperture_settings.trans) *
+	// 		                    vec4(point_on_filter_plane, 1))
+	// 		                       .xy /
+	// 		                   filter_settings.receiver_scale;
+	// 		aperture_uv += vec2(1);
+	// 		aperture_uv *= 0.5f;
 
-			vec2 aperture_size =
-			    vec2(aperture_settings.width, aperture_settings.height) *
-			    wavelength_scale;
+	// 		if (aperture_uv.x < 0 || aperture_uv.y < 0 || aperture_uv.x > 1 ||
+	// 		    aperture_uv.y > 1) {
+	// 			imageStore(output_image, coord, vec4(0));
+	// 			return;
+	// 		}
 
-			vec2 aperture_uv = point_on_filter_plane.xy  / filter_settings.receiver_scale;
+	// 		// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
 
-			aperture_uv += vec2(1);
-			aperture_uv *= 0.5f;
+	// 		// vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
 
-			if (aperture_uv.x < 0 || aperture_uv.y < 0 || aperture_uv.x > 1 ||
-			    aperture_uv.y > 1) {
-				imageStore(output_image, coord, vec4(0));
-				return;
-			}
+	// 		// sample_pos = mix(sample_pos,
+	// 		//                  important_sample_pos.xy,
+	// 		//                  float(aperture_settings.importance_sampling));
 
-			vec2 sample_pos = aperture_uv;
+	// 		vec3 aperture_p =
+	// 		    (aperture_settings.trans *
+	// 		     vec4(sample_rectangle(aperture_uv, aperture_size),
+	// 		          1))
+	// 		        .xyz;
 
-			// vec2 sample_pos = vec2(haltonFloat(0, aperture_seed.x), haltonFloat(1, aperture_seed.y));
+	// 		// float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
+	// 		float inv_aperture_sample_prob = 1.f;
+	// 		// inv_aperture_sample_prob *= aperture_size.x * aperture_size.y;
+	// 		// if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
+	// 		// 	inv_aperture_sample_prob = 0;
 
-			// vec3 important_sample_pos = importance_sample(aperture_cdf, sample_pos);
+	// 		Light l1 = standard_light(point_light, aperture_p.xyz);
+	// 		Light l2 = standard_light(
+	// 		    PointLight(vec4(aperture_p, 1), point_light.color), p.xyz);
 
-			// sample_pos = mix(sample_pos,
-			//                  important_sample_pos.xy,
-			//                  float(aperture_settings.importance_sampling));
+	// 		float len = l1.dir.w + l2.dir.w;
+	// 		float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
-			mat4 aperture_trans = mat4(aperture_settings.right,
-			                           aperture_settings.up,
-			                           aperture_settings.normal,
-			                           aperture_settings.pos);
+	// 		// vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
+	// 		vec2 new = cx_texture(aperture, aperture_uv).rg;
 
-			vec3 aperture_p =
-			    (aperture_trans * vec4(random_sample_rectangular_slit(
-			                                sample_pos, aperture_size),
-			                            1))
-			        .xyz;
+	// 		//phase modulation hologram
+	// 		// phase_shift += aperture_phase_shift;
 
-			// float inv_aperture_sample_prob = 1.f / important_sample_pos.z;
-			float inv_aperture_sample_prob = 1.f;
-			// inv_aperture_sample_prob *= aperture_size.x * aperture_size.y;
-			// if (isnan(inv_aperture_sample_prob) || isinf(inv_aperture_sample_prob))
-			// 	inv_aperture_sample_prob = 0;
+	// 		//random phase after diffuse scattering
+	// 		// phase_shift += randFloat(wang_hash(px_seed));
 
-			Light l1 = standard_light(point_light, aperture_p.xyz);
-			Light l2 = standard_light(
-			    PointLight(vec4(aperture_p, 1), point_light.color), hitp);
+	// 		// vec2 new =
+	// 		//     compute_complex_intensity(
+	// 		//         wavelength, phase_shift, len) *
+	// 		//     inclination *inv_aperture_sample_prob;
 
-			float len = l1.dir.w + l2.dir.w;
-			float inclination = max(0.f, dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
+	// 		//amplitude modulation
+	// 		vec2 unmodulated = new;
+	// 		// new = cx_mul(new, aperture_cx);
 
-			// vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
-			vec2 new = cx_texture(aperture, aperture_uv).rg;
+	// 		new = mix(
+	// 		    new, unmodulated, float(aperture_settings.importance_sampling));
+	// 		// new *= sqrt(lambert(vec3(l2.dir.xyz), n));
 
-			//phase modulation hologram
-			// phase_shift += aperture_phase_shift;
+	// 		float newvalue = apply_complex_sample(new, oldCx);
 
-			//random phase after diffuse scattering
-			// phase_shift += randFloat(wang_hash(px_seed));
+	// 		// value = (value * j + newvalue) / (j + 1);
+	// 		value = newvalue;
+	// 	}
+	// 	imageStore(phase_accumbuffer[phase_bin], coord, oldCx);
+	// 	Light std_point_light = standard_light(point_light, p.xyz);
 
-			// vec2 new =
-			//     compute_complex_intensity(
-			//         wavelength, phase_shift, len) *
-			//     inclination *inv_aperture_sample_prob;
+	// 	// float light_vis = 1.f - imageLoad(light_visibility, coord).r;
+	// 	float light_vis = 1;
 
-			//amplitude modulation
-			vec2 unmodulated = new;
-			// new = cx_mul(new, aperture_cx);
+	// 	// float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
+	// 	//                         (std_point_light.dir.w * std_point_light.dir.w);
+	// 	// vec2 new_direct = compute_complex_intensity(
+	// 	//     wavelength, phase_shift, std_point_light.dir.w);
+	// 	// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
 
-			new = mix(
-			    new, unmodulated, float(aperture_settings.importance_sampling));
-			// new *= sqrt(lambert(vec3(l2.dir.xyz), n));
+	// 	// value     = mix(diffuse_shading, value, light_vis);
+	// 	new_color = value * point_light.color.xyz;
 
-			float newvalue = apply_complex_sample(new, oldCx);
+	// }
+	// else {
+	// 	new_color = vec3(0.1); //background
+	// }
 
-			// value = (value * j + newvalue) / (j + 1);
-			value = newvalue;
-		}
-		imageStore(phase_accumbuffer[phase_bin], coord, oldCx);
-		Light std_point_light = standard_light(point_light, hitp);
+	Ray r = createCameraRay(vec2(coord), vec2(size), inverse(vp.view), inverse(vp.proj));
 
-		// float light_vis = 1.f - imageLoad(light_visibility, coord).r;
-		float light_vis = 1;
+	vec2 lfsize = vec2(filter_settings.receiver_scale) * 10;
+	mat3 m      = mat3(aperture_settings.trans);
+	Rect rect1 =
+	    Rect(Plane(aperture_settings.trans[3].xyz, m[2]), m[0], m[1], lfsize);
+	Rect rect2 = Rect(Plane(aperture_settings.trans[3].xyz +
+	                            aperture_settings.trans[2].xyz * 2,
+	                        m[2]),
+	                  m[0],
+	                  m[1],
+	                  lfsize);
 
-		// float diffuse_shading = lambert(std_point_light.dir.xyz, n) /
-		//                         (std_point_light.dir.w * std_point_light.dir.w);
-		// vec2 new_direct = compute_complex_intensity(
-		//     wavelength, phase_shift, std_point_light.dir.w);
-		// float diffuse_shading = dot(new_direct, new_direct) * lambert(std_point_light.dir.xyz, n);
+	uvec2 lfidx;
+	vec2  uv1, uv2;
+	vec4  view_weights;
+	ivec2 tileCnt = ivec2(17);
 
-		// value     = mix(diffuse_shading, value, light_vis);
-		new_color = value * point_light.color.xyz;
+	bool hit = intersect_lightfield(
+	    rect1, rect2, r, tileCnt, uv1, uv2, lfidx, view_weights);
+
+	new_color = vec3(.1);
+	if (hit) {
+		uint  lfi[4];
+		uvec2 lfidx0 = lfidx + uvec2(0, 0);
+		uvec2 lfidx1 = lfidx + uvec2(1, 0);
+		uvec2 lfidx2 = lfidx + uvec2(0, 1);
+		uvec2 lfidx3 = lfidx + uvec2(1, 1);
+		lfi[0]       = lfidx0.y * uint(tileCnt.x) + lfidx0.x;
+		lfi[1]       = lfidx1.y * uint(tileCnt.x) + lfidx1.x;
+		lfi[2]       = lfidx2.y * uint(tileCnt.x) + lfidx2.x;
+		lfi[3]       = lfidx3.y * uint(tileCnt.x) + lfidx3.x;
+
+		vec3 col = vec3(uv1 + randFloat2(lfidx), 0);
+		col      = randColor(lfidx + uvec2(0, 0)) * view_weights[0] +
+		      randColor(lfidx + uvec2(1, 0)) * view_weights[1] +
+		      randColor(lfidx + uvec2(0, 1)) * view_weights[2] +
+		      randColor(lfidx + uvec2(1, 1)) * view_weights[3];
+		col *= uv2.x * uv2.y;
+		new_color = col;
 	}
-	else {
-		new_color = vec3(0.1); //background
-	}
+
 	imageStore(output_image, coord, vec4(new_color, 1));
 }

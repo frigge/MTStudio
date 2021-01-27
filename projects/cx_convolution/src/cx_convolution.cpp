@@ -10,7 +10,7 @@ namespace {
 	    uint32_t kernel_size          = 4;
 	    uint32_t max_steps            = 1;
 	    float    coherence_scale      = 1.f;
-	    float    propagation_distance = 0.f;
+	    float    propagation_distance = 1.f;
 	    float    receiver_scale       = 1.f;
 	    float    jitter_radius        = 1.f;
     } settings;

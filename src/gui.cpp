@@ -493,6 +493,7 @@ void apply_transforms_to_leafs(App &               app,
 			                   renderer.currentFrame);
 			break;
 		}
+		default: break;
 		}
 	}
 	// until here <==
