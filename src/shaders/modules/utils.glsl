@@ -65,7 +65,9 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	float d   = dist;
 	bool  hit = intersect(rect.plane, r, d);
 	vec3  x   = r.o + d * r.dir;
-	vec3  px  = x - rect.plane.p;
+	//rectangle is centered around plane.p
+	vec3 p = rect.plane.p - (rect.tangent * rect.size.x * 0.5f) - (rect.bitangent * rect.size.y * 0.5f);
+	vec3  px  = x - p;
 	uv        = vec2(dot(px, rect.tangent), dot(px, rect.bitangent));
 	uv /= rect.size;
 
