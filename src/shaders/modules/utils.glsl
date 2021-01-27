@@ -76,7 +76,14 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	return false;
 }
 
-bool intersect_lightfield(Rect rect1, Rect rect2, Ray r, ivec2 viewcnt, out vec2 uv1, out vec2 uv2, out uvec2 lfidx, out vec4 view_weights) 
+bool intersect_lightfield(Rect      rect1,
+                          Rect      rect2,
+                          Ray       r,
+                          ivec2     viewcnt,
+                          out vec2  uv1,
+                          out vec2  uv2,
+                          out uvec2 lfidx,
+                          out vec4  view_weights)
 {
 	float dist1 = 1.e30f;
 	float dist2 = 1.e30f;
