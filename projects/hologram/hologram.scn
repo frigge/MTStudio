@@ -6,7 +6,7 @@
 	              spectral
 	              aperture;
 
-	rendergraph = rendergraphs/hologram.rg;
+	rendergraph = rendergraphs/hologram_test.rg;
 
 [Scene:hologram]
 	geometry = ../resources/smiley.obj;

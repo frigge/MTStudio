@@ -36,17 +36,16 @@ layout (binding = 7, rgba16f) uniform image2D normal;
 
 layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
-layout(binding = 9, r32f) uniform image2D result;
-layout(binding = 10, r32f) uniform image2D aperture_pdf_image;
+layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
 
-layout(binding = 11) uniform sampler2D aperture_cdf_image;
+layout(binding = 10) uniform sampler2D aperture_cdf_image;
 
 #define N_SAMPLES 1
 
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 size = imageSize(result).xy;
+	ivec2 size = imageSize(speckle_accumulation).xy;
 	if (idx >= size.x * size.y) return;
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -54,7 +53,6 @@ void main()
 
 	uint i = commonState.s;
 	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
-	imageStore(result, coord, vec4(0));
 
 	float phase_shift;
 	float wavelength;
@@ -102,8 +100,6 @@ void main()
 		vec4 p = imageLoad(position, sample_coord);
 		Light std_light = standard_light(point_light, p.xyz);
 
-		// imageStore(result, sample_coord, vec4(1));
-
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
 			cx = compute_complex_intensity(
@@ -122,7 +118,4 @@ void main()
 
 	float res = apply_complex_sample(new, oldCx);
 	imageStore(speckle_accumulation, coord, oldCx);
-	//tonemapping
-	res = 1.f - exp(-res);
-	imageStore(result, coord, vec4(res));
 }

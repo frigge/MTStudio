@@ -23,7 +23,7 @@ void init_hologram_pdf(App &               app,
 	auto &specleAccImageNode =
 	    graph.getImageNode("speckle_accumulation");
 	auto &hologramPDFImageNode =
-	    graph.getImageNode("hologram_cdf_images/pdf");
+	    graph.getImageNode("hologram/hologram_cdf_images/pdf");
 
 	uint32_t w = specleAccImageNode.width;
 	uint32_t h = specleAccImageNode.height;
@@ -60,7 +60,7 @@ void init(App &               app,
 	init_hologram_pdf(app, graph, renderer);
 
 	//TODO change this, just a test
-	auto &gbufferRPNode = graph.getRenderPassNode("gbuffer/gbuffer");
+	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
 
 	auto &apertureImageNode = graph.getImageNode("aperture");
 	gbufferRPNode.width     = apertureImageNode.width;
