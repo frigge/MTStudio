@@ -2,9 +2,10 @@
 
 [Module:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	[Pipeline:gbuffer/pipe]
+        descriptorsets = scene_geometry/common_state gbuffer/desc;
+
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics
-		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Shader:gbuffer/frag]
@@ -17,8 +18,6 @@
 [Buffer:lights] hostvisible = true;
 
 [Buffer:spectral_lights] hostvisible = true;
-
-[Buffer:common_state] hostvisible = true;
 
 [Buffer:waveoptic_settings] hostvisible = true;
 
@@ -55,7 +54,7 @@
 
 	[DescriptorSet:deferred_compute/desc]
 		ubos           = scene_geometry/vp:compute
-		                 common_state:compute
+		                 scene_geometry/common_state:compute
 		                 waveoptic_settings:compute;
 		textures       = gbuffer/normal:compute
 		                 gbuffer/position:compute
@@ -74,7 +73,7 @@
 	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
+		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
