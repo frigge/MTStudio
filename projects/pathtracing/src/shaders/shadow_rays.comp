@@ -1,0 +1,55 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+
+layout(binding = 0, rgba16f) uniform image2D normalImage;
+layout(binding = 1, rgba16f) uniform image2D tangent;
+layout(binding = 2, rg16f) uniform image2D uv;
+layout(binding = 3, r32f) uniform image2D depthImage;
+layout(binding = 4, rgba32f) uniform image2D ray_origin;
+layout(binding = 5, rgba32f) uniform image2D ray_direction;
+layout(binding = 6, r32f) uniform image2D tmax;
+layout(binding = 7, rgba8) uniform image2D transmissonImage;
+
+layout(binding = 8) uniform Settings {
+	vec4 light1_pos;
+	vec4 light1_color;
+	vec4 light2_pos;
+	vec4 light2_color;
+} settings;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(ray_origin).xy;
+	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
+
+	if (idx > size.x * size.y) return;
+
+	vec3 normal = imageLoad(normalImage, ivec2(coord)).rgb;
+	float depth = imageLoad(depthImage, ivec2(coord)).r;
+	vec3 origin = imageLoad(ray_origin, ivec2(coord)).rgb;
+	vec3 direction = imageLoad(ray_direction, ivec2(coord)).rgb;
+	float bias = 0.001;
+
+	vec3 hitPoint = origin + direction * depth + normal * bias;
+
+	vec3 light1_directon = settings.light1_pos.xyz - hitPoint;
+	float light1_distance = length(light1_directon);
+	float light1_angle = dot(normalize(light1_directon), normal);
+
+//	vec3 light2_directon = settings.light2_pos.xyz - hitPoint;
+//	float light2_distance = length(light2_directon);
+//	float light2_angle = dot(normalize(light2_directon), normal);
+
+	vec4 color = vec4(length(normal));
+	vec4 transmisson = 1 / pow(light1_distance, 2) * max(light1_angle, 0) * settings.light1_color * color;
+
+	imageStore(transmissonImage, ivec2(coord), transmisson);
+	imageStore(ray_origin, ivec2(coord), vec4(hitPoint, 1));
+	imageStore(ray_direction, ivec2(coord), vec4(normalize(light1_directon), 1));
+	imageStore(tmax, ivec2(coord), vec4(light1_distance - bias));
+}

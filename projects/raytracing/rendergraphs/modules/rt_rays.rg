@@ -6,6 +6,10 @@
 	format = rgba32;
 	inherit_swapchain_resolution = true;
 
+[Image:tmax]
+	inherit_swapchain_resolution = true;
+	format = r32;
+
 [DescriptorSet:output_rt_origin]
 	textures = origin:allgraphics;
 

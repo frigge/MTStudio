@@ -1,92 +1,61 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Shader:primary_raygen]
-	path = shaders/pathtracing.rgen.spv;
-
-[Shader:primary_closesthit]
-	path = shaders/pathtracing.rchit.spv;
-
-[Shader:primary_miss]
-	path = shaders/pathtracing.rmiss.spv;
-
-[Shader:shadow_raygen]
-	path = shaders/shadow.rgen.spv;
-
-[Shader:shadow_anyhit]
-	path = shaders/shadow.rahit.spv;
-
-[Shader:shadow_miss]
-	path = shaders/shadow.rmiss.spv;
-
-[AccelerationStructure:accel]
-	asset           = scene_geometry/scene;
-	instancedata    = instancedata;
-	transformations = scene_geometry/transformations;
-
-[Buffer:instancedata]
-	transfer_destination = true;
+[Module:hits] path = modules/rt_hits.rg;
+[Module:rays] path = modules/rt_rays.rg;
 
 [Buffer:settings]
 
-[Module:hits] path = modules/rt_hits.rg;
-
-[Image:color]
-	format = rgba8;
+[Image:transmission]
+	format                       = rgba8;
 	inherit_swapchain_resolution = true;
 
-[Image:hitpoint]
-	format = rgba16;
-	inherit_swapchain_resolution = true;
 
-[DescriptorSet:closesthit_desc]
-	accelerationstructures = accel:raygen;
-	storageimages          = color:raygen
-	                         hits/normal:raygen
-	                         hits/tangent:raygen
-	                         hits/uv:raygen
-	                         hits/depth:raygen
-	                         hitpoint:raygen;
+[Module:ray_generation] path = modules/compute.rg;
+	shaderpath = shaders/primary_rays.comp.spv;
 
-	ubos = scene_geometry/vp:raygen;
+	[DescriptorSet:ray_generation/desc]
+		ubos          = scene_geometry/vp:compute;
+		storageimages = rays/origin:compute
+		                rays/direction:compute;
 
-	storagebuffers = scene_geometry/normal:closesthit
-	                 scene_geometry/tangent:closesthit
-	                 scene_geometry/uv:closesthit
-	                 scene_geometry/indices:closesthit;
+[Module:raytracing] path = modules/raytracing.rg;
+	dependency   = ray_generation/rp;
+	scene_module = scene_geometry;
+	hits         = hits;
+	rays         = rays;
 
-[Pipeline:closesthit_pipeline]
-	type              = raytracing;
-	assets            = scene_geometry/scene;
-	descriptorsets    = closesthit_desc;
-	shaders           = primary_raygen:raygen:main
-	                    primary_closesthit:closesthit:main
-	                    primary_miss:miss:main;
-	maxrecursiondepth = 1;
 
-[DescriptorSet:shadow_desc]
-	accelerationstructures = accel:raygen;
-	storageimages          = color:raygen
-	                         imgui/output:raygen
-	                         hits/normal:raygen
-	                         hits/tangent:raygen
-	                         hits/uv:raygen
-	                         hits/depth:raygen
-	                         hitpoint:raygen;
+[Module:shadow_rays] path = modules/compute.rg;
+	shaderpath = shaders/shadow_rays.comp.spv;
+	dependency = raytracing/rp;
 
-	ubos = settings:raygen;
+	[DescriptorSet:shadow_rays/desc]
+		storageimages          = hits/normal:compute
+		                         hits/tangent:compute
+		                         hits/uv:compute
+		                         hits/depth:compute
+		                         rays/origin:compute
+		                         rays/direction:compute
+		                         rays/tmax:compute
+		                         transmission:compute;
+		ubos = settings:compute;
 
-[Pipeline:shadow_pipeline]
-	type              = raytracing;
-	assets            = scene_geometry/scene;
-	descriptorsets    = shadow_desc;
-	shaders           = shadow_raygen:raygen:main
-	                    shadow_anyhit:anyhit:main
-	                    shadow_miss:miss:main;
-	maxrecursiondepth = 1;
+[Module:shadow_trace] path = modules/shadow.rg;
+	dependency   = shadow_rays/rp;
+	scene_module = scene_geometry;
+	hits         = hits;
+	rays         = rays;
 
-[RenderPass:pathtracing]
-	pipelines = closesthit_pipeline
-	            shadow_pipeline;
+
+[Module:lighting] path = modules/compute.rg;
+	shaderpath = shaders/lighting.comp.spv;
+	dependency = shadow_trace/rp;
+
+	[DescriptorSet:lighting/desc]
+	storageimages = transmission:compute
+	                hits/miss:compute
+	                imgui/output:compute;
+
 
 [Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	final_pass = pathtracing;
+	final_pass = lighting/rp;

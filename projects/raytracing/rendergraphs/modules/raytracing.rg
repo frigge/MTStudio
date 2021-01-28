@@ -4,9 +4,6 @@
 [Shader:closesthit_shader]
 	path = shaders/general_closesthit.rchit.spv;
 
-[Shader:anyhit_shader]
-	path = shaders/general_closesthit.rchit.spv;
-
 [Shader:miss_shader]
 	path = shaders/general_closesthit.rmiss.spv;
 
@@ -24,9 +21,8 @@
 	                         $hits/tangent:raygen
 	                         $hits/uv:raygen
 	                         $hits/depth:raygen
-							 $rays/origin:raygen
-							 $rays/direction:raygen;
-
+	                         $rays/origin:raygen
+	                         $rays/direction:raygen;
 	storagebuffers = $scene_module/normal:closesthit
 	                 $scene_module/tangent:closesthit
 	                 $scene_module/uv:closesthit

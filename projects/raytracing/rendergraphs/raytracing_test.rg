@@ -25,17 +25,19 @@
 	dependency = gbuffer/gbuffer;
 	
 	[DescriptorSet:deferred_compute/desc]
-		ubos           = scene_geometry/vp:compute common_state:compute;
+		ubos           = scene_geometry/vp:compute
+		                 common_state:compute;
 		textures       = hits/normal:compute
 		                 hits/position:compute
 		                 hits/uv:compute
 		                 albedo_textures:compute
 		                 specular_textures:compute
-						 sky:compute;
-		storageimages  = gbuffer/objectidx:compute raw_image:compute;
+		                 sky:compute;
+		storageimages  = gbuffer/objectidx:compute
+		                 raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
-						 texture_indices:compute
+		                 texture_indices:compute
 		                 lights:compute;
 
 [Module:imgui] path = modules/imgui.rg;

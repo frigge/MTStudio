@@ -1,0 +1,36 @@
+#version 460
+#extension GL_NV_ray_tracing : require
+
+#include "modules/utils.glsl"
+
+layout(binding = 0) uniform accelerationStructureNV topLevelAS;
+
+layout(binding = 1, r32f) uniform image2D miss;
+
+layout(binding = 2, rgba32f) uniform image2D ray_origin;
+layout(binding = 3, rgba32f) uniform image2D ray_direction;
+
+layout(binding = 4, r32f) uniform image2D tmaxImage;
+
+struct HitValue {
+	uint miss;
+};
+
+layout(location = 0) rayPayloadNV HitValue hitValue;
+
+void main()
+{
+	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+	Ray r = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+
+	uint rayFlags = gl_RayFlagsOpaqueNV;
+	uint cullMask = 0xff;
+	float tmin = 0.001;
+//	float tmax = 10000.0;
+	float tmax = imageLoad(tmaxImage, coord).r;
+
+	hitValue = HitValue(0);
+	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
+
+	imageStore(miss, coord, vec4(hitValue.miss));
+}
