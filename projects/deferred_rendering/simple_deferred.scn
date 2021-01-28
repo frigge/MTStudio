@@ -1,6 +1,6 @@
  [Project]
 	rendergraph = rendergraphs/simple_deferred.rg;
-	sky         = ../resources/skies/Bistro_Exterior.hdr;
+	#sky         = ../resources/skies/Bistro_Exterior.hdr;
 	modules     = object_loading cdf_computation deferred_rendering;
 
 [Scene]

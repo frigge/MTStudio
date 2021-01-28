@@ -62,24 +62,22 @@
 		                 gbuffer/uv:compute
 		                 albedo_textures:compute
 		                 specular_textures:compute;
-						 # sky:compute;
+				 #sky:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
-						 texture_indices:compute
+				 texture_indices:compute
 		                 lights:compute;
 
 [Module:accumulation] path = modules/xma.rg;
-	[RenderPass:accumulation/compute/rp]
-		dependencies = deferred_compute/rp;
+	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
+		ubos          = common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
-		dependencies = accumulation/compute/rp;
+	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;

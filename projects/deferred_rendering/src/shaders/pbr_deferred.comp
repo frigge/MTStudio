@@ -16,12 +16,12 @@ layout(binding = 4)          uniform sampler2D uvTx;
 
 layout(binding = 5)          uniform sampler2D albedoTx[256];
 layout(binding = 6)          uniform sampler2D specularTx[256];
-layout(binding = 7)          uniform sampler2D sky;
+//layout(binding = 7)          uniform sampler2D sky;
 
-layout(binding = 8, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 9, rgba32f) uniform image2D   outdiffuse;
+layout(binding = 7, r16ui)   uniform uimage2D  objectIdx;
+layout(binding = 8, rgba32f) uniform image2D   outdiffuse;
 
-layout (binding = 13) buffer Lights {
+layout (binding = 12) buffer Lights {
 	PointLight lights[];
 };
 
@@ -60,12 +60,13 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 
 vec3 lookup_envmap(vec3 dir)
 {
-	vec2 skyUV;
+	/*vec2 skyUV;
 	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
 	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
 	skyUV.t = 1.f - skyUV.t;
 	// return pow(texture(sky, skyUV).rgb, vec3(2.2));
-	return texture(sky, skyUV).rgb;
+	return texture(sky, skyUV).rgb;*/
+	return vec3(0.5, 0.5, 0.5);
 }
 
 vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 
