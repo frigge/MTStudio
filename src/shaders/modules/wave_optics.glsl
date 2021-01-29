@@ -87,8 +87,8 @@ vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
 	phase *= 2. * PI;
 	phase += phase_shift;
 
-	// return cx_exp(phase);
-	return cx_exp_lookup(phase);
+	return cx_exp(phase);
+	// return cx_exp_lookup(phase);
 }
 
 float sinc(float x)

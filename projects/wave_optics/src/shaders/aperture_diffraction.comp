@@ -217,48 +217,5 @@ void main()
 	else {
 		new_color = vec3(0.1); //background
 	}
-
-	Ray r = createCameraRay(vec2(coord), vec2(size), inverse(vp.view), inverse(vp.proj));
-
-	vec2 lfsize = vec2(filter_settings.receiver_scale) * 10;
-	mat3 m      = mat3(aperture_settings.trans);
-	Rect rect1 =
-	    Rect(Plane(aperture_settings.trans[3].xyz, m[2]), m[0], m[1], lfsize);
-	Rect rect2 = Rect(Plane(aperture_settings.trans[3].xyz +
-	                            aperture_settings.trans[2].xyz * 2,
-	                        m[2]),
-	                  m[0],
-	                  m[1],
-	                  lfsize);
-
-	uvec2 lfidx;
-	vec2  uv1, uv2;
-	vec4  view_weights;
-	ivec2 tileCnt = ivec2(17);
-
-	bool hit = intersect_lightfield(
-	    rect1, rect2, r, tileCnt, uv1, uv2, lfidx, view_weights);
-
-	new_color = vec3(.1);
-	if (hit) {
-		uint  lfi[4];
-		uvec2 lfidx0 = lfidx + uvec2(0, 0);
-		uvec2 lfidx1 = lfidx + uvec2(1, 0);
-		uvec2 lfidx2 = lfidx + uvec2(0, 1);
-		uvec2 lfidx3 = lfidx + uvec2(1, 1);
-		lfi[0]       = lfidx0.y * uint(tileCnt.x) + lfidx0.x;
-		lfi[1]       = lfidx1.y * uint(tileCnt.x) + lfidx1.x;
-		lfi[2]       = lfidx2.y * uint(tileCnt.x) + lfidx2.x;
-		lfi[3]       = lfidx3.y * uint(tileCnt.x) + lfidx3.x;
-
-		vec3 col = vec3(uv1 + randFloat2(lfidx), 0);
-		col      = randColor(lfidx + uvec2(0, 0)) * view_weights[0] +
-		      randColor(lfidx + uvec2(1, 0)) * view_weights[1] +
-		      randColor(lfidx + uvec2(0, 1)) * view_weights[2] +
-		      randColor(lfidx + uvec2(1, 1)) * view_weights[3];
-		col *= uv2.x * uv2.y;
-		// new_color = col;
-	}
-
 	imageStore(output_image, coord, vec4(new_color, 1));
 }

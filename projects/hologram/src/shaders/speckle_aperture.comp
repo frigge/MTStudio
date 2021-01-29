@@ -87,14 +87,13 @@ void main()
 	vec2 new = vec2(0);
 	// for (int j = 0; j < max(1, settings.n_hologram_points); ++j) {
 	{
-		px_seed = wang_hash(px_seed);
-
 		if (settings.n_hologram_points > 0)
 			px_seed = px_seed % settings.n_hologram_points;
 
 		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 		rand = importance_sample(aperture_cdf_image, rand).xy;
 
+		//deciding on a direction needs to happen in its own kernel
 		ivec2 sample_coord = ivec2(rand * imageSize(position));
 
 		vec4 p = imageLoad(position, sample_coord);

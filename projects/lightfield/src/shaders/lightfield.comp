@@ -37,7 +37,9 @@ void main()
 	vec2  uv1, uv2;
 	ivec2 tileCnt = ivec2(17);
 	vec4 view_weights;
-	bool hit = intersect_lightfield(rect1, rect2, r, tileCnt, uv1, uv2, lfidx, view_weights);
+	float dist = 1e30f;
+	bool  hit  = intersect_lightfield(
+        rect1, rect2, r, tileCnt, dist, uv1, uv2, lfidx, view_weights);
 	if (hit) {
 		uint lfi[4];
 		uvec2 lfidx0 = lfidx + uvec2(0, 0);
@@ -62,7 +64,7 @@ void main()
 		// col = vec3(uv, 0);
 	}
 
-	float dist = 1.e30f;
+	dist = 1.e30f;
 	if (intersect(rect1, r, dist, uv1) && !hit) {
 		col = vec3(1, 0, 0);
 	}

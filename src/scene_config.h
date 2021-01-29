@@ -164,11 +164,12 @@ struct App
 
 	ImGuiID dockspace_id;
 
-	bool initialized{false};
-
 	InputState     state;
-	bool           reset{true};
-	bool           paused{false};
+
+	bool initialized{false};
+	bool reset{true};
+	bool paused{false};
+	bool finished{false};
 
 	ordered_hashmap<String, Scene> scenes;
 	Array<Camera>                  cameras;

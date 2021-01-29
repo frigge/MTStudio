@@ -53,7 +53,7 @@ bool intersect(Plane p, Ray r, inout float dist)
 	float ndotd = dot(r.dir, p.n);
 	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
-	if (d > 0.0001f && d < dist) {
+	if (d > 0.f && d < dist) {
 		dist = d;
 		return true;
 	}
@@ -78,17 +78,18 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	return false;
 }
 
-bool intersect_lightfield(Rect      rect1,
-                          Rect      rect2,
-                          Ray       r,
-                          ivec2     viewcnt,
-                          out vec2  uv1,
-                          out vec2  uv2,
-                          out uvec2 lfidx,
-                          out vec4  view_weights)
+bool intersect_lightfield(Rect        rect1,
+                          Rect        rect2,
+                          Ray         r,
+                          ivec2       viewcnt,
+                          inout float dist,
+                          out vec2    uv1,
+                          out vec2    uv2,
+                          out uvec2   lfidx,
+                          out vec4    view_weights)
 {
-	float dist1 = 1.e30f;
-	float dist2 = 1.e30f;
+	float dist1 = dist;
+	float dist2 = dist;
 	bool hit1 = intersect(rect1, r, dist1, uv1);
 	bool hit2 = intersect(rect2, r, dist2, uv2);
 	vec2 lf = uv2 * viewcnt;

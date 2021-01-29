@@ -59,6 +59,9 @@ void init(App &               app,
 			if (kv.key == "recenter") {
 				recenter = cfg::parse_bool(kv.value);
 			}
+			if (kv.key == "asset_modulepath") {
+				scene.modulePath = kv.value;
+			}
 		}
 	}
 	if (!geometryFile.empty())
