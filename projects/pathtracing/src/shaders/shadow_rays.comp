@@ -7,6 +7,7 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/common_inputs.glsl"
+#include "modules/shading.glsl"
 
 layout(binding = 0, rgba16f) uniform image2D normalImage;
 layout(binding = 1, rgba16f) uniform image2D tangent;
@@ -24,6 +25,10 @@ layout(binding = 8) uniform Settings {
 	vec4 light2_color;
 } settings;
 
+layout(binding = 11) buffer Lights {
+	PointLight lights[];
+};
+
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -40,15 +45,19 @@ void main()
 
 	vec3 hitPoint = origin + direction * depth + normal * bias;
 
-	vec4 light_color;
 	vec4 light_pos;
-	if (bool(randInt(computeSeed(commonState.s, 1, size), 0, 2))) {
-		light_color = settings.light1_color;
-		light_pos = settings.light1_pos;
-	} else {
-		light_color = settings.light2_color;
-		light_pos = settings.light2_pos;
-	}
+	vec4 light_color;
+//	if (bool(randInt(computeSeed(commonState.s, 1, size), 0, 2))) {
+//		light_pos = settings.light1_pos;
+//		light_color = settings.light1_color;
+//	} else {
+//		light_pos = settings.light2_pos;
+//		light_color = settings.light2_color;
+//	}
+	uint random = randInt(computeSeed(commonState.s, 1, size), 0, int(commonState.numLights));
+	PointLight light = lights[random];
+	light_pos = light.pos;
+	light_color = light.color;
 
 	vec3 light_directon = light_pos.xyz - hitPoint;
 	float light_distance = length(light_directon);

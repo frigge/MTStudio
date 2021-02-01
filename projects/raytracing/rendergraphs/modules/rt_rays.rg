@@ -15,3 +15,6 @@
 
 [DescriptorSet:output_rt_direction]
 	textures = direction:allgraphics;
+
+[DescriptorSet:output_rt_tmas]
+	textures = tmax:allgraphics;

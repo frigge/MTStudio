@@ -3,7 +3,8 @@
 [Module:hits] path = modules/rt_hits.rg;
 [Module:rays] path = modules/rt_rays.rg;
 
-[Buffer:settings]
+[Buffer:lights] hostvisible = true;
+[Buffer:settings] hostvisible = true;
 [Buffer:common_state] hostvisible = true;
 
 [Image:transmission]
@@ -47,6 +48,7 @@
 		ubos = settings:compute
 		       scene_geometry/vp:compute
 		       common_state:compute;
+		storagebuffers = lights:compute;
 
 [Module:shadow_trace] path = modules/shadow.rg;
 	dependency   = shadow_rays/rp;

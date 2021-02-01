@@ -35,6 +35,11 @@ void init(App &               app,
 {
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
+	
+	const PointLight red{glm::vec4(0,1,0,1), glm::vec4(1,0,0,1)};
+	add_point_light(app.scenes[app.active_scene], graph, renderer, red);
+	const PointLight green{glm::vec4(1,3,1,1), glm::vec4(0,1,0,1)};
+	add_point_light(app.scenes[app.active_scene], graph, renderer, green);
 }
 
 void update(App &               app,

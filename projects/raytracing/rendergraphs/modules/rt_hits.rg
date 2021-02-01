@@ -29,3 +29,6 @@
 
 [DescriptorSet:output_uv]
 	textures = uv:allgraphics;
+
+[DescriptorSet:output_miss]
+	textures = miss:allgraphics;
