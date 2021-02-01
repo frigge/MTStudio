@@ -1,3 +1,3 @@
-[Module:compute] path = compute.rg;
-	shaderpath  = shaders/accumulation.comp.spv;
-	depdendency = $dependency;
+[Module:compute] path = modules/compute.rg;
+	shaderpath = shaders/accumulation.comp.spv;
+	dependency = $dependency;

@@ -13,7 +13,7 @@ layout(binding = 3, rgba32f) uniform image2D ray_direction;
 layout(binding = 4, r32f) uniform image2D tmaxImage;
 
 struct HitValue {
-	uint miss;
+	float miss;
 };
 
 layout(location = 0) rayPayloadNV HitValue hitValue;

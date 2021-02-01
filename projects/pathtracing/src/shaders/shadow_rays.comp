@@ -3,7 +3,10 @@
 
 layout (local_size_x = 64) in;
 
+#define COMMON_INPUTS_BINDING_OFFSET 9
 #include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/common_inputs.glsl"
 
 layout(binding = 0, rgba16f) uniform image2D normalImage;
 layout(binding = 1, rgba16f) uniform image2D tangent;
@@ -12,7 +15,7 @@ layout(binding = 3, r32f) uniform image2D depthImage;
 layout(binding = 4, rgba32f) uniform image2D ray_origin;
 layout(binding = 5, rgba32f) uniform image2D ray_direction;
 layout(binding = 6, r32f) uniform image2D tmax;
-layout(binding = 7, rgba8) uniform image2D transmissonImage;
+layout(binding = 7, rgba32f) uniform image2D transmissonImage;
 
 layout(binding = 8) uniform Settings {
 	vec4 light1_pos;
@@ -37,19 +40,25 @@ void main()
 
 	vec3 hitPoint = origin + direction * depth + normal * bias;
 
-	vec3 light1_directon = settings.light1_pos.xyz - hitPoint;
-	float light1_distance = length(light1_directon);
-	float light1_angle = dot(normalize(light1_directon), normal);
+	vec4 light_color;
+	vec4 light_pos;
+	if (bool(randInt(computeSeed(commonState.s, 1, size), 0, 2))) {
+		light_color = settings.light1_color;
+		light_pos = settings.light1_pos;
+	} else {
+		light_color = settings.light2_color;
+		light_pos = settings.light2_pos;
+	}
 
-//	vec3 light2_directon = settings.light2_pos.xyz - hitPoint;
-//	float light2_distance = length(light2_directon);
-//	float light2_angle = dot(normalize(light2_directon), normal);
+	vec3 light_directon = light_pos.xyz - hitPoint;
+	float light_distance = length(light_directon);
+	float light_angle = dot(normalize(light_directon), normal);
 
 	vec4 color = vec4(length(normal));
-	vec4 transmisson = 1 / pow(light1_distance, 2) * max(light1_angle, 0) * settings.light1_color * color;
+	vec4 transmisson = 1 / pow(light_distance, 2) * max(light_angle, 0) * light_color * color;
 
 	imageStore(transmissonImage, ivec2(coord), transmisson);
 	imageStore(ray_origin, ivec2(coord), vec4(hitPoint, 1));
-	imageStore(ray_direction, ivec2(coord), vec4(normalize(light1_directon), 1));
-	imageStore(tmax, ivec2(coord), vec4(light1_distance - bias));
+	imageStore(ray_direction, ivec2(coord), vec4(normalize(light_directon), 1));
+	imageStore(tmax, ivec2(coord), vec4(light_distance - bias));
 }

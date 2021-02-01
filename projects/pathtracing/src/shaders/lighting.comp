@@ -3,9 +3,8 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0, rgba8) uniform image2D transmissionImage;
+layout(binding = 0, rgba32f) uniform image2D transmissionImage;
 layout(binding = 1, r32f) uniform image2D missImage;
-layout(binding = 2, rgba8) uniform image2D outImage;
 
 void main()
 {
@@ -20,5 +19,5 @@ void main()
 
 	vec4 light = transmission * miss;
 
-	imageStore(outImage, ivec2(coord), light);
+	imageStore(transmissionImage, ivec2(coord), light);
 }

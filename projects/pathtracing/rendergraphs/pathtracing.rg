@@ -4,10 +4,16 @@
 [Module:rays] path = modules/rt_rays.rg;
 
 [Buffer:settings]
+[Buffer:common_state] hostvisible = true;
 
 [Image:transmission]
-	format                       = rgba8;
+	format                       = rgba32;
 	inherit_swapchain_resolution = true;
+[Image:accumulation]
+	inherit_swapchain_resolution = true;
+	per_swapchain_image          = false;
+	format                       = rgba32;
+	transfer_source              = true;
 
 
 [Module:ray_generation] path = modules/compute.rg;
@@ -38,7 +44,9 @@
 		                         rays/direction:compute
 		                         rays/tmax:compute
 		                         transmission:compute;
-		ubos = settings:compute;
+		ubos = settings:compute
+		       scene_geometry/vp:compute
+		       common_state:compute;
 
 [Module:shadow_trace] path = modules/shadow.rg;
 	dependency   = shadow_rays/rp;
@@ -53,9 +61,26 @@
 
 	[DescriptorSet:lighting/desc]
 	storageimages = transmission:compute
-	                hits/miss:compute
-	                imgui/output:compute;
+	                hits/miss:compute;
 
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	final_pass = lighting/rp;
+[Module:accumulation] path = modules/accumulation.rg;
+	dependency = lighting/rp;
+
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/vp:compute
+		                common_state:compute;
+		storageimages = transmission:compute
+		                accumulation:compute;
+
+
+[Module:tonemapping] path = modules/tonemapping.rg;
+	dependency = accumulation/compute/rp;
+
+	[DescriptorSet:tonemapping/compute/desc]
+		storageimages = accumulation:compute
+		                imgui/output:compute;
+
+
+[Module:imgui] path = modules/imgui.rg;
+	final_pass = tonemapping/compute/rp;

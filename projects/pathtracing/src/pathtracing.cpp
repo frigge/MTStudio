@@ -35,14 +35,6 @@ void init(App &               app,
 {
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
-	
-	app.gui_callbacks.push_back({[](){
-	  ImGui::ColorEdit4("Position1", (float *)&settings.light1_pos, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Color1", (float *)&settings.light1_color, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Position2", (float *)&settings.light2_pos, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Color2", (float *)&settings.light2_color, ImGuiColorEditFlags_Float);
-	  return true;
-	}, GuiCallbackType::PROPERTIES});
 }
 
 void update(App &               app,
@@ -54,5 +46,14 @@ void update(App &               app,
 	auto& settingsNode = graph.getBufferNode("settings");
 	BufferMapper mapper(settingsNode.buffers[idx]);
 	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Bla")) {
+		app.reset |= ImGui::ColorEdit4("Position1", (float *)&settings.light1_pos, ImGuiColorEditFlags_Float);
+		app.reset |= ImGui::ColorEdit4("Color1", (float *)&settings.light1_color, ImGuiColorEditFlags_Float);
+		app.reset |= ImGui::ColorEdit4("Position2", (float *)&settings.light2_pos, ImGuiColorEditFlags_Float);
+		app.reset |= ImGui::ColorEdit4("Color2", (float *)&settings.light2_color, ImGuiColorEditFlags_Float);
+	}
+	ImGui::End();
 }
 }
