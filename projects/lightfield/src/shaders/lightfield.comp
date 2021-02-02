@@ -24,32 +24,32 @@ void main()
 	Ray r = createCameraRay(vec2(coord), vec2(size), inverse(vp.view), inverse(vp.proj));
 	mat3 m = mat3(1);
 	vec2 lfsize = textureSize(lfTextures[0], 0);
-	Rect rect1 =
-	    Rect(Plane(vec3(0), m[1]), m[0], m[2], vec2(10) * lfsize.x / lfsize.y);
-	Rect rect2 = Rect(Plane(vec3(0, -2, 0), m[1]),
-	                  m[0],
-	                  m[2],
-	                  vec2(10) * lfsize.x / lfsize.y);
+
+	Lightfield lf = Lightfield(
+	    Rect(Plane(vec3(0), m[1]), m[0], m[2], vec2(10) * lfsize.x / lfsize.y),
+	    Rect(Plane(vec3(0, -2, 0), m[1]),
+	         m[0],
+	         m[2],
+	         vec2(10) * lfsize.x / lfsize.y),
+	    ivec2(17));
 
 	vec3 col = vec3(0);
 
 	uvec2 lfidx;
 	vec2  uv1, uv2;
-	ivec2 tileCnt = ivec2(17);
 	vec4 view_weights;
 	float dist = 1e30f;
-	bool  hit  = intersect_lightfield(
-        rect1, rect2, r, tileCnt, dist, uv1, uv2, lfidx, view_weights);
+	bool  hit  = intersect(lf, r, dist, uv1, uv2, lfidx, view_weights);
 	if (hit) {
 		uint lfi[4];
 		uvec2 lfidx0 = lfidx + uvec2(0, 0);
 		uvec2 lfidx1 = lfidx + uvec2(1, 0);
 		uvec2 lfidx2 = lfidx + uvec2(0, 1);
 		uvec2 lfidx3 = lfidx + uvec2(1, 1);
-		lfi[0] = lfidx0.y * uint(tileCnt.x) + lfidx0.x;
-		lfi[1] = lfidx1.y * uint(tileCnt.x) + lfidx1.x;
-		lfi[2] = lfidx2.y * uint(tileCnt.x) + lfidx2.x;
-		lfi[3] = lfidx3.y * uint(tileCnt.x) + lfidx3.x;
+		lfi[0] = lfidx0.y * uint(lf.viewcnt.x) + lfidx0.x;
+		lfi[1] = lfidx1.y * uint(lf.viewcnt.x) + lfidx1.x;
+		lfi[2] = lfidx2.y * uint(lf.viewcnt.x) + lfidx2.x;
+		lfi[3] = lfidx3.y * uint(lf.viewcnt.x) + lfidx3.x;
 
 	col =  texture(lfTextures[lfi[0]], uv1).rgb * view_weights[0] +
 	       texture(lfTextures[lfi[1]], uv1).rgb * view_weights[1] +
@@ -65,10 +65,10 @@ void main()
 	}
 
 	dist = 1.e30f;
-	if (intersect(rect1, r, dist, uv1) && !hit) {
+	if (intersect(lf.rect1, r, dist, uv1) && !hit) {
 		col = vec3(1, 0, 0);
 	}
-	if (intersect(rect2, r, dist, uv2)) {
+	if (intersect(lf.rect2, r, dist, uv2)) {
 		col = vec3(0, 1, 0);
 	}
 

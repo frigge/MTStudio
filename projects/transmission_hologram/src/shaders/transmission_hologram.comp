@@ -223,46 +223,49 @@ void main()
 
 	vec2 lfsize = vec2(filter_settings.receiver_scale) * 10;
 	mat3 m      = mat3(aperture_settings.trans);
-	Rect rect1  = Rect(Plane(aperture_settings.trans[3].xyz, aperture_normal),
-                      m[0],
-                      m[1],
-                      lfsize);
-	Rect rect2 =
+
+	Lightfield lf = Lightfield(
+	    Rect(Plane(aperture_settings.trans[3].xyz, aperture_normal),
+	         m[0],
+	         m[1],
+	         lfsize),
 	    Rect(Plane(aperture_settings.trans[3].xyz + aperture_normal * 2,
 	               aperture_normal),
-			 m[0],
+	         m[0],
 	         m[1],
-	         lfsize);
+	         lfsize),
+	    ivec2(2));
 
 	uvec2 lfidx;
 	vec2  uv1, uv2;
 	vec4  view_weights;
-	ivec2 tileCnt = ivec2(17);
 	float dist = p.a > 0 ? abs(distance(vp.view[3].xyz, p.xyz)) : 1e30f;
 
-	bool hit = intersect_lightfield(
-	    rect1, rect2, r, tileCnt, dist, uv1, uv2, lfidx, view_weights);
+	bool hit = intersect(lf.rect2, r, dist, uv1);
+	bool _   = intersect(lf, r, dist, uv1, uv2, lfidx, view_weights);
 
 	if (hit) {
-		uint  lfi[4];
-		uvec2 lfidx0 = lfidx + uvec2(0, 0);
-		uvec2 lfidx1 = lfidx + uvec2(1, 0);
-		uvec2 lfidx2 = lfidx + uvec2(0, 1);
-		uvec2 lfidx3 = lfidx + uvec2(1, 1);
-		lfi[0]       = lfidx0.y * uint(tileCnt.x) + lfidx0.x;
-		lfi[1]       = lfidx1.y * uint(tileCnt.x) + lfidx1.x;
-		lfi[2]       = lfidx2.y * uint(tileCnt.x) + lfidx2.x;
-		lfi[3]       = lfidx3.y * uint(tileCnt.x) + lfidx3.x;
+		// uint  lfi[4];
+		// uvec2 lfidx0 = lfidx + uvec2(0, 0);
+		// uvec2 lfidx1 = lfidx + uvec2(1, 0);
+		// uvec2 lfidx2 = lfidx + uvec2(0, 1);
+		// uvec2 lfidx3 = lfidx + uvec2(1, 1);
+		// lfi[0]       = lfidx0.y * uint(tileCnt.x) + lfidx0.x;
+		// lfi[1]       = lfidx1.y * uint(tileCnt.x) + lfidx1.x;
+		// lfi[2]       = lfidx2.y * uint(tileCnt.x) + lfidx2.x;
+		// lfi[3]       = lfidx3.y * uint(tileCnt.x) + lfidx3.x;
 
-		vec3 col = vec3(uv1 + randFloat2(lfidx), 0);
-		col      = randColor(lfidx + uvec2(0, 0)) * view_weights[0] +
-		      randColor(lfidx + uvec2(1, 0)) * view_weights[1] +
-		      randColor(lfidx + uvec2(0, 1)) * view_weights[2] +
-		      randColor(lfidx + uvec2(1, 1)) * view_weights[3];
-		col *= uv2.x * uv2.y;
+		// vec3 col = vec3(uv1 + randFloat2(lfidx), 0);
+		// col      = randColor(lfidx + uvec2(0, 0)) * view_weights[0] +
+		//       randColor(lfidx + uvec2(1, 0)) * view_weights[1] +
+		//       randColor(lfidx + uvec2(0, 1)) * view_weights[2] +
+		//       randColor(lfidx + uvec2(1, 1)) * view_weights[3];
+		// col *= uv2.x * uv2.y;
 
-		vec2 new = cx_texture(aperture, uv1).rg;
-		new_color = dot(new, new) * point_light.color.xyz;
+		vec2 new = cx_texture(aperture, uv2).rg;
+		// new_color = dot(new, new) * point_light.color.xyz;
+
+		new_color = vec3(uv2, 0);
 	}
 
 	imageStore(output_image, coord, vec4(new_color, 1));

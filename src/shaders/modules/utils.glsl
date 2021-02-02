@@ -32,6 +32,13 @@ struct Rect
 	vec2  size;
 };
 
+struct Lightfield
+{
+	Rect rect1;
+	Rect rect2;
+	ivec2 viewcnt;
+};
+
 float sum(vec4 x)
 {
 	return x.x + x.y + x.z + x.w;
@@ -65,6 +72,7 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	float d   = dist;
 	bool  hit = intersect(rect.plane, r, d);
 	vec3  x   = r.o + d * r.dir;
+
 	//rectangle is centered around plane.p
 	vec3 p = rect.plane.p - (rect.tangent * rect.size.x * 0.5f) - (rect.bitangent * rect.size.y * 0.5f);
 	vec3  px  = x - p;
@@ -78,30 +86,28 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	return false;
 }
 
-bool intersect_lightfield(Rect        rect1,
-                          Rect        rect2,
-                          Ray         r,
-                          ivec2       viewcnt,
-                          inout float dist,
-                          out vec2    uv1,
-                          out vec2    uv2,
-                          out uvec2   lfidx,
-                          out vec4    view_weights)
+bool intersect(Lightfield  lf,
+               Ray         r,
+               inout float dist,
+               out vec2    uv1,
+               out vec2    uv2,
+               out uvec2   lfidx,
+               out vec4    view_weights)
 {
 	float dist1 = dist;
 	float dist2 = dist;
-	bool hit1 = intersect(rect1, r, dist1, uv1);
-	bool hit2 = intersect(rect2, r, dist2, uv2);
-	vec2 lf = uv2 * viewcnt;
-	lfidx = uvec2(lf) % viewcnt;
-	lf -= vec2(uvec2(lf));
-	// uv2 = (vec2(lfidx) + uv2) / vec2(viewcnt);
+	bool hit1 = intersect(lf.rect1, r, dist1, uv1);
+	bool hit2 = intersect(lf.rect2, r, dist2, uv2);
+	vec2 lfuv = uv2 * lf.viewcnt;
+	lfidx = uvec2(lfuv) % lf.viewcnt;
+	lfuv -= vec2(uvec2(lfuv));
+	uv2 = (vec2(lfidx) + uv2) / vec2(lf.viewcnt);
 
 	if (hit1 && hit2) {
-		view_weights = vec4((1.f - lf.x) * (1.f - lf.y),
-		                    lf.x * (1.f - lf.y),
-		                    (1.f - lf.x) * lf.y,
-		                    lf.x * lf.y);
+		view_weights = vec4((1.f - lfuv.x) * (1.f - lfuv.y),
+		                    lfuv.x * (1.f - lfuv.y),
+		                    (1.f - lfuv.x) * lfuv.y,
+		                    lfuv.x * lfuv.y);
 		return true;
 	}
 	return false;
