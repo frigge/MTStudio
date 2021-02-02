@@ -4,7 +4,7 @@
 	format                       = rgba32;
 	transfer_source              = true;
 
-[Module:accumulation] path = xma.rg;
+[Module:accumulation] path = modules/xma.rg;
 	[RenderPass:accumulation/compute/rp]
 		dependencies = $render_after;
 
@@ -12,14 +12,14 @@
 		ubos          = $common_state:compute;
 		storageimages = $input_radiance:compute accumulation:compute;
 
-[Module:tonemapping] path = tonemapping.rg;
+[Module:tonemapping] path = modules/tonemapping.rg;
 	[RenderPass:tonemapping/compute/rp]
 		dependencies = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute $output:compute;
 
-[Module:overlay] path = compute.rg;
+[Module:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 

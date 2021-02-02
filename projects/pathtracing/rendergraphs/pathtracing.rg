@@ -66,23 +66,25 @@
 	                hits/miss:compute;
 
 
-[Module:accumulation] path = modules/accumulation.rg;
-	dependency = lighting/rp;
+[Module:gbuffer] path = modules/gbuffer.rg;
+    asset = scene_geometry/scene;
 
-	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute
-		                common_state:compute;
-		storageimages = transmission:compute
-		                accumulation:compute;
+	[DescriptorSet:gbuffer/desc]
+		ubos           = scene_geometry/vp:allgraphics
+		                 common_state:allgraphics;
+		storagebuffers = scene_geometry/transformations:allgraphics;
+
+	[Shader:gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
 
 
-[Module:tonemapping] path = modules/tonemapping.rg;
-	dependency = accumulation/compute/rp;
-
-	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute
-		                imgui/output:compute;
-
+[Module:output] path = modules/accumulation_tonemapping.rg;
+	render_after   = lighting/rp gbuffer/gbuffer;
+	input_radiance = transmission;
+	output         = imgui/output;
+	common_state   = common_state;
+	gbuffer        = gbuffer;
+	scene_module   = scene_geometry;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = tonemapping/compute/rp;
+	final_pass = output/overlay/rp;
