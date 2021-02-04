@@ -32,7 +32,7 @@ void init(App &               app,
 
 {
 	String geometryFile;
-	bool recenter = false;
+	bool recenter = false;r
 	for (auto node : cfg.nodes) {
 		if (node.type_string != "Scene") continue;
 		for (auto kv : node.settings) {

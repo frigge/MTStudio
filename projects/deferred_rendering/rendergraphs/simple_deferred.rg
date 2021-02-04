@@ -66,7 +66,7 @@
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
-				    texture_indices:compute
+				         texture_indices:compute
 		                 lights:compute;
 
 [Module:accumulation] path = modules/xma.rg;
