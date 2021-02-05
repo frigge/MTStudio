@@ -34,7 +34,7 @@ void init(App &               app,
 	app.gui_callbacks.push_back( {[&app, &graph, &renderer]() {
 		     if (ImGui::CollapsingHeader("Lights")) {
 			     if(ImGui::Button("Add new Light")) {
-				     add_point_light(app.scenes[app.active_scene], graph, renderer, {});
+				     add_point_light(app.scenes.sub(app.active_scene), graph, renderer, {});
 			     }
 		     }
 		     return false;
