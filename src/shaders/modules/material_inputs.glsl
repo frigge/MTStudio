@@ -1,15 +1,19 @@
 #ifndef MATERIAL_INPUTS_MODULE
 #define MATERIAL_INPUTS_MODULE
 
+#ifndef MATERIAL_INPUTS_BINDING_SET
+#define MATERIAL_INPUTS_BINDING_SET 0
+#endif
+
 #ifndef MATERIAL_INPUTS_BINDING_OFFSET
 #define MATERIAL_INPUTS_BINDING_OFFSET 0
 #endif
 
-layout (binding = MATERIAL_INPUTS_BINDING_OFFSET) buffer Albedo {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = MATERIAL_INPUTS_BINDING_OFFSET) buffer Albedo {
 	vec4 albedo[];
 };
 
-layout (binding = MATERIAL_INPUTS_BINDING_OFFSET + 1) buffer Roughness {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = MATERIAL_INPUTS_BINDING_OFFSET + 1) buffer Roughness {
 	float roughness[];
 };
 
@@ -19,7 +23,7 @@ struct TextureIdx
 	uint specular;
 };
 	
-layout (binding = MATERIAL_INPUTS_BINDING_OFFSET + 2) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = MATERIAL_INPUTS_BINDING_OFFSET + 2) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 

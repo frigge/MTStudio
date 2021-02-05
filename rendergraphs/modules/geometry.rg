@@ -10,6 +10,9 @@
 
 [Buffer:indices]
 
+[Buffer:common_state]
+    hostvisible = true;
+
 [Buffer:transformations]
 	hostvisible = true;
 
@@ -48,3 +51,6 @@
 	index_buffer    = indices;
 	attributes      = position;
 	transformations = transformations;
+
+[DescriptorSet:common_state]
+		ubos = vp:all common_state:all;

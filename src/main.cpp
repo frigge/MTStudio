@@ -37,10 +37,12 @@ void update(App &               app,
 		scene.commonGPUState.s = 0;
 		app.reset            = false;
 	}
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(stateBufferNode.buffers[idx]);
-		std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+
+	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
+            BufferMapper mapper(bufferNode.buffers[idx]);
+            std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+		}
 	}
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
@@ -292,10 +294,11 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
 	scene.commonGPUState.size = glm::ivec2(width, height);
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		stateBufferNode.size  = sizeof(CommonGPUState);
-	}
+    for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
+        if(bufferNode.name.endsWith("common_state")) {
+            bufferNode.size  = sizeof(CommonGPUState);
+        }
+    }
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;

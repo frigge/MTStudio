@@ -1,17 +1,13 @@
 #ifndef COMMON_INPUTS
 #define COMMON_INPUTS
 
-#ifndef COMMON_INPUTS_BINDING_OFFSET
-#define COMMON_INPUTS_BINDING_OFFSET 0
-#endif
-
-layout(binding = COMMON_INPUTS_BINDING_OFFSET) uniform ViewProjection
+layout(set = 0, binding = 0) uniform ViewProjection
 {
 	mat4 view;
 	mat4 proj;
 } vp;
 
-layout(binding = COMMON_INPUTS_BINDING_OFFSET + 1) uniform CommonState
+layout(set = 0, binding = 1) uniform CommonState
 {
 	ivec2 size;
 	uint  s;

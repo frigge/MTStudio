@@ -1,7 +1,6 @@
 #include "glm_include.h"
 #include "scene_config.h"
 
-// TODO texture index fix
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
                   RenderGraph::AssetNode & assetNode,
@@ -34,9 +33,7 @@ void initTextures(RenderGraph::Graph &     graph,
 			materialToObjectMapping[matIdx].add(i);
 	}
 
-	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		albedoTexturesNode.idx.add(graph.imageStore.size());
-	}
+    albedoTexturesNode.idx.add(graph.imageStore.size());
 
 	uint32_t imageStoreSize = graph.imageStore.size();
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
@@ -57,13 +54,13 @@ void initTextures(RenderGraph::Graph &     graph,
 #ifdef DEBUG
 			String debugName;
 			debugName.format(
-			    "%s%i",
+			    "%s[%i]",
 			    albedoTexturesNode.name.begin(),
-			    graph.imageStore.size() - albedoTexturesNode.idx[0]);
+			    graph.imageStore.size() - albedoTexturesNode.idx[0] - 1);
 			vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
 			    vk::ObjectType::eImage,
 			    (uint64_t)VkImage(graph.imageStore.last().image),
-			    albedoTexturesNode.name.begin());
+			    debugName.begin());
 			renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
 			                                             renderer.ctx.dldi);
 #endif
@@ -90,18 +87,16 @@ void initTextures(RenderGraph::Graph &     graph,
 		imageStoreSize++;
 	}
 
-	// for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-	// 	for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
-	// 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-	// 		                             albedoTexturesNode.idx[0] + j);
-	// 		if (imageIdx < graph.imageStore.size())
-	// 			albedoTexturesNode.views.push_back(graph.imageStore[imageIdx].view);
-	// 	}
-	// }
+    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+        for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
+            uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+                                         albedoTexturesNode.idx[0] + j);
+            if(i+j != 0) albedoTexturesNode.idx.add(imageIdx); // First element is already set by default
+        }
+    }
 
-	for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-		specularTexturesNode.idx.add(graph.imageStore.size());
-	}
+
+    specularTexturesNode.idx.add(graph.imageStore.size());
     for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 	    const auto &tx     = assetNode.objects.textures[i];
 	    if (!tx.specular.empty()) {
@@ -120,9 +115,9 @@ void initTextures(RenderGraph::Graph &     graph,
 #ifdef DEBUG
 		    String debugName;
 		    debugName.format(
-		        "%s%i",
+		        "%s[%i]",
 		        specularTexturesNode.name.begin(),
-		        graph.imageStore.size() - specularTexturesNode.idx[0]);
+		        graph.imageStore.size() - specularTexturesNode.idx[0] - 1);
 		    vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
 		        vk::ObjectType::eImage,
 		        (uint64_t)VkImage(graph.imageStore.last().image),
@@ -141,19 +136,16 @@ void initTextures(RenderGraph::Graph &     graph,
     }
 
 	if (graph.imageStore.size() == imageStoreSize) {
-		for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-			specularTexturesNode.idx[i] = imageStoreSize - 1;
-		}
+        specularTexturesNode.idx[0] = imageStoreSize - 1;
 	}
 
-  //   for (int i = 0; i < renderer.MAX_FRAMES_IN_FLIGHT; ++i) {
-	//     for (int j = 0; j < specularTexturesNode.array_size; ++j) {
-	// 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-	// 		                             specularTexturesNode.idx[0] + j);
-	// 		specularTexturesNode.views.push_back(
-	// 		    graph.imageStore[imageIdx].view);
-	// 	}
-	// }
+     for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+	     for (int j = 0; j < specularTexturesNode.array_size; ++j) {
+	 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+	 		                             specularTexturesNode.idx[0] + j);
+             if(i+j != 0) specularTexturesNode.idx.add(imageIdx);
+	 	}
+	 }
 
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&graph, &renderer);
@@ -221,7 +213,7 @@ void loadScene(Scene &             scene,
 					   meshData.perMesh.transformations[i]);
 		}
 	}
-	
+
 	auto &posBufferNode     = graph.bufferNodes[posNode.bufferIdx];
 	auto &normalBufferNode  = graph.bufferNodes[normalNode.bufferIdx];
 	auto &tangentBufferNode = graph.bufferNodes[tangentNode.bufferIdx];
@@ -254,14 +246,14 @@ void loadScene(Scene &             scene,
 			assetNode.objects.meshData.perVertex.normals,
 			normalBufferNode.buffers[0]);
 	}
-	
+
 	if (!tangentBufferNode.buffers.empty()) {
 		RenderGraph::AssetNode::uploadData(
 			&renderer,
 			assetNode.objects.meshData.perVertex.tangents,
 			tangentBufferNode.buffers[0]);
 	}
-	
+
 	if (!uvBufferNode.buffers.empty()) {
 		RenderGraph::AssetNode::uploadData(&renderer,
 										assetNode.objects.meshData.perVertex.uvs,
