@@ -113,6 +113,27 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t rpI
 							    0);
 						}
 					}
+                    for (uint32_t idx : pNode.descriptorSets) {
+                        auto &descNode = graph.descriptorSetNodes[idx];
+                        for (const auto &descriptor : descNode.descriptors) {
+                            if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
+                                auto &bufferNode = graph.bufferNodes[descriptor.idx];
+                                assert(!bufferNode.buffers.empty());
+                                cmd.pipelineBarrier(
+                                    vk::PipelineStageFlagBits::eBottomOfPipe,
+                                    vk::PipelineStageFlagBits::eTopOfPipe,
+                                    {},
+                                    {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+                                                       vk::AccessFlagBits::eMemoryRead |
+                                                       vk::AccessFlagBits::eMemoryWrite)},
+                                    {},
+                                    {});
+                                // bufferNode
+                                //     .buffers[std::min(size_t(i), bufferNode.buffers.size() - 1)]
+                                //     .memoryBarrier(cmd);
+                            }
+                        }
+                    }
 				}  // end pNode.executeGraphics
 			}
 			rpNode.postTransitions(&graph, &renderer, i);
