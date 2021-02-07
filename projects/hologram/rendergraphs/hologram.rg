@@ -4,7 +4,6 @@
 [Shader:frag] path = shaders/forward.frag.spv;
 
 [Buffer:lights]       hostvisible = true;
-[Buffer:common_state] hostvisible = true;
 
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
@@ -26,10 +25,9 @@
 	asset = scene_geometry/scene;
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
-
+	[Pipeline:gbuffer/pipeline]
+	    descriptorsets = scene_geometry/common_state gbuffer/desc;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics
-		                 common_state:vertex;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 [Module:hologram_cdf_images] path = modules/cdf_images.rg;
@@ -54,7 +52,7 @@
 
 	[DescriptorSet:speckle/desc]
 		ubos           = scene_geometry/vp:compute #0
-		                 common_state:compute
+		                 scene_geometry/common_state:compute
 		                 spectral_settings/waveoptic_settings:compute;
 		storagebuffers = lights:compute
 		                 spectral_settings/spectral_lights:compute

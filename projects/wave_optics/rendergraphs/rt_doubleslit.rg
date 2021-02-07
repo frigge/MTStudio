@@ -44,9 +44,9 @@
 [Module:gbuffer] path = modules/gbuffer.rg;
     asset = scene_geometry/scene;
 
+	[Pipeline:gbuffer/pipeline]
+	    descriptorsets = scene_geometry/common_state gbuffer/desc;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics
-		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Shader:gbuffer/frag]
@@ -72,7 +72,7 @@
 	spectral_lights    = spectral_settings/spectral_lights;
 	settings           = spectral_settings/aperture_settings;
 	lights             = lights;
-	common_state       = common_state;
+	common_state       = scene_geometry/common_state;
 
 [Module:aperture_cdf_images] path = modules/cdf_images.rg;
 
@@ -103,7 +103,7 @@
 
 	[DescriptorSet:aperture_diffraction/desc]
 		ubos           = scene_geometry/vp:compute
-		                 common_state:compute
+		                 scene_geometry/common_state:compute
 		                 spectral_settings/waveoptic_settings:compute
 						 cx_convolution/kernel_settings:compute;
 		storagebuffers = lights:compute
@@ -122,7 +122,7 @@
     render_after   = aperture_diffraction/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
-	common_state   = common_state;
+	common_state   = scene_geometry/common_state;
 	gbuffer        = gbuffer;
 	scene_module   = scene_geometry;
 

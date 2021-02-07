@@ -24,12 +24,12 @@ struct TextureIdx
 	uint specular;
 };
 
-layout (binding = 3) buffer TextureIndices {
+layout (set = 1, binding = 1) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
-layout(binding = 4) uniform sampler2D albedoTx[256];
-layout(binding = 5) uniform sampler2D specularTx[256];
+layout(set = 1, binding = 2) uniform sampler2D albedoTx[256];
+layout(set = 1, binding = 5) uniform sampler2D specularTx[256];
 
 void main() {
 	TextureIdx txIdx = textureIdx[inDrawID];
