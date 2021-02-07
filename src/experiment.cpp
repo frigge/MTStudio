@@ -62,7 +62,7 @@ void Experiment::close()
 
 	if (destruct_fn) destruct_fn();
 
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
 #elif defined(WIN32)
 // TODO implement for windows
@@ -94,7 +94,7 @@ void *Experiment::try_load()
 {
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
@@ -127,7 +127,7 @@ void *Experiment::try_load()
 #endif
 	load_time = last_written();
 	if (load_time == old_load_time) {
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 		dlclose(new_handle);
 #elif defined(WIN32)
 		// TODO
@@ -211,7 +211,7 @@ void init_experiment(App &               app,
 #endif
 #else
 	const char *lib_pref = "lib";
-	const char *lib_ext  = ".so";
+	const char *lib_ext = ".so";
 
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif

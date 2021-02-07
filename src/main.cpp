@@ -3,7 +3,7 @@
 #include <chrono>
 #include <thread>
 
-#include <vulkan/vulkan.hpp>
+#include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
 #include "glm_include.h"
@@ -336,8 +336,17 @@ int main(int argc, char **argv)
 
 	{
 		uint32_t     count;
+		Array<const char*> extensions;
 		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
-		Renderer renderer(glfwext, count);
+		extensions.resize(count);
+		std::memcpy(extensions.begin(), glfwext, count * sizeof(char*));
+
+		printf("required vulkan extensions by glfw:\n");
+		for (int i = 0; i < extensions.size(); ++i) {
+			printf("\t%s\n", extensions[i]);
+		}
+
+		Renderer renderer(extensions.begin(), extensions.size());
 		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);

@@ -173,23 +173,23 @@ void loadScene(Scene &             scene,
                bool                renormalize_origins)
 {
 	String str;
-	str.format("%s/%s", scene.modulePath, assetNodeName);
+	str.format("%s/%s", scene.modulePath.begin(), assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
 	if (!filename.empty())
 		assetNode.objects =
 		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
-	str.format("%s/position", scene.modulePath);
+	str.format("%s/position", scene.modulePath.begin());
 	auto &posNode = graph.getVertexAttributeNode(str.begin());
-	str.format("%s/normal", scene.modulePath);
+	str.format("%s/normal", scene.modulePath.begin());
 	auto &normalNode = graph.getVertexAttributeNode(str.begin());
-	str.format("%s/tangent", scene.modulePath);
+	str.format("%s/tangent", scene.modulePath.begin());
 	auto &tangentNode = graph.getVertexAttributeNode(str.begin());
-	str.format("%s/uv", scene.modulePath);
+	str.format("%s/uv", scene.modulePath.begin());
 	auto &uvNode = graph.getVertexAttributeNode(str.begin());
-	str.format("%s/transformations", scene.modulePath);
+	str.format("%s/transformations", scene.modulePath.begin());
 	auto &transformationNode = graph.getBufferNode(str.begin());
-	str.format("%s/objectIdxMap", scene.modulePath);
+	str.format("%s/objectIdxMap", scene.modulePath.begin());
 	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
 
 	auto &meshData = assetNode.objects.meshData;
@@ -334,6 +334,8 @@ void downloadImage(const Renderer &renderer,
 		case VK_FORMAT_R16_UINT:
 			size_per_pixel = sizeof(uint16_t) * 1;
 			break;
+	default:
+		break;
 	}
 
 	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},

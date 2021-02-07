@@ -59,7 +59,7 @@ void material_gui(App &               app,
 	if (idx == ~0u) return;
 
 	String str;
-	str.format("%s/scene", scene.modulePath);
+	str.format("%s/scene", scene.modulePath.begin());
 	auto &assetNode = graph.getAssetNode(str.begin());
 	auto &object    = scene.objects[idx];
 	if (object.dataIdx != ~0u) {
