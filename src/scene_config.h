@@ -133,7 +133,6 @@ struct SceObject
 
 struct Scene
 {
-	CommonGPUState            commonGPUState;
 	hashmap<String, uint32_t> objectMap;
 	Array<SceObject>          objects;
 	Array<String>             names;
@@ -145,6 +144,7 @@ struct Scene
 
 struct App
 {
+	CommonGPUState            commonGPUState;
 	Array<Experiment>         experiments;
 	hashmap<String, uint32_t> experimentMap;
 
@@ -206,7 +206,8 @@ MT_DLL_EXPORT void add_object(Scene &         scene,
                               uint32_t        dataIdx = ~0u,
                               glm::mat4       trans = glm::mat4(1));
 
-MT_DLL_EXPORT void add_point_light(Scene &             scene,
+MT_DLL_EXPORT void add_point_light(App &               app,
+                                   Scene &             scene,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
                                    PointLight          light);

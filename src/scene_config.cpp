@@ -425,7 +425,8 @@ void add_object(Scene &         scene,
 	scene.objects.add(obj);
 }
 
-void add_point_light(Scene &             scene,
+void add_point_light(App &               app,
+                     Scene &             scene,
                      RenderGraph::Graph &graph,
                      Renderer &          renderer,
                      PointLight          light)
@@ -438,14 +439,14 @@ void add_point_light(Scene &             scene,
 			                    lightBufferNode.buffers[0]);
 			PointLight * data = (PointLight *)mapper.data;
 			trans             = glm::translate(glm::mat4(1), data->pos.xyz());
-			data[scene.commonGPUState.numLights] = light;
+			data[app.commonGPUState.numLights] = light;
 
 			add_object(scene,
 			           "Light",
 			           SceneObjectType::POINTLIGHT,
-			           scene.commonGPUState.numLights,
+			           app.commonGPUState.numLights,
 			           trans);
-			++scene.commonGPUState.numLights;
+			++app.commonGPUState.numLights;
 		}
 	}
 }

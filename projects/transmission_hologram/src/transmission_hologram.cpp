@@ -306,8 +306,12 @@ void init_double_slit_test(App &               app,
 	aperturePdfImage.width  = apertureImage.width;
 	aperturePdfImage.height = apertureImage.height;
 
-	add_point_light(app.scenes.sub(0), graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	
+	add_point_light(app,
+	                app.scenes.sub(0),
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+
 	parse_objects(app, graph, renderer, cfg);
 
 	uint32_t compute_threads = apertureImage.width * apertureImage.height;
