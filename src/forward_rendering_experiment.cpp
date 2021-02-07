@@ -11,7 +11,7 @@ void init_forward_rendering(App &               app,
                             Renderer &          renderer,
                             const SceneConfig & cfg)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	// The lights buffer is filled with enough space for MAX_LIGHTS lights
 	// here we can specify how many light sources we want. Make sure to stay
 	// below MAX_LIGHTS + 1. This value is passed to the shader as

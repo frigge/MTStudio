@@ -46,6 +46,8 @@
 #include <string>
 #include <GLFW/glfw3.h>
 
+#include "ordered_hashset.h"
+
 #ifndef PI
 #define PI 3.14159265358979323846f
 #endif
@@ -68,9 +70,7 @@ struct MT_DLL_EXPORT InputState {
 
 enum class GuiCallbackType
 {
-	VIEWPORT,
-	PROPERTIES,
-	CUSTOM
+	PROPERTIES
 };
 
 struct MT_DLL_EXPORT GuiCallback
@@ -148,22 +148,31 @@ struct App
 	Array<Experiment>         experiments;
 	hashmap<String, uint32_t> experimentMap;
 
+	ordered_hashset<String> windows;
+
+	Vec2f viewport_origin{0, 0};
+	float viewport_image_scale{1};
+
 	std::vector<
 	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-	                         update_callbacks;
+	    update_callbacks;
+
 	std::vector<GuiCallback> gui_callbacks;
+
 	String                   default_output{"imgui/output"};
+	String                   selected_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 
-	bool initialized{false};
-
 	InputState     state;
-	bool           reset{true};
-	bool           paused{false};
 
-	Array<Scene>  scenes;
-	Array<Camera> cameras;
+	bool initialized{false};
+	bool reset{true};
+	bool paused{false};
+	bool finished{false};
+
+	ordered_hashmap<String, Scene> scenes;
+	Array<Camera>                  cameras;
 
 	int active_scene{0};
 

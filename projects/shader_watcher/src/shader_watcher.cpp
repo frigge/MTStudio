@@ -1,8 +1,33 @@
+#ifdef WIN32
+#include <filesystem>
+#else
+#include <experimental/filesystem>
+#endif
+
 #include "glm_include.h"
 #include "rendergraph.h"
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+
+namespace
+{
+uint64_t last_written(const char *filename)
+{
+#ifdef WIN32
+	namespace fs = std::filesystem;
+#else
+	namespace fs = std::experimental::filesystem;
+#endif
+	try {
+		auto ftime = fs::last_write_time(filename);
+		return ftime.time_since_epoch().count();
+	} catch (fs::filesystem_error &e) {
+		printf("could not read file modify date\n");
+		return 0;
+	}
+}
+}
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -32,6 +57,36 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	printf("hello world\n");
+	static Array<uint64_t> shaderAge;
+	if (shaderAge.empty()) {
+		shaderAge.resize(graph.shaderNodes.size());
+		for (int i = 0; i < shaderAge.size(); ++i) {
+			shaderAge[i] =
+			    last_written(graph.shaderNodes[i].byteCodeFileName.begin());
+		}
+	}
+
+	for (auto &rpNode : graph.renderPassNodes) {
+		for (auto pNodeIdx : rpNode.pipelines) {
+			auto &pNode = graph.pipelineNodes[pNodeIdx];
+			for (auto &shaderInfo : pNode.shaders) {
+				auto &   shaderNode = graph.shaderNodes[shaderInfo.idx];
+				uint64_t age =
+				    last_written(shaderNode.byteCodeFileName.begin());
+				if (age > shaderAge[shaderInfo.idx]) {
+					printf("shader %s has changed\n",
+					       shaderNode.byteCodeFileName.begin());
+					shaderAge[shaderInfo.idx] = age;
+
+					renderer.ctx.dev.waitIdle();
+					pNode.init(&graph, &renderer);
+
+					for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+						rpNode.fillCommandBuffer(&graph, &renderer, i);
+					}
+				}
+			}
+		}
+	}
 }
 }

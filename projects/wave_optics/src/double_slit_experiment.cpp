@@ -22,6 +22,8 @@
 
 #include "wave_optics.h"
 
+#include "../../imgui_plot/imgui_plot.h"
+
 namespace
 {
 enum ApertureType : int
@@ -46,8 +48,6 @@ struct alignas(16) Aperture
 	float     height{1.5};
 	float     importance_sampling{1.f};
 };
-
-#define MAX_HOLOGRAM_POINTS 1024
 
 struct alignas(16) ShaderSettings
 {
@@ -182,92 +182,6 @@ void compute_eliptic_aperture_interference(Array<float> &values)
 	}
 }
 
-struct Plot
-{
-	ArrayView<float> values;
-	ImU32            color;
-	const char *     name{nullptr};
-};
-
-void plot_curves(const Array<Plot> &plots)
-{
-	auto * drawList = ImGui::GetWindowDrawList();
-	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-
-	glm::vec2 textPos = rect.Min;
-	for (uint32_t i = 0; i < plots.size(); ++i) {
-		float     last       = plots[i].values[0];
-		glm::vec2 frame_size = glm::vec2(rect.Max) - glm::vec2(rect.Min);
-		int       size       = plots[i].values.size();
-		int       res_w      = ImMin((int)frame_size.x, size) - 1;
-		int       item_count = size - 1;
-
-		const float t_step   = 1.0f / (float)res_w;
-		float       maxvalue = 0;
-		{
-			float t = 0.0f;
-			for (int n = 0; n < res_w; n++) {
-				const int   v_idx = (int)(t * item_count + 0.5f);
-				const float v     = plots[i].values[v_idx];
-				maxvalue          = std::max(maxvalue, v);
-				t += t_step;
-			}
-		}
-
-		const float inv_scale = 1.f / maxvalue;
-
-		// Point in the normalized space
-		// of our target rectangle
-		if (plots[i].name) {
-			drawList->AddText(textPos, plots[i].color, plots[i].name);
-			textPos.y += ImGui::CalcTextSize(plots[i].name).y;
-		}
-
-		{
-			float  v0  = plots[i].values[0];
-			float  t0  = 0.0f;
-			ImVec2 tp0 = ImVec2(t0, 1.0f - ImSaturate(v0 * inv_scale));
-			for (int n = 0; n < res_w; n++) {
-				const float  t1     = t0 + t_step;
-				const int    v1_idx = (int)(t0 * item_count + 0.5f);
-				const float  v1     = plots[i].values[v1_idx];
-				const ImVec2 tp1 =
-				    ImVec2(t1, 1.0f - ImSaturate(v1 * inv_scale));
-
-				// NB: Draw calls are merged together by the DrawList system.
-				// Still, we should render our batch are lower level to save a
-				// bit of CPU.
-				ImVec2 pos0 = ImLerp(rect.Min, rect.Max, tp0);
-				ImVec2 pos1 = ImLerp(rect.Min, rect.Max, tp1);
-
-				drawList->AddLine(pos0, pos1, plots[i].color, 2.f);
-
-				t0  = t1;
-				tp0 = tp1;
-			}
-		}
-	}
-}
-
-void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
-{
-	glm::vec2 plot_size = ImVec2(0, ImGui::GetContentRegionAvail().x);
-	ImGui::Dummy({ImGui::CalcItemWidth(), ImGui::CalcItemWidth()});
-
-	ImRect rect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
-	ImGui::RenderFrame(
-	    rect.Min, rect.Max, IM_COL32(50, 50, 50, 255), true, false);
-
-	Array<Plot>  plots;
-	static float nominal_alpha{0.3f};
-	static float actual_alpha{0.8f};
-	plots.add(
-	    Plot{nominal_values, IM_COL32(80, 80, 80, nominal_alpha * 255.f)});
-	plots.add(Plot{values, IM_COL32(255, 0, 0, actual_alpha * 255.f)});
-	plot_curves(plots);
-	ImGui::SliderFloat("Nominal Alpha", &nominal_alpha, 0.f, 1.f);
-	ImGui::SliderFloat("Actual Alpha", &actual_alpha, 0.f, 1.f);
-}
 
 void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
                                              Renderer &          renderer)
@@ -304,7 +218,7 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 			instanceData[i].transform = glm::mat3x4{x.x, y.x, z.x, t[3].x,
 			                                        x.y, y.y, z.y, t[3].y,
 			                                        x.z, y.z, z.z, t[3].z};
-			instanceData[i].instanceId = i;
+			instanceData[i].instanceCustomIndex = i;
 			instanceData[i].mask       = 0xff;
 			instanceData[i].hitGroupId = 0;
 			instanceData[i].flags =
@@ -346,7 +260,7 @@ void parse_objects(App &app,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 
 	BufferMapper mapper(transformationNode.buffers[0]);
 	auto *       data = (glm::mat4 *)mapper.data;
@@ -407,7 +321,7 @@ void init_double_slit_test(App &               app,
 	// app.scenes.last().camIdx = 1;
 	// Camera cam;
 	// cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
-	// add_camera(app, app.scenes[1], cam, glm::inverse(
+	// add_camera(app, app.scenes.sub(1), cam, glm::inverse(
 	//     glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
 	// String hologramGeometryFile;
@@ -427,9 +341,9 @@ void init_double_slit_test(App &               app,
 	aperturePdfImage.width  = apertureImage.width;
 	aperturePdfImage.height = apertureImage.height;
 
-	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	// loadScene(app.scenes[0], graph, renderer, "scene", "../resources/plane.obj");
-	// loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
+	add_point_light(app.scenes.sub(0), graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	// loadScene(app.scenes.sub(0), graph, renderer, "scene", "../resources/plane.obj");
+	// loadScene(app.scenes.sub(1), graph, renderer, "scene", hologramGeometryFile);
 	
 	parse_objects(app, graph, renderer, cfg);
 	{
@@ -604,7 +518,7 @@ void init_double_slit_test(App &               app,
 			 //     plot_graph(values, nominal_values);
 		     // }
 
-		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
+		     if (app.scenes.sub(app.active_scene).commonGPUState.s > 0) {
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     // enable_hologram_cdf_computation(graph, renderer, false);
 		     }
@@ -648,11 +562,6 @@ void init_double_slit_test(App &               app,
 			 //     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
 			 //                  ImVec2(256, 256));
 
-			 //     app.reset |= ImGui::DragInt("N Hologram Positions",
-			 //                                 &settings.gpu.n_hologram_points,
-			 //                                 1,
-			 //                                 0,
-			 //                                 MAX_HOLOGRAM_POINTS);
 		     // }
 		     if (app.active_scene == 1  && app.reset) {
 				 // enable_hologram_cdf_computation(graph, renderer, true);
@@ -669,7 +578,7 @@ void init_double_slit_test(App &               app,
 			    auto &transNode =
 			        graph.getBufferNode("scene_geometry/transformations");
 			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-			    auto &names     = sceneNode.objects.meshData.perObject.names;
+			    auto &names     = sceneNode.objects.meshData.perMesh.names;
 			    BufferMapper mapper(transNode.buffers[0]);
 			    BufferMapper aperture_mapper(
 			                        apertureSettingsNode.buffers[0]);

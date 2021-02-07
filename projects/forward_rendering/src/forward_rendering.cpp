@@ -4,15 +4,12 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-bool sphere_computed{false};
-
-void init_rt_gbuffer(App &               app,
-                     GLFWwindow *        window,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     const SceneConfig & cfg)
+namespace
 {
-}
+struct
+{
+} settings;
+}  // namespace
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -21,12 +18,26 @@ void MT_DLL_EXPORT init(App &               app,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
+
 {
-	init_rt_gbuffer(app, window, graph, renderer, cfg);
+}
+
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
 }
 }

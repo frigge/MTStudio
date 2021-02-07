@@ -1,0 +1,12 @@
+[Project:hologram]
+	modules     = object_loading
+	              hologram
+	              viewport_picker
+	              cdf_computation
+	              spectral
+	              aperture;
+
+	rendergraph = rendergraphs/hologram_test.rg;
+
+[Scene:hologram]
+	geometry = ../resources/smiley.obj;

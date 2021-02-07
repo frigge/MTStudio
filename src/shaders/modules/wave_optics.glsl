@@ -17,28 +17,9 @@ const int RANDOM_PHASE_PIXEL_X    = 1;
 const int RANDOM_PHASE_PIXEL_Y    = 2;
 const int RANDOM_PHASE_DIMENSIONS = 3;
 
-// vec3 random_sample_circular_slit(ivec3 seed,
-//                                  vec4  slit_pos,
-//                                  vec2  slit_size)
-// {
-// 	vec3 slit_center = slit_pos.xyz;
-
-// 	vec2 xi = vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y));
-// 	float phi      = 2 * PI * xi.x;
-// 	float sinTheta = sqrt(1.f - xi.y);
-
-// 	return slit_center +
-// 	       vec3((vec2(sinTheta * cos(phi), sinTheta * sin(phi)) - vec2(0.5)) *
-// 	                slit_size,
-// 	            0);
-// }
-
 struct Aperture
 {
-	vec4  right;
-	vec4  up;
-	vec4  normal;
-	vec4  pos;
+	mat4  trans;
 	float width;
 	float height;
 	float importance_sampling;
@@ -59,7 +40,7 @@ struct SpectralLight
 	float wavelength_deviation;
 };
 
-dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 aperture_size)
+dvec3 sample_rectangle(vec2 sample_pos, vec2 aperture_size)
 {
 	return vec3((sample_pos - vec2(0.5)) * aperture_size, 0.f);
 }
@@ -80,13 +61,11 @@ vec2 cx_exp(float x)
 	return vec2(cos(x), sin(x));
 }
 
-float sine_lookup[] = {
-0.0,
- 0.9510565162951535,
- 0.5877852522924732,
- -0.587785252292473,
- -0.9510565162951536
-};
+float sine_lookup[] = {0.0,
+                       0.9510565162951535,
+                       0.5877852522924732,
+                       -0.587785252292473,
+                       -0.9510565162951536};
 
 vec2 cx_exp_lookup(float x)
 {

@@ -9,7 +9,7 @@ void initTextures(RenderGraph::Graph &     graph,
                   RenderGraph::ImageNode & specularTexturesNode,
                   RenderGraph::BufferNode &txIndicesBufferNode)
 {
-	auto  objCnt = assetNode.objects.meshData.perObject.firstIndex.size();
+	auto  objCnt = assetNode.objects.meshData.perMesh.firstIndex.size();
 
 	struct TextureIdx
 	{
@@ -27,7 +27,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	for (int i = 0; i < objCnt; ++i) {
 		auto matIdx =
 		    assetNode.objects.meshData.perTriangle
-		        .materials[assetNode.objects.meshData.perObject.firstIndex[i] /
+		        .materials[assetNode.objects.meshData.perMesh.firstIndex[i] /
 		                   3];
 
 		if (matIdx < materialToObjectMapping.size())
@@ -193,7 +193,7 @@ void loadScene(Scene &             scene,
 	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
 
 	auto &meshData = assetNode.objects.meshData;
-	auto  objCnt = meshData.perObject.firstIndex.size();
+	auto  objCnt = meshData.perMesh.firstIndex.size();
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&graph, &renderer);
 
@@ -201,7 +201,7 @@ void loadScene(Scene &             scene,
 		BufferMapper mapper(transformationNode.buffers[0]);
 		auto *data = (glm::mat4*)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
-			data[i] = meshData.perObject.transformations[i];
+			data[i] = meshData.perMesh.transformations[i];
 			// data[i] = glm::mat4(1);
 		}
 	}
@@ -215,10 +215,10 @@ void loadScene(Scene &             scene,
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
-					   meshData.perObject.names[i].c_str(),
+					   meshData.perMesh.names[i].c_str(),
 					   SceneObjectType::MESH,
 					   i,
-					   meshData.perObject.transformations[i]);
+					   meshData.perMesh.transformations[i]);
 		}
 	}
 	
@@ -290,7 +290,7 @@ void updateCameraBuffer(App &               app,
                         const Camera &      cam,
                         uint32_t            idx)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
 
@@ -325,17 +325,39 @@ void downloadImage(const Renderer &renderer,
 		case VK_FORMAT_R8G8B8A8_UNORM:
 			size_per_pixel = sizeof(char) * 4;
 			break;
+		case VK_FORMAT_R8_UNORM:
+			size_per_pixel = sizeof(char) * 1;
+			break;
+		case VK_FORMAT_R16G16B16A16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 4;
+			break;
 		case VK_FORMAT_R32G32B32A32_SFLOAT:
 			size_per_pixel = sizeof(float) * 4;
 			break;
+		case VK_FORMAT_R32G32B32_SFLOAT:
+			size_per_pixel = sizeof(float) * 3;
+			break;
+		case VK_FORMAT_R32G32_SFLOAT:
+			size_per_pixel = sizeof(float) * 2;
+			break;
 		case VK_FORMAT_R32_SFLOAT:
 			size_per_pixel = sizeof(float) * 1;
+			break;
+		case VK_FORMAT_D32_SFLOAT:
+			size_per_pixel = sizeof(float) * 1;
+			break;
+		case VK_FORMAT_R16G16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 2;
+			break;
+		case VK_FORMAT_R16_SFLOAT:
+			size_per_pixel = sizeof(uint16_t) * 1;
 			break;
 		case VK_FORMAT_R16_UINT:
 			size_per_pixel = sizeof(uint16_t) * 1;
 			break;
 	default:
-		break;
+		fprintf(stderr, "not implemented\n");
+		exit(EXIT_FAILURE);
 	}
 
 	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
@@ -457,7 +479,7 @@ void remove_object(Scene &scene, const String &name)
 //@EXERCISE_FN 03
 glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 {
-	auto &    scene  = app.scenes[app.active_scene];
+	auto &    scene  = app.scenes.sub(app.active_scene);
 	auto *    object = &scene.objects[objIdx];
 	glm::mat4 localToWorld(1);
 
@@ -479,7 +501,7 @@ glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
 	assert(childIdx != parentIdx);
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &child  = scene.objects[childIdx];
 
 	if (child.parentIdx < ~0u) {

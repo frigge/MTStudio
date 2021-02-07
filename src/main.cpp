@@ -22,16 +22,17 @@
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
+            GLFWwindow *        window,
             uint32_t            idx,
             float               delta)
 {
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	uint32_t camIdx = app.scenes.sub(app.active_scene).camIdx;
 	app.reset |=
 	    app.state.mouse.moved ||
 	    (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
 	     glm::dot(app.cameras[camIdx].vel, app.cameras[camIdx].vel) > 0.001f);
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (app.reset) {
 		scene.commonGPUState.s = 0;
 		app.reset            = false;
@@ -44,12 +45,16 @@ void update(App &               app,
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 
+	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
+		gui_begin(app);
+	}
 	for (auto &experiment : app.experiments) {
-		if (!experiment.update_fn) continue;
-		if (experiment.load_time != experiment.last_written())
-			experiment.reload();
-
+		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
+	}
+	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
+		gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+		gui_end(graph, renderer, idx);
 	}
 }
 App app;
@@ -104,7 +109,7 @@ glm::mat3 yawCamera(float value)
 
 glm::mat3 pitchCamera(float value)
 {
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &cam    = app.cameras[scene.camIdx];
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
@@ -126,7 +131,7 @@ void updateCamera(GLFWwindow *        window,
 	glfwGetCursorPos(window, &pos.x, &pos.y);
 	glm::vec2 newpos(pos);
 
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &cam    = app.cameras[scene.camIdx];
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
@@ -261,17 +266,14 @@ void mainLoop(App &               app,
 	for (auto &cam : app.cameras) { cam.vel = glm::vec3(0); }
 	auto start = clock::now();
 	initKeyState();
-	auto &scene = app.scenes[app.active_scene];
-	while (!glfwWindowShouldClose(window)) {
+	auto &scene = app.scenes.sub(app.active_scene);
+	while (!app.finished) {
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
 		updateCamera(window, graph, renderer, delta);
-		update(app, graph, renderer, renderer.currentFrame, delta);
-		if (graph.renderPassNodeMap.contains("imgui/imgui"))
-			gui_update(
-			    app, window, graph, renderer, delta, renderer.currentFrame);
-		renderer.draw(graph.queues[0], renderer.currentFrame);
+		update(app, graph, renderer, window, renderer.currentFrame, delta);
+		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
 		if (!app.paused)
 			++scene.commonGPUState.s;
@@ -279,12 +281,13 @@ void mainLoop(App &               app,
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
 		start = end;
+		app.finished = glfwWindowShouldClose(window);
 	}
 }
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	scene.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
@@ -298,6 +301,9 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 	}
+
+	app.windows.add("Viewport");
+	app.windows.add("RenderGraph");
 }
 
 int main(int argc, char **argv)
@@ -320,19 +326,13 @@ int main(int argc, char **argv)
 	auto *scene_file   = argv[1];
 	auto  sceneConfig  = load_scene_config(scene_file);
 	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
+
 	Array<String> rendergraph_searchpaths;
+	rendergraph_searchpaths.add("../rendergraphs/");
 	rendergraph_searchpaths.add("./");
 	rendergraph_searchpaths.add("../");
 	rendergraph_searchpaths.add(String(scene_folder));
-
-	app.scenes.add(Scene());
-	app.scenes[0].modulePath = "scene_geometry";
-	app.scenes[0].camIdx     = 0;
-	add_camera(app,
-	           app.scenes[0],
-	           Camera(),
-	           glm::inverse(glm::lookAt(
-	               glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
+	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
 		uint32_t     count;
@@ -351,9 +351,6 @@ int main(int argc, char **argv)
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
-		auto width         = renderer.ctx.swapchain.width;
-		auto height        = renderer.ctx.swapchain.height;
-		app.cameras[0].res = glm::ivec2(width, height);
 
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(
@@ -368,7 +365,7 @@ int main(int argc, char **argv)
 			}
 
 			init_common(graph, renderer);
-			init_experiment(app, window, graph, renderer, sceneConfig);
+			init_experiments(app, window, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
 			mainLoop(app, window, graph, renderer);

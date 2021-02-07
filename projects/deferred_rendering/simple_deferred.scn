@@ -1,6 +1,8 @@
  [Project]
-	# geometry    = ../resources/cornell/cornell_box.obj;
-	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
-	rendergraph = ../rendergraphs/simple_deferred.rg;
+	rendergraph = rendergraphs/simple_deferred.rg;
 	sky         = ../resources/skies/Bistro_Exterior.hdr;
-	modules     = deferred_rendering;
+	modules     = object_loading deferred_rendering cdf_computation;
+
+[Scene]
+	# geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry = ../resources/cornell/cornell_box.obj;

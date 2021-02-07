@@ -206,6 +206,36 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
 			break;
 		}
+		case NodeType::DescriptorSet: {
+			auto &descNode = graph.getDescriptorSetNode(node.name.begin());
+			for (const auto &desc : descNode.descriptors) {
+				const char* descTypeStr;
+
+				String descName;
+				switch(desc.type) {
+				case vk::DescriptorType::eStorageImage:
+					descTypeStr = "Storage Image";
+					descName = graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx].name;
+					break;
+				case vk::DescriptorType::eCombinedImageSampler:
+					descTypeStr = "Texture";
+					descName = graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx].name;
+					break;
+				case vk::DescriptorType::eStorageBuffer:
+					descTypeStr = "Storage Buffer";
+					descName = graph.bufferNodes[desc.idx].name;
+					break;
+				case vk::DescriptorType::eUniformBuffer:
+					descTypeStr = "Uniform Buffer";
+					descName = graph.bufferNodes[desc.idx].name;
+					break;
+				default:
+					break;
+				}
+				ImGui::Text("%i: %s (%s)", desc.binding, descName.begin(), descTypeStr);
+			}
+			break;
+		}
 		default: break;
 		}
 		ImGui::EndTooltip();
@@ -549,6 +579,7 @@ void center_view()
 
 void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 {
+	if (!app.windows.set.contains("RenderGraph")) return;
 	ImGui::Begin("RenderGraph");
 	if (ImGui::Button("Recenter View")) {
 		center_view();

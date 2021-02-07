@@ -97,7 +97,7 @@ float halton(uint b, uint idx)
 
 float haltonFloat(uint d, uint idx)
 {
-	return halton(primes[d], idx);
+	return halton(primes[d], idx + 1);
 }
 
 float fade(float t)

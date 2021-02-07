@@ -21,7 +21,7 @@ typedef void (*init_fn_t)(App &               app,
 Experiment::Experiment(const String &filename_) :
     filename(filename_)
 {
-    handle = try_load();
+    try_load();
 	if (!handle) {
 		fprintf(stderr, "ERROR: could not load experiment\n");
  		assert(false);
@@ -59,17 +59,19 @@ Experiment & Experiment::operator=(Experiment &&other)
 void Experiment::close()
 {
 	if (!handle) return;
+	printf("closing module handle %s\n", filename.begin());
 
 	if (destruct_fn) destruct_fn();
 
 #if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
 #elif defined(WIN32)
-// TODO implement for windows
+	FreeLibrary((HMODULE)handle);
 #endif
-	handle    = nullptr;
-	update_fn = nullptr;
-	init_fn   = nullptr;
+	handle      = nullptr;
+	update_fn   = nullptr;
+	destruct_fn = nullptr;
+	init_fn     = nullptr;
 }
 
 void Experiment::init(App &               app,
@@ -90,17 +92,18 @@ void Experiment::update(App &               app,
 	if (update_fn) update_fn(app, graph, renderer, idx, delta);
 }
 
-void *Experiment::try_load()
+void Experiment::try_load()
 {
+	printf("try loading new version of module ...\n");
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
 #if defined(linux) || defined(__APPLE__)
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
-		printf("ERROR: %s\n", err);
+		printf("ERROR could not load file because of:  %s\n", err);
 		if(new_handle) dlclose(new_handle);
-		return nullptr;
+		return;
 	}
 
 	init_fn = (init_fn_t)dlsym(new_handle, "init");
@@ -117,7 +120,7 @@ void *Experiment::try_load()
 	new_handle = LoadLibraryA(filename.begin());
 	if (!new_handle) {
 		GetLastError();
-		return nullptr;
+		return;
 	}
 
 	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
@@ -125,6 +128,8 @@ void *Experiment::try_load()
 	destruct_fn =
 	    (destruct_fn_t)GetProcAddress((HMODULE)new_handle, "destruct");
 #endif
+	if (!new_handle) return;
+
 	load_time = last_written();
 	if (load_time == old_load_time) {
 #if defined(linux) || defined(__APPLE__)
@@ -134,8 +139,8 @@ void *Experiment::try_load()
 #endif
 		return nullptr;
 	}
-	printf("loaded experiment\n");
-	return new_handle;
+
+	handle = new_handle;
 }
 
 uint64_t Experiment::last_written()
@@ -149,28 +154,26 @@ uint64_t Experiment::last_written()
 		auto ftime = fs::last_write_time(filename.begin());
 		return ftime.time_since_epoch().count();
 	} catch (fs::filesystem_error &e) {
+		printf("could not read file modify date\n");
 		return load_time;
 	}
 }
 
-void Experiment::reload()
+void Experiment::checkAndReload()
 {
-	close();
-	void *new_handle = try_load();
-	if (new_handle) {
-		printf("reloading experiment ...\n");
-		handle = new_handle;
+	if (!handle || load_time != last_written()) {
+		printf("handle changed, need to reload\n");
+		void *old_handle = handle;
+		close();
+		try_load();
+		if (handle) {
+			if (old_handle) {
+				printf("successfully reloaded module\n");
+			} else {
+				printf("successfully loaded module\n");
+			}
+		}
 	}
-}
-
-void load_and_init_experiment(App &               app,
-                              GLFWwindow *        window,
-                              RenderGraph::Graph &graph,
-                              Renderer &          renderer,
-                              const SceneConfig & cfg,
-                              const String &      experiment)
-{
-	app.experiments.last().init(app, window, graph, renderer, cfg);
 }
 
 extern "C" {
@@ -183,22 +186,8 @@ void init(App &               app,
           const SceneConfig & cfg);
 #endif
 
-void init_experiment(App &               app,
-                     GLFWwindow *        window,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     const SceneConfig & cfg)
+void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &cfg)
 {
-	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
-		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
-		vpBufferNode.size  = sizeof(glm::mat4) * 2;
-	}
-
-#ifdef EXCLUSIVE_EXPERIMENT
-	init(app, window, graph, renderer, cfg);
-	return;
-#endif
-
 	static int exp_filename_idx{-1};
 #ifdef WIN32
 	const char *lib_pref = "";
@@ -225,13 +214,22 @@ void init_experiment(App &               app,
 			builder.add("_experiment");
 		builder.add(lib_ext);
 
+
 		String exp_filename = builder.build();
+
+		builder = {};
+		builder.add("../projects/");
+		builder.add(experiment_name);
+		builder.add("/");
+		searchpaths.add(builder.build());
+		builder.add("rendergraphs/");
+		searchpaths.add(builder.build());
+		builder.add("modules/");
+		searchpaths.add(builder.build());
 
 		if (!exp_filename.empty()) {
 			app.experimentMap.insert(experiment_name, app.experiments.size());
 			app.experiments.add(exp_filename);
-			load_and_init_experiment(
-			    app, window, graph, renderer, cfg, exp_filename);
 		} else {
 			fprintf(stderr,
 			        "ERROR: could not find module: %s (expected file: %s)\n",
@@ -239,6 +237,28 @@ void init_experiment(App &               app,
 			        exp_filename.begin());
 			exit(EXIT_FAILURE);
 		}
+	}
+}
+
+void init_experiments(App &               app,
+						GLFWwindow *        window,
+						RenderGraph::Graph &graph,
+						Renderer &          renderer,
+						const SceneConfig & cfg)
+{
+#ifdef EXCLUSIVE_EXPERIMENT
+	init(app, window, graph, renderer, cfg);
+	return;
+#endif
+
+	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
+		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
+		vpBufferNode.size  = sizeof(glm::mat4) * 2;
+	}
+
+
+	for (auto &experiment : app.experiments) {
+		experiment.init(app, window, graph, renderer, cfg);
 	}
 }
 }

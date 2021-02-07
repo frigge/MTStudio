@@ -35,7 +35,7 @@ void init_simple_raymarcher(App &               app,
 				                             renderer.ctx.commandPool,
 				                             renderer.ctx.graphicsQueue};
 
-					renderer.executeQueue(cmd.cmd, computeQueue, idx);
+					renderer.executeQueue(cmd.cmd, computeQueue);
 			    }
 			    sphere_computed = true;
 		    }
