@@ -65,7 +65,7 @@ void spectral_gui(App &                    app,
 		auto *       lights = (SpectralLight *)mapper.data;
 
 		auto &scene = app.scenes.sub(app.active_scene);
-		auto idx = scene.commonGPUState.current_selection;
+		auto idx = app.commonGPUState.current_selection;
 		if (idx == ~0u) return;
 		
 		auto &obj = scene.objects[idx];

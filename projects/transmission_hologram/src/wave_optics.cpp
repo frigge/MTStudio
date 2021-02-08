@@ -41,7 +41,7 @@ void spectral_gui(App &                    app,
 	// 	    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
 	// 	BufferMapper mapper(lightBufferNode.buffers[0]);
 	// 	auto *       lights = (SpectralLight *)mapper.data;
-	// 	for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
+	// 	for (uint32_t i = 0; i < app.commonGPUState.numLights; ++i) {
 	// 		app.reset |= ImGui::DragFloat(
 	// 		    "phase_range", &lights[i].phase_range, 0.1f, 0.0f, 2.f * PI);
 	// 		app.reset |= ImGui::SliderFloat(
