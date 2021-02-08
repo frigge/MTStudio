@@ -568,9 +568,6 @@ bool common_viewport_gui(App &               app,
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
 
-	uint32_t camIdx = app.scenes.sub(app.active_scene).camIdx;
-	const auto &cam = app.cameras[camIdx];
-
 	// if (descriptorSetNode.name == "imgui/output") {
 	// 	width  = cam.res.x;
 	// 	height = cam.res.y;
@@ -620,21 +617,26 @@ bool common_viewport_gui(App &               app,
 	    app.viewport_image_scale,
 	    cursor.x, cursor.y,
 	    scaled_cursor.x, scaled_cursor.y);
-	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
+	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin());
 
-	float aspect = cam.res.x / float(cam.res.y);
-	glm::mat4 proj =
-	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
-
-	auto &scene = app.scenes.sub(app.active_scene);
-	auto view = glm::inverse(
-	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
-	if (!graph.imageNodeMap.contains("gbuffer/objectidx")) {
+	if (!graph.imageNodeMap.contains("gbuffer/objectidx") ||
+	    app.scenes.list.empty()) {
 		return ImGui::IsItemClicked(0);
 	}
+	auto &      scene  = app.scenes.sub(app.active_scene);
+	uint32_t    camIdx = scene.camIdx;
+	const auto &cam    = app.cameras[camIdx];
+
+	float     aspect = cam.res.x / float(cam.res.y);
+	glm::mat4 proj =
+	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
+
+	auto view = glm::inverse(
+	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
+
 	bool point_hovered = false;
 	{
 		String str;

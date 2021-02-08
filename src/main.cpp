@@ -41,7 +41,7 @@ void update(App &               app,
 	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
 		if(bufferNode.name.endsWith("common_state")) {
             BufferMapper mapper(bufferNode.buffers[idx]);
-            std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
 	}
 
@@ -273,7 +273,7 @@ void mainLoop(App &               app,
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		updateCamera(window, graph, renderer, delta);
+		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
@@ -293,12 +293,12 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
-	scene.commonGPUState.size = glm::ivec2(width, height);
-    for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
-        if(bufferNode.name.endsWith("common_state")) {
+	app.commonGPUState.size = glm::ivec2(width, height);
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
             bufferNode.size  = sizeof(CommonGPUState);
         }
-    }
+	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
