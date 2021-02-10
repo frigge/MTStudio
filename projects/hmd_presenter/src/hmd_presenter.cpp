@@ -4,6 +4,8 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#include "OpenVRContext.h"
+
 namespace
 {
 struct
@@ -31,6 +33,10 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+  OpenVRContext* ctx = new OpenVRContext();
+  if (ctx->init()) {
+    printf("SUCCESS\n");
+  }
 }
 
 void update(App &               app,

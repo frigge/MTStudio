@@ -1,2 +1,7 @@
-[Project]
-	rendergraphs = rendergraphs/template.rg;
+ [Project]
+	rendergraph = rendergraphs/simple_deferred.rg;
+	modules     = object_loading hmd_presenter deferred_rendering light_ui;
+
+[Scene]
+	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
