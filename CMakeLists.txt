@@ -142,12 +142,16 @@ endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
-set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
 
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  message("Debug Build")
-  add_definitions("-O0 -DDEBUG")
-endif()
+# This isn't used anywhere in the project
+# set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
+
+# This shouldn't be done, what's wrong with CMAKE_CXX_FLAGS_DEBUG?
+# Also not cross-platform compatible
+# if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+#   message("Debug Build")
+#   add_definitions("-O0 -DDEBUG")
+# endif()
 
 
 if (WIN32)
