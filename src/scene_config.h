@@ -187,13 +187,6 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
 
-MT_DLL_EXPORT void loadScene(Scene &             scene,
-                             RenderGraph::Graph &graph,
-                             Renderer &          renderer,
-                             const char *        assetNodeName,
-                             const String &      filename,
-                             bool                renormalize_origins = false);
-
 MT_DLL_EXPORT void updateCameraBuffer(App &               app,
                                       RenderGraph::Graph &graph,
                                       Renderer &          renderer,

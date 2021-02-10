@@ -13,6 +13,14 @@
 
 [DescriptorSet:desc]
 
+[DescriptorSet:gbuffer]
+	textures = position:all
+	           normal:all
+			   tangent:all
+			   uv:all;
+
+	storageimages = objectidx:all;
+
 [Pipeline:pipeline]
 	assets         = $asset;
 	descriptorsets = desc;
