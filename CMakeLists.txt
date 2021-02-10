@@ -15,7 +15,7 @@ if (WIN32)
 	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
 	link_directories(${GLFW_LIBRARIES_PATH})
 	SET(GLFW_LIBRARIES glfw3dll)
-	
+
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
 	set(GLFW_LIBRARIES glfw)
@@ -26,22 +26,27 @@ link_directories(${GLFW_LIBRARIES_PATH})
 
 
 if (WIN32)
-	set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
-	SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
-	
-	set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
-	
-	set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
-	set(ASSIMP_IRRXML_NAME IrrXML.lib)
-	set(ASSIMP_ZLIB_NAME zlibstatic)
+  # let's first try the nice way
+  find_package(assimp QUIET)
 
-	set(ASSIMP_LIBRARIES
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
+  if(NOT ${assimp_FOUND})
+    set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
+    SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
+    
+    set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
+    
+    set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
+    set(ASSIMP_IRRXML_NAME IrrXML.lib)
+    set(ASSIMP_ZLIB_NAME zlibstatic)
+
+    set(ASSIMP_LIBRARIES
+        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
+        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
+        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
+        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
+        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
+        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
+  endif()
 	
 elseif(UNIX)
 	find_package(assimp REQUIRED)
