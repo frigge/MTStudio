@@ -9,12 +9,19 @@ option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
 if (WIN32)
-	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
-	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
-	include_directories(${GLFW_INCLUDE_DIR})
-	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
-	link_directories(${GLFW_LIBRARIES_PATH})
-	SET(GLFW_LIBRARIES glfw3dll)
+  # Play nice, and ask for glfw first
+  find_package(glfw3 CONFIG QUIET)
+
+  if (NOT ${glfw3_FOUND})
+    SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
+    SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
+    include_directories(${GLFW_INCLUDE_DIR})
+    SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
+    link_directories(${GLFW_LIBRARIES_PATH})
+    SET(GLFW_LIBRARIES glfw3dll)
+  else()
+    set(GLFW_LIBRARIES glfw)
+  endif()
 
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
@@ -23,37 +30,6 @@ endif()
 
 include_directories(${GLFW_INCLUDE_DIR})
 link_directories(${GLFW_LIBRARIES_PATH})
-
-
-if (WIN32)
-  # let's first try the nice way
-  find_package(assimp QUIET)
-
-  if(NOT ${assimp_FOUND})
-    set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
-    SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
-    
-    set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
-    
-    set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
-    set(ASSIMP_IRRXML_NAME IrrXML.lib)
-    set(ASSIMP_ZLIB_NAME zlibstatic)
-
-    set(ASSIMP_LIBRARIES
-        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
-        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
-        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
-        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
-        debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
-        optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
-  endif()
-	
-elseif(UNIX)
-	find_package(assimp REQUIRED)
-endif(WIN32)
-
-include_directories(${ASSIMP_INCLUDE_DIR})
-link_directories(${ASSIMP_LIBRARY_DIRS})
 
 if (UNIX)
 	set(ADDITIONAL_LINUX_LIBS
@@ -242,7 +218,6 @@ if (UNIX)
 endif()
 
 target_link_libraries(mtstudio_core PUBLIC
-  ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
   vkr
   ${THREAD}

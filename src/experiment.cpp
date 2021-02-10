@@ -120,7 +120,8 @@ void Experiment::try_load()
 #elif defined(WIN32)
 	new_handle = LoadLibraryA(filename.begin());
 	if (!new_handle) {
-		GetLastError();
+		DWORD err = GetLastError();
+		fprintf(stderr, "ERROR: couldn't load library %s, error %d\n", filename.begin(), err);
 		return;
 	}
 
@@ -187,9 +188,9 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 	const char *lib_ext  = ".dll";
 
 #ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug/"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug/"
 #else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release/"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release/"
 #endif
 #else
 	const char *lib_pref = "lib";
@@ -200,7 +201,7 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 
 	for (const auto &experiment_name : cfg.experiment_files) {
 		StringBuilder builder;
-		builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+		builder.add("modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
 		builder.add(lib_pref);
 		builder.add(experiment_name);
 		if (!experiment_name.contains("_experiment"))

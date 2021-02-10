@@ -3,6 +3,8 @@
 #include <chrono>
 #include <thread>
 
+#include <filesystem>
+
 #include <vulkan/vulkan.hpp>
 #include <GLFW/glfw3.h>
 
@@ -311,6 +313,9 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 
 int main(int argc, char **argv)
 {
+	std::cout << "Hi, I'm running here: " << std::filesystem::current_path() << std::endl;
+	std::cout << "Think about that, when everything goes tits up, further down the line." << std::endl;
+
 	if (!glfwInit()) {
 		fprintf(stderr, "ERROR: Could not initialize GLFW\n");
 		exit(EXIT_FAILURE);
