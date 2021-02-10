@@ -1,5 +1,6 @@
 [Shader:vert] path = shaders/multi_viewport_gbuffer.vert.spv;
 [Shader:frag] path = shaders/multi_viewport_gbuffer.frag.spv;
+[Shader:geom] path = shaders/multi_viewport_gbuffer.geom.spv;
 
 [Image:normal]    format = rgba16;
 [Image:tangent]   format = rgba16;
@@ -16,7 +17,8 @@
 	descriptorsets = desc;
 	enabled        = false;
 	shaders        = vert:vertex:main
-	                 frag:fragment:main;
+	                 frag:fragment:main
+	                 geom:geometry:main;
 
 [RenderPass:gbuffer]
 	pipelines  = pipeline;

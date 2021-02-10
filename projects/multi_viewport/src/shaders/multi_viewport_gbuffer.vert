@@ -1,5 +1,7 @@
 #version 450
 #extension GL_ARB_shader_draw_parameters : enable
+#extension GL_EXT_multiview : enable
+#extension GL_ARB_shader_viewport_layer_array : enable
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -21,11 +23,6 @@ struct Viewport {
 layout(set = 1, binding = 0) buffer Viewports {
 	ivec2 numSplits;
 	Viewport viewports[];
-};
-
-// Viewport target for this pass
-layout(push_constant) uniform TargetViewport {
-	uint viewportIdx;
 };
 
 //this is the contents of the transformation buffer we filled last time
@@ -50,7 +47,7 @@ void main()
 	// TODO get the model and view transformation from the vp variable
 	// (see modules/common_inputs.glsl).
 	//@EXERCISE
-	mat4 viewproj = viewports[viewportIdx].proj * viewports[viewportIdx].view;
+	mat4 viewproj = viewports[gl_ViewportIndex].proj * viewports[gl_ViewportIndex].view;
 	//<==
 
 

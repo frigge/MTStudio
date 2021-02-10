@@ -5,5 +5,6 @@
 
 [Scene]
 	# geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
-	geometry = ../resources/stanford_bunny/scene.fbx;
+	# geometry = ../shared_resources/stanford_bunny/scene_b.fbx;
+	geometry = ../resources/cornell/cornell_box.obj;
 	recenter = true;

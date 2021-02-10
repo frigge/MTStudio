@@ -9,4 +9,4 @@
 	rendergraph = rendergraphs/hologram_test.rg;
 
 [Scene:hologram]
-	geometry = ../resources/smiley.obj;
+	geometry = ../resources/stanford_bunny/scene.fbx;
