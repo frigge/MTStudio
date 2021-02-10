@@ -1,7 +1,17 @@
 # first fetch us the openvr libraries
+if (NOT PLATFORM)
+  if (CMAKE_SIZEOF_VOID_P MATCHES 8)
+    set(PLATFORM 64)
+  else()
+    set(PLATFORM 32)
+  endif()
+endif()
+
+
 if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
   set(WINDOWS_PATH_SUFFIXES win${PLATFORM} Win${PLATFORM} x${PLATFORM})
 endif()
+
 
 find_library(OPENVR_LIBRARIES
   NAMES
