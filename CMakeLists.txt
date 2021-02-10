@@ -67,8 +67,6 @@ set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
 include_directories(${VKFFT_INCLUDE_DIR})
 
 set(files
-  lib/vkrenderer/src/img_io.cpp
-  lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
   src/experiment.cpp
