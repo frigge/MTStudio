@@ -27,8 +27,22 @@
     [RenderPass:gbuffer/gbuffer]
         dependencies = viewport_generation/rp;
 
+[Module:deferred_compute] path = modules/compute.rg;
+	shaderpath = shaders/multiview_deferred.comp.spv;
+	dependency = gbuffer/gbuffer;
+
+	[Pipeline:deferred_compute/pipe]
+	    descriptorsets = scene_geometry/common_state deferred_compute/desc;
+
+	[DescriptorSet:deferred_compute/desc]
+		textures       = gbuffer/normal:compute
+		                 gbuffer/position:compute
+		                 gbuffer/uv:compute;
+		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
+        storagebuffers = viewports:allgraphics;
+
 
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = gbuffer/gbuffer;
+	final_pass = deferred_compute/rp;
