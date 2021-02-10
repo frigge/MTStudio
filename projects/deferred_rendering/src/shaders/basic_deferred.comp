@@ -20,15 +20,6 @@ layout (binding = 6) buffer Lights {
 	PointLight lights[];
 };
 
-struct PBRMaterial
-{
-	vec3  albedo;
-	float specular;
-	float roughness;
-	float metalness;
-	float occlusion;
-};
-
 vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 
 {
 	vec3 eye = normalize((vp.view * pos).xyz);
