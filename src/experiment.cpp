@@ -1,6 +1,7 @@
 
 #ifdef WIN32
 #include <filesystem>
+#include <strsafe.h>
 #else
 #include <experimental/filesystem>
 #include <dlfcn.h>
@@ -118,10 +119,39 @@ void Experiment::try_load()
 	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
-	new_handle = LoadLibraryA(filename.begin());
+	// needs full path and '\' separator to work
+	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
+	// new_handle = LoadLibraryExA("e:\\projects\\mtstudio\\build\\modules\\Debug\\object_loading_experiment.dll", NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+	new_handle = LoadLibraryExA(filename.begin(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!new_handle) {
 		DWORD err = GetLastError();
-		fprintf(stderr, "ERROR: couldn't load library %s, error %d\n", filename.begin(), err);
+
+		// https://msdn.microsoft.com/en-us/library/ms680582%28VS.85%29.aspx
+		LPVOID lpMsgBuf;
+
+		FormatMessage(
+			FORMAT_MESSAGE_ALLOCATE_BUFFER |
+			FORMAT_MESSAGE_FROM_SYSTEM |
+			FORMAT_MESSAGE_IGNORE_INSERTS,
+			NULL,
+			err,
+			MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+			(LPTSTR) &lpMsgBuf,
+			0, NULL );
+
+		LPVOID lpDisplayBuf = (LPVOID)::LocalAlloc(LMEM_ZEROINIT,
+			(::lstrlen((LPCTSTR)lpMsgBuf) + 40) * sizeof(TCHAR));
+
+		StringCchPrintf((LPTSTR)lpDisplayBuf,
+			::LocalSize(lpDisplayBuf) / sizeof(TCHAR),
+			TEXT("Failed with error %d: %s"),
+			err, lpMsgBuf);
+
+		fprintf(stderr, "Couldn't load library %s: %s", filename.begin(), (LPCSTR)lpDisplayBuf);
+
+		LocalFree(lpMsgBuf);
+		LocalFree(lpDisplayBuf);
+
 		return;
 	}
 
@@ -187,21 +217,30 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
 
-#ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug/"
-#else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release/"
-#endif
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "modules\\"
+	#endif
+
+	#ifdef DEBUG
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+	#else
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+	#endif
 #else
 	const char *lib_pref = "lib";
 	const char *lib_ext  = ".so";
 
-#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "./modules/"
+	#endif
+
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
 	for (const auto &experiment_name : cfg.experiment_files) {
 		StringBuilder builder;
-		builder.add("modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+		builder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
 		builder.add(lib_pref);
 		builder.add(experiment_name);
 		if (!experiment_name.contains("_experiment"))

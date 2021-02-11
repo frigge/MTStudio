@@ -142,9 +142,7 @@ endfunction()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
-
-# This isn't used anywhere in the project
-# set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
+set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
 
 # This shouldn't be done, what's wrong with CMAKE_CXX_FLAGS_DEBUG?
 # Also not cross-platform compatible
@@ -201,6 +199,17 @@ if (SHARED_MTCORE)
 	target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
 else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
+endif()
+
+# this should probably be a cmake option at some point
+if(WIN32)
+  set(mt_modules ${CMAKE_CURRENT_BINARY_DIR}/modules/)
+  macro(to_define_win_path InputPath ResultingPath)
+    string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
+  endmacro()
+  to_define_win_path(${mt_modules} mt_modules)
+  message(STATUS "Setting MT_MODULE_DIR to "${mt_modules})
+  target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})

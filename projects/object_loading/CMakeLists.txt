@@ -26,8 +26,10 @@ elseif(UNIX)
 	find_package(assimp REQUIRED)
 endif(WIN32)
 
-include_directories(${ASSIMP_INCLUDE_DIR})
-link_directories(${ASSIMP_LIBRARY_DIRS})
+if (UNIX OR NOT ${assimp_FOUND})
+  include_directories(${ASSIMP_INCLUDE_DIR})
+  link_directories(${ASSIMP_LIBRARY_DIRS})
+endif()
 
 add_experiment(object_loading
   src/object_loading.cpp
