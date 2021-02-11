@@ -1,5 +1,6 @@
 #pragma once
 
+#include "renderer.h"
 #include "openvr.h"
 
 struct OpenVRContext {

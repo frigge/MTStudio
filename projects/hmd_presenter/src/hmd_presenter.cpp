@@ -42,7 +42,6 @@ void update(App &               app,
             float               delta)
 {
   if (!g_openVRContext || !g_openVRContext->isOpen()) return;
-	g_openVRContext->present(idx);
-  (VkQueue_T *)renderer.ctx.presentQueue;
+	g_openVRContext->present(renderer, idx);
 }
 }
