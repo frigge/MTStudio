@@ -9,7 +9,8 @@ namespace
 {
 struct
 {
-    glm::ivec2 viewportSplit{4,4}; // currently no UI, so these values are always used.
+    glm::ivec2 viewportSplit{4,4};
+	glm::ivec2 viewportSize{1024,1024};
 	struct {
 		glm::mat4 view;
 		glm::mat4 proj;
@@ -34,6 +35,12 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* 
 {
 	uint32_t rpIdx = graph.renderPassNodeMap[rpName];
 	auto& rpNode = graph.getRenderPassNode(rpName);
+
+	// Set RP resolution
+	rpNode.inherit_swapchain_resolution = false;
+    rpNode.width = settings.viewportSplit.x * settings.viewportSize.x;
+    rpNode.height = settings.viewportSplit.y * settings.viewportSize.y;
+
     auto &pass = renderer.passes[rpIdx];
 
 	uint32_t numViewports = settings.viewportSplit.x * settings.viewportSplit.y;
@@ -120,20 +127,29 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-    if(graph.bufferNodeMap.contains("viewports")) {
-        auto& viewportsBuffer = graph.getBufferNode("viewports");
-		viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
-	}
-    if(graph.renderPassNodeMap.contains("viewport_generation/rp")) {
-        auto&generationPass = graph.getRenderPassNode("viewport_generation/rp");
-        auto&generationPipe = graph.getPipelineNode("viewport_generation/pipe");
-		generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
-		//generationPass.customDraw = true;
+
+    for (auto node : cfg.nodes) {
+        if (node.type_string == "MultiViewport") {
+            for (auto &kv : node.settings) {
+                kv.value_parser.str = kv.value;
+                if (kv.key == "viewports") {
+                    settings.viewportSplit = glm::ivec2(glm::ceil(glm::sqrt(cfg::parse_float(parse_next_token(kv.value_parser).str))));
+                }
+                if (kv.key == "viewport_resolution") {
+                    settings.viewportSize = glm::ivec2(cfg::parse_int(parse_next_token(kv.value_parser).str));
+                }
+            }
+        }
     }
-    if(graph.renderPassNodeMap.contains("gbuffer/gbuffer")) {
-        auto&gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
-		gbufferPass.customDraw = true;
-    }
+
+    auto &viewportsBuffer = graph.getBufferNode("viewports");
+    viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
+
+    auto &generationPipe = graph.getPipelineNode("viewport_generation/pipe");
+    generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
+
+    auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
+    gbufferPass.customDraw = true;
 }
 
 void update(App &               app,
@@ -143,33 +159,19 @@ void update(App &               app,
             float               delta)
 {
 	static bool initialized = false;
-    if (!initialized) {
-        initialized = true;
-        for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
-            const auto &rpNode = graph.renderPassNodes[rpIdx];
-            if (rpNode.name.endsWith("viewport_generation/rp")) {
-                //init_generation_rp(graph, renderer, rpIdx);
-            }
-            if (rpNode.name.endsWith("gbuffer")) {
+	if (!initialized) {
+		initialized = true;
+		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
+		     ++rpIdx) {
+			const auto &rpNode = graph.renderPassNodes[rpIdx];
+			if (rpNode.name.endsWith("gbuffer")) {
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-                    init_gbuffer_rp(graph, renderer, rpNode.name.begin(), i);
-                }
-            }
-        }
-    }
-	{
-		/*auto &scene = app.scenes.sub(app.active_scene);
-		auto &cam = app.cameras[scene.camIdx];
-		auto &camobj = scene.objects[cam.objIdx];
-        auto &model  = scene.transformations[camobj.transformationIdx];
-
-        glm::mat4 view = glm::inverse(model);
-        glm::mat4 proj = glm::perspective(
-            glm::radians(cam.fov), cam.res.x / float(cam.res.y), cam.near, cam.far);
-        proj[1][1] *= -1.f;
-		for(int i = 0; i < settings.viewportSplit.x * settings.viewportSplit.y; ++i) {
-			settings.viewports[i] = {view, proj};
-		}*/
+					init_gbuffer_rp(graph, renderer, rpNode.name.begin(), i);
+				}
+			}
+		}
+	}
+    {
 		auto &       settingsBufferNode = graph.getBufferNode("viewports");
 		BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
