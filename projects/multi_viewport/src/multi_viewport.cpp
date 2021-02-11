@@ -36,10 +36,6 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* 
 	uint32_t rpIdx = graph.renderPassNodeMap[rpName];
 	auto& rpNode = graph.getRenderPassNode(rpName);
 
-	// Set RP resolution
-	rpNode.inherit_swapchain_resolution = false;
-    rpNode.width = settings.viewportSplit.x * settings.viewportSize.x;
-    rpNode.height = settings.viewportSplit.y * settings.viewportSize.y;
 
     auto &pass = renderer.passes[rpIdx];
 
@@ -150,6 +146,9 @@ void init(App &               app,
 
     auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
     gbufferPass.customDraw = true;
+    gbufferPass.inherit_swapchain_resolution = false;
+    gbufferPass.width = settings.viewportSplit.x * settings.viewportSize.x;
+    gbufferPass.height = settings.viewportSplit.y * settings.viewportSize.y;
 }
 
 void update(App &               app,
@@ -163,8 +162,9 @@ void update(App &               app,
 		initialized = true;
 		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
 		     ++rpIdx) {
-			const auto &rpNode = graph.renderPassNodes[rpIdx];
+			auto &rpNode = graph.renderPassNodes[rpIdx];
 			if (rpNode.name.endsWith("gbuffer")) {
+                // Set RP resolution
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					init_gbuffer_rp(graph, renderer, rpNode.name.begin(), i);
 				}

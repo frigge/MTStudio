@@ -7,4 +7,4 @@
 
 [MultiViewport]
     viewports = 16;
-    viewport_resolution = 1024;
+    viewport_resolution = 256;

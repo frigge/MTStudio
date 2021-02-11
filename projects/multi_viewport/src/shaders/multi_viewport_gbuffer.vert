@@ -13,7 +13,6 @@ layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outTangent;
 layout(location = 3) out vec2 outUVs;
 layout(location = 4) out int  outDrawID;
-layout(location = 5) out int  outViewport;
 
 #include "modules/common_inputs.glsl"
 
