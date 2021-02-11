@@ -13,7 +13,9 @@ public:
 
   bool reopen();
 
-  inline bool isOpen() const;
+  bool isOpen() const;
+
+  void present(Renderer& renderer, uint32_t idx) const;
 
   std::string getTrackedDeviceProp(vr::TrackedDeviceIndex_t device, vr::TrackedDeviceProperty prop, vr::TrackedPropertyError* pErrorOut = nullptr);
 

@@ -1,4 +1,4 @@
-#include "OpenVRContext.h"
+#include "openvr_context.h"
 
 
 OpenVRContext::~OpenVRContext() {
@@ -56,6 +56,25 @@ bool OpenVRContext::reopen() {
 
 bool OpenVRContext::isOpen() const {
   return !!pHmd;
+}
+
+void OpenVRContext::present(Renderer& renderer, uint32_t idx) const {
+  vr::VRTextureBounds_t bounds;
+  bounds.uMin = 0.0f;
+  bounds.uMax = 1.0f;
+  bounds.vMin = 0.0f;
+  bounds.vMax = 1.0f;
+
+  vr::VRVulkanTextureData_t vulkanData;
+  vulkanData.m_nImage = (uint64_t) renderer.ctx.swapchain.images[idx];
+  vulkanData.m_pDevice = (VkDevice_T*) renderer.ctx.dev;
+  vulkanData.m_pPhysicalDevice = (VkPhysicalDevice_T*) renderer.ctx.physicalDevice;
+  vulkanData.m_pInstance = (VkInstance_T*) renderer.ctx.instance;
+  vulkanData.m_pQueue = (VkQueue_T*) renderer.ctx.graphicsQueue;
+  vulkanData.m_nQueueFamilyIndex = renderer.ctx.queueFamily;
+  vulkanData.m_nWidth = renderer.ctx.swapchain.width;
+  vulkanData.m_nHeight = renderer.ctx.swapchain.height;
+  vulkanData.m_nFormat = renderer.ctx.swapchain.getFormat();
 }
 
 std::string OpenVRContext::getTrackedDeviceProp(vr::TrackedDeviceIndex_t dev, vr::TrackedDeviceProperty prop, vr::TrackedPropertyError* pErrorOut) {

@@ -4,14 +4,10 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-#include "OpenVRContext.h"
+#include "hmd_presenter.h"
 
-namespace
-{
-struct
-{
-} settings;
-}  // namespace
+OpenVRContext* g_openVRContext = nullptr;
+
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -33,8 +29,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-  OpenVRContext* ctx = new OpenVRContext();
-  if (ctx->init()) {
+  g_openVRContext  = new OpenVRContext();
+  if (g_openVRContext->init()) {
     printf("SUCCESS\n");
   }
 }
@@ -45,5 +41,8 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+  if (!g_openVRContext || !g_openVRContext->isOpen()) return;
+	g_openVRContext->present(idx);
+  (VkQueue_T *)renderer.ctx.presentQueue;
 }
 }

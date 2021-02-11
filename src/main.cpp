@@ -51,6 +51,7 @@ void update(App &               app,
 		gui_begin(app);
 	}
 	for (auto &experiment : app.experiments) {
+		if (experiment.filename.contains("hmd_presenter")) continue;
 		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
 	}
@@ -269,6 +270,12 @@ void mainLoop(App &               app,
 	auto start = clock::now();
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
+
+	Experiment *const pHmdPresenter =
+	    (app.experimentMap.contains("hmd_presenter"))
+	        ? &app.experiments[app.experimentMap["hmd_presenter"]]
+	        : nullptr;
+
 	while (!app.finished) {
 		glfwPollEvents();
 
@@ -276,7 +283,13 @@ void mainLoop(App &               app,
 		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
+		if (pHmdPresenter) {
+			pHmdPresenter->checkAndReload();
+			pHmdPresenter->update(
+			    app, graph, renderer, renderer.currentFrame, delta);
+		}
 		renderer.present(idx);
+
 		if (!app.paused)
 			++app.commonGPUState.s;
 		auto end = clock::now();
