@@ -19,6 +19,49 @@
 
 #include "gui.h"
 
+// TODO: kinda ugly to place here
+typedef void (*hmd_present_fn)(
+    App &, RenderGraph::Graph &, Renderer &, uint32_t, float);
+
+typedef bool (*get_instance_extensions_fn)(
+    Array<String> &instanceExtensionsOut);
+
+
+// asks the experiments what extensions (instance/device) they desire
+void acquire_required_extensions(
+    App &                            app,
+    Array<String> &                  instanceExtensionsOut,
+    Array<get_device_extensions_fn> &devExtensionsCbsOut)
+{
+	Array<String> tmp;
+	for (auto &cur : app.experiments) {
+		// get instance callback and call it to just store the results
+		auto inst = cur.get_proc_addr<get_instance_extensions_fn>(
+		    "get_instance_extensions");
+		if (inst && inst(tmp)) {
+			for (size_t i = 0; i < tmp.size(); i++) {
+				instanceExtensionsOut.add(String());
+				instanceExtensionsOut.last() = std::move(tmp[i]);
+			}
+		}
+		tmp.clear();
+
+		// get device callbacks but store them since the physical device
+		// aint chosen yet and it may be needed for this
+		auto dev = cur.get_proc_addr<get_device_extensions_fn>(
+		    "get_device_extensions");
+		if (dev) devExtensionsCbsOut.add(dev);
+	}
+
+	// add glfw instance extensions
+	uint32_t     count;
+	const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
+	for (uint32_t i = 0u; i < count; i++) {
+		instanceExtensionsOut.add(glfwext[i]);
+	}
+}
+
+
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
@@ -51,7 +94,6 @@ void update(App &               app,
 		gui_begin(app);
 	}
 	for (auto &experiment : app.experiments) {
-		if (experiment.filename.contains("hmd_presenter")) continue;
 		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
 	}
@@ -271,9 +313,15 @@ void mainLoop(App &               app,
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
 
+	// specific hmd presenter module access for additional
+	// calls (update, render, present)
 	Experiment *const pHmdPresenter =
 	    (app.experimentMap.contains("hmd_presenter"))
 	        ? &app.experiments[app.experimentMap["hmd_presenter"]]
+	        : nullptr;
+	hmd_present_fn hmd_present_function =
+	    (pHmdPresenter)
+	        ? pHmdPresenter->get_proc_addr<hmd_present_fn>("hmd_present")
 	        : nullptr;
 
 	while (!app.finished) {
@@ -283,11 +331,8 @@ void mainLoop(App &               app,
 		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
-		if (pHmdPresenter) {
-			pHmdPresenter->checkAndReload();
-			pHmdPresenter->update(
-			    app, graph, renderer, renderer.currentFrame, delta);
-		}
+		if (hmd_present_function)
+			hmd_present_function(app, graph, renderer, idx, delta);
 		renderer.present(idx);
 
 		if (!app.paused)
@@ -351,10 +396,13 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		uint32_t     count;
-		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
-		Renderer renderer(glfwext, count);
-		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
+		Array<String>                   instanceExtensions;
+		Array<get_device_extensions_fn> deviceExtensionsCallbacks;
+		acquire_required_extensions(
+		    app, instanceExtensions, deviceExtensionsCallbacks);
+
+		Renderer renderer(instanceExtensions, deviceExtensionsCallbacks);
+		auto *   window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();

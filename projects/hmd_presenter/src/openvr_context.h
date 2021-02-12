@@ -1,6 +1,5 @@
 #pragma once
 
-#include "renderer.h"
 #include "openvr.h"
 
 struct OpenVRContext {
@@ -16,9 +15,10 @@ public:
 
   bool isOpen() const;
 
-  void present(Renderer& renderer, uint32_t idx) const;
-
-  std::string getTrackedDeviceProp(vr::TrackedDeviceIndex_t device, vr::TrackedDeviceProperty prop, vr::TrackedPropertyError* pErrorOut = nullptr);
+  std::string getTrackedDeviceProp(
+	  vr::TrackedDeviceIndex_t  device,
+	  vr::TrackedDeviceProperty prop,
+	  vr::TrackedPropertyError *pErrorOut = nullptr);
 
   static bool isPossible();
 
