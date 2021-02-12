@@ -140,6 +140,7 @@ void init(App &               app,
 
     auto &viewportsBuffer = graph.getBufferNode("viewports");
     viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
+	viewportsBuffer.per_swapchain_image = true;
 
     auto &generationPipe = graph.getPipelineNode("viewport_generation/pipe");
     generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
@@ -173,8 +174,8 @@ void update(App &               app,
 	}
     {
 		auto &       settingsBufferNode = graph.getBufferNode("viewports");
-		BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
-		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
+		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
+		std::memcpy(settingsMapper.data, &settings, sizeof(glm::ivec2) * 2);
 	}
 }
 }

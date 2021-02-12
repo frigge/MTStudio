@@ -4,12 +4,27 @@
 layout (local_size_x = 64) in;
 
 #include "modules/common_inputs.glsl"
+#include "modules/random.glsl"
 
 layout(set = 1, binding = 0)          uniform sampler2D normalTx;
 layout(set = 1, binding = 1)          uniform sampler2D positionTx;
 layout(set = 1, binding = 2)          uniform sampler2D uvTx;
 layout(set = 1, binding = 3, r16ui)   uniform uimage2D  objectIdx;
 layout(set = 1, binding = 4, rgba32f) uniform image2D   basic_output;
+
+
+struct Viewport {
+    mat4 view;
+    mat4 proj;
+};
+layout(set = 1, binding = 5) buffer Viewports {
+    ivec2 numSplits;
+    Viewport viewports[];
+};
+
+uint calcViewportId(vec2 uv) {
+    return uint(uv.x * numSplits.x) + uint(uv.y * numSplits.x) * numSplits.x;
+}
 
 void main()
 {
@@ -27,12 +42,15 @@ void main()
     vec4 normal = texture(normalTx, uv);
     vec4 pos = texture(positionTx, uv);
 
+    uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+    uint viewportIdx = calcViewportId(uv);
+
     vec3 n = normalize(normal.xyz);
-    mat4 normalMat = inverse(transpose(vp.view));
+    mat4 normalMat = inverse(transpose(viewports[viewportIdx].view));
     n = (normalMat * vec4(n, 0)).xyz;
+
     vec3 shading = vec3(0);
-    if(pos.a > 0) {
-        shading = vec3(0.5);
-    }
-    imageStore(basic_output, coord, vec4(shading, 1));
+    vec3 eye = normalize((viewports[viewportIdx].view * pos).xyz);
+    shading = vec3(clamp(-dot(eye, n), 0, 1)) * randColor(materialIdx);
+    imageStore(basic_output, coord, vec4(shading, 0));
 }

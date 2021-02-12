@@ -1,0 +1,13 @@
+[Project]
+	rendergraph = rendergraphs/multi_viewport_fft.rg;
+	modules     = object_loading multi_viewport fourier_transform fft_copy_image;
+
+[Scene]
+	geometry = ../resources/cornell/cornell_box.obj;
+
+[MultiViewport]
+    viewports = 16;
+    viewport_resolution = 256;
+
+[FourierTransform]
+	tilesize = 256;m

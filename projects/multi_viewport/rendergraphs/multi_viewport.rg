@@ -45,7 +45,7 @@
 		                 gbuffer/position:compute
 		                 gbuffer/uv:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
-        storagebuffers = viewports:allgraphics;
+        storagebuffers = viewports:compute;
 
 
 [Module:accumulation] path = modules/xma.rg;
