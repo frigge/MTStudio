@@ -38,6 +38,8 @@ bool OpenVRContext::init() {
     return false;
   }
 
+  pHmd->GetRecommendedRenderTargetSize(&renderWidth, &renderHeight); 
+
   return true;
 }
 

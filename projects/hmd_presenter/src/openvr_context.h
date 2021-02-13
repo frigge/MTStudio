@@ -25,4 +25,7 @@ public:
 public:
   vr::IVRSystem*       pHmd = nullptr;
   vr::IVRRenderModels* pRenderModels = nullptr;
+
+  uint32_t renderWidth{ 0ui32 };
+  uint32_t renderHeight{ 0ui32 };
 };
