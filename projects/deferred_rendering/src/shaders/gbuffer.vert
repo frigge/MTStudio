@@ -15,7 +15,7 @@ layout(location = 4) out int  outDrawID;
 #include "modules/common_inputs.glsl"
 
 //this is the contents of the transformation buffer we filled last time
-layout (binding = 2) buffer Transformation {
+layout (set = 1, binding = 0) buffer Transformation {
 	mat4 trans[];
 };
 

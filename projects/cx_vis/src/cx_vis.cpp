@@ -93,7 +93,8 @@ void draw_pixel(const Rect &pixel_rect, Vec2f cursor_pos, Vec2f &cx_value)
 	float value = dot(cx_value, cx_value);
 
 	value = std::min(.8f, std::max(.2f, value));
-	Color node_color{.col_int = IM_COL32(value * 255, value * 255, value * 255, 255)};
+	Color node_color;
+	node_color.col_int = IM_COL32(value * 255, value * 255, value * 255, 255);
 	if (highlighted) {
 		node_color.r *= 0.5;
 		node_color.g = std::min(255, int(node_color.g * 1.5));

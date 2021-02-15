@@ -3,17 +3,15 @@
 [Module:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
+	[Pipeline:gbuffer/pipeline]
+	    descriptorsets = scene_geometry/common_state gbuffer/desc;
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics texture_indices:allgraphics;
 		textures       = albedo_textures:allgraphics specular_textures:allgraphics;
 
 [Module:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
-
-[Buffer:common_state] hostvisible = true;
-
 [Image:raw_image]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
@@ -54,32 +52,32 @@
 [Module:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
+
+	[Pipeline:deferred_compute/pipe]
+	    descriptorsets = scene_geometry/common_state deferred_compute/desc;
 	
 	[DescriptorSet:deferred_compute/desc]
-		ubos           = scene_geometry/vp:compute common_state:compute;
 		textures       = gbuffer/normal:compute
 		                 gbuffer/position:compute
 		                 gbuffer/uv:compute
 		                 albedo_textures:compute
 		                 specular_textures:compute;
-						 # sky:compute;
+				 #sky:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
 		storagebuffers = pbr_materials/albedo:compute
 		                 pbr_materials/roughness:compute
-						 texture_indices:compute
+				         texture_indices:compute
 		                 lights:compute;
 
 [Module:accumulation] path = modules/xma.rg;
-	[RenderPass:accumulation/compute/rp]
-		dependencies = deferred_compute/rp;
+	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
+		ubos          = scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
-		dependencies = accumulation/compute/rp;
+	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;
@@ -89,7 +87,7 @@
 	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
-		ubos          = scene_geometry/vp:compute common_state:compute;
+		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
 		textures      = gbuffer/position:compute gbuffer/normal:compute;
 		storageimages = imgui/output:compute gbuffer/objectidx:compute;
 

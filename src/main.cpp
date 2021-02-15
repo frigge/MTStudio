@@ -34,13 +34,15 @@ void update(App &               app,
 
 	auto &scene = app.scenes.sub(app.active_scene);
 	if (app.reset) {
-		scene.commonGPUState.s = 0;
+		app.commonGPUState.s = 0;
 		app.reset            = false;
 	}
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(stateBufferNode.buffers[idx]);
-		std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+
+	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
+            BufferMapper mapper(bufferNode.buffers[idx]);
+            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+		}
 	}
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
@@ -271,12 +273,12 @@ void mainLoop(App &               app,
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		updateCamera(window, graph, renderer, delta);
+		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
 		if (!app.paused)
-			++scene.commonGPUState.s;
+			++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
@@ -288,13 +290,14 @@ void mainLoop(App &               app,
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &scene = app.scenes.sub(app.active_scene);
-	scene.commonGPUState.s    = 0;
+	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
-	scene.commonGPUState.size = glm::ivec2(width, height);
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		stateBufferNode.size  = sizeof(CommonGPUState);
+	app.commonGPUState.size = glm::ivec2(width, height);
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
+            bufferNode.size  = sizeof(CommonGPUState);
+        }
 	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
