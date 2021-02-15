@@ -1,0 +1,6 @@
+[Project]
+	rendergraph = rendergraphs/multi_viewport.rg;
+	modules     = object_loading multi_viewport;
+
+[Scene]
+	geometry = ../resources/cornell/cornell_box.obj;

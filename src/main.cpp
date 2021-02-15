@@ -3,7 +3,7 @@
 #include <chrono>
 #include <thread>
 
-#include <vulkan/vulkan.hpp>
+#include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
 #include "glm_include.h"
@@ -34,14 +34,14 @@ void update(App &               app,
 
 	auto &scene = app.scenes.sub(app.active_scene);
 	if (app.reset) {
-		scene.commonGPUState.s = 0;
+		app.commonGPUState.s = 0;
 		app.reset            = false;
 	}
 
 	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
 		if(bufferNode.name.endsWith("common_state")) {
             BufferMapper mapper(bufferNode.buffers[idx]);
-            std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
 	}
 
@@ -273,12 +273,12 @@ void mainLoop(App &               app,
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		updateCamera(window, graph, renderer, delta);
+		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
 		if (!app.paused)
-			++scene.commonGPUState.s;
+			++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
@@ -290,15 +290,15 @@ void mainLoop(App &               app,
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	auto &scene = app.scenes.sub(app.active_scene);
-	scene.commonGPUState.s    = 0;
+	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
-	scene.commonGPUState.size = glm::ivec2(width, height);
-    for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
-        if(bufferNode.name.endsWith("common_state")) {
+	app.commonGPUState.size = glm::ivec2(width, height);
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
             bufferNode.size  = sizeof(CommonGPUState);
         }
-    }
+	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
@@ -339,8 +339,17 @@ int main(int argc, char **argv)
 
 	{
 		uint32_t     count;
+		Array<const char*> extensions;
 		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
-		Renderer renderer(glfwext, count);
+		extensions.resize(count);
+		std::memcpy(extensions.begin(), glfwext, count * sizeof(char*));
+
+		printf("required vulkan extensions by glfw:\n");
+		for (int i = 0; i < extensions.size(); ++i) {
+			printf("\t%s\n", extensions[i]);
+		}
+
+		Renderer renderer(extensions.begin(), extensions.size());
 		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);

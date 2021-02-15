@@ -341,10 +341,15 @@ void init_double_slit_test(App &               app,
 	aperturePdfImage.width  = apertureImage.width;
 	aperturePdfImage.height = apertureImage.height;
 
-	add_point_light(app.scenes.sub(0), graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	// loadScene(app.scenes.sub(0), graph, renderer, "scene", "../resources/plane.obj");
-	// loadScene(app.scenes.sub(1), graph, renderer, "scene", hologramGeometryFile);
-	
+	add_point_light(app,
+	                app.scenes.sub(0),
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	// loadScene(app.scenes.sub(0), graph, renderer, "scene",
+	// "../resources/plane.obj"); loadScene(app.scenes.sub(1), graph, renderer,
+	// "scene", hologramGeometryFile);
+
 	parse_objects(app, graph, renderer, cfg);
 	{
 		// auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
@@ -518,10 +523,10 @@ void init_double_slit_test(App &               app,
 			 //     plot_graph(values, nominal_values);
 		     // }
 
-		     if (app.scenes.sub(app.active_scene).commonGPUState.s > 0) {
+		     // if (app.commonGPUState.s > 0) {
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     // enable_hologram_cdf_computation(graph, renderer, false);
-		     }
+		     // }
 
 		     // if (ImGui::CollapsingHeader("hologram")) {
 			 //     auto        &hologram_geo_wireframe_pipeline_node =

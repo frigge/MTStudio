@@ -53,7 +53,8 @@ void init(App &               app,
 
 {
 	auto &scene = app.scenes.get("hologram");
-	add_point_light(scene,
+	add_point_light(app,
+	                scene,
 	                graph,
 	                renderer,
 	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
