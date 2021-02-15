@@ -137,7 +137,6 @@ void Experiment::try_load()
 #elif defined(WIN32)
 		// TODO
 #endif
-		return nullptr;
 	}
 
 	handle = new_handle;
