@@ -207,7 +207,7 @@ void update(App &               app,
             float               delta)
 {
 	static bool initialized = false;
-	if (!initialized) {
+	if (!initialized && g_openVRContext->isOpen()) {
 		initialized = true;
 		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
 		     ++rpIdx) {
