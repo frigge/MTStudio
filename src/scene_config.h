@@ -1,7 +1,7 @@
 #pragma once
 #include "rendergraph.h"
 
-#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
+#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT) || defined(__APPLE__)
 #define MT_DLL_EXPORT /**/
 #elif defined(WIN32)
 #if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)

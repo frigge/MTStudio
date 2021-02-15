@@ -63,7 +63,7 @@ void Experiment::close()
 
 	if (destruct_fn) destruct_fn();
 
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
 #elif defined(WIN32)
 	FreeLibrary((HMODULE)handle);
@@ -97,8 +97,7 @@ void Experiment::try_load()
 	printf("try loading new version of module ...\n");
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
-	auto old_destruct_fn = destruct_fn;
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
@@ -132,6 +131,13 @@ void Experiment::try_load()
 	if (!new_handle) return;
 
 	load_time = last_written();
+	if (load_time == old_load_time) {
+#if defined(linux) || defined(__APPLE__)
+		dlclose(new_handle);
+#elif defined(WIN32)
+		// TODO
+#endif
+	}
 
 	handle = new_handle;
 }
@@ -193,7 +199,7 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 #endif
 #else
 	const char *lib_pref = "lib";
-	const char *lib_ext  = ".so";
+	const char *lib_ext = ".so";
 
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
