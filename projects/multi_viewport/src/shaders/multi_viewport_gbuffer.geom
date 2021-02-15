@@ -3,7 +3,7 @@
 #extension GL_ARB_viewport_array : enable
 
 // TODO find a way around having a hard-coded number of invocations here...
-layout (triangles, invocations = 16) in;
+layout (triangles, invocations = 32) in;
 layout (triangle_strip, max_vertices = 3) out;
 
 layout(location = 0) in vec4 inPosition[];
@@ -30,6 +30,7 @@ layout(set = 1, binding = 0) buffer Viewports {
 
 void main(void)
 {
+	if(gl_InvocationID >= numSplits.x * numSplits.y) return;
 	for(int i = 0; i < gl_in.length(); i++)
 	{
 		mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
