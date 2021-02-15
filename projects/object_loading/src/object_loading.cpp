@@ -167,9 +167,9 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void init_geometry(RenderGraph::Graph &    graph,
-                   Renderer &              renderer,
-                   RenderGraph::AssetNode &assetNode)
+void init_indirect_buffer(RenderGraph::Graph &    graph,
+                          Renderer &              renderer,
+                          RenderGraph::AssetNode &assetNode)
 {
 	if (assetNode.objects.meshData.perMesh.firstIndex.size() <= 1 ||
 	    assetNode.indirectBufferIdx == ~0u)
@@ -183,8 +183,8 @@ void init_geometry(RenderGraph::Graph &    graph,
 
 	bufferNode.create(&graph, &renderer);
 
-	{
-		BufferMapper mapper(bufferNode.buffers[0]);
+	for (auto &buffer : bufferNode.buffers) {
+		BufferMapper mapper(buffer);
 		auto *       data = (VkDrawIndexedIndirectCommand *)mapper.data;
 		for (int i = 0; i < assetNode.objectCount; ++i) {
 			data[i].indexCount =
@@ -296,8 +296,6 @@ void load_scene(Scene &             scene,
 			tangentBufferNode.buffers[0]);
 	}
 
-	init_geometry(graph, renderer, assetNode);
-
 	if (!uvBufferNode.buffers.empty()) {
 		RenderGraph::AssetNode::uploadData(
 		    &renderer,
@@ -309,6 +307,8 @@ void load_scene(Scene &             scene,
 	    &renderer,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
+
+	init_indirect_buffer(graph, renderer, assetNode);
 
 	if (graph.bufferNodeMap.contains("pbr_materials/texture_indices")) {
 		initTextures(graph,

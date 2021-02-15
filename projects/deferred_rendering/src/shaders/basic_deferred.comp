@@ -7,7 +7,7 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 6 
+#define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
 
 layout(set = 1, binding = 0)          uniform sampler2D normalTx;
@@ -77,5 +77,4 @@ void main()
 	}
 
 	imageStore(outdiffuse, coord, vec4(shading, 1));
-	// imageStore(outdiffuse, coord, vec4(color, 1));
 }

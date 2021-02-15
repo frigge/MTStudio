@@ -56,9 +56,6 @@
 	[Pipeline:gbuffer/pipeline]
 		descriptorsets = scene_geometry/common_state gbuffer/desc;
 
-	[Pipeline:gbuffer/pipeline_jittered]
-		descriptorsets = scene_geometry/common_state gbuffer/desc;
-
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
@@ -89,10 +86,6 @@
 
 	[Pipeline:hologram_gbuffer/pipeline]
 		descriptorsets = scene_geometry/common_state gbuffer/desc;
-
-	[Pipeline:hologram_gbuffer/pipeline_jittered]
-		descriptorsets = scene_geometry/common_state gbuffer/desc;
-
 
 [Module:pbr_materials] path = modules/materials.rg;
 

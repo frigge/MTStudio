@@ -97,73 +97,6 @@ void material_gui(App &               app,
 	}
 }
 
-void init_no_imgui_output_pass(RenderGraph::Graph &graph, Renderer &renderer)
-{
-	auto &outputNode = graph.getRenderPassNode("output");
-	//TODO
-	// outputNode.customDraw =
-	//     [](RenderGraph::Graph *graph, Renderer *renderer, uint32_t idx) {
-	// 	    auto &renderPass =
-	// 	        renderer->passes[graph->renderPassNodeMap["output"]];
-	// 	    auto  cmd             = renderPass.beginSubCommandBuffer(idx);
-	// 	    auto &outputImageNode = graph->getImageNode("output");
-	// 	    auto &outputImage = graph->imageStore[outputImageNode.idx[idx]];
-
-	// 	    copy_image(cmd,
-	// 	               outputImage.image,
-	// 	               renderer->ctx.swapchain.images[idx],
-	// 				   outputImage.width,
-	// 				   outputImage.height,
-	// 	               vk::ImageLayout::eGeneral,
-	// 				   vk::ImageLayout::ePresentSrcKHR);
-	// 	    cmd.end();
-	//     };
-}
-
-void init_sky(RenderGraph::Graph &graph,
-              Renderer &          renderer,
-              const SceneConfig & cfg)
-{
-	const char *skyFileName = nullptr;
-	for (const auto &node : cfg.nodes) {
-		if (node.type == 1) {
-			for (const auto &kv : node.settings) {
-				if (kv.key == "sky") {
-					skyFileName = kv.value.begin();
-				}
-			}
-		}
-	}
-
-	if (skyFileName) {
-		Texture skytx;
-		skytx.load(skyFileName, 4);
-		auto &skyImageNode  = graph.getImageNode("sky");
-		skyImageNode.width  = skytx.width();
-		skyImageNode.height = skytx.height();
-
-		auto &skypdfPipelineNode  = graph.getPipelineNode("sky_pdf/pipe");
-		auto &skycdfuPipelineNode = graph.getPipelineNode("sky_cdf/cdf_u/pipe");
-		auto &skycdfvPipelineNode = graph.getPipelineNode("sky_cdf/cdf_v/pipe");
-		skypdfPipelineNode.compute_threads  = skytx.width() * skytx.height();
-		skycdfuPipelineNode.compute_threads = skytx.width() * skytx.height();
-		skycdfvPipelineNode.compute_threads = skytx.width() * skytx.height();
-		auto &skypdfImageNode  = graph.getImageNode("sky_cdf_images/pdf");
-		auto &skycdfNode       = graph.getImageNode("sky_cdf_images/cdf");
-		auto &skytmpCDFNode    = graph.getImageNode("sky_cdf_images/cdf_tmp");
-		skypdfImageNode.width  = skytx.width();
-		skypdfImageNode.height = skytx.height();
-		skycdfNode.width       = skytx.width();
-		skycdfNode.height      = skytx.height() + 1;
-		skytmpCDFNode.width    = skytx.width();
-		skytmpCDFNode.height   = skytx.height() + 1;
-
-		skyImageNode.create(&graph, &renderer);
-		RenderGraph::uploadTexture(
-		    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);
-	}
-}
-
 void init_deferred_rendering(App &               app,
                              GLFWwindow *        window,
                              RenderGraph::Graph &graph,
@@ -195,7 +128,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 {
 	init_deferred_rendering(app, window, graph, renderer, cfg);
-	init_sky(graph, renderer, cfg);
 }
 
 
