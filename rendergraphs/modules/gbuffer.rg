@@ -11,6 +11,8 @@
 	transfer_source = true;
 	format          = r16u;
 
+[Image:depth] format = d32;
+
 [DescriptorSet:desc]
 
 [DescriptorSet:gbuffer]
@@ -37,6 +39,7 @@
 [RenderPass:gbuffer]
 	pipelines  = pipeline;
 	             #pipeline_jittered;
+	depthimage = depth;
 	depth      = true;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;

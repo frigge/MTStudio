@@ -96,17 +96,18 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t rpI
 
 						auto &indexBufferNode =
 						    graph.bufferNodes[assetNode.indexBufferIdx];
-						auto &indexBuffer = indexBufferNode.buffers[0];
+						auto &indirectBufferNode =
+						    graph.bufferNodes[assetNode.indirectBufferIdx];
 
-						if (assetNode.indirectBuffer.ref.vkbuffer) {
+						if (indirectBufferNode.bufferRefs[i].vkbuffer) {
 							cmd.drawIndexedIndirect(
-							    assetNode.indirectBuffer.ref.vkbuffer,
+							    indirectBufferNode.bufferRefs[i].vkbuffer,
 							    0,
 							    assetNode.objectCount,
 							    sizeof(VkDrawIndexedIndirectCommand));
-						} else if (indexBuffer.ref.vkbuffer) {
+						} else if (indexBufferNode.bufferRefs[i].vkbuffer) {
 							cmd.drawIndexed(
-							    indexBuffer.ref.size / sizeof(uint32_t),
+							    indexBufferNode.bufferRefs[i].size / sizeof(uint32_t),
 							    1,
 							    0,
 							    0,

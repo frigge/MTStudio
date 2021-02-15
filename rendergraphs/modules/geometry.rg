@@ -9,6 +9,7 @@
 [Buffer:objectIdxMap]
 
 [Buffer:indices]
+[Buffer:indirect] hostvisible = true;
 
 [Buffer:common_state]
     hostvisible = true;
@@ -34,21 +35,25 @@
 
 [Asset:scene]
 	index_buffer    = indices;
+	indirect_buffer = indirect;
 	attributes      = position normal tangent uv;
 	transformations = transformations;
 
 [Asset:scene_no_uv]
 	index_buffer    = indices;
+	indirect_buffer = indirect;
 	attributes      = position normal tangent;
 	transformations = transformations;
 
 [Asset:scene_no_tangent_no_uv]
 	index_buffer    = indices;
+	indirect_buffer = indirect;
 	attributes      = position normal;
 	transformations = transformations;
 
 [Asset:scene_pos_only]
 	index_buffer    = indices;
+	indirect_buffer = indirect;
 	attributes      = position;
 	transformations = transformations;
 

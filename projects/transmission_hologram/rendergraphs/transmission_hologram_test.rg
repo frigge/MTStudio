@@ -1,6 +1,15 @@
 ######## Common resources
 [Module:scene_geometry] path = modules/geometry.rg;
 
+[Asset:hologram_scene]
+	index_buffer    = scene_geometry/indices;
+	indirect_buffer = scene_geometry/indirect;
+	attributes      = scene_geometry/position
+	                  scene_geometry/normal
+					  scene_geometry/tangent
+					  scene_geometry/uv;
+	transformations = scene_geometry/transformations;
+
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
 
@@ -56,11 +65,6 @@
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-# [Module:hologram_gbuffer] path = modules/gbuffer.rg;
-# 	asset = scene_geometry/scene;
-
-[Module:pbr_materials] path = modules/materials.rg;
-
 [Module:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
@@ -74,6 +78,23 @@
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = radiance:compute;
 		storagebuffers = lights:compute;
+
+[Module:hologram_gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
+
+	[RenderPass:hologram_gbuffer/gbuffer]
+		dependencies = deferred_compute/rp;
+		depthimage   = gbuffer/depth;
+		cleardepth   = load;
+
+	[Pipeline:hologram_gbuffer/pipeline]
+		descriptorsets = scene_geometry/common_state gbuffer/desc;
+
+	[Pipeline:hologram_gbuffer/pipeline_jittered]
+		descriptorsets = scene_geometry/common_state gbuffer/desc;
+
+
+[Module:pbr_materials] path = modules/materials.rg;
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	size               = 512;
@@ -89,7 +110,7 @@
 	shaderpath = shaders/transmission_hologram.comp.spv;
 
 	[RenderPass:transmission_hologram/rp]
-		dependencies = gbuffer/gbuffer
+		dependencies = hologram_gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
 					   init/rp
 					   # cx_convolution/kernel/rp

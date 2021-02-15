@@ -167,12 +167,44 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void loadScene(Scene &             scene,
-               RenderGraph::Graph &graph,
-               Renderer &          renderer,
-               const char *        assetNodeName,
-               const String &      filename,
-               bool                renormalize_origins)
+void init_geometry(RenderGraph::Graph &    graph,
+                   Renderer &              renderer,
+                   RenderGraph::AssetNode &assetNode)
+{
+	if (assetNode.objects.meshData.perMesh.firstIndex.size() <= 1 ||
+	    assetNode.indirectBufferIdx == ~0u)
+		return;
+	assetNode.objectCount =
+	    assetNode.objects.meshData.perMesh.firstIndex.size();
+
+	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
+	bufferNode.size = 
+	    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+
+	bufferNode.create(&graph, &renderer);
+
+	{
+		BufferMapper mapper(bufferNode.buffers[0]);
+		auto *       data = (VkDrawIndexedIndirectCommand *)mapper.data;
+		for (int i = 0; i < assetNode.objectCount; ++i) {
+			data[i].indexCount =
+			    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+			data[i].firstIndex =
+			    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+			data[i].instanceCount = 1;
+			data[i].vertexOffset  = 0;
+			data[i].firstInstance = 0;
+		}
+	}
+}
+
+void load_scene(Scene &             scene,
+                RenderGraph::Graph &graph,
+                Renderer &          renderer,
+                const char *        assetNodeName,
+                const String &      filename,
+                bool                renormalize_origins)
 {
 	String str;
 	str.format("%s/%s", scene.modulePath, assetNodeName);
@@ -264,10 +296,13 @@ void loadScene(Scene &             scene,
 			tangentBufferNode.buffers[0]);
 	}
 
+	init_geometry(graph, renderer, assetNode);
+
 	if (!uvBufferNode.buffers.empty()) {
-		RenderGraph::AssetNode::uploadData(&renderer,
-										assetNode.objects.meshData.perVertex.uvs,
-										uvBufferNode.buffers[0]);
+		RenderGraph::AssetNode::uploadData(
+		    &renderer,
+		    assetNode.objects.meshData.perVertex.uvs,
+		    uvBufferNode.buffers[0]);
 	}
 
 	RenderGraph::AssetNode::uploadData(
@@ -338,12 +373,12 @@ void init(App &               app,
 		}
 	}
 	if (!geometryFile.empty())
-		loadScene(app.scenes.list[app.active_scene],
-		          graph,
-		          renderer,
-		          "scene",
-		          geometryFile,
-		          recenter);
+		load_scene(app.scenes.list[app.active_scene],
+		           graph,
+		           renderer,
+		           "scene",
+		           geometryFile,
+		           recenter);
 }
 
 void update(App &               app,

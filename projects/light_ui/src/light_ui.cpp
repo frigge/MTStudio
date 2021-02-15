@@ -31,16 +31,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	app.gui_callbacks.push_back( {[&app, &graph, &renderer]() {
-		     if (ImGui::CollapsingHeader("Lights")) {
-			     if(ImGui::Button("Add new Light")) {
-				     add_point_light(app, app.scenes.sub(app.active_scene), graph, renderer, {});
-			     }
-		     }
-		     return false;
-	     },
-  GuiCallbackType::PROPERTIES}
- );
 }
 
 void update(App &               app,
@@ -49,5 +39,13 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Lights")) {
+		if (ImGui::Button("Add new Light")) {
+			add_point_light(
+				app, app.scenes.sub(app.active_scene), graph, renderer, {});
+		}
+	}
+	ImGui::End();
 }
 }
