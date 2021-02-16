@@ -1,6 +1,15 @@
 ######## Common resources
 [Module:scene_geometry] path = modules/geometry.rg;
 
+[Asset:hologram_scene]
+	index_buffer    = scene_geometry/indices;
+	indirect_buffer = scene_geometry/indirect;
+	attributes      = scene_geometry/position
+	                  scene_geometry/normal
+					  scene_geometry/tangent
+					  scene_geometry/uv;
+	transformations = scene_geometry/transformations;
+
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
 
@@ -42,27 +51,43 @@
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Module:gbuffer] path = modules/gbuffer.rg;
-    asset = scene_geometry/scene;
+	asset = scene_geometry/scene;
+
+	[Pipeline:gbuffer/pipeline]
+		descriptorsets = scene_geometry/common_state gbuffer/desc;
 
 	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics
-		                 common_state:allgraphics;
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-# [Module:hologram_recording] path = modules/hologram_recording.rg;
-# 	scene_module      = scene_geometry;
-# 	common_state      = common_state;
-# 	settings          = waveoptic_settings;
-# 	aperture_settings = aperture_settings;
-# 	aperture          = aperture;
-# 	deferred_output   = radiance;
-# 	lights            = lights;
+[Module:deferred_compute] path = modules/compute.rg;
+	shaderpath = shaders/pbr_deferred.comp.spv;
+	dependency = gbuffer/gbuffer;
 
-# [RenderPass:gbuffer/gbuffer]
-	# pipelines = hologram_recording/gbuffer_wire/pipeline;
+	[Pipeline:deferred_compute/pipe]
+	    descriptorsets = scene_geometry/common_state
+		                 pbr_materials/materials
+						 gbuffer/gbuffer
+						 deferred_compute/desc;
+
+	[DescriptorSet:deferred_compute/desc]
+		storageimages  = radiance:compute;
+		storagebuffers = lights:compute;
+
+[Module:hologram_gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
+
+	[RenderPass:hologram_gbuffer/gbuffer]
+		dependencies = deferred_compute/rp;
+		depthimage   = gbuffer/depth;
+		cleardepth   = load;
+
+	[Pipeline:hologram_gbuffer/pipeline]
+		descriptorsets = scene_geometry/common_state gbuffer/desc;
+
+[Module:pbr_materials] path = modules/materials.rg;
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	size               = 512;
@@ -74,34 +99,17 @@
 	lights             = lights;
 	common_state       = common_state;
 
-[Module:aperture_cdf_images] path = modules/cdf_images.rg;
-
-[Module:aperture_pdf] path = modules/compute.rg;
-	shaderpath  = shaders/sobel.comp.spv;
-
-	[DescriptorSet:aperture_pdf/desc]
-		storageimages = aperture/aperture:compute
-		                aperture_cdf_images/pdf:compute;
-
-[Module:aperture_cdf] path = modules/compute_cdf.rg;
-	pdf_image     = aperture_cdf_images/pdf;
-	cdf_image     = aperture_cdf_images/cdf;
-	tmp_cdf_image = aperture_cdf_images/cdf_tmp;
-
-	[RenderPass:aperture_cdf/cdf_u/rp]
-		dependencies = aperture_pdf/rp;
-
-[Module:aperture_diffraction] path = modules/compute.rg;
+[Module:transmission_hologram] path = modules/compute.rg;
 	shaderpath = shaders/transmission_hologram.comp.spv;
 
-	[RenderPass:aperture_diffraction/rp]
-		dependencies = gbuffer/gbuffer
+	[RenderPass:transmission_hologram/rp]
+		dependencies = hologram_gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
 					   init/rp
 					   # cx_convolution/kernel/rp
 					   cx_convolution/filter/rp;
 
-	[DescriptorSet:aperture_diffraction/desc]
+	[DescriptorSet:transmission_hologram/desc]
 		ubos           = scene_geometry/vp:compute
 		                 common_state:compute
 		                 spectral_settings/waveoptic_settings:compute
@@ -113,13 +121,11 @@
 		                 radiance:compute;
 		textures       = gbuffer/position:compute
 		                 gbuffer/normal:compute
-		                 aperture_cdf_images/pdf:compute
-		                 aperture_cdf_images/cdf:compute
 		                 aperture_cx_filtered:compute;
 
 ######### Output
 [Module:output] path = modules/accumulation_tonemapping.rg;
-    render_after   = aperture_diffraction/rp;
+    render_after   = transmission_hologram/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
 	common_state   = common_state;

@@ -219,6 +219,8 @@ void exportHoloFile(const Renderer &renderer,
 	case VK_FORMAT_R16_UINT:
 		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
 		break;
+	default:
+		break;
 	}
 
 	header.rawSize = ((uint64_t)img.width) * img.height * img.depth *
@@ -493,7 +495,9 @@ void apply_transforms_to_leafs(App &               app,
 			                   renderer.currentFrame);
 			break;
 		}
-		default: break;
+		default:
+			//not a leaf or simply has no geometry
+			break;
 		}
 	}
 	// until here <==

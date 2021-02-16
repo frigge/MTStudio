@@ -8,56 +8,16 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 1
-#define MATERIAL_INPUTS_BINDING_OFFSET 7
 #include "modules/material_inputs.glsl"
 
-layout(set = 1, binding = 0)          uniform sampler2D normalTx;
-layout(set = 1, binding = 1)          uniform sampler2D positionTx;
-layout(set = 1, binding = 2)          uniform sampler2D uvTx;
+#define GBUFFER_BINDING_SET 2
+#include "modules/gbuffer.glsl"
 
-layout(set = 1, binding = 3)          uniform sampler2D albedoTx[256];
-layout(set = 1, binding = 4)          uniform sampler2D specularTx[256];
-//layout(binding = 7)          uniform sampler2D sky;
+layout(set = 3, binding = 0, rgba32f) uniform image2D   outdiffuse;
 
-layout(set = 1, binding = 5, r16ui)   uniform uimage2D  objectIdx;
-layout(set = 1, binding = 6, rgba32f) uniform image2D   outdiffuse;
-
-layout (set = 1, binding = 10) buffer Lights {
+layout (set = 3, binding = 1) buffer Lights {
 	PointLight lights[];
 };
-
-struct PBRMaterial
-{
-	vec3  albedo;
-	float specular;
-	float roughness;
-	float metalness;
-	float occlusion;
-};
-
-PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
-{
-	Material mat = get_material(materialIdx);
-	PBRMaterial pbr_mat;
-	pbr_mat.albedo = mat.albedo;
-
-	TextureIdx txIdx = textureIdx[materialIdx];
-	if (txIdx.albedo < ~0u)
-		pbr_mat.albedo = pow(texture(albedoTx[txIdx.albedo], txUV).rgb, vec3(2.2));
-
-	pbr_mat.specular  = pow(0.4, 2.2);
-	pbr_mat.roughness = mat.roughness;
-	pbr_mat.metalness = 0;
-	pbr_mat.occlusion = 0.f;
-	if (txIdx.specular < ~0) {
-		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
-		pbr_mat.occlusion = pbr.r;
-		pbr_mat.roughness = pbr.g;
-		pbr_mat.metalness = pbr.b;
-	}
-
-	return pbr_mat;
-}
 
 vec3 lookup_envmap(vec3 dir)
 {

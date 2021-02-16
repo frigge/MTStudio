@@ -11,6 +11,314 @@ struct
 } settings;
 }  // namespace
 
+void initTextures(RenderGraph::Graph &     graph,
+                  Renderer &               renderer,
+                  RenderGraph::AssetNode & assetNode,
+                  RenderGraph::ImageNode & albedoTexturesNode,
+                  RenderGraph::ImageNode & specularTexturesNode,
+                  RenderGraph::BufferNode &txIndicesBufferNode)
+{
+	auto  objCnt = assetNode.objects.meshData.perMesh.firstIndex.size();
+
+	struct TextureIdx
+	{
+		uint32_t albedo;
+		uint32_t specular;
+	};
+	Array<TextureIdx> textureIndices;
+	textureIndices.resize(objCnt);
+	std::memset(
+	    textureIndices.begin(), ~0u, sizeof(TextureIdx) * textureIndices.size());
+
+	Array<Array<uint32_t>> materialToObjectMapping;
+	materialToObjectMapping.resize(assetNode.objects.textures.size());
+
+	for (int i = 0; i < objCnt; ++i) {
+		auto matIdx =
+		    assetNode.objects.meshData.perTriangle
+		        .materials[assetNode.objects.meshData.perMesh.firstIndex[i] /
+		                   3];
+
+		if (matIdx < materialToObjectMapping.size())
+			materialToObjectMapping[matIdx].add(i);
+	}
+
+    albedoTexturesNode.idx.add(graph.imageStore.size());
+
+	uint32_t imageStoreSize = graph.imageStore.size();
+	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
+		const auto &tx     = assetNode.objects.textures[i];
+		if (!tx.albedo.empty()) {
+			Texture host_tx;
+			host_tx.load(tx.albedo.c_str());
+			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+			                           renderer.ctx.dev,
+			                           host_tx.width(),
+			                           host_tx.height(),
+			                           1,
+			                           host_tx.levels(),
+			                           (vk::Format)host_tx.format(),
+			                           vk::ImageUsageFlagBits::eSampled |
+			                               vk::ImageUsageFlagBits::eTransferDst,
+			                           vk::ImageAspectFlagBits::eColor));
+#ifdef DEBUG
+			String debugName;
+			debugName.format(
+			    "%s[%i]",
+			    albedoTexturesNode.name.begin(),
+			    graph.imageStore.size() - albedoTexturesNode.idx[0] - 1);
+			vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
+			    vk::ObjectType::eImage,
+			    (uint64_t)VkImage(graph.imageStore.last().image),
+			    debugName.begin());
+			renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
+			                                             renderer.ctx.dldi);
+#endif
+			uint32_t firstIdx = albedoTexturesNode.idx[0];
+			auto &   image    = graph.imageStore.last();
+			RenderGraph::uploadTexture(&renderer, host_tx, image);
+			for (uint32_t objIdx : materialToObjectMapping[i]) {
+				textureIndices[objIdx].albedo =
+				    graph.imageStore.size() - firstIdx - 1;
+			}
+		}
+	}
+	if (graph.imageStore.size() == imageStoreSize) {
+		graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+		                           renderer.ctx.dev,
+		                           2,
+		                           2,
+		                           1,
+		                           1,
+		                           vk::Format::eR8G8B8A8Unorm,
+		                           vk::ImageUsageFlagBits::eSampled |
+		                               vk::ImageUsageFlagBits::eTransferDst,
+		                           vk::ImageAspectFlagBits::eColor));
+		imageStoreSize++;
+	}
+
+    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+        for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
+            uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+                                         albedoTexturesNode.idx[0] + j);
+            if(i+j != 0) albedoTexturesNode.idx.add(imageIdx); // First element is already set by default
+        }
+    }
+
+
+    specularTexturesNode.idx.add(graph.imageStore.size());
+    for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
+	    const auto &tx     = assetNode.objects.textures[i];
+	    if (!tx.specular.empty()) {
+		    Texture host_tx;
+			host_tx.load(tx.specular.c_str());
+		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+		                               renderer.ctx.dev,
+		                               host_tx.width(),
+		                               host_tx.height(),
+		                               1,
+		                               host_tx.levels(),
+		                               (vk::Format)host_tx.format(),
+		                               vk::ImageUsageFlagBits::eSampled |
+		                                   vk::ImageUsageFlagBits::eTransferDst,
+		                               vk::ImageAspectFlagBits::eColor));
+#ifdef DEBUG
+		    String debugName;
+		    debugName.format(
+		        "%s[%i]",
+		        specularTexturesNode.name.begin(),
+		        graph.imageStore.size() - specularTexturesNode.idx[0] - 1);
+		    vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
+		        vk::ObjectType::eImage,
+		        (uint64_t)VkImage(graph.imageStore.last().image),
+		        debugName.begin());
+		    renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
+		                                                 renderer.ctx.dldi);
+#endif
+		    uint32_t firstIdx = specularTexturesNode.idx[0];
+		    auto &   image    = graph.imageStore.last();
+		    RenderGraph::uploadTexture(&renderer, host_tx, image);
+			for (uint32_t objIdx : materialToObjectMapping[i]) {
+				textureIndices[objIdx].specular =
+				    graph.imageStore.size() - firstIdx - 1;
+			}
+	    }
+    }
+
+	if (graph.imageStore.size() == imageStoreSize) {
+        specularTexturesNode.idx[0] = imageStoreSize - 1;
+	}
+
+     for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+	     for (int j = 0; j < specularTexturesNode.array_size; ++j) {
+	 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
+	 		                             specularTexturesNode.idx[0] + j);
+             if(i+j != 0) specularTexturesNode.idx.add(imageIdx);
+	 	}
+	 }
+
+	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
+	txIndicesBufferNode.create(&graph, &renderer);
+	{
+		BufferMapper mapper(txIndicesBufferNode.buffers[0]);
+		std::memcpy(mapper.data,
+		            textureIndices.begin(),
+		            sizeof(TextureIdx) * textureIndices.size());
+	}
+}
+
+void init_indirect_buffer(RenderGraph::Graph &    graph,
+                          Renderer &              renderer,
+                          RenderGraph::AssetNode &assetNode)
+{
+	if (assetNode.objects.meshData.perMesh.firstIndex.size() <= 1 ||
+	    assetNode.indirectBufferIdx == ~0u)
+		return;
+	assetNode.objectCount =
+	    assetNode.objects.meshData.perMesh.firstIndex.size();
+
+	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
+	bufferNode.size = 
+	    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+
+	bufferNode.create(&graph, &renderer);
+
+	for (auto &buffer : bufferNode.buffers) {
+		BufferMapper mapper(buffer);
+		auto *       data = (VkDrawIndexedIndirectCommand *)mapper.data;
+		for (int i = 0; i < assetNode.objectCount; ++i) {
+			data[i].indexCount =
+			    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+			data[i].firstIndex =
+			    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+			data[i].instanceCount = 1;
+			data[i].vertexOffset  = 0;
+			data[i].firstInstance = 0;
+		}
+	}
+}
+
+void load_scene(Scene &             scene,
+                RenderGraph::Graph &graph,
+                Renderer &          renderer,
+                const char *        assetNodeName,
+                const String &      filename,
+                bool                renormalize_origins)
+{
+	String str;
+	str.format("%s/%s", scene.modulePath, assetNodeName);
+	auto &assetNode = graph.getAssetNode(str.begin());
+	if (!filename.empty())
+		assetNode.objects =
+		    geometryloader::load(filename.begin(), false, renormalize_origins);
+
+	str.format("%s/position", scene.modulePath);
+	auto &posNode = graph.getVertexAttributeNode(str.begin());
+	str.format("%s/normal", scene.modulePath);
+	auto &normalNode = graph.getVertexAttributeNode(str.begin());
+	str.format("%s/tangent", scene.modulePath);
+	auto &tangentNode = graph.getVertexAttributeNode(str.begin());
+	str.format("%s/uv", scene.modulePath);
+	auto &uvNode = graph.getVertexAttributeNode(str.begin());
+	str.format("%s/transformations", scene.modulePath);
+	auto &transformationNode = graph.getBufferNode(str.begin());
+	str.format("%s/objectIdxMap", scene.modulePath);
+	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
+
+	auto &meshData = assetNode.objects.meshData;
+	auto  objCnt = meshData.perMesh.firstIndex.size();
+	transformationNode.size = sizeof(glm::mat4) * objCnt;
+	transformationNode.create(&graph, &renderer);
+
+	if (transformationNode.buffers.size() > 0){
+		BufferMapper mapper(transformationNode.buffers[0]);
+		auto *data = (glm::mat4*)mapper.data;
+		for (uint32_t i = 0; i < objCnt; ++i) {
+			data[i] = meshData.perMesh.transformations[i];
+			// data[i] = glm::mat4(1);
+		}
+	}
+
+	// objIdxMapNode.size = sizeof(uint32_t) * objCnt;
+	// objIdxMap.create(&renderer);
+
+	scene.drawIdxMap.resize(objCnt);
+	{
+		// BufferMapper mapper(objIdxMap.buffers[0]);
+		for (uint32_t i = 0; i < objCnt; ++i) {
+			scene.drawIdxMap[i] = scene.objects.size();
+			add_object(scene,
+					   meshData.perMesh.names[i].c_str(),
+					   SceneObjectType::MESH,
+					   i,
+					   meshData.perMesh.transformations[i]);
+		}
+	}
+
+	auto &posBufferNode     = graph.bufferNodes[posNode.bufferIdx];
+	auto &normalBufferNode  = graph.bufferNodes[normalNode.bufferIdx];
+	auto &tangentBufferNode = graph.bufferNodes[tangentNode.bufferIdx];
+	auto &uvBufferNode      = graph.bufferNodes[uvNode.bufferIdx];
+	auto &indexBufferNode   = graph.bufferNodes[assetNode.indexBufferIdx];
+
+	posBufferNode.size = sizeof(glm::vec3) *
+	                     assetNode.objects.meshData.perVertex.positions.size();
+	normalBufferNode.size =
+	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
+	tangentBufferNode.size =
+	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.tangents.size();
+	uvBufferNode.size =
+	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
+
+	indexBufferNode.size =
+	    assetNode.objects.meshData.perTriangle.indices.size() *
+	    sizeof(uint32_t);
+
+	assetNode.createGeometryBuffers(&graph, &renderer);
+
+	RenderGraph::AssetNode::uploadData(
+	    &renderer,
+	    assetNode.objects.meshData.perVertex.positions,
+	    posBufferNode.buffers[0]);
+
+	if (!normalBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.normals,
+			normalBufferNode.buffers[0]);
+	}
+
+	if (!tangentBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+			&renderer,
+			assetNode.objects.meshData.perVertex.tangents,
+			tangentBufferNode.buffers[0]);
+	}
+
+	if (!uvBufferNode.buffers.empty()) {
+		RenderGraph::AssetNode::uploadData(
+		    &renderer,
+		    assetNode.objects.meshData.perVertex.uvs,
+		    uvBufferNode.buffers[0]);
+	}
+
+	RenderGraph::AssetNode::uploadData(
+	    &renderer,
+	    assetNode.objects.meshData.perTriangle.indices,
+	    indexBufferNode.buffers[0]);
+
+	init_indirect_buffer(graph, renderer, assetNode);
+
+	if (graph.bufferNodeMap.contains("pbr_materials/texture_indices")) {
+		initTextures(graph,
+					 renderer,
+					 assetNode,
+					 graph.getImageNode("pbr_materials/albedo_textures"),
+					 graph.getImageNode("pbr_materials/specular_textures"),
+					 graph.getBufferNode("pbr_materials/texture_indices"));
+	}
+}
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -65,12 +373,12 @@ void init(App &               app,
 		}
 	}
 	if (!geometryFile.empty())
-		loadScene(app.scenes.list[app.active_scene],
-		          graph,
-		          renderer,
-		          "scene",
-		          geometryFile,
-		          recenter);
+		load_scene(app.scenes.list[app.active_scene],
+		           graph,
+		           renderer,
+		           "scene",
+		           geometryFile,
+		           recenter);
 }
 
 void update(App &               app,

@@ -1,7 +1,7 @@
 #pragma once
 #include "rendergraph.h"
 
-#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
+#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT) || defined(__APPLE__)
 #define MT_DLL_EXPORT /**/
 #elif defined(WIN32)
 #if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)
@@ -186,13 +186,6 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  void *          dst,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
-
-MT_DLL_EXPORT void loadScene(Scene &             scene,
-                             RenderGraph::Graph &graph,
-                             Renderer &          renderer,
-                             const char *        assetNodeName,
-                             const String &      filename,
-                             bool                renormalize_origins = false);
 
 MT_DLL_EXPORT void updateCameraBuffer(App &               app,
                                       RenderGraph::Graph &graph,
