@@ -11,6 +11,7 @@ struct Viewport {
 };
 layout(set = 1, binding = 0) buffer Viewports {
 	ivec2 numSplits;
+	ivec2 viewportSize;
 	Viewport viewports[];
 };
 

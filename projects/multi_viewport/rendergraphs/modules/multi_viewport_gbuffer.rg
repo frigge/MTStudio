@@ -15,7 +15,6 @@
 [Pipeline:pipeline]
 	assets         = $asset;
 	descriptorsets = desc;
-	enabled        = false;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main
 	                 geom:geometry:main;

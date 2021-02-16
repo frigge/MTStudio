@@ -3,7 +3,7 @@
 #extension GL_ARB_viewport_array : enable
 
 // TODO find a way around having a hard-coded number of invocations here...
-layout (triangles, invocations = 32) in;
+layout (triangles, invocations = 16) in;
 layout (triangle_strip, max_vertices = 3) out;
 
 layout(location = 0) in vec4 inPosition[];
@@ -24,29 +24,31 @@ struct Viewport {
 };
 layout(set = 1, binding = 0) buffer Viewports {
 	ivec2 numSplits;
+	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
 
 void main(void)
 {
-	if(gl_InvocationID >= numSplits.x * numSplits.y) return;
-	for(int i = 0; i < gl_in.length(); i++)
-	{
-		mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
+	if(gl_InvocationID < numSplits.x * numSplits.y) {
+		for (int i = 0; i < gl_in.length(); i++)
+		{
+			mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
 
-		gl_Position = viewproj * gl_in[i].gl_Position;
+			gl_Position = viewproj * gl_in[i].gl_Position;
 
-		outPosition = inPosition[i];
-		outNormal 	= inNormal[i];
-		outTangent 	= inTangent[i];
-		outUVs 		= inUV[i];
-		outDrawID	= inDrawID[i];
+			outPosition = inPosition[i];
+			outNormal    = inNormal[i];
+			outTangent    = inTangent[i];
+			outUVs        = inUV[i];
+			outDrawID    = inDrawID[i];
 
-		// Set the viewport index that the vertex will be emitted to
-		gl_ViewportIndex = gl_InvocationID;
-		gl_PrimitiveID = gl_PrimitiveIDIn;
-		EmitVertex();
+			// Set the viewport index that the vertex will be emitted to
+			gl_ViewportIndex = gl_InvocationID;
+			gl_PrimitiveID = gl_PrimitiveIDIn;
+			EmitVertex();
+		}
 	}
 	EndPrimitive();
 }
