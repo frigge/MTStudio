@@ -9,14 +9,21 @@
 
 OpenVRContext* g_openVRContext = nullptr;
 
+#if defined(DEBUG)
+#define DBG_PRINT(txt, ...) printf(txt,## __VA_ARGS__)
+#else
+#define DBG_PRINT() do {} while (0)
+#endif
+
 inline bool init_context()
 {
 	if (!g_openVRContext) g_openVRContext = new OpenVRContext();
-	bool b = g_openVRContext->init();
-#if defined(DEBUG)
-	if (b) printf("OpenVR context successfully established\n");
-#endif
-	return b;
+	if (g_openVRContext && !g_openVRContext->isOpen()) {
+		bool b = g_openVRContext->init();
+		if (b) DBG_PRINT("OpenVR context successfully established\n");
+		return b;
+	}
+	return g_openVRContext && g_openVRContext->isOpen();
 }
 
 void make_two_eyes(RenderGraph::Graph &graph,
