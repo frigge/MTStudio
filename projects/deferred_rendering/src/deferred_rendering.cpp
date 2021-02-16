@@ -4,8 +4,6 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-#include "cdf_computation.h"
-
 #include "deferred_rendering.h"
 
 void create_and_init_materials(RenderGraph::Graph &graph,
