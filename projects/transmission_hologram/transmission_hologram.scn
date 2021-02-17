@@ -2,8 +2,8 @@
 [Project]
 	rendergraph = rendergraphs/transmission_hologram_test.rg;
 	modules     = object_loading
-	              transmission_hologram
-	              viewport_picker;
+	              transmission_hologram;
+	              # viewport_picker;
 
 #object loading
 [Scene]
