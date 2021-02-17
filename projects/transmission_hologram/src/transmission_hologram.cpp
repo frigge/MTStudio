@@ -76,47 +76,66 @@ void init_transmission_hologram(App &               app,
                                 const SceneConfig & cfg)
 {
 	auto &scene = app.scenes.sub(app.active_scene);
-	add_point_light(app, scene, graph, renderer, {glm::vec4(0, 0, 0, 1), glm::vec4(1)});
+	add_point_light(app, scene, graph, renderer, {glm::vec4(0, 1, 0, 1), glm::vec4(1)});
 
 	// split up rendering into two pipelines for holograms and regular
 	// old deferred rendering
 	//regular old gbuffer
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 	{
+		auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 		auto &indirectBufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
-		BufferMapper mapper(indirectBufferNode.buffers[0]);
-		auto *data = (VkDrawIndexedIndirectCommand*) mapper.data;
-		assetNode.objectCount = 0;
-		for (int i = 0; i < assetNode.objects.meshData.perMesh.names.size(); ++i) {
-			auto &name = assetNode.objects.meshData.perMesh.names[i];
-			if (name == "hologram") continue;
-			++assetNode.objectCount;
-			data[i].indexCount = assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-			data[i].firstIndex    = assetNode.objects.meshData.perMesh.firstIndex[i];
+		for (auto &buffer : indirectBufferNode.buffers) {
+			BufferMapper mapper(buffer);
+			auto *       data     = (VkDrawIndexedIndirectCommand *)mapper.data;
+			assetNode.objectCount = 0;
+			for (int i = 0; i < assetNode.objects.meshData.perMesh.names.size();
+			     ++i) {
+				auto &name = assetNode.objects.meshData.perMesh.names[i];
+				if (name == "hologram") {
+					printf("this is the hologram we need to ignore\n");
+					continue;
+				}
 
-			data[i].instanceCount = 1;
-			data[i].vertexOffset  = 0;
-			data[i].firstInstance = 0;
+				data[assetNode.objectCount].indexCount =
+				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+				data[assetNode.objectCount].firstIndex =
+				    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+				data[assetNode.objectCount].instanceCount = 1;
+				data[assetNode.objectCount].vertexOffset  = 0;
+				data[assetNode.objectCount].firstInstance = 0;
+				++assetNode.objectCount;
+			}
 		}
 	}
 	//hologram
 	{
-		auto &hologramAssetNode = graph.getAssetNode("hologram_scene");
+		auto &assetNode = graph.getAssetNode("hologram_scene");
 		auto &indirectBufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
-		BufferMapper mapper(indirectBufferNode.buffers[0]);
-		auto *data = (VkDrawIndexedIndirectCommand*) mapper.data;
-		assetNode.objectCount = 0;
-		for (int i = 0; i < assetNode.objects.meshData.perMesh.names.size(); ++i) {
-			auto &name = assetNode.objects.meshData.perMesh.names[i];
-			if (name != "hologram") continue;
-			++assetNode.objectCount;
-			data[i].indexCount = assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-			data[i].firstIndex    = assetNode.objects.meshData.perMesh.firstIndex[i];
+		assetNode.objectCount    = 1;
+		indirectBufferNode.size =
+		    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+		indirectBufferNode.create(&graph, &renderer);
 
-			data[i].instanceCount = 1;
-			data[i].vertexOffset  = 0;
-			data[i].firstInstance = 0;
+		for (auto &buffer : indirectBufferNode.buffers) {
+			BufferMapper mapper(buffer);
+			auto *       data = (VkDrawIndexedIndirectCommand *)mapper.data;
+			for (int i = 0; i < assetNode.objects.meshData.perMesh.names.size();
+			     ++i) {
+				auto &name = assetNode.objects.meshData.perMesh.names[i];
+				if (name != "hologram") continue;
+				data[0].indexCount =
+				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+				data[0].firstIndex =
+				    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+				data[0].instanceCount = 1;
+				data[0].vertexOffset  = 0;
+				data[0].firstInstance = 0;
+				break;
+			}
 		}
+		
 	}
 }
 

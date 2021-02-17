@@ -1,9 +1,11 @@
 ######## Common resources
 [Module:scene_geometry] path = modules/geometry.rg;
 
+[Buffer:hologram_indirect_buffer] hostvisible = true;
+
 [Asset:hologram_scene]
 	index_buffer    = scene_geometry/indices;
-	indirect_buffer = scene_geometry/indirect;
+	indirect_buffer = hologram_indirect_buffer;
 	attributes      = scene_geometry/position
 	                  scene_geometry/normal
 					  scene_geometry/tangent
@@ -77,7 +79,7 @@
 		storagebuffers = lights:compute;
 
 [Module:hologram_gbuffer] path = modules/gbuffer.rg;
-	asset = scene_geometry/scene;
+	asset = hologram_scene;
 
 	[RenderPass:hologram_gbuffer/gbuffer]
 		dependencies = deferred_compute/rp;
@@ -102,6 +104,11 @@
 [Module:transmission_hologram] path = modules/compute.rg;
 	shaderpath = shaders/transmission_hologram.comp.spv;
 
+	[Pipeline:transmission_hologram/pipe]
+	    descriptorsets = scene_geometry/common_state
+						 hologram_gbuffer/gbuffer
+						 transmission_hologram/desc;
+
 	[RenderPass:transmission_hologram/rp]
 		dependencies = hologram_gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
@@ -110,18 +117,14 @@
 					   cx_convolution/filter/rp;
 
 	[DescriptorSet:transmission_hologram/desc]
-		ubos           = scene_geometry/vp:compute
-		                 common_state:compute
-		                 spectral_settings/waveoptic_settings:compute
+		ubos           = spectral_settings/waveoptic_settings:compute
 						 cx_convolution/kernel_settings:compute;
 		storagebuffers = lights:compute
 		                 spectral_settings/spectral_lights:compute
 						 spectral_settings/aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 radiance:compute;
-		textures       = gbuffer/position:compute
-		                 gbuffer/normal:compute
-		                 aperture_cx_filtered:compute;
+		textures       = aperture_cx_filtered:compute;
 
 ######### Output
 [Module:output] path = modules/accumulation_tonemapping.rg;
