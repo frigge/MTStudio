@@ -339,13 +339,13 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	String geometryFile;
-	bool recenter = false;
 	for (auto node : cfg.nodes) {
+		String geometryFile;
+		bool   recenter = false;
 		if (node.type_string != "Scene") continue;
 		auto sceneIdx = app.scenes.list.size();
 		app.scenes.insert(node.name, Scene());
-		auto &scene = app.scenes.sub(sceneIdx);
+		auto &scene      = app.scenes.sub(sceneIdx);
 		scene.modulePath = "scene_geometry";
 		scene.camIdx     = 0;
 
@@ -361,24 +361,18 @@ void init(App &               app,
 		app.cameras.last().res = glm::ivec2(width, height);
 
 		for (auto kv : node.settings) {
-			if (kv.key == "geometry") {
-				geometryFile = kv.value;
-			}
-			if (kv.key == "recenter") {
-				recenter = cfg::parse_bool(kv.value);
-			}
-			if (kv.key == "asset_modulepath") {
-				scene.modulePath = kv.value;
-			}
+			if (kv.key == "geometry") { geometryFile = kv.value; }
+			if (kv.key == "recenter") { recenter = cfg::parse_bool(kv.value); }
+			if (kv.key == "asset_modulepath") { scene.modulePath = kv.value; }
 		}
+		if (!geometryFile.empty())
+			load_scene(app.scenes.list[app.active_scene],
+			           graph,
+			           renderer,
+			           "scene",
+			           geometryFile,
+			           recenter);
 	}
-	if (!geometryFile.empty())
-		load_scene(app.scenes.list[app.active_scene],
-		           graph,
-		           renderer,
-		           "scene",
-		           geometryFile,
-		           recenter);
 }
 
 void update(App &               app,
