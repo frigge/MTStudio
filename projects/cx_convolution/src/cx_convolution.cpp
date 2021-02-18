@@ -91,30 +91,30 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto s = app.commonGPUState.s;
-	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
-	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, "cx_convolution/update/rp", s > 0 && s < settings.max_steps);
+	// auto s = app.commonGPUState.s;
+	// bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
+	// enabled_changed |= RenderGraph::enable_renderpass(
+	//     graph, renderer, "cx_convolution/update/rp", s > 0 && s < settings.max_steps);
 
-	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, "cx_convolution/kernel/rp", s < settings.max_steps);
+	// enabled_changed |= RenderGraph::enable_renderpass(
+	//     graph, renderer, "cx_convolution/kernel/rp", s < settings.max_steps);
 
-	if (enabled_changed) {
-		renderer.ctx.dev.waitIdle();
-		// TODO too lazy to find the renderpasses i actually need to re
-		// record, so just re record everything. For each image that is
-		// used in this renderpass the set of transitions in the previous
-		// and next renderpass have potentially changed
-		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			for (auto &node : graph.renderPassNodes) {
-				node.fillCommandBuffer(&graph, &renderer, i);
-			}
-		}
-	}
-	{
+	// if (enabled_changed) {
+	// 	renderer.ctx.dev.waitIdle();
+	// 	// TODO too lazy to find the renderpasses i actually need to re
+	// 	// record, so just re record everything. For each image that is
+	// 	// used in this renderpass the set of transitions in the previous
+	// 	// and next renderpass have potentially changed
+	// 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+	// 		for (auto &node : graph.renderPassNodes) {
+	// 			node.fillCommandBuffer(&graph, &renderer, i);
+	// 		}
+	// 	}
+	// }
+	// {
 		auto &       settingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
-	}
+	// }
 }
 }

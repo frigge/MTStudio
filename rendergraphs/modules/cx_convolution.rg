@@ -19,7 +19,7 @@
 # 	radiance   = cdf_images/pdf:compute;
 
 [Module:sobel] path = compute.rg;
-	dependency = init/rp update/rp;
+	dependency = update/rp;
 	shaderpath  = shaders/sobel.comp.spv;
 
 	[DescriptorSet:sobel/desc]
