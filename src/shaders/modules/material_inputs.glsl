@@ -13,18 +13,22 @@ layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Roughness {
 	float roughness[];
 };
 
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
+	float specular[];
+};
+
 struct TextureIdx
 {
 	uint albedo;
 	uint specular;
 };
 	
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 3)  uniform sampler2D albedoTx[256];
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 4) uniform sampler2D specularTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 4)  uniform sampler2D albedoTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 5) uniform sampler2D specularTx[256];
 
 struct Material
 {

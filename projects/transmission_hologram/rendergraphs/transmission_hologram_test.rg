@@ -1,4 +1,4 @@
-######## Common resources
+######################################### Common Resources
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Buffer:common_state] hostvisible = true;
@@ -8,7 +8,56 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
-####### Waveoptics resources
+################################################ End Common Resources
+
+[Module:aperture_to_cx] path = modules/compute.rg;
+	shaderpath = shaders/ias_init.comp.spv;
+
+	[DescriptorSet:aperture_to_cx/desc]
+		textures      = aperture/aperture:compute;
+		storageimages = aperture_cx:compute;
+
+[Module:spectral_settings] path = modules/spectral_settings.rg;
+
+################################################ deferred rendering for all the basic objects
+[Module:pbr_materials] path = modules/materials.rg;
+
+[Module:gbuffer] path = modules/gbuffer.rg;
+	asset = scene_geometry/scene;
+
+	[Pipeline:gbuffer/pipeline]
+		descriptorsets = scene_geometry/common_state gbuffer/desc;
+
+	[DescriptorSet:gbuffer/desc]
+		storagebuffers = scene_geometry/transformations:allgraphics;
+
+	[Shader:gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
+
+[Module:deferred_compute] path = modules/compute.rg;
+	shaderpath = shaders/pbr_deferred.comp.spv;
+	dependency = gbuffer/gbuffer;
+
+	[Pipeline:deferred_compute/pipe]
+	    descriptorsets = scene_geometry/common_state
+		                 pbr_materials/materials
+						 gbuffer/gbuffer
+						 deferred_compute/desc;
+
+	[DescriptorSet:deferred_compute/desc]
+		storageimages  = radiance:compute;
+		storagebuffers = lights:compute;
+
+################################################### separate pass for the hologram
+####### Waveoptics Resources
+[Module:hologram_geometry] path = modules/geometry.rg;
+	[Asset:hologram_geometry/scene]
+		index_buffer    = scene_geometry/indices;
+		attributes      = scene_geometry/position
+						scene_geometry/normal
+						scene_geometry/tangent
+						scene_geometry/uv;
+
 [Image:phase_accumbuffer]
 	arraysize					 = 8;
 	inherit_swapchain_resolution = true;
@@ -31,49 +80,7 @@
 
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
-
-[Module:init] path = modules/compute.rg;
-	shaderpath = shaders/ias_init.comp.spv;
-
-	[DescriptorSet:init/desc]
-		textures      = aperture/aperture:compute;
-		storageimages = aperture_cx:compute;
-
-[Module:spectral_settings] path = modules/spectral_settings.rg;
-
-[Module:gbuffer] path = modules/gbuffer.rg;
-	asset = scene_geometry/scene;
-
-	[Pipeline:gbuffer/pipeline]
-		descriptorsets = scene_geometry/common_state gbuffer/desc;
-
-	[Pipeline:gbuffer/pipeline_jittered]
-		descriptorsets = scene_geometry/common_state gbuffer/desc;
-
-	[DescriptorSet:gbuffer/desc]
-		storagebuffers = scene_geometry/transformations:allgraphics;
-
-	[Shader:gbuffer/frag]
-		path = shaders/gbuffer_no_textures.frag.spv;
-
-# [Module:hologram_gbuffer] path = modules/gbuffer.rg;
-# 	asset = scene_geometry/scene;
-
-[Module:pbr_materials] path = modules/materials.rg;
-
-[Module:deferred_compute] path = modules/compute.rg;
-	shaderpath = shaders/pbr_deferred.comp.spv;
-	dependency = gbuffer/gbuffer;
-
-	[Pipeline:deferred_compute/pipe]
-	    descriptorsets = scene_geometry/common_state
-		                 pbr_materials/materials
-						 gbuffer/gbuffer
-						 deferred_compute/desc;
-
-	[DescriptorSet:deferred_compute/desc]
-		storageimages  = radiance:compute;
-		storagebuffers = lights:compute;
+###### End Waveoptics Resources
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	size               = 512;
@@ -85,29 +92,47 @@
 	lights             = lights;
 	common_state       = common_state;
 
+[Module:hologram_gbuffer] path = modules/gbuffer.rg;
+	asset = hologram_geometry/scene;
+
+	[RenderPass:hologram_gbuffer/gbuffer]
+		dependencies = deferred_compute/rp;
+		depthimage   = gbuffer/depth;
+		cleardepth   = load;
+
+	[DescriptorSet:hologram_gbuffer/desc]
+		storagebuffers = hologram_geometry/transformations:allgraphics;
+
+	[Shader:hologram_gbuffer/frag]
+		path = shaders/gbuffer_no_textures.frag.spv;
+
+	[Pipeline:hologram_gbuffer/pipeline]
+		descriptorsets = scene_geometry/common_state hologram_gbuffer/desc;
+
 [Module:transmission_hologram] path = modules/compute.rg;
 	shaderpath = shaders/transmission_hologram.comp.spv;
 
+	[Pipeline:transmission_hologram/pipe]
+	    descriptorsets = scene_geometry/common_state
+						 hologram_gbuffer/gbuffer
+						 transmission_hologram/desc;
+
 	[RenderPass:transmission_hologram/rp]
-		dependencies = gbuffer/gbuffer
+		dependencies = hologram_gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
-					   init/rp
+					   aperture_to_cx/rp
 					   # cx_convolution/kernel/rp
 					   cx_convolution/filter/rp;
 
 	[DescriptorSet:transmission_hologram/desc]
-		ubos           = scene_geometry/vp:compute
-		                 common_state:compute
-		                 spectral_settings/waveoptic_settings:compute
+		ubos           = spectral_settings/waveoptic_settings:compute
 						 cx_convolution/kernel_settings:compute;
 		storagebuffers = lights:compute
 		                 spectral_settings/spectral_lights:compute
 						 spectral_settings/aperture_settings:compute;
 		storageimages  = phase_accumbuffer:compute
 		                 radiance:compute;
-		textures       = gbuffer/position:compute
-		                 gbuffer/normal:compute
-		                 aperture_cx_filtered:compute;
+		textures       = aperture_cx_filtered:compute;
 
 ######### Output
 [Module:output] path = modules/accumulation_tonemapping.rg;

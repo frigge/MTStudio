@@ -1,6 +1,6 @@
-[Buffer:albedo] hostvisible = true;
+[Buffer:albedo]      hostvisible = true;
 [Buffer:specularity] hostvisible = true;
-[Buffer:roughness] hostvisible = true;
+[Buffer:roughness]   hostvisible = true;
 
 [Image:albedo_textures]   arraysize = 256;
 [Image:specular_textures] arraysize = 256;
