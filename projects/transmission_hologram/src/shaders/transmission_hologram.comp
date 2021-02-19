@@ -116,7 +116,7 @@ void main()
 		// for (int j = 0; j < settings.light.wave_samples; ++j) {
 		int j = 0;
 		if (hit) {
-			new_color = vec4(1, 0, 0, 1);
+			new_color = vec4(1, 0, 1, 1);
 			// px_seed = int(wang_hash(uint(px_seed)));
 
 			// vec2 aperture_size =
