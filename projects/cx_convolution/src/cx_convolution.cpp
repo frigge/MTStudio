@@ -14,7 +14,7 @@ namespace {
 	    float    receiver_scale       = 1.f;
 	    float    jitter_radius        = 1.f;
     } settings;
-    }  // namespace
+}  // namespace
 
 void init_gabor_kernel_test(App &               app,
                             GLFWwindow *        window,
@@ -115,6 +115,6 @@ void update(App &               app,
 		auto &       settingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
-	// }
+	}
 }
 }
