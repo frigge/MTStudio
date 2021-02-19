@@ -19,8 +19,11 @@
 # 	radiance   = cdf_images/pdf:compute;
 
 [Module:sobel] path = compute.rg;
-	dependency = update/rp;
+	# dependency = $dependency update/rp;
 	shaderpath  = shaders/sobel.comp.spv;
+
+	[RenderPass:sobel/rp]
+		dependencies = $dependency update/rp;
 
 	[DescriptorSet:sobel/desc]
 		storageimages = aperture/aperture:compute

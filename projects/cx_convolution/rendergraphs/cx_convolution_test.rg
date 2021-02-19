@@ -14,7 +14,15 @@
 		size            = 2048 2048;
 		transfer_source = true;
 
+[Module:init] path = modules/compute.rg;
+	shaderpath = shaders/ias_init.comp.spv;
+
+	[DescriptorSet:init/desc]
+		textures      = aperture/aperture:compute;
+		storageimages = aperture_cx:compute;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
+	dependency         = init/rp;
 	size               = 2048;
 	cx                 = aperture_cx:compute;
 	cx_filtered        = aperture_cx_filtered<1>;
@@ -29,13 +37,6 @@
 
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
-
-[Module:init] path = modules/compute.rg;
-	shaderpath = shaders/ias_init.comp.spv;
-
-	[DescriptorSet:init/desc]
-		textures      = aperture/aperture:compute;
-		storageimages = aperture_cx:compute;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
