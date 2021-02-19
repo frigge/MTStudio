@@ -14,7 +14,7 @@ layout(location = 4) out int  outDrawID;
 
 #include "modules/common_inputs.glsl"
 
-layout (set = 2, binding = 0) buffer Transformation {
+layout (set = 1, binding = 0) buffer Transformation {
 	mat4 trans[];
 };
 
