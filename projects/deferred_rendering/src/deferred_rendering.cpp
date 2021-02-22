@@ -101,12 +101,6 @@ void init_deferred_rendering(App &               app,
                              Renderer &          renderer,
                              const SceneConfig & cfg)
 {
-	auto &scene = app.scenes.sub(app.active_scene);
-
-	auto &camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
-	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(
-	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
-
 	create_and_init_materials(
 	    graph, renderer, "scene_geometry", "pbr_materials");
 

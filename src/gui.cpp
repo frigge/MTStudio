@@ -438,6 +438,7 @@ void common_properties_gui(App &               app,
 				app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
 				app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
 				app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
+				app.reset |= ImGui::DragFloat("Speed", &cam.speed);
 				break;
 			}
 			default: break;

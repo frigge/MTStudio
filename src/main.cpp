@@ -159,10 +159,9 @@ void updateCamera(GLFWwindow *        window,
 	glm::vec3 x = rotation[0];
 	glm::vec3 y = rotation[1];
 	glm::vec3 z = rotation[2];
-	float     speed{40.f};
-	x *= speed * delta;
-	y *= speed * delta;
-	z *= speed * delta;
+	x *= cam.speed * delta;
+	y *= cam.speed * delta;
+	z *= cam.speed * delta;
 
 	bool key_pressed = false;
 	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
