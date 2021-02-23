@@ -45,6 +45,15 @@ layout(set = 2, binding = 5, rgba16f) uniform image2D phase_accumbuffer[MAX_PHAS
 layout(set = 2, binding = 6, rgba32f) uniform image2D output_image;
 layout(set = 2, binding = 7)          uniform sampler2D aperture;
 
+vec2 sample_hologram(vec3 p, vec3 n, vec2 uv)
+{
+	// uv = tile_uv(uv, vec2(2));
+	// vec3 dir = vec3(uv, 1.f - tile_uv.x * tile_uv.x - tile_uv.y * tile_uv.y);
+	// vec3 eye = normalize(p - vp.view[3].xyz);
+	// new_color = vec4(dot(n, -eye) < 0 ? dir * -1.f : dir, 1.0);
+	return cx_texture(aperture, uv).rg;
+}
+
 void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
@@ -83,7 +92,7 @@ void main()
 
 	float wavelength_scale = 1.f / pow(10, 5);
 
-	vec4 new_color = vec4(0);
+	vec4 new_color = vec4(vec3(0), 1);
 
 	vec3 aperture_normal = aperture_settings.trans[2].xyz;
 
@@ -114,15 +123,7 @@ void main()
 		int j = 0;
 		hit = true;
 		if (hit) {
-			vec2 tile_uv = mod(uv * 2.f, vec2(1.f));
-			vec3 dir = vec3(tile_uv, 1.f - tile_uv.x * tile_uv.x - tile_uv.y * tile_uv.y);
-			vec3 eye = normalize(p.xyz - vp.view[3].xyz);
-			new_color = vec4(dot(n, -eye) < 0 ? dir * -1.f : dir, 0.5);
-			// new_color = vec4(n, 0.5);
-			// new_color = vec4(eye, 1);
-			// 	// vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
-			// 	vec2 new = cx_texture(aperture, aperture_uv).rg;
-
+			vec2 new = sample_hologram(p.xyz, n, uv);
 			// 	// phase modulation hologram
 			// 	// phase_shift += aperture_phase_shift;
 
@@ -143,13 +144,13 @@ void main()
 			// 	          float(aperture_settings.importance_sampling));
 			// 	// new *= sqrt(lambert(vec3(l2.dir.xyz), n));
 
-			// 	float newvalue = apply_complex_sample(new, oldCx);
+			float newvalue = apply_complex_sample(new, oldCx);
 
-			// 	// value = (value * j + newvalue) / (j + 1);
-			// 	value = newvalue;
+				// value = (value * j + newvalue) / (j + 1);
+			value = newvalue;
 			// }
 		}
-		// new_color = value * point_light.color.xyz;
+		new_color.rgb = value * point_light.color.xyz;
 		vec4 old = imageLoad(output_image, coord);
 		imageStore(output_image, coord, mix(old, new_color, new_color.a));
 	}

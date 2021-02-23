@@ -261,6 +261,9 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	Array<const char*> images;
 	uint32_t i{0};
 	int initialIdx = 0;
+	//TODO extract module prefix and check if resulting name starts
+	//with "output_" to make this work with modules, that have
+	//"output" in their name.
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (desc.name.contains("output")) {
 			if (desc.name == app.default_output) initialIdx = i;

@@ -71,6 +71,7 @@ void update(App &               app,
 					shaderAge[shaderInfo.idx] = age;
 
 					renderer.ctx.dev.waitIdle();
+					app.reset = true;
 					shaderNode.init(&renderer);
 					pNode.create(&graph, &renderer);
 
