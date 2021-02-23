@@ -31,6 +31,9 @@
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
+	[Shader:gbuffer/vert]
+		path = shaders/gbuffer_jittered.vert.spv;
+
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
@@ -102,6 +105,9 @@
 
 	[DescriptorSet:hologram_gbuffer/desc]
 		storagebuffers = hologram_geometry/transformations:allgraphics;
+
+	[Shader:hologram_gbuffer/vert]
+		path = shaders/gbuffer_jittered.vert.spv;
 
 	[Shader:hologram_gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;

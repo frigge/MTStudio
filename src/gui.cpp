@@ -261,6 +261,9 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	Array<const char*> images;
 	uint32_t i{0};
 	int initialIdx = 0;
+	//TODO extract module prefix and check if resulting name starts
+	//with "output_" to make this work with modules, that have
+	//"output" in their name.
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (desc.name.contains("output")) {
 			if (desc.name == app.default_output) initialIdx = i;
@@ -438,6 +441,7 @@ void common_properties_gui(App &               app,
 				app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
 				app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
 				app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
+				app.reset |= ImGui::DragFloat("Speed", &cam.speed);
 				break;
 			}
 			default: break;

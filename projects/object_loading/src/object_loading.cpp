@@ -339,46 +339,95 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	String geometryFile;
-	bool recenter = false;
+	glm::mat4 camTrans = glm::inverse(glm::lookAt(
+	    glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+
+	Camera   cam;
+	uint32_t sceneIdx = ~0u;
+	auto     width    = renderer.ctx.swapchain.width;
+	auto     height   = renderer.ctx.swapchain.height;
+
 	for (auto node : cfg.nodes) {
-		if (node.type_string != "Scene") continue;
-		auto sceneIdx = app.scenes.list.size();
-		app.scenes.insert(node.name, Scene());
-		auto &scene = app.scenes.sub(sceneIdx);
-		scene.modulePath = "scene_geometry";
-		scene.camIdx     = 0;
+		String geometryFile;
+		bool   recenter = false;
+		if (node.type_string == "Scene") {
+			sceneIdx = app.scenes.list.size();
+			app.scenes.insert(node.name, Scene());
+			auto &scene      = app.scenes.sub(sceneIdx);
+			scene.modulePath = "scene_geometry";
 
-		add_camera(
-		    app,
-		    scene,
-		    Camera(),
-		    glm::inverse(glm::lookAt(
-		        glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
-
-		auto width             = renderer.ctx.swapchain.width;
-		auto height            = renderer.ctx.swapchain.height;
-		app.cameras.last().res = glm::ivec2(width, height);
-
-		for (auto kv : node.settings) {
-			if (kv.key == "geometry") {
-				geometryFile = kv.value;
+			for (auto kv : node.settings) {
+				if (kv.key == "geometry") { geometryFile = kv.value; }
+				if (kv.key == "recenter") {
+					recenter = cfg::parse_bool(kv.value);
+				}
+				if (kv.key == "asset_modulepath") {
+					scene.modulePath = kv.value;
+				}
 			}
-			if (kv.key == "recenter") {
-				recenter = cfg::parse_bool(kv.value);
+			if (!geometryFile.empty())
+				load_scene(app.scenes.sub(sceneIdx),
+				           graph,
+				           renderer,
+				           "scene",
+				           geometryFile,
+				           recenter);
+		}
+		else if (node.type_string == "Camera") {
+			glm::vec3 pos;
+			glm::vec3 center;
+			for (auto kv : node.settings) {
+				if (kv.key == "position") {
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; ++i) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
+						pos[i] = cfg::parse_float(token.str);
+					}
+				} else if (kv.key == "center") {
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; ++i) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
+						center[i] = cfg::parse_float(token.str);
+					}
+				} else if (kv.key == "near") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.near = cfg::parse_float(token.str);
+				} else if (kv.key == "far") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.far = cfg::parse_float(token.str);
+				} else if (kv.key == "fov") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.fov = cfg::parse_float(token.str);
+				} else if (kv.key == "speed") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.speed = cfg::parse_float(token.str);
+				}
 			}
-			if (kv.key == "asset_modulepath") {
-				scene.modulePath = kv.value;
-			}
+			camTrans =
+			    glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
 		}
 	}
-	if (!geometryFile.empty())
-		load_scene(app.scenes.list[app.active_scene],
-		           graph,
-		           renderer,
-		           "scene",
-		           geometryFile,
-		           recenter);
+
+	auto &scene = app.scenes.sub(sceneIdx);
+	scene.camIdx = app.cameras.size();
+	add_camera(app, scene, cam, camTrans);
+	app.cameras.last().res = glm::ivec2(width, height);
 }
 
 void update(App &               app,

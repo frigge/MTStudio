@@ -135,6 +135,8 @@ void init_transmission_hologram(App &               app,
 
 		transformationNode.size = sizeof(glm::mat4);
 		transformationNode.create(&graph, &renderer);
+		BufferMapper transformationMapper(transformationNode.buffers[0]);
+		auto *transformationData = (glm::mat4 *)transformationMapper.data;
 
 		for (auto &buffer : indirectBufferNode.buffers) {
 			BufferMapper mapper(buffer);
@@ -151,6 +153,9 @@ void init_transmission_hologram(App &               app,
 				data[0].instanceCount = 1;
 				data[0].vertexOffset  = 0;
 				data[0].firstInstance = 0;
+
+				transformationData[0] =
+				    geoAssetNode.objects.meshData.perMesh.transformations[i];
 				break;
 			}
 		}
