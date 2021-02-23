@@ -149,6 +149,6 @@ void main()
 	}
 	cx /= cx.a;
 	if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);
-	// imageStore(output_image, output_coord, cx);
-	imageStore(output_image, output_coord, vec4(uv, 0, 0));
+	imageStore(output_image, output_coord, cx);
+	// imageStore(output_image, output_coord, vec4(uv, 0, 0));
 }
