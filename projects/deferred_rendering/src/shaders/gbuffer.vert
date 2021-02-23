@@ -22,7 +22,7 @@ layout (set = 1, binding = 0) buffer Transformation {
 //@EXERCISE_FN 04
 void main()
 {
-	outDrawID   = gl_DrawIDARB;
+	outDrawID = gl_DrawIDARB;
 
 	//TODO remember vkDrawIndexedIndirect? turns out, the benefit of
 	//it is, that we get a variable here, called "gl_DrawIDARB" that
