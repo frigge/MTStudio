@@ -3,5 +3,7 @@
 	rendergraph = rendergraphs/forward_rendering.rg;
 
 [Scene]
-	geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/bunny.dae;
+	geometry = ../../transmission_hologram/shared/resources/bunny.obj;
 	recenter = true;

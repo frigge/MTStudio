@@ -8,5 +8,14 @@
 
 	rendergraph = rendergraphs/hologram_test.rg;
 
+#object loading
+[Camera]
+	position = 0.4 0.2 0.3;
+	center   = 0 0 0;
+	near     = 0.01;
+	far      = 10;
+	speed    = 5;
+
 [Scene:hologram]
-	geometry = ../resources/stanford_bunny/scene.fbx;
+	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
+	recenter = true;
