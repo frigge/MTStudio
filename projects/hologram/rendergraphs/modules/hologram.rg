@@ -1,11 +1,12 @@
 [Module:gbuffer] path = modules/gbuffer.rg;
-	asset = $scene_geometry/scene;
+	asset = scene_geometry/scene;
+
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:gbuffer/pipeline]
 	    descriptorsets = $scene_geometry/common_state
-		                 $materials/materials
+		                 pbr_materials/materials
 						 gbuffer/desc;
 
 	[DescriptorSet:gbuffer/desc]

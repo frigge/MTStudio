@@ -1,5 +1,6 @@
 [Project:hologram]
 	modules     = object_loading
+	              deferred_rendering
 	              hologram
 	              viewport_picker
 	              cdf_computation
