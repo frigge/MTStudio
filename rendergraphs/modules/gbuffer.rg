@@ -40,3 +40,4 @@
 [DescriptorSet:output_tangent]  textures = tangent:allgraphics;
 [DescriptorSet:output_position] textures = position:allgraphics;
 [DescriptorSet:output_uv]       textures = uv:allgraphics;
+[DescriptorSet:output_depth]    textures = depth:allgraphics;

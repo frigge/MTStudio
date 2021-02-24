@@ -92,8 +92,8 @@ void update(App &               app,
             float               delta)
 {
 	auto s = app.commonGPUState.s;
-	bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
-	enabled_changed |= RenderGraph::enable_renderpass(
+	// bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
+	bool enabled_changed = RenderGraph::enable_renderpass(
 	    graph, renderer, "cx_convolution/update/rp", s > 0 && s < settings.max_steps);
 
 	enabled_changed |= RenderGraph::enable_renderpass(

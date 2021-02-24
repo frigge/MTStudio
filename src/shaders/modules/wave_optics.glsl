@@ -40,7 +40,7 @@ struct SpectralLight
 	float wavelength_deviation;
 };
 
-dvec3 sample_rectangle(vec2 sample_pos, vec2 aperture_size)
+vec3 sample_rectangle(vec2 sample_pos, vec2 aperture_size)
 {
 	return vec3((sample_pos - vec2(0.5)) * aperture_size, 0.f);
 }
