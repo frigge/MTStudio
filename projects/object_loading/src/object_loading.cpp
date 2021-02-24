@@ -50,7 +50,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		const auto &tx     = assetNode.objects.textures[i];
 		if (!tx.albedo.empty()) {
 			Texture host_tx;
-			host_tx.load(tx.albedo.c_str());
+			host_tx.load(tx.albedo.begin());
 			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 			                           renderer.ctx.dev,
 			                           host_tx.width(),
@@ -111,7 +111,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	    const auto &tx     = assetNode.objects.textures[i];
 	    if (!tx.specular.empty()) {
 		    Texture host_tx;
-			host_tx.load(tx.specular.c_str());
+			host_tx.load(tx.specular.begin());
 		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 		                               renderer.ctx.dev,
 		                               host_tx.width(),
@@ -213,6 +213,11 @@ void load_scene(Scene &             scene,
 		assetNode.objects =
 		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
+	if (assetNode.objects.meshData.perVertex.positions.empty()) {
+		printf("WARNING: geometry file %s is empty or wasn't loaded\n",
+		       filename.begin());
+	}
+
 	str.format("%s/position", scene.modulePath.begin());
 	auto &posNode = graph.getVertexAttributeNode(str.begin());
 	str.format("%s/normal", scene.modulePath.begin());
@@ -249,7 +254,7 @@ void load_scene(Scene &             scene,
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
-					   meshData.perMesh.names[i].c_str(),
+					   meshData.perMesh.names[i].begin(),
 					   SceneObjectType::MESH,
 					   i,
 					   meshData.perMesh.transformations[i]);
