@@ -1,6 +1,13 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
 [Buffer:viewports] hostvisible = true;
+[Image:raw_image]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+[Image:accumulation]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
 
 # Generates a set of viewports from the one in common_state
 [Module:viewport_generation] path = modules/compute.rg;
@@ -18,7 +25,6 @@
 
     [Pipeline:gbuffer/pipeline]
         descriptorsets = scene_geometry/common_state gbuffer/desc;
-		pushconstants = 4:allgraphics;
 
     [DescriptorSet:gbuffer/desc]
         storagebuffers = viewports:allgraphics;
@@ -38,11 +44,34 @@
 		textures       = gbuffer/normal:compute
 		                 gbuffer/position:compute
 		                 gbuffer/uv:compute;
-		storageimages  = gbuffer/objectidx:compute imgui/output:compute;
-        storagebuffers = viewports:allgraphics;
+		storageimages  = gbuffer/objectidx:compute raw_image:compute;
+        storagebuffers = viewports:compute;
+
+
+[Module:accumulation] path = modules/xma.rg;
+	dependency = deferred_compute/rp;
+
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/common_state:compute;
+		storageimages = raw_image:compute accumulation:compute;
+
+[Module:tonemapping] path = modules/tonemapping.rg;
+	dependency = accumulation/compute/rp;
+
+	[DescriptorSet:tonemapping/compute/desc]
+		storageimages = accumulation:compute imgui/output:compute;
+
+[Module:overlay] path = modules/compute.rg;
+	shaderpath = shaders/overlay.comp.spv;
+	dependency = tonemapping/compute/rp;
+
+	[DescriptorSet:overlay/desc]
+		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
+		textures      = gbuffer/position:compute gbuffer/normal:compute;
+		storageimages = imgui/output:compute gbuffer/objectidx:compute;
 
 
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = deferred_compute/rp;
+	final_pass = overlay/rp;

@@ -1,8 +1,5 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Shader:vert] path = shaders/forward.vert.spv;
-[Shader:frag] path = shaders/forward.frag.spv;
-
 [Buffer:lights]       hostvisible = true;
 [Buffer:common_state] hostvisible = true;
 

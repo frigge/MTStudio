@@ -50,7 +50,7 @@ void initTextures(RenderGraph::Graph &     graph,
 		const auto &tx     = assetNode.objects.textures[i];
 		if (!tx.albedo.empty()) {
 			Texture host_tx;
-			host_tx.load(tx.albedo.c_str());
+			host_tx.load(tx.albedo.begin());
 			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 			                           renderer.ctx.dev,
 			                           host_tx.width(),
@@ -111,7 +111,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	    const auto &tx     = assetNode.objects.textures[i];
 	    if (!tx.specular.empty()) {
 		    Texture host_tx;
-			host_tx.load(tx.specular.c_str());
+			host_tx.load(tx.specular.begin());
 		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
 		                               renderer.ctx.dev,
 		                               host_tx.width(),
@@ -213,6 +213,11 @@ void load_scene(Scene &             scene,
 		assetNode.objects =
 		    geometryloader::load(filename.begin(), false, renormalize_origins);
 
+	if (assetNode.objects.meshData.perVertex.positions.empty()) {
+		printf("WARNING: geometry file %s is empty or wasn't loaded\n",
+		       filename.begin());
+	}
+
 	str.format("%s/position", scene.modulePath.begin());
 	auto &posNode = graph.getVertexAttributeNode(str.begin());
 	str.format("%s/normal", scene.modulePath.begin());
@@ -249,7 +254,7 @@ void load_scene(Scene &             scene,
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
-					   meshData.perMesh.names[i].c_str(),
+					   meshData.perMesh.names[i].begin(),
 					   SceneObjectType::MESH,
 					   i,
 					   meshData.perMesh.transformations[i]);
@@ -339,40 +344,95 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	glm::mat4 camTrans = glm::inverse(glm::lookAt(
+	    glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0)));
+
+	Camera   cam;
+	uint32_t sceneIdx = ~0u;
+	auto     width    = renderer.ctx.swapchain.width;
+	auto     height   = renderer.ctx.swapchain.height;
+
 	for (auto node : cfg.nodes) {
 		String geometryFile;
 		bool   recenter = false;
-		if (node.type_string != "Scene") continue;
-		auto sceneIdx = app.scenes.list.size();
-		app.scenes.insert(node.name, Scene());
-		auto &scene      = app.scenes.sub(sceneIdx);
-		scene.modulePath = "scene_geometry";
-		scene.camIdx     = 0;
+		if (node.type_string == "Scene") {
+			sceneIdx = app.scenes.list.size();
+			app.scenes.insert(node.name, Scene());
+			auto &scene      = app.scenes.sub(sceneIdx);
+			scene.modulePath = "scene_geometry";
 
-		add_camera(
-		    app,
-		    scene,
-		    Camera(),
-		    glm::inverse(glm::lookAt(
-		        glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
-
-		auto width             = renderer.ctx.swapchain.width;
-		auto height            = renderer.ctx.swapchain.height;
-		app.cameras.last().res = glm::ivec2(width, height);
-
-		for (auto kv : node.settings) {
-			if (kv.key == "geometry") { geometryFile = kv.value; }
-			if (kv.key == "recenter") { recenter = cfg::parse_bool(kv.value); }
-			if (kv.key == "asset_modulepath") { scene.modulePath = kv.value; }
+			for (auto kv : node.settings) {
+				if (kv.key == "geometry") { geometryFile = kv.value; }
+				if (kv.key == "recenter") {
+					recenter = cfg::parse_bool(kv.value);
+				}
+				if (kv.key == "asset_modulepath") {
+					scene.modulePath = kv.value;
+				}
+			}
+			if (!geometryFile.empty())
+				load_scene(app.scenes.sub(sceneIdx),
+				           graph,
+				           renderer,
+				           "scene",
+				           geometryFile,
+				           recenter);
 		}
-		if (!geometryFile.empty())
-			load_scene(app.scenes.list[app.active_scene],
-			           graph,
-			           renderer,
-			           "scene",
-			           geometryFile,
-			           recenter);
+		else if (node.type_string == "Camera") {
+			glm::vec3 pos;
+			glm::vec3 center;
+			for (auto kv : node.settings) {
+				if (kv.key == "position") {
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; ++i) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
+						pos[i] = cfg::parse_float(token.str);
+					}
+				} else if (kv.key == "center") {
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; ++i) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
+						center[i] = cfg::parse_float(token.str);
+					}
+				} else if (kv.key == "near") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.near = cfg::parse_float(token.str);
+				} else if (kv.key == "far") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.far = cfg::parse_float(token.str);
+				} else if (kv.key == "fov") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.fov = cfg::parse_float(token.str);
+				} else if (kv.key == "speed") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.speed = cfg::parse_float(token.str);
+				}
+			}
+			camTrans =
+			    glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
+		}
 	}
+
+	auto &scene = app.scenes.sub(sceneIdx);
+	scene.camIdx = app.cameras.size();
+	add_camera(app, scene, cam, camTrans);
+	app.cameras.last().res = glm::ivec2(width, height);
 }
 
 void update(App &               app,

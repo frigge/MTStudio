@@ -3,12 +3,14 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include "list.h"
 
 namespace
 {
 struct
 {
-    glm::ivec2 viewportSplit{8,8}; // currently no UI, so these values are always used.
+    glm::ivec2 viewportSplit{4,4};
+	glm::ivec2 viewportSize{1024,1024};
 	struct {
 		glm::mat4 view;
 		glm::mat4 proj;
@@ -29,117 +31,46 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-/*void init_generation_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t rpIdx)
+void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* rpName)
 {
-    auto &rpNode = graph.renderPassNodes[rpIdx];
+	uint32_t rpIdx = graph.renderPassNodeMap[rpName];
+	auto& rpNode = graph.getRenderPassNode(rpName);
 
-    const auto &pNode = graph.pipelineNodes[rpNode.pipelines[0]];
-    const auto &descNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-    const auto &imgNode =
-        graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
-            .imageIdx];
 
     auto &pass = renderer.passes[rpIdx];
-    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-        auto &img = graph.imageStore[imgNode.idx[i]];
-        auto cmd = pass.beginSubCommandBuffer(i);
-		// TODO
-        cmd.end();
-    }
-}*/
 
-void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t rpIdx)
-{
+	uint32_t numViewports = settings.viewportSplit.x * settings.viewportSplit.y;
+    auto viewports = Array<vk::Viewport>();
+    auto scissors  = Array<vk::Rect2D>();
+	viewports.resize(numViewports);
+    scissors.resize(numViewports);
 
-    auto &rpNode = graph.renderPassNodes[rpIdx];
-    glm::uvec2 viewportExtent{rpNode.width / settings.viewportSplit.x, rpNode.height / settings.viewportSplit.y};
+    // Generate viewports
+    glm::uvec2 viewportExtent{pass.width / settings.viewportSplit.x, pass.height / settings.viewportSplit.y};
+    for (uint32_t viewportIdx = 0; viewportIdx < numViewports; ++viewportIdx) {
+		glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportSplit.x,
+		                         viewportIdx / settings.viewportSplit.y};
 
-    auto &pNode = graph.pipelineNodes[rpNode.pipelines[0]];
-    auto &descNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
+		// set the viewport and the scissor
+		scissors[viewportIdx] =
+		    vk::Rect2D({int32_t(viewportIdx2d.x * viewportExtent.x),
+		                int32_t(viewportIdx2d.y * viewportExtent.y)},
+		               {viewportExtent.x, viewportExtent.y});
 
-    auto &pass = renderer.passes[rpIdx];
-    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		{  // begin pNode.draw
-			auto cmd = pass.beginSubCommandBuffer(i);
-			rpNode.preTransitions(&graph, &renderer, i);
-
-			// Record once per viewport
-			for (uint32_t viewportIdx = 0;
-			     viewportIdx <
-			     settings.viewportSplit.x * settings.viewportSplit.y;
-			     ++viewportIdx) {
-				glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportSplit.x, viewportIdx / settings.viewportSplit.y};
-				pNode.bindDescriptorSets(&graph, &renderer, i, cmd);
-				auto pipeline = pNode.getPipeline(&renderer);
-				{  // begin pipeline.bind
-					cmd.bindPipeline(pipeline->bindPoint, pipeline->pipeline);
-
-					// set the viewport and the scissor
-					vk::Rect2D scissor;
-					scissor.setExtent({viewportExtent.x, viewportExtent.y});
-					scissor.setOffset({int32_t(viewportIdx2d.x * viewportExtent.x),
-                                       int32_t(viewportIdx2d.y * viewportExtent.y)});
-					vk::Viewport viewport{
-					    float(viewportIdx2d.x * viewportExtent.x),
-                        float(viewportIdx2d.y * viewportExtent.y),
-					    float(viewportExtent.x),
-					    float(viewportExtent.y),
-					    0.0f,
-					    1.f};
-					cmd.setViewport(0, {viewport});
-					cmd.setScissor(0, {scissor});
-				}  // end pipeline.bind
-				{  // begin pNode.executeGraphics
-					for (auto assetIdx : pNode.assets) {
-						auto &assetNode = graph.assetNodes[assetIdx];
-						pNode.bindData(&graph, &renderer, assetNode, i, cmd);
-
-						auto &indexBufferNode =
-						    graph.bufferNodes[assetNode.indexBufferIdx];
-						auto &indirectBufferNode =
-						    graph.bufferNodes[assetNode.indirectBufferIdx];
-
-						if (indirectBufferNode.bufferRefs[i].vkbuffer) {
-							cmd.drawIndexedIndirect(
-							    indirectBufferNode.bufferRefs[i].vkbuffer,
-							    0,
-							    assetNode.objectCount,
-							    sizeof(VkDrawIndexedIndirectCommand));
-						} else if (indexBufferNode.bufferRefs[i].vkbuffer) {
-							cmd.drawIndexed(
-							    indexBufferNode.bufferRefs[i].size / sizeof(uint32_t),
-							    1,
-							    0,
-							    0,
-							    0);
-						}
-					}
-                    for (uint32_t idx : pNode.descriptorSets) {
-                        auto &descNode = graph.descriptorSetNodes[idx];
-                        for (const auto &descriptor : descNode.descriptors) {
-                            if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
-                                auto &bufferNode = graph.bufferNodes[descriptor.idx];
-                                assert(!bufferNode.buffers.empty());
-                                cmd.pipelineBarrier(
-                                    vk::PipelineStageFlagBits::eBottomOfPipe,
-                                    vk::PipelineStageFlagBits::eTopOfPipe,
-                                    {},
-                                    {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
-                                                       vk::AccessFlagBits::eMemoryRead |
-                                                       vk::AccessFlagBits::eMemoryWrite)},
-                                    {},
-                                    {});
-                                // bufferNode
-                                //     .buffers[std::min(size_t(i), bufferNode.buffers.size() - 1)]
-                                //     .memoryBarrier(cmd);
-                            }
-                        }
-                    }
-				}  // end pNode.executeGraphics
-			}
-			rpNode.postTransitions(&graph, &renderer, i);
-			cmd.end();
-		}// end pNode.draw
+		viewports[viewportIdx] = vk::Viewport{float(viewportIdx2d.x * viewportExtent.x),
+		                      float(viewportIdx2d.y * viewportExtent.y),
+		                      float(viewportExtent.x),
+		                      float(viewportExtent.y),
+		                      0.0f,
+		                      1.f};
+	}
+    for(uint32_t pipelineIdx : rpNode.pipelines) {
+		auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
+	    if(pipelineNode.type == RenderGraph::PipelineType::Graphics) {
+            auto& graphicsPipeline = renderer.graphicsPipelines[pipelineNode.idx];
+			graphicsPipeline.scissors = scissors;
+			graphicsPipeline.viewports = viewports;
+		}
 	}
 }
 
@@ -150,20 +81,32 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-    if(graph.bufferNodeMap.contains("viewports")) {
-        auto& viewportsBuffer = graph.getBufferNode("viewports");
-		viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
-	}
-    if(graph.renderPassNodeMap.contains("viewport_generation/rp")) {
-        auto&generationPass = graph.getRenderPassNode("viewport_generation/rp");
-        auto&generationPipe = graph.getPipelineNode("viewport_generation/pipe");
-		generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
-		//generationPass.customDraw = true;
+
+    for (auto node : cfg.nodes) {
+        if (node.type_string == "MultiViewport") {
+            for (auto &kv : node.settings) {
+                kv.value_parser.str = kv.value;
+                if (kv.key == "viewports") {
+                    settings.viewportSplit = glm::ivec2(glm::ceil(glm::sqrt(cfg::parse_float(parse_next_token(kv.value_parser).str))));
+                }
+                if (kv.key == "viewport_resolution") {
+                    settings.viewportSize = glm::ivec2(cfg::parse_int(parse_next_token(kv.value_parser).str));
+                }
+            }
+        }
     }
-    if(graph.renderPassNodeMap.contains("gbuffer/gbuffer")) {
-        auto&gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
-		gbufferPass.customDraw = true;
-    }
+
+    auto &viewportsBuffer = graph.getBufferNode("viewports");
+    viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
+	viewportsBuffer.per_swapchain_image = true;
+
+    auto &generationPipe = graph.getPipelineNode("viewport_generation/pipe");
+    generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
+
+    auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
+    gbufferPass.inherit_swapchain_resolution = false;
+    gbufferPass.width = settings.viewportSplit.x * settings.viewportSize.x;
+    gbufferPass.height = settings.viewportSplit.y * settings.viewportSize.y;
 }
 
 void update(App &               app,
@@ -172,23 +115,42 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	static bool initialized = false;
-    if (!initialized) {
-        initialized = true;
-        for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-            const auto &rpNode = graph.renderPassNodes[i];
-            if (rpNode.name.endsWith("viewport_generation/rp")) {
-                //init_generation_rp(graph, renderer, i);
-            }
-            if (rpNode.name.endsWith("gbuffer")) {
-                init_gbuffer_rp(graph, renderer, i);
-            }
+    static bool initialized = false;
+    ImGui::Begin("Properties");
+    if (ImGui::CollapsingHeader("Multi Viewport")) {
+        if(ImGui::InputInt2("Split", reinterpret_cast<int*>(&settings.viewportSplit))) {
+            auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
+			for(int dim = 0; dim < glm::ivec2::length(); ++dim) {
+				settings.viewportSplit[dim] =
+				    glm::clamp(settings.viewportSplit[dim], 1, 4);
+				settings.viewportSize[dim] =
+				    (dim == 0 ? gbufferPass.width : gbufferPass.height) /
+				    settings.viewportSplit[dim];
+			}
+            initialized = false;
         }
     }
-	{
+    ImGui::End();
+
+	if (!initialized) {
+		initialized = true;
+		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
+		     ++rpIdx) {
+			auto &rpNode = graph.renderPassNodes[rpIdx];
+			if (rpNode.name.endsWith("gbuffer")) {
+                init_gbuffer_rp(graph, renderer, rpNode.name.begin());
+				renderer.waitForLastFrame();
+				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+					rpNode.fillCommandBuffer(&graph, &renderer, i);
+				}
+			}
+		}
+	}
+    {
 		auto &       settingsBufferNode = graph.getBufferNode("viewports");
-		BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
-		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
+		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
+		std::memcpy(settingsMapper.data, &settings, sizeof(glm::ivec2) * 2);
 	}
 }
+
 }

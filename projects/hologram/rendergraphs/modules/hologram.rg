@@ -1,11 +1,14 @@
 [Module:gbuffer] path = modules/gbuffer.rg;
-	asset = scene_geometry/scene;
+	asset = $scene_geometry/scene;
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
+	[Pipeline:gbuffer/pipeline]
+	    descriptorsets = $scene_geometry/common_state
+		                 $materials/materials
+						 gbuffer/desc;
+
 	[DescriptorSet:gbuffer/desc]
-		ubos           = $scene_geometry/vp:allgraphics
-		                 $common_state:vertex;
 		storagebuffers = $scene_geometry/transformations:allgraphics;
 
 [Module:hologram_cdf_images] path = modules/cdf_images.rg;
