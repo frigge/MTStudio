@@ -115,7 +115,7 @@ void main()
 				jitter *= filter_settings.jitter_radius;
 				vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
 				vec2 sample_uv = uv + offset;
-				vec2 new = vec2(0);
+				vec2 new_value = vec2(0);
 				float weight = 1;
 				if (sample_uv.x > 0.f && sample_uv.y > 0.f &&
 				    sample_uv.x < 1.f && sample_uv.y < 1.f) {
@@ -129,7 +129,7 @@ void main()
 					vec2  initialCx  = cx_texture(input_image, sample_pos).rg;
 					float d          = distance(aperture_p, destination_point);
 
-					new = cx_mul(
+					new_value = cx_mul(
 					    initialCx,
 					    compute_complex_intensity(wavelength, phase_shift, d));
 					float gauss = gaussian(
@@ -139,11 +139,11 @@ void main()
 					float inclination =
 					    dot(vec3(0, 0, 1),
 					        normalize(destination_point - aperture_p));
-					new *= inclination * weight;
+					new_value *= inclination * weight;
 				}
-				// if (dot(new, new) > 0.f) cx += vec4(new, 0, weight);
-				if (any(isnan(new)) || any(isinf(new))) new = vec2(0);
-				cx += vec4(new, 0, weight);
+				// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0, weight);
+				if (any(isnan(new_value)) || any(isinf(new_value))) new_value = vec2(0);
+				cx += vec4(new_value, 0, weight);
 			}
 		}
 	}
