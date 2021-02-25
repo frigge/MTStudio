@@ -71,11 +71,11 @@ void init(App &               app,
 	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(settings);
 
-	auto &cam   = app.cameras[scene.camIdx];
-	cam.res     = glm::ivec2(apertureImageNode.width, apertureImageNode.height);
-	auto &obj = scene.objects[cam.objIdx];
-	scene.transformations[obj.transformationIdx] = glm::inverse(glm::lookAt(
-	    glm::vec3(0, 0.0, -3.0f), glm::vec3(0), glm::vec3(0, 1, 0)));
+	// auto &cam   = app.cameras[scene.camIdx];
+	// cam.res     = glm::ivec2(apertureImageNode.width, apertureImageNode.height);
+	// auto &obj = scene.objects[cam.objIdx];
+	// scene.transformations[obj.transformationIdx] = glm::inverse(glm::lookAt(
+	//     glm::vec3(0, 0.0, -3.0f), glm::vec3(0), glm::vec3(0, 1, 0)));
 }
 
 void update(App &               app,

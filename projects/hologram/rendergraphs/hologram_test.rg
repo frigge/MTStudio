@@ -19,6 +19,8 @@
 [DescriptorSet:output_speckle_accumulation]
 	textures = speckle_accumulation:allgraphics;
 
+[Module:pbr_materials] path = modules/materials.rg;
+
 [Module:hologram] path = modules/hologram.rg;
 	scene_geometry    = scene_geometry;
 	common_state      = common_state;
