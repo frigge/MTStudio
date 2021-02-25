@@ -91,7 +91,8 @@ void main()
 			px_seed = px_seed % settings.n_hologram_points;
 
 		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-		rand = importance_sample(aperture_cdf_image, rand).xy;
+		if (bool(aperture_settings.importance_sampling))
+			rand = importance_sample(aperture_cdf_image, rand).xy;
 
 		//deciding on a direction needs to happen in its own kernel
 		ivec2 sample_coord = ivec2(rand * imageSize(position));
@@ -113,6 +114,9 @@ void main()
 		}
 
 		new += cx;
+		// imageStore(speckle_accumulation, coord, vec4(sin(distance(p.xyz, aperture_p)), 0, 0, 1));
+		// imageStore(speckle_accumulation, coord, vec4(distance(p.xyz, aperture_p), 0, 0, 1));
+		// imageStore(speckle_accumulation, coord, vec4(uv, 0, 1));
 	}
 
 	float res = apply_complex_sample(new, oldCx);

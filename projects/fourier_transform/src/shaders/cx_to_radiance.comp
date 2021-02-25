@@ -18,9 +18,13 @@ void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
 	ivec2 input_size  = textureSize(input_image, 0).xy;
+
 	ivec2 output_size = imageSize(output_image).xy;
 	ivec2 output_coord = ivec2(int(idx % output_size.x), int(idx / output_size.x));
-	float aspect = float(output_size.x) / float(output_size.y);
+
+	if (output_coord.x >= input_size.x || output_coord.y >= input_size.y)
+		return;
+	float aspect      = float(output_size.x) / float(output_size.y);
 	vec2  uv       = vec2(output_coord) / vec2(output_size);
 	uv.x = min(1, uv.x * aspect);
 	ivec2 input_coord = ivec2(uv * input_size);
