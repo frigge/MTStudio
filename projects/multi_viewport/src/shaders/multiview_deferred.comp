@@ -24,7 +24,7 @@ layout(set = 1, binding = 5) buffer Viewports {
 };
 
 uint calcViewportId(vec2 uv) {
-    return uint(uv.x * numSplits.x) + uint(uv.y * numSplits.x) * numSplits.x;
+    return uint(uv.x * numSplits.x) + uint(uv.y * numSplits.y) * numSplits.x;
 }
 
 void main()

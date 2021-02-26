@@ -20,6 +20,8 @@ struct
 } settings;
 }  // namespace
 
+#define MAX_DEV_VIEWPORTS 16
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -50,23 +52,23 @@ void init_viewports_and_scissors(RenderGraph::Graph &graph,
     // Generate viewports
 	glm::uvec2 viewportExtent{pass.width / settings.viewportCount.x,
 	                          pass.height / settings.viewportCount.y};
-	for (uint32_t viewportIdx = 0; viewportIdx < numViewports; ++viewportIdx) {
-		glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportCount.x,
-		                         viewportIdx / settings.viewportCount.y};
+	uint32_t viewportIdx = 0;
+	for(uint32_t y = 0; y < settings.viewportCount.y; y++) {
+		for(uint32_t x = 0; x < settings.viewportCount.x; x++) {
+            scissors[viewportIdx] =
+                vk::Rect2D({int32_t(x * viewportExtent.x),
+                            int32_t(y * viewportExtent.y)},
+                           {viewportExtent.x, viewportExtent.y});
 
-		// set the viewport and the scissor
-		scissors[viewportIdx] =
-		    vk::Rect2D({int32_t(viewportIdx2d.x * viewportExtent.x),
-		                int32_t(viewportIdx2d.y * viewportExtent.y)},
-		               {viewportExtent.x, viewportExtent.y});
-
-		viewports[viewportIdx] =
-		    vk::Viewport{float(viewportIdx2d.x * viewportExtent.x),
-		                 float(viewportIdx2d.y * viewportExtent.y),
-		                 float(viewportExtent.x),
-		                 float(viewportExtent.y),
-		                 0.0f,
-		                 1.f};
+            viewports[viewportIdx] =
+                vk::Viewport{float(x * viewportExtent.x),
+                             float(y * viewportExtent.y),
+                             float(viewportExtent.x),
+                             float(viewportExtent.y),
+                             0.0f,
+                             1.f};
+			viewportIdx++;
+		}
 	}
 	for(uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
@@ -76,6 +78,62 @@ void init_viewports_and_scissors(RenderGraph::Graph &graph,
 			graphicsPipeline.viewports = viewports;
 		}
 	}
+}
+
+void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
+                       RenderGraph::Graph* graph,
+                       Renderer* renderer,
+                       uint32_t  i) {
+	// If we don't exceed device capabilities, use defaultDraw
+	/*if(settings.viewportCount.x * settings.viewportCount.y <= MAX_DEV_VIEWPORTS) {
+	    rpNode.fillCommandBuffer(graph, renderer, i);
+		return;
+	}*/
+	int numViewports = settings.viewportCount.x * settings.viewportCount.y;
+
+    uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
+    auto &pass = renderer->passes[renderPassIdx];
+    auto cmd = pass.beginSubCommandBuffer(i);
+    for (uint32_t pipelineIdx : rpNode.pipelines) {
+        auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
+        auto &pipeline = renderer->graphicsPipelines[pipelineNode.idx];
+		for(int viewportOffset = 0; viewportOffset <  numViewports; viewportOffset += MAX_DEV_VIEWPORTS) {
+            rpNode.preTransitions(graph, renderer, i);
+
+            pipeline.viewportOffset = viewportOffset;
+            pipeline.scissorOffset = viewportOffset;
+
+            pipeline.numViewports = glm::min(MAX_DEV_VIEWPORTS, glm::max(1, numViewports - viewportOffset));
+            pipeline.numScissors =  pipeline.numViewports;
+
+			pipeline.bind(cmd, rpNode.width, rpNode.height);
+			cmd.pushConstants(pipeline.pipelineLayout.get(), vk::ShaderStageFlagBits::eAllGraphics, 0, sizeof(uint32_t), &pipeline.viewportOffset);
+			pipelineNode.executeGraphics(graph, renderer, i, cmd);
+            for (uint32_t idx : pipelineNode.descriptorSets) {
+                auto &descNode = graph->descriptorSetNodes[idx];
+                for (const auto &descriptor : descNode.descriptors) {
+                    if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
+                        auto &bufferNode = graph->bufferNodes[descriptor.idx];
+                        assert(!bufferNode.buffers.empty());
+                        cmd.pipelineBarrier(
+                            vk::PipelineStageFlagBits::eBottomOfPipe,
+                            vk::PipelineStageFlagBits::eTopOfPipe,
+                            {},
+                            {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+                                               vk::AccessFlagBits::eMemoryRead |
+                                               vk::AccessFlagBits::eMemoryWrite)},
+                            {},
+                            {});
+                        // bufferNode
+                        //     .buffers[std::min(size_t(i), bufferNode.buffers.size() - 1)]
+                        //     .memoryBarrier(cmd);
+                    }
+                }
+            }
+            rpNode.postTransitions(graph, renderer, i);
+		}
+    }
+    cmd.end();
 }
 
 void init(App &               app,
@@ -150,7 +208,7 @@ void update(App &               app,
 		if (ImGui::InputInt2(
 		        "Split", reinterpret_cast<int *>(&settings.viewportCount))) {
 			settings.viewportCount = glm::clamp(
-			    settings.viewportCount, glm::ivec2(1), glm::ivec2(4));
+			    settings.viewportCount, glm::ivec2(1), glm::ivec2(16));
 			settings.viewportSize =
 			    glm::ivec2(gbufferPass.width, gbufferPass.height) /
 			    settings.viewportCount;
@@ -169,13 +227,20 @@ void update(App &               app,
 				renderer.ctx.dev.waitIdle();
                 init_viewports_and_scissors(graph, renderer, rpNode.name.begin());
 				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-					rpNode.fillCommandBuffer(&graph, &renderer, i);
+					fillCommandBuffer(rpNode, &graph, &renderer, i);
 				}
 			}
 		}
+
 	}
     {
 		auto &       settingsBufferNode = graph.getBufferNode("viewports");
+		uint32_t requiredSize = sizeof(glm::ivec2) * 2 + sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
+
+		if(settingsBufferNode.size < requiredSize) {
+            settingsBufferNode.buffers[idx].resize(requiredSize);
+		}
+
 		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
 

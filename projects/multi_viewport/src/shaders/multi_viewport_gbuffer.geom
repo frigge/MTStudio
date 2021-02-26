@@ -5,6 +5,9 @@
 // TODO find a way around having a hard-coded number of invocations here...
 layout (triangles, invocations = 16) in;
 layout (triangle_strip, max_vertices = 3) out;
+layout (push_constant) uniform ViewportOffset {
+	int offsetIdx;
+};
 
 layout(location = 0) in vec4 inPosition[];
 layout(location = 1) in vec4 inNormal[];
@@ -32,10 +35,9 @@ layout(set = 1, binding = 0) buffer Viewports {
 
 void main(void)
 {
-	if(gl_InvocationID < numSplits.x * numSplits.y) {
+	if(gl_InvocationID + offsetIdx < numSplits.x * numSplits.y) {
+		mat4 viewproj = viewports[gl_InvocationID + offsetIdx].proj * viewports[gl_InvocationID + offsetIdx].view;
 		for (int i = 0; i < gl_in.length(); i++) {
-			// mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
-			mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
 
 			gl_Position = viewproj * gl_in[i].gl_Position;
 
@@ -50,6 +52,6 @@ void main(void)
 			gl_PrimitiveID = gl_PrimitiveIDIn;
 			EmitVertex();
 		}
+		EndPrimitive();
 	}
-	EndPrimitive();
 }
