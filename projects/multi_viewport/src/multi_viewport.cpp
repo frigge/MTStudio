@@ -7,14 +7,16 @@
 
 namespace
 {
+struct Viewport
+{
+	glm::mat4 view;
+	glm::mat4 proj;
+};
+
 struct
 {
-    glm::ivec2 viewportSplit{4,4};
-	glm::ivec2 viewportSize{1024,1024};
-	struct {
-		glm::mat4 view;
-		glm::mat4 proj;
-	} viewports[256];
+	glm::ivec2 viewportCount{4, 4};
+	glm::ivec2 viewportSize{256, 256};
 } settings;
 }  // namespace
 
@@ -31,26 +33,26 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* rpName)
+void init_viewports_and_scissors(RenderGraph::Graph &graph,
+                                 Renderer &          renderer,
+                                 const char *        rpName)
 {
 	uint32_t rpIdx = graph.renderPassNodeMap[rpName];
-	auto& rpNode = graph.getRenderPassNode(rpName);
+	auto& rpNode = graph.renderPassNodes[rpIdx];
+	auto &pass = renderer.passes[rpIdx];
 
-
-    auto &pass = renderer.passes[rpIdx];
-
-	uint32_t numViewports = settings.viewportSplit.x * settings.viewportSplit.y;
-    auto viewports = Array<vk::Viewport>();
-    auto scissors  = Array<vk::Rect2D>();
+	uint32_t numViewports = settings.viewportCount.x * settings.viewportCount.y;
+	auto     viewports    = Array<vk::Viewport>();
+	auto     scissors     = Array<vk::Rect2D>();
 	viewports.resize(numViewports);
-    scissors.resize(numViewports);
+	scissors.resize(numViewports);
 
     // Generate viewports
-	glm::uvec2 viewportExtent{pass.width / settings.viewportSplit.x,
-	                          pass.height / settings.viewportSplit.y};
+	glm::uvec2 viewportExtent{pass.width / settings.viewportCount.x,
+	                          pass.height / settings.viewportCount.y};
 	for (uint32_t viewportIdx = 0; viewportIdx < numViewports; ++viewportIdx) {
-		glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportSplit.x,
-		                         viewportIdx / settings.viewportSplit.y};
+		glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportCount.x,
+		                         viewportIdx / settings.viewportCount.y};
 
 		// set the viewport and the scissor
 		scissors[viewportIdx] =
@@ -88,27 +90,51 @@ void init(App &               app,
         if (node.type_string == "MultiViewport") {
             for (auto &kv : node.settings) {
                 kv.value_parser.str = kv.value;
-                if (kv.key == "viewports") {
-                    settings.viewportSplit = glm::ivec2(glm::ceil(glm::sqrt(cfg::parse_float(parse_next_token(kv.value_parser).str))));
-                }
-                if (kv.key == "viewport_resolution") {
-                    settings.viewportSize = glm::ivec2(cfg::parse_int(parse_next_token(kv.value_parser).str));
-                }
-            }
-        }
+				if (kv.key == "num_viewports") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					settings.viewportCount.x =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number) {
+						settings.viewportCount.y = settings.viewportCount.x;
+					} else {
+						settings.viewportCount.y = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+					}
+				} else if (kv.key == "viewport_resolution") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					settings.viewportSize.x =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number) {
+						settings.viewportSize.y = settings.viewportSize.x;
+					} else {
+						settings.viewportSize.y = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+					}
+				}
+			}
+		}
     }
 
-    auto &viewportsBuffer = graph.getBufferNode("viewports");
-    viewportsBuffer.size = sizeof(settings); // TODO capped at 16x16 atm
+	auto &viewportsBuffer = graph.getBufferNode("viewports");
+	viewportsBuffer.size =
+	    sizeof(glm::ivec2) * 2 +
+	    sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
 	viewportsBuffer.per_swapchain_image = true;
 
-    auto &generationPipe = graph.getPipelineNode("viewport_generation/pipe");
-    generationPipe.compute_threads = 256; // TODO viewports capped at 16x16 atm
-
-    auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
+	auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
     gbufferPass.inherit_swapchain_resolution = false;
-    gbufferPass.width = settings.viewportSplit.x * settings.viewportSize.x;
-    gbufferPass.height = settings.viewportSplit.y * settings.viewportSize.y;
+    gbufferPass.width = settings.viewportCount.x * settings.viewportSize.x;
+    gbufferPass.height = settings.viewportCount.y * settings.viewportSize.y;
 }
 
 void update(App &               app,
@@ -120,28 +146,28 @@ void update(App &               app,
     static bool initialized = false;
     ImGui::Begin("Properties");
     if (ImGui::CollapsingHeader("Multi Viewport")) {
-        if(ImGui::InputInt2("Split", reinterpret_cast<int*>(&settings.viewportSplit))) {
-            auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
-			for(int dim = 0; dim < glm::ivec2::length(); ++dim) {
-				settings.viewportSplit[dim] =
-				    glm::clamp(settings.viewportSplit[dim], 1, 4);
-				settings.viewportSize[dim] =
-				    (dim == 0 ? gbufferPass.width : gbufferPass.height) /
-				    settings.viewportSplit[dim];
-			}
-            initialized = false;
-        }
-    }
+		auto& gbufferPass = graph.getRenderPassNode("gbuffer/gbuffer");
+		if (ImGui::InputInt2(
+		        "Split", reinterpret_cast<int *>(&settings.viewportCount))) {
+			settings.viewportCount = glm::clamp(
+			    settings.viewportCount, glm::ivec2(1), glm::ivec2(4));
+			settings.viewportSize =
+			    glm::ivec2(gbufferPass.width, gbufferPass.height) /
+			    settings.viewportCount;
+			initialized = false;
+		}
+	}
     ImGui::End();
 
 	if (!initialized) {
 		initialized = true;
+
 		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
 		     ++rpIdx) {
 			auto &rpNode = graph.renderPassNodes[rpIdx];
 			if (rpNode.name.endsWith("gbuffer")) {
 				renderer.ctx.dev.waitIdle();
-                init_gbuffer_rp(graph, renderer, rpNode.name.begin());
+                init_viewports_and_scissors(graph, renderer, rpNode.name.begin());
 				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					rpNode.fillCommandBuffer(&graph, &renderer, i);
 				}
@@ -151,7 +177,39 @@ void update(App &               app,
     {
 		auto &       settingsBufferNode = graph.getBufferNode("viewports");
 		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
-		std::memcpy(settingsMapper.data, &settings, sizeof(glm::ivec2) * 2);
+		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
+
+		// auto *data =
+		//     (Viewport *)((char *)settingsMapper.data + sizeof(glm::ivec2) * 2);
+
+		// auto &   scene    = app.scenes.sub(app.active_scene);
+		// auto &   camera   = app.cameras[scene.camIdx];
+		// auto &   camTrans = scene.transformations[scene.objects[camera.objIdx]
+        //                                            .transformationIdx];
+		// Viewport vp;
+		// vp.view = glm::inverse(camTrans);
+		// vp.proj = glm::perspective(glm::radians(camera.fov),
+		//                            float(camera.res.x) / camera.res.y,
+		//                            camera.near,
+		//                            camera.far);
+
+		// for (int y = 0; y < settings.viewportCount.y; ++y) {
+		// 	for (int x = 0; x < settings.viewportCount.x; ++x) {
+		// 		// glm::vec3 translation(
+		// 		//     settings.viewportCount.x *
+		// 		//         (0.5 - float(x) /
+		// 		//                    float(settings.viewportCount.x)),
+		// 		//     settings.viewportCount.y *
+		// 		//         (float(y) /
+		// 		//              float(settings.viewportCount.y) -
+		// 		//          0.5),
+		// 		//     0);
+		// 		// translation += vp.view[3].xyz();
+		// 		// vp.view[3]                      = glm::vec4(translation, 1);
+
+		// 		data[settings.viewportCount.x * y + x] = vp;
+		// 	}
+		// }
 	}
 }
 

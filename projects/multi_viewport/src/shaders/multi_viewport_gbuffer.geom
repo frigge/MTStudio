@@ -22,6 +22,7 @@ struct Viewport {
 	mat4 view;
 	mat4 proj;
 };
+
 layout(set = 1, binding = 0) buffer Viewports {
 	ivec2 numSplits;
 	ivec2 viewportSize;
@@ -32,8 +33,8 @@ layout(set = 1, binding = 0) buffer Viewports {
 void main(void)
 {
 	if(gl_InvocationID < numSplits.x * numSplits.y) {
-		for (int i = 0; i < gl_in.length(); i++)
-		{
+		for (int i = 0; i < gl_in.length(); i++) {
+			// mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
 			mat4 viewproj = viewports[gl_InvocationID].proj * viewports[gl_InvocationID].view;
 
 			gl_Position = viewproj * gl_in[i].gl_Position;

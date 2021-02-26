@@ -1,6 +1,7 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Buffer:viewports] hostvisible = true;
+[Buffer:viewports] hostvisible      = true;
+
 [Image:raw_image]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
@@ -23,15 +24,15 @@
 [Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
     asset = scene_geometry/scene;
 
+    [RenderPass:gbuffer/gbuffer]
+        dependencies = viewport_generation/rp;
+
     [Pipeline:gbuffer/pipeline]
         descriptorsets = scene_geometry/common_state gbuffer/desc;
 
     [DescriptorSet:gbuffer/desc]
-        storagebuffers = viewports:allgraphics;
-      	storagebuffers = scene_geometry/transformations:allgraphics;
-
-    [RenderPass:gbuffer/gbuffer]
-        dependencies = viewport_generation/rp;
+        storagebuffers = viewports:allgraphics
+      	                 scene_geometry/transformations:allgraphics;
 
 [Module:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/multiview_deferred.comp.spv;
@@ -45,6 +46,7 @@
 		                 gbuffer/position:compute
 		                 gbuffer/uv:compute;
 		storageimages  = gbuffer/objectidx:compute raw_image:compute;
+
         storagebuffers = viewports:compute;
 
 
@@ -59,7 +61,8 @@
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
+		textures      = accumulation:compute;
+		storageimages = imgui/output:compute;
 
 [Module:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;

@@ -4,7 +4,8 @@
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
 
 [MultiViewport]
-    viewports = 16;
-    viewport_resolution = 256;
+    num_viewports       = 4 4;
+    viewport_resolution = 256 256;
