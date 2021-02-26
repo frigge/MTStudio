@@ -125,7 +125,7 @@ void init(App &               app,
 		}
     }
 
-	auto &viewportsBuffer = graph.getBufferNode("viewports");
+	auto &viewportsBuffer = graph.getBufferNode("gbuffer/viewports");
 	viewportsBuffer.size =
 	    sizeof(glm::ivec2) * 2 +
 	    sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
@@ -175,7 +175,7 @@ void update(App &               app,
 		}
 	}
     {
-		auto &       settingsBufferNode = graph.getBufferNode("viewports");
+		auto &       settingsBufferNode = graph.getBufferNode("gbuffer/viewports");
 		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
 

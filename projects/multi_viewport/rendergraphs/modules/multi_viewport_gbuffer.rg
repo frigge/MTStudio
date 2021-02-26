@@ -1,3 +1,5 @@
+[Buffer:viewports] hostvisible = true;
+
 [Shader:vert] path = shaders/multi_viewport_gbuffer.vert.spv;
 [Shader:frag] path = shaders/multi_viewport_gbuffer.frag.spv;
 [Shader:geom] path = shaders/multi_viewport_gbuffer.geom.spv;
@@ -10,7 +12,32 @@
 	transfer_source = true;
 	format          = r16u;
 
+#debugging outputs
+[DescriptorSet:output_normal]   textures = normal:allgraphics;
+[DescriptorSet:output_tangent]  textures = tangent:allgraphics;
+[DescriptorSet:output_position] textures = position:allgraphics;
+[DescriptorSet:output_uv]       textures = uv:allgraphics;
+
 [DescriptorSet:desc]
+
+[DescriptorSet:gbuffer]
+	textures = position:all
+	           normal:all
+			   tangent:all
+			   uv:all;
+
+	storageimages = objectidx:all;
+
+
+# Generates a set of viewports from the one in common_state
+[Module:viewport_generation] path = modules/compute.rg;
+    shaderpath = shaders/viewport_generation.comp.spv;
+
+	[Pipeline:viewport_generation/pipe]
+	    descriptorsets = scene_geometry/common_state viewport_generation/desc;
+
+    [DescriptorSet:viewport_generation/desc]
+      	storagebuffers = viewports:compute;
 
 [Pipeline:pipeline]
 	assets         = $asset;
@@ -20,14 +47,9 @@
 	                 geom:geometry:main;
 
 [RenderPass:gbuffer]
-	pipelines  = pipeline;
-	depth      = true;
-	clearcolor = 0 0 0 0;
-	cleardepth = 1;
-	outputs    = position normal tangent uv objectidx;
-
-#debugging outputs
-[DescriptorSet:output_normal]   textures = normal:allgraphics;
-[DescriptorSet:output_tangent]  textures = tangent:allgraphics;
-[DescriptorSet:output_position] textures = position:allgraphics;
-[DescriptorSet:output_uv]       textures = uv:allgraphics;
+	dependencies = viewport_generation/rp;
+	pipelines    = pipeline;
+	depth        = true;
+	clearcolor   = 0 0 0 0;
+	cleardepth   = 1;
+	outputs      = position normal tangent uv objectidx $rays/origin $rays/direction;
