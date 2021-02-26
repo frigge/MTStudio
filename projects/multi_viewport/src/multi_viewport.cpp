@@ -195,6 +195,55 @@ void init(App &               app,
     gbufferPass.height = settings.viewportCount.y * settings.viewportSize.y;
 }
 
+void recreateViewportBuffer(RenderGraph::BufferNode & viewportBuffer,
+                            RenderGraph::Graph & graph,
+                            Renderer* renderer,
+                            uint32_t size) {
+    viewportBuffer.size = size;
+
+    for (size_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+        VkFlags memoryProperties = HostVisible::flags;
+        viewportBuffer.buffers[i] = Buffer(VmaVulkanAllocation{renderer->ctx.vma_allocator},
+                           viewportBuffer.size,
+                           vk::BufferUsageFlags(viewportBuffer.usage),
+                           memoryProperties,
+                           true);
+#ifdef DEBUG
+        vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
+            vk::ObjectType::eBuffer,
+            (uint64_t)VkBuffer(viewportBuffer.buffers[i].ref.vkbuffer),
+            viewportBuffer.name.begin());
+        renderer->ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
+                                                     renderer->ctx.dldi);
+#endif
+
+        viewportBuffer.bufferRefs[i] = viewportBuffer.buffers[i].ref;
+    }
+
+	uint32_t viewportBufferIdx = graph.bufferNodeMap[viewportBuffer.name];
+
+	for(auto & descriptorSetNode : graph.descriptorSetNodes) {
+		bool  updateSet     = false;
+        auto& descriptorSet = renderer->descriptorSets[descriptorSetNode.idx];
+		for(uint32_t descriptorIdx = 0; descriptorIdx < descriptorSet.descriptors.size(); descriptorIdx++) {
+            auto & descriptor = descriptorSet.descriptors[descriptorIdx];
+			if(descriptor.type == vk::DescriptorType::eStorageBuffer) {
+				if(descriptorSetNode.descriptors[descriptorIdx].idx == viewportBufferIdx) {
+					for(int i = 0; i < viewportBuffer.bufferRefs.size(); i++) {
+						descriptorSet.buffers[descriptor.first + i] = viewportBuffer.bufferRefs[i];
+					}
+					updateSet = true;
+				}
+			}
+		}
+		if(updateSet) {
+            descriptorSet.updateDescriptorSets(renderer->ctx);
+        }
+	}
+
+}
+
+
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
@@ -217,6 +266,7 @@ void update(App &               app,
 	}
     ImGui::End();
 
+    auto &       settingsBufferNode = graph.getBufferNode("viewports");
 	if (!initialized) {
 		initialized = true;
 
@@ -226,20 +276,21 @@ void update(App &               app,
 			if (rpNode.name.endsWith("gbuffer")) {
 				renderer.ctx.dev.waitIdle();
                 init_viewports_and_scissors(graph, renderer, rpNode.name.begin());
+                uint32_t requiredSize = sizeof(glm::ivec2) * 2 + sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
+                if(settingsBufferNode.size < requiredSize) {
+                    recreateViewportBuffer(settingsBufferNode, graph, &renderer, requiredSize);
+                }
 				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					fillCommandBuffer(rpNode, &graph, &renderer, i);
+					// TODO should these remain hardcoded?
+                    graph.getRenderPassNode("deferred_compute/rp").fillCommandBuffer(&graph, &renderer, i);
+                    graph.getRenderPassNode("viewport_generation/rp").fillCommandBuffer(&graph, &renderer, i);
 				}
 			}
 		}
 
 	}
     {
-		auto &       settingsBufferNode = graph.getBufferNode("viewports");
-		uint32_t requiredSize = sizeof(glm::ivec2) * 2 + sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
-
-		if(settingsBufferNode.size < requiredSize) {
-            settingsBufferNode.buffers[idx].resize(requiredSize);
-		}
 
 		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
