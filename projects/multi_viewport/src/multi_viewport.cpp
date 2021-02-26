@@ -257,7 +257,7 @@ void update(App &               app,
 		if (ImGui::InputInt2(
 		        "Split", reinterpret_cast<int *>(&settings.viewportCount))) {
 			settings.viewportCount = glm::clamp(
-			    settings.viewportCount, glm::ivec2(1), glm::ivec2(16));
+			    settings.viewportCount, glm::ivec2(1), glm::ivec2(128));
 			settings.viewportSize =
 			    glm::ivec2(gbufferPass.width, gbufferPass.height) /
 			    settings.viewportCount;
@@ -277,7 +277,7 @@ void update(App &               app,
 				renderer.ctx.dev.waitIdle();
                 init_viewports_and_scissors(graph, renderer, rpNode.name.begin());
                 uint32_t requiredSize = sizeof(glm::ivec2) * 2 + sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
-                if(settingsBufferNode.size < requiredSize) {
+                if(settingsBufferNode.size < requiredSize || settingsBufferNode.size >= 2 * requiredSize) {
                     recreateViewportBuffer(settingsBufferNode, graph, &renderer, requiredSize);
                 }
 				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
