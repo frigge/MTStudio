@@ -351,6 +351,7 @@ void init(App &               app,
 	uint32_t sceneIdx = ~0u;
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
+	cam.res           = glm::ivec2(width, height);
 
 	for (auto node : cfg.nodes) {
 		String geometryFile;
@@ -416,6 +417,18 @@ void init(App &               app,
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.fov = cfg::parse_float(token.str);
+				} else if (kv.key == "res") {
+					kv.value_parser.str = kv.value;
+					auto token = parse_next_token(kv.value_parser);
+					cfg::assert_token_type(
+					    kv.value_parser, token, cfg::Token::Type::Number);
+					cam.res.x = cfg::parse_float(token.str);
+					if (peek_next_token(kv.value_parser).type ==
+					    cfg::Token::Type::Number) {
+						cam.res.y = cfg::parse_float(token.str);
+					} else {
+						cam.res.y = cam.res.x;
+					}
 				} else if (kv.key == "speed") {
 					kv.value_parser.str = kv.value;
 					auto token = parse_next_token(kv.value_parser);
@@ -432,7 +445,6 @@ void init(App &               app,
 	auto &scene = app.scenes.sub(sceneIdx);
 	scene.camIdx = app.cameras.size();
 	add_camera(app, scene, cam, camTrans);
-	app.cameras.last().res = glm::ivec2(width, height);
 }
 
 void update(App &               app,

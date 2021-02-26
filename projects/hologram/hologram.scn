@@ -17,6 +17,7 @@
 	near     = 0.01;
 	far      = 10;
 	speed    = 5;
+	res      = 1024 1024;
 
 [Scene:hologram]
 	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
