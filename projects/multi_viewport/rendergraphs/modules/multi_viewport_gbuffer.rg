@@ -45,6 +45,7 @@
 	shaders        = vert:vertex:main
 	                 frag:fragment:main
 	                 geom:geometry:main;
+	pushconstants  = 4:allgraphics;
 
 [RenderPass:gbuffer]
 	dependencies = viewport_generation/rp;
