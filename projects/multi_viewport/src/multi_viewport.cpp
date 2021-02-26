@@ -46,8 +46,9 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* 
     scissors.resize(numViewports);
 
     // Generate viewports
-    glm::uvec2 viewportExtent{pass.width / settings.viewportSplit.x, pass.height / settings.viewportSplit.y};
-    for (uint32_t viewportIdx = 0; viewportIdx < numViewports; ++viewportIdx) {
+	glm::uvec2 viewportExtent{pass.width / settings.viewportSplit.x,
+	                          pass.height / settings.viewportSplit.y};
+	for (uint32_t viewportIdx = 0; viewportIdx < numViewports; ++viewportIdx) {
 		glm::uvec2 viewportIdx2d{viewportIdx % settings.viewportSplit.x,
 		                         viewportIdx / settings.viewportSplit.y};
 
@@ -57,14 +58,15 @@ void init_gbuffer_rp(RenderGraph::Graph &graph, Renderer &renderer, const char* 
 		                int32_t(viewportIdx2d.y * viewportExtent.y)},
 		               {viewportExtent.x, viewportExtent.y});
 
-		viewports[viewportIdx] = vk::Viewport{float(viewportIdx2d.x * viewportExtent.x),
-		                      float(viewportIdx2d.y * viewportExtent.y),
-		                      float(viewportExtent.x),
-		                      float(viewportExtent.y),
-		                      0.0f,
-		                      1.f};
+		viewports[viewportIdx] =
+		    vk::Viewport{float(viewportIdx2d.x * viewportExtent.x),
+		                 float(viewportIdx2d.y * viewportExtent.y),
+		                 float(viewportExtent.x),
+		                 float(viewportExtent.y),
+		                 0.0f,
+		                 1.f};
 	}
-    for(uint32_t pipelineIdx : rpNode.pipelines) {
+	for(uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
 	    if(pipelineNode.type == RenderGraph::PipelineType::Graphics) {
             auto& graphicsPipeline = renderer.graphicsPipelines[pipelineNode.idx];
@@ -138,8 +140,8 @@ void update(App &               app,
 		     ++rpIdx) {
 			auto &rpNode = graph.renderPassNodes[rpIdx];
 			if (rpNode.name.endsWith("gbuffer")) {
+				renderer.ctx.dev.waitIdle();
                 init_gbuffer_rp(graph, renderer, rpNode.name.begin());
-				renderer.waitForLastFrame();
 				for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					rpNode.fillCommandBuffer(&graph, &renderer, i);
 				}
