@@ -21,7 +21,7 @@ struct
 
 struct
 {
-	glm::vec3 gridSize{1,1,0};
+	glm::vec2 gridSize{1,1};
 	float fovOverride{0};
 } genSettings;
 
@@ -274,7 +274,7 @@ void update(App &               app,
 			    settings.viewportCount;
 			initialized = false;
 		}
-		ImGui::DragFloat3("Grid Size", reinterpret_cast<float*>(&genSettings.gridSize));
+		ImGui::DragFloat2("Grid Size", reinterpret_cast<float*>(&genSettings.gridSize));
 		ImGui::DragFloat("FOV override", &genSettings.fovOverride, 1, 0, 179);
 	}
     ImGui::End();
