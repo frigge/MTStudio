@@ -284,7 +284,7 @@ void update(App &               app,
 					fillCommandBuffer(rpNode, &graph, &renderer, i);
 					// TODO should these remain hardcoded?
                     graph.getRenderPassNode("deferred_compute/rp").fillCommandBuffer(&graph, &renderer, i);
-                    graph.getRenderPassNode("viewport_generation/rp").fillCommandBuffer(&graph, &renderer, i);
+                    graph.getRenderPassNode("gbuffer/viewport_generation/rp").fillCommandBuffer(&graph, &renderer, i);
 				}
 			}
 		}

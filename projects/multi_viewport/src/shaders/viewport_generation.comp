@@ -25,6 +25,11 @@ void main()
 			0.0, 1.0, 0.0, numSplits.y * (float(coord.y) / float(numSplits.y) - 0.5),
 			0.0, 0.0, 1.0,  0.0,
 			0.0, 0.0, 0.0,  1.0);
-	viewports[idx].view = transpose(translateByIdx) * vp.view ;
+	viewports[idx].view = transpose(translateByIdx) * vp.view;
+
+	float originalAspectRatio = vp.proj[0][0] / -vp.proj[1][1];
+	float aspectRatio = float(viewportSize.x) / viewportSize.y;
+
 	viewports[idx].proj = vp.proj;
+	viewports[idx].proj[0][0] = -vp.proj[1][1] / aspectRatio;
 }
