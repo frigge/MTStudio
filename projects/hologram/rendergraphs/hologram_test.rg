@@ -28,10 +28,34 @@
 	lights = lights;
 	speckle_accumulation = speckle_accumulation;
 
+[Image:radiance] format = rgba32;
+	inherit_swapchain_resolution = false;
+	per_swapchain_image          = false;
+	size                         = 1024 1024;
+
+[DescriptorSet:output_radiance]
+	textures = radiance:allgraphics;
+
+[Module:cx_to_radiance] path = modules/compute.rg;
+	shaderpath = shaders/cx_to_radiance.comp.spv;
+	dependency = hologram/speckle/rp;
+
+	[DescriptorSet:cx_to_radiance/desc]
+		textures      = speckle_accumulation:compute;
+		storageimages = radiance:compute;
+
+[Module:tonemapping] path = modules/compute.rg;
+	shaderpath = shaders/tonemapping.comp.spv;
+	dependency = cx_to_radiance/rp;
+
+	[DescriptorSet:tonemapping/desc]
+		textures      = radiance:compute;
+		storageimages = imgui/output:compute;
+
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = hologram/speckle/rp;
+	final_pass = tonemapping/rp;
 
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;

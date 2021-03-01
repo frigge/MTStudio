@@ -1,4 +1,4 @@
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
 
 	[Shader:gbuffer/frag]

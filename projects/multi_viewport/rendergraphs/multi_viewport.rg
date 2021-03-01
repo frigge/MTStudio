@@ -1,6 +1,5 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Buffer:viewports] hostvisible = true;
 [Image:raw_image]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
@@ -8,45 +7,39 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
+[Module:rays] path = modules/rt_rays.rg;
 
-# Generates a set of viewports from the one in common_state
-[Module:viewport_generation] path = modules/compute.rg;
-    shaderpath = shaders/viewport_generation.comp.spv;
-
-	[Pipeline:viewport_generation/pipe]
-	    descriptorsets = scene_geometry/common_state viewport_generation/desc;
-
-    [DescriptorSet:viewport_generation/desc]
-      	storagebuffers = viewports:compute;
-
-#
 [Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
     asset = scene_geometry/scene;
+	rays  = rays;
 
     [Pipeline:gbuffer/pipeline]
         descriptorsets = scene_geometry/common_state gbuffer/desc;
 
     [DescriptorSet:gbuffer/desc]
-        storagebuffers = viewports:allgraphics;
-      	storagebuffers = scene_geometry/transformations:allgraphics;
+        storagebuffers = gbuffer/viewports:allgraphics
+      	                 scene_geometry/transformations:allgraphics;
 
-    [RenderPass:gbuffer/gbuffer]
-        dependencies = viewport_generation/rp;
+[Buffer:lights] hostvisible = true;
+[Module:pbr_materials] path = modules/materials.rg;
 
 [Module:deferred_compute] path = modules/compute.rg;
-	shaderpath = shaders/multiview_deferred.comp.spv;
+	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
 	[Pipeline:deferred_compute/pipe]
-	    descriptorsets = scene_geometry/common_state deferred_compute/desc;
+	    descriptorsets = scene_geometry/common_state
+		                 pbr_materials/materials
+		                 gbuffer/gbuffer
+						 deferred_compute/desc;
 
 	[DescriptorSet:deferred_compute/desc]
-		textures       = gbuffer/normal:compute
-		                 gbuffer/position:compute
-		                 gbuffer/uv:compute;
-		storageimages  = gbuffer/objectidx:compute raw_image:compute;
-        storagebuffers = viewports:compute;
+		storageimages  = raw_image:compute;
+		storagebuffers = lights:compute;
 
+	[DescriptorSet:deferred_compute/desc]
+		storageimages  = raw_image:compute;
+		storagebuffers = lights:compute;
 
 [Module:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;
@@ -59,7 +52,8 @@
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
+		textures      = accumulation:compute;
+		storageimages = imgui/output:compute;
 
 [Module:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
