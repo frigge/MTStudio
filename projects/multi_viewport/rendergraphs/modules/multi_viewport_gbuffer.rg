@@ -1,4 +1,6 @@
 [Buffer:viewports] hostvisible = true;
+# Parameterizes viewport_generation
+[Buffer:viewport_setup] hostvisible = true;
 
 [Shader:vert] path = shaders/multi_viewport_gbuffer.vert.spv;
 [Shader:frag] path = shaders/multi_viewport_gbuffer.frag.spv;
@@ -12,7 +14,7 @@
 	transfer_source = true;
 	format          = r16u;
 
-#debugging outputs
+# Debugging outputs
 [DescriptorSet:output_normal]   textures = normal:allgraphics;
 [DescriptorSet:output_tangent]  textures = tangent:allgraphics;
 [DescriptorSet:output_position] textures = position:allgraphics;
@@ -37,7 +39,8 @@
 	    descriptorsets = scene_geometry/common_state viewport_generation/desc;
 
     [DescriptorSet:viewport_generation/desc]
-      	storagebuffers = viewports:compute;
+      	storagebuffers = viewports:compute
+      	                 viewport_setup:compute;
 
 [Pipeline:pipeline]
 	assets         = $asset;

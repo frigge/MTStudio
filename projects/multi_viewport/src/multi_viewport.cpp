@@ -18,6 +18,13 @@ struct
 	glm::ivec2 viewportCount{4, 4};
 	glm::ivec2 viewportSize{256, 256};
 } settings;
+
+struct
+{
+	glm::vec3 gridSize{1,1,0};
+	float fovOverride{0};
+} genSettings;
+
 }  // namespace
 
 #define MAX_DEV_VIEWPORTS 16
@@ -189,6 +196,10 @@ void init(App &               app,
 	    sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
 	viewportsBuffer.per_swapchain_image = true;
 
+    auto &viewportGenBuffer = graph.getBufferNode("gbuffer/viewport_setup");
+    viewportGenBuffer.size = sizeof(genSettings);
+    viewportGenBuffer.per_swapchain_image = true;
+
 	auto& gbufferPass = graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
     gbufferPass.inherit_swapchain_resolution = false;
     gbufferPass.width = settings.viewportCount.x * settings.viewportSize.x;
@@ -263,6 +274,8 @@ void update(App &               app,
 			    settings.viewportCount;
 			initialized = false;
 		}
+		ImGui::DragFloat3("Grid Size", reinterpret_cast<float*>(&genSettings.gridSize));
+		ImGui::DragFloat("FOV override", &genSettings.fovOverride, 1, 0, 179);
 	}
     ImGui::End();
 
@@ -325,6 +338,11 @@ void update(App &               app,
 		// 		data[settings.viewportCount.x * y + x] = vp;
 		// 	}
 		// }
+	}
+    {
+        auto & genSettingsNode = graph.getBufferNode("gbuffer/viewport_setup");
+        BufferMapper settingsMapper(genSettingsNode.buffers[idx]);
+        std::memcpy(settingsMapper.data, &genSettings, sizeof(genSettings));
 	}
 }
 
