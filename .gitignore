@@ -1,6 +1,7 @@
 resources/
 lib/assimp/
 lib/glfw/
+lib/openvr/
 
 *build*
 .vs/
