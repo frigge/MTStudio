@@ -47,11 +47,25 @@ layout(set = 2, binding = 7)          uniform sampler2D aperture;
 
 vec2 sample_hologram(vec3 p, vec3 n, vec2 uv)
 {
-	// uv = tile_uv(uv, vec2(2));
+	vec2 tuv = tile_uv(uv, vec2(2));
+	vec2 scale = vec2(2.5f);
+	vec2 bounds_uv = tuv * scale;
+	bounds_uv -= (scale - vec2(1)) * 0.5f;
+
+	float bounds_mask;
+	if (bounds_uv.x > 1.f || bounds_uv.x < 0.f || bounds_uv.y > 1.f ||
+	    bounds_uv.y < 0.f)
+		bounds_mask = 0;
+	else
+		bounds_mask = 1;
+	ivec2 tile_idx = ivec2(uv * 2.f);
 	// vec3 dir = vec3(uv, 1.f - tile_uv.x * tile_uv.x - tile_uv.y * tile_uv.y);
 	// vec3 eye = normalize(p - vp.view[3].xyz);
 	// new_color = vec4(dot(n, -eye) < 0 ? dir * -1.f : dir, 1.0);
-	return cx_texture(aperture, uv).rg;
+	// return cx_texture(aperture, uv).rg;
+	vec3 col = randColor(uint(tile_idx.y * 2 + tile_idx.x));
+	// return col.rg * col.b * tuv;
+	return tuv * bounds_mask;
 }
 
 void main()
