@@ -49,6 +49,36 @@ void init(App &               app,
 		           ~0u,
 		           settings.gpu_aperture_settings.trans);
 	}
+
+
+	for (auto node : cfg.nodes) {
+		if (node.type_string == "Aperture") {
+			for (auto &kv : node.settings) {
+				kv.value_parser.str = kv.value;
+				if (kv.key == "size") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					settings.gpu_aperture_settings.width =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number) {
+						settings.gpu_aperture_settings.height =
+						    settings.gpu_aperture_settings.width;
+					} else {
+						settings.gpu_aperture_settings.height = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+					}
+				} else if (kv.key == "importance_sampling") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Name);
+					settings.gpu_aperture_settings.importance_sampling =
+					    cfg::parse_bool(parse_next_token(kv.value_parser).str);
+				}
+			} } }
 	
 	app.gui_callbacks.push_back(
 	    {[&renderer, &graph, &app]() {

@@ -11,5 +11,5 @@
 	recenter = true;
 
 [MultiViewport]
-    num_viewports       = 4 4;
-    viewport_resolution = 256 256;
+    num_viewports       = 4;
+    viewport_resolution = 256;

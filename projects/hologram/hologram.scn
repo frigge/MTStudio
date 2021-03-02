@@ -13,8 +13,8 @@
 
 #object loading
 [Camera]
-	position = 0.4 0.2 0.3;
-	center   = 0 0 0;
+	position = 0.097 0.064 0.077;
+	center   = 0 0.02 0;
 	near     = 0.01;
 	far      = 10;
 	speed    = 5;
@@ -26,5 +26,10 @@
 
 [MultiViewport]
 	gbuffer_path        = hologram/gbuffer;
-    num_viewports       = 4 4;
-    viewport_resolution = 256 256;
+    num_viewports       = 4;
+    viewport_resolution = 256;
+	grid_size           = 0.01;
+
+[Aperture]
+	size                = 100000;
+	importance_sampling = false;

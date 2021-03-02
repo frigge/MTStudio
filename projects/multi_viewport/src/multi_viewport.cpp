@@ -163,11 +163,10 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-
-    for (auto node : cfg.nodes) {
-        if (node.type_string == "MultiViewport") {
-            for (auto &kv : node.settings) {
-                kv.value_parser.str = kv.value;
+	for (auto node : cfg.nodes) {
+		if (node.type_string == "MultiViewport") {
+			for (auto &kv : node.settings) {
+				kv.value_parser.str = kv.value;
 				if (kv.key == "num_viewports") {
 					cfg::assert_token_type(
 					    kv.value_parser,
@@ -181,6 +180,21 @@ void init(App &               app,
 						settings.viewportCount.y = settings.viewportCount.x;
 					} else {
 						settings.viewportCount.y = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+					}
+				} else if (kv.key == "grid_size") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					genSettings.gridSize.x =
+					    cfg::parse_float(parse_next_token(kv.value_parser).str);
+
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number) {
+						genSettings.gridSize.y = genSettings.gridSize.x;
+					} else {
+						genSettings.gridSize.y = cfg::parse_float(
 						    parse_next_token(kv.value_parser).str);
 					}
 				} else if (kv.key == "gbuffer_path") {
@@ -203,7 +217,7 @@ void init(App &               app,
 				}
 			}
 		}
-    }
+	}
 
 	auto &viewportsBuffer = graph.getBufferNode(
 	    (host_settings.gbuffer_path + "/viewports").build().begin());
@@ -227,10 +241,11 @@ void init(App &               app,
 }
 
 void recreateViewportBuffer(RenderGraph::BufferNode & viewportBuffer,
-                            RenderGraph::Graph & graph,
-                            Renderer* renderer,
-                            uint32_t size) {
-    viewportBuffer.size = size;
+	                        RenderGraph::Graph & graph,
+	                        Renderer * renderer,
+	                        uint32_t size)
+{
+	viewportBuffer.size = size;
 
 	for (size_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		VkFlags memoryProperties = HostVisible::flags;
@@ -275,7 +290,6 @@ void recreateViewportBuffer(RenderGraph::BufferNode & viewportBuffer,
 		if (updateSet) { descriptorSet.updateDescriptorSets(renderer->ctx); }
 	}
 }
-
 
 void update(App &               app,
             RenderGraph::Graph &graph,
@@ -345,9 +359,10 @@ void update(App &               app,
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
 	}
     {
-        auto & genSettingsNode = graph.getBufferNode("gbuffer/viewport_setup");
-        BufferMapper settingsMapper(genSettingsNode.buffers[idx]);
-        std::memcpy(settingsMapper.data, &genSettings, sizeof(genSettings));
+		auto &genSettingsNode = graph.getBufferNode(
+		    (host_settings.gbuffer_path + "/viewport_setup").build());
+		BufferMapper settingsMapper(genSettingsNode.buffers[idx]);
+		std::memcpy(settingsMapper.data, &genSettings, sizeof(genSettings));
 	}
 }
 
