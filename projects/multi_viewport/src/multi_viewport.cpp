@@ -23,6 +23,13 @@ struct
 {
 	String gbuffer_path{"gbuffer"};
 } host_settings;
+
+struct
+{
+	glm::vec2 gridSize{1,1};
+	float fovOverride{0};
+} genSettings;
+
 }  // namespace
 
 #define MAX_DEV_VIEWPORTS 16
@@ -205,13 +212,18 @@ void init(App &               app,
 	    sizeof(Viewport) * settings.viewportCount.x * settings.viewportCount.y;
 	viewportsBuffer.per_swapchain_image = true;
 
+	auto &viewportGenBuffer = graph.getBufferNode(
+	    (host_settings.gbuffer_path + "/viewport_setup").build());
+	viewportGenBuffer.size                = sizeof(genSettings);
+	viewportGenBuffer.per_swapchain_image = true;
+
 	auto &gbufferPass =
 	    graph.renderPassNodes
 	        [graph.renderPassNodeMap[(host_settings.gbuffer_path + "/gbuffer")
 	                                     .build()]];
-	gbufferPass.inherit_swapchain_resolution = false;
-	gbufferPass.width  = settings.viewportCount.x * settings.viewportSize.x;
-	gbufferPass.height = settings.viewportCount.y * settings.viewportSize.y;
+    gbufferPass.inherit_swapchain_resolution = false;
+    gbufferPass.width = settings.viewportCount.x * settings.viewportSize.x;
+    gbufferPass.height = settings.viewportCount.y * settings.viewportSize.y;
 }
 
 void recreateViewportBuffer(RenderGraph::BufferNode & viewportBuffer,
@@ -285,6 +297,8 @@ void update(App &               app,
 			    settings.viewportCount;
 			initialized = false;
 		}
+		ImGui::DragFloat2("Grid Size", reinterpret_cast<float*>(&genSettings.gridSize));
+		ImGui::DragFloat("FOV override", &genSettings.fovOverride, 1, 0, 179);
 	}
     ImGui::End();
 
@@ -329,6 +343,11 @@ void update(App &               app,
 	{
 		BufferMapper settingsMapper(settingsBufferNode.buffers[idx]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
+	}
+    {
+        auto & genSettingsNode = graph.getBufferNode("gbuffer/viewport_setup");
+        BufferMapper settingsMapper(genSettingsNode.buffers[idx]);
+        std::memcpy(settingsMapper.data, &genSettings, sizeof(genSettings));
 	}
 }
 
