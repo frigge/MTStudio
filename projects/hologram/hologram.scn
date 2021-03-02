@@ -1,10 +1,10 @@
 [Project:hologram]
 	modules     = object_loading
-	              shader_watcher
-				  multiviewport_gbuffer
+	              # shader_watcher
+				  raytracing
 	              deferred_rendering
+				  multi_viewport
 	              hologram
-	              viewport_picker
 	              cdf_computation
 	              spectral
 	              aperture;
@@ -23,3 +23,8 @@
 [Scene:hologram]
 	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
 	recenter = true;
+
+[MultiViewport]
+	gbuffer_path        = hologram/gbuffer;
+    num_viewports       = 4 4;
+    viewport_resolution = 256 256;
