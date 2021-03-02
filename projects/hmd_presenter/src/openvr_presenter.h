@@ -4,14 +4,11 @@
 #include "rendergraph.h"
 #include "openvr_context.h"
 
-struct OpenVRPresenter
+namespace vr
 {
-public:
-	OpenVRPresenter()  = default;
-	~OpenVRPresenter() = default;
 
-	static bool present(OpenVRContext const &pVRContext,
-	                    RenderGraph::Graph & graph,
-	                    Renderer &           renderer,
-	                    uint32_t             idx);
-};
+bool present(OpenVRContext const &pVRContext,
+             RenderGraph::Graph & graph,
+             Renderer &           renderer,
+             uint32_t             idx);
+}

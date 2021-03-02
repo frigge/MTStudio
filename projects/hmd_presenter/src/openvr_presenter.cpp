@@ -1,5 +1,8 @@
 #include "openvr_presenter.h"
 
+namespace vr
+{
+
 // returns VK_FORMAT_UNDEFINED if fmt aint supported
 VkFormat is_fmt_supported(vk::Format _fmt)
 {
@@ -18,10 +21,10 @@ VkFormat is_fmt_supported(vk::Format _fmt)
 	}
 }
 
-bool OpenVRPresenter::present(OpenVRContext const &pVRContext,
-                              RenderGraph::Graph & graph,
-                              Renderer &           renderer,
-                              uint32_t             idx)
+bool present(OpenVRContext const &pVRContext,
+        RenderGraph::Graph & graph,
+        Renderer &           renderer,
+        uint32_t             idx)
 {
 	if (!pVRContext.isOpen()) return false;
 
@@ -48,7 +51,7 @@ bool OpenVRPresenter::present(OpenVRContext const &pVRContext,
 	vd.m_nWidth            = renderer.ctx.swapchain.width;
 	vd.m_nHeight           = renderer.ctx.swapchain.height;
 	vd.m_nFormat           = (uint32_t)fmt;
-	vd.m_nSampleCount      = 1ui32;  // todo
+	vd.m_nSampleCount      = 1ui32;  // TODO
 
 	vr::Texture_t tex;
 	tex.eType       = vr::TextureType_Vulkan;
@@ -67,3 +70,5 @@ bool OpenVRPresenter::present(OpenVRContext const &pVRContext,
 	return lerr != vr::EVRCompositorError::VRCompositorError_None &&
 	       rerr != vr::EVRCompositorError::VRCompositorError_None;
 }
+
+}  // namespace vr

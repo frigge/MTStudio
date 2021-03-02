@@ -6,21 +6,16 @@
 
 #include "hmd_presenter.h"
 #include "openvr_presenter.h"
+#include "debug_helper.h"
 
-OpenVRContext* g_openVRContext = nullptr;
+std::unique_ptr<OpenVRContext> g_openVRContext = std::make_unique<OpenVRContext>();
 
-#if defined(DEBUG)
-#define DBG_PRINT(txt, ...) printf(txt,## __VA_ARGS__)
-#else
-#define DBG_PRINT() do {} while (0)
-#endif
 
 inline bool init_context()
 {
-	if (!g_openVRContext) g_openVRContext = new OpenVRContext();
 	if (g_openVRContext && !g_openVRContext->isOpen()) {
 		bool b = g_openVRContext->init();
-		if (b) DBG_PRINT("OpenVR context successfully established\n");
+		if (b) dbout("OpenVR context successfully established\n");
 		return b;
 	}
 	return g_openVRContext && g_openVRContext->isOpen();
@@ -128,63 +123,56 @@ void make_two_eyes(RenderGraph::Graph &graph,
 
 extern "C" {
 
-bool get_instance_extensions(Array<String> &instanceExtensionsOut)
+bool get_instance_extensions(Array<String> &instanceExtensionsOut, vk::PhysicalDeviceFeatures& deviceFeaturesOut)
 {
 	if (!init_context()) return false;
 
 	// get instance extensions into space separated char array
 	uint32_t len =
 	    vr::VRCompositor()->GetVulkanInstanceExtensionsRequired(nullptr, 0ui32);
-	char *buf = new char[len];
-	buf[0]    = '\0';
-	vr::VRCompositor()->GetVulkanInstanceExtensionsRequired(buf, len);
+	String str;
+	str.resize(len);
+	vr::VRCompositor()->GetVulkanInstanceExtensionsRequired(str.begin(), len);
 
 	// explode at spaces and store in instanceExtensionsOut
 	String curExtStr;
-	for (uint32_t i = 0; i < len && buf[i] != '\0'; i++) {
-		if (buf[i] == ' ') {
-			instanceExtensionsOut.add(String());
-			instanceExtensionsOut.last() = std::move(curExtStr);
+	for (uint32_t i = 0; i < len; i++) {
+		if (str[i] == ' ') {
+			instanceExtensionsOut.add(curExtStr);
 			curExtStr.clear();
 		} else {
-			curExtStr.add(buf[i]);
+			curExtStr.add(str[i]);
 		}
 	}
-	if (!curExtStr.empty()) {
-		instanceExtensionsOut.add(String());
-		instanceExtensionsOut.last() = std::move(curExtStr);
-	}
-
-	delete[] buf;
+	if (!curExtStr.empty()) { instanceExtensionsOut.add(curExtStr); }
 
 	return true;
 }
 
-bool get_device_extensions(VkPhysicalDevice physicalDevice, Array<String>& deviceExtensionsOut)
+bool get_device_extensions(vk::PhysicalDevice physicalDevice,
+                           Array<String> &    deviceExtensionsOut)
 {
 	if (!init_context()) return false;
 
 	// get device extensions into space separated char array
 	uint32_t len = vr::VRCompositor()->GetVulkanDeviceExtensionsRequired(
 	    (VkPhysicalDevice_T *)physicalDevice, nullptr, 0ui32);
-	char *buf = new char[len];
-	buf[0]    = '\0';
+	String str;
+	str.resize(len);
 	vr::VRCompositor()->GetVulkanDeviceExtensionsRequired(
-	    (VkPhysicalDevice_T *)physicalDevice, buf, len);
+	    (VkPhysicalDevice_T *)physicalDevice, str.begin(), len);
 
 	// explode at spaces and store in deviceExtensionsOutString curExtStr;
 	String curExtStr;
-	for (uint32_t i = 0; i < len && buf[i] != '\0'; i++) {
-		if (buf[i] == ' ') {
+	for (uint32_t i = 0; i < len; i++) {
+		if (str[i] == ' ') {
 			deviceExtensionsOut.add(curExtStr);
 			curExtStr.clear();
 		} else {
-			curExtStr.add(buf[i]);
+			curExtStr.add(str[i]);
 		}
 	}
 	if (!curExtStr.empty()) { deviceExtensionsOut.add(curExtStr); }
-
-	delete[] buf;
 
 	return true;
 }
@@ -235,10 +223,8 @@ void hmd_present(App &               app,
 {
 	if (!g_openVRContext || !g_openVRContext->isOpen())
 		return;
-	//else if (graph.queues.size() < 3)
-	//	return;
 
-	OpenVRPresenter::present(*g_openVRContext, graph, renderer, idx);
+	vr::present(*g_openVRContext, graph, renderer, idx);
 }
 
 }

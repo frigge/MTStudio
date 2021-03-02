@@ -20,44 +20,43 @@
 #include "gui.h"
 
 // TODO: kinda ugly to place here
-typedef void (*hmd_present_fn)(
+typedef void (*present_fn)(
     App &, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
 typedef bool (*get_instance_extensions_fn)(
-    Array<String> &instanceExtensionsOut);
+    Array<String> &             instanceExtensionsOut,
+    vk::PhysicalDeviceFeatures &deviceFeaturesOut);
 
 
-// asks the experiments what extensions (instance/device) they desire
-void acquire_required_extensions(
-    App &                            app,
-    Array<String> &                  instanceExtensionsOut,
-    Array<get_device_extensions_fn> &devExtensionsCbsOut)
+void acquire_instance_extensions(App &          app,
+                                 Array<String> &instanceExtensionsOut,
+                                 vk::PhysicalDeviceFeatures &deviceFeaturesOut)
 {
-	Array<String> tmp;
+	// give every experiment the chance to invite its instance-level extensions
+	// to the party
 	for (auto &cur : app.experiments) {
-		// get instance callback and call it to just store the results
-		auto inst = cur.get_proc_addr<get_instance_extensions_fn>(
+		auto inst_fn = cur.get_proc_addr<get_instance_extensions_fn>(
 		    "get_instance_extensions");
-		if (inst && inst(tmp)) {
-			for (size_t i = 0; i < tmp.size(); i++) {
-				instanceExtensionsOut.add(String());
-				instanceExtensionsOut.last() = std::move(tmp[i]);
-			}
-		}
-		tmp.clear();
-
-		// get device callbacks but store them since the physical device
-		// aint chosen yet and it may be needed for this
-		auto dev = cur.get_proc_addr<get_device_extensions_fn>(
-		    "get_device_extensions");
-		if (dev) devExtensionsCbsOut.add(dev);
+		if (inst_fn) { inst_fn(instanceExtensionsOut, deviceFeaturesOut); }
 	}
 
-	// add glfw instance extensions
+	// extra: glfw instance extensions
 	uint32_t     count;
-	const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
+	char const **glfwext = glfwGetRequiredInstanceExtensions(&count);
 	for (uint32_t i = 0u; i < count; i++) {
 		instanceExtensionsOut.add(glfwext[i]);
+	}
+}
+
+void acquire_device_extensions(App &              app,
+                               vk::PhysicalDevice physicalDevice,
+                               Array<String> &    deviceExtensionsOut)
+{
+	// every experiment gets the chance to add its device extensions
+	for (auto &cur : app.experiments) {
+		auto dev_fn = cur.get_proc_addr<get_device_extensions_fn>(
+		    "get_device_extensions");
+		if (dev_fn) { dev_fn(physicalDevice, deviceExtensionsOut); }
 	}
 }
 
@@ -319,9 +318,9 @@ void mainLoop(App &               app,
 	    (app.experimentMap.contains("hmd_presenter"))
 	        ? &app.experiments[app.experimentMap["hmd_presenter"]]
 	        : nullptr;
-	hmd_present_fn hmd_present_function =
+	present_fn hmd_present_function =
 	    (pHmdPresenter)
-	        ? pHmdPresenter->get_proc_addr<hmd_present_fn>("hmd_present")
+	        ? pHmdPresenter->get_proc_addr<present_fn>("hmd_present")
 	        : nullptr;
 
 	while (!app.finished) {
@@ -396,13 +395,25 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		Array<String>                   instanceExtensions;
-		Array<get_device_extensions_fn> deviceExtensionsCallbacks;
-		acquire_required_extensions(
-		    app, instanceExtensions, deviceExtensionsCallbacks);
+		Array<String>              instanceExtensions, deviceExtensions;
+		vk::PhysicalDeviceFeatures deviceFeatures;
 
-		Renderer renderer(instanceExtensions, deviceExtensionsCallbacks);
-		auto *   window = createWindow(renderer.ctx, sceneConfig.name.begin());
+		// get instance extensions and device features
+		// latter will be used to query compatible physical device
+		acquire_instance_extensions(app, instanceExtensions, deviceFeatures);
+
+		// renderer ctor creates only a context with
+		// a physical device / not logical
+		Renderer renderer(instanceExtensions, deviceFeatures);
+
+		// now desired device extensions can be queried
+		acquire_device_extensions(
+		    app, renderer.ctx.physicalDevice, deviceExtensions);
+
+		// and the context can be fully created (logical)
+		renderer.ctx.finishLogicalCreation(deviceExtensions, deviceFeatures);
+
+		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();

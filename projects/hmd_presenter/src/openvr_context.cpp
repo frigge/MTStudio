@@ -5,19 +5,15 @@ OpenVRContext::~OpenVRContext() {
   this->shutdown();
 }
 
-#if !defined(_WIN32)
-# define sprintf_s(buf, ...) snprintf((buf), sizeof(buf), __VA_ARGS__)
-#endif
-
 bool OpenVRContext::init() {
   // General vr system init, loads VR API if installed
   vr::EVRInitError eError = vr::VRInitError_None;
   pHmd = vr::VR_Init(&eError, vr::VRApplication_Scene);
   if (eError != vr::VRInitError_None) {
     pHmd = nullptr;
-    char buf[1024];
-    sprintf_s(buf, "ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
-    fprintf(stderr, "%s\n", buf);
+	  String str;
+    str.format("ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
+    fprintf(stderr, "%s\n", str.begin());
     return false;
   }
 
@@ -26,9 +22,9 @@ bool OpenVRContext::init() {
     vr::VR_Shutdown();
     pHmd = nullptr;
 
-    char buf[1024];
-    sprintf_s(buf, "ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
-    fprintf(stderr, "%s\n", buf);
+    String str;
+    str.format("ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
+    fprintf(stderr, "%s\n", str.begin());
     return false;
   }
 
@@ -60,7 +56,7 @@ bool OpenVRContext::isOpen() const {
   return !!pHmd;
 }
 
-std::string OpenVRContext::getTrackedDeviceProp(vr::TrackedDeviceIndex_t dev, vr::TrackedDeviceProperty prop, vr::TrackedPropertyError* pErrorOut) {
+String OpenVRContext::getTrackedDeviceProp(vr::TrackedDeviceIndex_t dev, vr::TrackedDeviceProperty prop, vr::TrackedPropertyError* pErrorOut) {
   if (!pHmd) {
     fprintf(stderr, "ERROR: No device available/initialized\n");
     if (pErrorOut) *pErrorOut = vr::ETrackedPropertyError::TrackedProp_InvalidDevice;
@@ -72,10 +68,9 @@ std::string OpenVRContext::getTrackedDeviceProp(vr::TrackedDeviceIndex_t dev, vr
   if (len == 0) return "";
 
   //.. and now the actual property value
-  char* buf = new char[len];
-  (void)pHmd->GetStringTrackedDeviceProperty(dev, prop, buf, len, pErrorOut);
-  std::string val = buf;
-  delete[] buf;
+  String val;
+  val.resize(len);
+  (void)pHmd->GetStringTrackedDeviceProperty(dev, prop, val.begin(), len, pErrorOut);
   return val;
 }
 
