@@ -56,4 +56,4 @@
 	depth        = true;
 	clearcolor   = 0 0 0 0;
 	cleardepth   = 1;
-	outputs      = position normal tangent uv objectidx $rays/origin $rays/direction;
+	outputs      = position normal tangent uv objectidx;

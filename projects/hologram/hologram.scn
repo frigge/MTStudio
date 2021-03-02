@@ -1,7 +1,6 @@
 [Project:hologram]
 	modules     = object_loading
 	              shader_watcher
-				  multiviewport_gbuffer
 	              deferred_rendering
 	              hologram
 	              viewport_picker
