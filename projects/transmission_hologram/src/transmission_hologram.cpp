@@ -92,7 +92,6 @@ void init_transmission_hologram(App &               app,
 			     ++i) {
 				auto &name = geoAssetNode.objects.meshData.perMesh.names[i];
 				if (name == "hologram") {
-					printf("this is the hologram we need to ignore\n");
 					continue;
 				}
 

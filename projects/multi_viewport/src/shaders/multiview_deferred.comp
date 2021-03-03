@@ -35,10 +35,6 @@ void main()
 
     ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
     vec2  uv    = vec2(coord) / vec2(textureSize(normalTx, 0).xy);
-    if (uv.x > 1.f || uv.y > 1.f) {
-        imageStore(basic_output, coord, vec4(0));
-        return;
-    }
 
     vec4 normal = texture(normalTx, uv);
     vec4 pos = texture(positionTx, uv);

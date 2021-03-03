@@ -59,22 +59,75 @@ void init(App &               app,
 	                renderer,
 	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
 	init_hologram_pdf(app, graph, renderer);
-
-	//TODO change this, just a test
+	// TODO change this, just a test
 	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
 
-	auto &apertureImageNode = graph.getImageNode("aperture");
-	gbufferRPNode.width     = apertureImageNode.width;
-	gbufferRPNode.height    = apertureImageNode.height;
 	gbufferRPNode.inherit_swapchain_resolution = false;
 
-	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
+	cfg::KeyValuePair *view_res = nullptr;
+	cfg::KeyValuePair *view_count = nullptr;
+	for (auto node : cfg.nodes) {
+		if (node.type_string == "MultiViewport") {
+			for (auto &kv : node.settings) {
+				kv.value_parser.str = kv.value;
+				if (kv.key == "viewport_resolution") {
+					view_res = &kv;
+				}
+				else if (kv.key == "num_viewports") {
+					view_count = &kv;
+				}
+			}
+		}
+	}
+
+	gbufferRPNode.width  = 256;
+	gbufferRPNode.height = 256;
+	glm::ivec2 count(4);
+
+	if (view_res) {
+		cfg::assert_token_type(view_res->value_parser,
+		                       cfg::peek_next_token(view_res->value_parser),
+		                       cfg::Token::Type::Number);
+		gbufferRPNode.width =
+		    cfg::parse_int(parse_next_token(view_res->value_parser).str);
+
+		if (cfg::peek_next_token(view_res->value_parser).type !=
+		    cfg::Token::Type::Number) {
+			gbufferRPNode.height = gbufferRPNode.width;
+		} else {
+			gbufferRPNode.height =
+			    cfg::parse_int(parse_next_token(view_res->value_parser).str);
+		}
+	}
+
+	if (view_count) {
+		cfg::assert_token_type(view_count->value_parser,
+		                       cfg::peek_next_token(view_count->value_parser),
+		                       cfg::Token::Type::Number);
+		count.x =
+		    cfg::parse_int(parse_next_token(view_count->value_parser).str);
+
+		if (cfg::peek_next_token(view_count->value_parser).type !=
+		    cfg::Token::Type::Number) {
+			count.y = count.x;
+		} else {
+			count.y =
+			    cfg::parse_int(parse_next_token(view_count->value_parser).str);
+		}
+	}
+
+	gbufferRPNode.width *= count.x;
+	gbufferRPNode.height *= count.y;
+
+	auto &settingsNode =
+	    graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(settings);
 
 	// auto &cam   = app.cameras[scene.camIdx];
-	// cam.res     = glm::ivec2(apertureImageNode.width, apertureImageNode.height);
-	// auto &obj = scene.objects[cam.objIdx];
-	// scene.transformations[obj.transformationIdx] = glm::inverse(glm::lookAt(
+	// cam.res     = glm::ivec2(apertureImageNode.width,
+	// apertureImageNode.height); auto &obj = scene.objects[cam.objIdx];
+	// scene.transformations[obj.transformationIdx] =
+	// glm::inverse(glm::lookAt(
 	//     glm::vec3(0, 0.0, -3.0f), glm::vec3(0), glm::vec3(0, 1, 0)));
 }
 
