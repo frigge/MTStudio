@@ -28,6 +28,8 @@ Experiment::Experiment(const String &name_) :
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
 
+	// needs full path and '\' separator to work
+	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
 	#ifndef MT_MODULE_DIR
 	#define MT_MODULE_DIR "modules\\"
 	#endif
@@ -156,8 +158,6 @@ void Experiment::try_load()
 	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
-	// needs full path and '\' separator to work
-	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
 	// new_handle = LoadLibraryExA("e:\\projects\\mtstudio\\build\\modules\\Debug\\object_loading_experiment.dll", NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	new_handle = LoadLibraryExA(filename.begin(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!new_handle) {
