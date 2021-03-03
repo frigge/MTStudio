@@ -10,7 +10,8 @@ const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
 const int RANDOM_APERTURE_POS_Y   = 2;
 const int RANDOM_WAVELENGTH_THETA = 3;
-const int RANDOM_WAVELENGTH_PHI   = 4; const int N_RANDOM_DIMENSIONS     = 5;
+const int RANDOM_WAVELENGTH_PHI   = 4; 
+const int N_RANDOM_DIMENSIONS     = 5;
 
 const int RANDOM_PHASE            = 0;
 const int RANDOM_PHASE_PIXEL_X    = 1;

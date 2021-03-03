@@ -57,6 +57,7 @@ void main()
 	float phase_shift;
 	float wavelength;
 
+	// rg = real, imag; b = phase offset; a = sample counter for weighting
 	vec4  oldCx = vec4(0);
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
 	if (commonState.s > 0)
@@ -74,13 +75,10 @@ void main()
 	                       phase_shift,
 	                       wavelength);
 
-	float wavelength_scale = 1.f / pow(10, 6);
+	float wavelength_scale = 1e-6f; // 1.f / pow(10, 6);
 	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
-	vec2  aperture_size =
-	    vec2(aperture_settings.width, aperture_settings.height) *
-	    wavelength_scale;
-	vec3 aperture_p =
-	    (inverse(vp.view) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
+	vec2 aperture_size = vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
+	vec3 aperture_p = (inverse(vp.view) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
 
 	Light reference_light = standard_light(point_light, aperture_p);
 
@@ -102,6 +100,11 @@ void main()
 
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
+			// Why add? Interference with reference wave?
+			// No angular attenuation, or is it division by length?
+			// No visibility of source
+			// Distance of source to object?
+			// compare to https://core.ac.uk/download/pdf/217395775.pdf
 			cx = compute_complex_intensity(
 			    wavelength,
 			    phase_shift,
