@@ -74,6 +74,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("kernel settings")) {
 		app.reset |= ImGui::DragInt(
 		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
@@ -117,5 +118,6 @@ void update(App &               app,
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
+	ImGui::End();
 }
 }
