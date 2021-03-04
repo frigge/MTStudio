@@ -1,5 +1,7 @@
 [Project]
 	modules = cdf_computation
+	          shader_watcher
+			  viewport_picker
 	          spectral
 	          paintable_aperture
 	          aperture
