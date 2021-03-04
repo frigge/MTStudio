@@ -50,7 +50,6 @@ void init(App &               app,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
-
 {
 	auto &scene = app.scenes.get("hologram");
 	add_point_light(app,
@@ -73,22 +72,33 @@ void init(App &               app,
 				kv.value_parser.str = kv.value;
 
 				if (kv.key == "viewport_resolution") {
-					cfg::assert_token_type(kv.value_parser, cfg::peek_next_token(kv.value_parser), cfg::Token::Type::Number);
-					gbufferRPNode.width = cfg::parse_int(parse_next_token(kv.value_parser).str);
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					gbufferRPNode.width =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
 
-					if(cfg::peek_next_token(kv.value_parser).type != cfg::Token::Type::Number)
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number)
 						gbufferRPNode.height = gbufferRPNode.width;
 					else
-						gbufferRPNode.height = cfg::parse_int(parse_next_token(kv.value_parser).str);
-				}
-				else if (kv.key == "num_viewports") {
-					cfg::assert_token_type(kv.value_parser, cfg::peek_next_token(kv.value_parser), cfg::Token::Type::Number);
-					count.x = cfg::parse_int(parse_next_token(kv.value_parser).str);
+						gbufferRPNode.height = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+				} else if (kv.key == "num_viewports") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					count.x =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
 
-					if(cfg::peek_next_token(kv.value_parser).type != cfg::Token::Type::Number)
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number)
 						count.y = count.x;
 					else
-						count.y = cfg::parse_int(parse_next_token(kv.value_parser).str);
+						count.y = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
 				}
 			}
 		}

@@ -21,7 +21,7 @@
 	res      = 1024 1024;
 
 [Scene:hologram]
-	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
+	geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit.obj;
 	recenter = true;
 
 [MultiViewport]

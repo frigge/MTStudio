@@ -44,6 +44,7 @@ layout(binding = 10) uniform sampler2D aperture_cdf_image;
 
 void main()
 {
+	// Why not use 2D grid?
 	int idx = int(gl_GlobalInvocationID.x);
 	ivec2 size = imageSize(speckle_accumulation).xy;
 	if (idx >= size.x * size.y) return;
@@ -58,6 +59,7 @@ void main()
 	float wavelength;
 
 	// rg = real, imag; b = phase offset; a = sample counter for weighting
+	// is in b already phase distance from light to point encoded?
 	vec4  oldCx = vec4(0);
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
 	if (commonState.s > 0)
@@ -100,20 +102,20 @@ void main()
 
 		vec2 cx = vec2(0);
 		if (p.a > 0.f) {
-			// Why add? Interference with reference wave?
 			// No angular attenuation, or is it division by length?
 			// No visibility of source
 			// Distance of source to object?
+			// Reflectivity/Absorption of material?
 			// compare to https://core.ac.uk/download/pdf/217395775.pdf
-			cx = compute_complex_intensity(
-			    wavelength,
-			    phase_shift,
-			    distance(p.xyz, aperture_p));
+			// cx = compute_complex_intensity(
+			//     wavelength,
+			//     phase_shift,
+			//     distance(p.xyz, aperture_p));
 
-			cx += compute_complex_intensity(
-				wavelength,
-				phase_shift,
-				reference_light.dir.w);
+			// cx += compute_complex_intensity(
+			// 	wavelength,
+			// 	phase_shift,
+			// 	reference_light.dir.w);
 		}
 
 		new += cx;
