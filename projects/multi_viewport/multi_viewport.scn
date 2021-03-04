@@ -1,11 +1,15 @@
 [Project]
 	rendergraph = rendergraphs/multi_viewport.rg;
-	modules     = object_loading multi_viewport;
+	modules     = object_loading
+	              deferred_rendering
+				  light_ui
+	              raytracing #no actual raytracing, just for the search paths to the rt_rays image module, so that we can reuse the normal deferred_rendering
+				  multi_viewport;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
 	recenter = true;
 
 [MultiViewport]
-    num_viewports       = 4 4;
-    viewport_resolution = 256 256;
+    num_viewports       = 4;
+    viewport_resolution = 256;

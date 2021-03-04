@@ -29,7 +29,7 @@ typedef void (*destruct_fn_t)();
 
 struct MT_DLL_EXPORT Experiment
 {
-	Experiment(const String &filename_);
+	Experiment(const String &name);
 	Experiment(const Experiment &other) = delete;
 	Experiment(Experiment &&other);
 
@@ -61,6 +61,7 @@ struct MT_DLL_EXPORT Experiment
 	uint64_t last_written();
 	void     checkAndReload();
 
+	String        name;
 	String        filename;
 	Array<Any>    settings;
 	init_fn_t     init_fn{nullptr};

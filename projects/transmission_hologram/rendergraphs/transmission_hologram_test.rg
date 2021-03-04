@@ -26,7 +26,9 @@
 	asset = scene_geometry/scene;
 
 	[Pipeline:gbuffer/pipeline]
-		descriptorsets = scene_geometry/common_state gbuffer/desc;
+		descriptorsets = scene_geometry/common_state
+		                 pbr_materials/materials
+						 gbuffer/desc;
 
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
@@ -113,7 +115,9 @@
 		path = shaders/gbuffer_no_textures.frag.spv;
 
 	[Pipeline:hologram_gbuffer/pipeline]
-		descriptorsets = scene_geometry/common_state hologram_gbuffer/desc;
+		descriptorsets = scene_geometry/common_state
+		                 pbr_materials/materials
+						 hologram_gbuffer/desc;
 
 [Module:transmission_hologram] path = modules/compute.rg;
 	shaderpath = shaders/transmission_hologram.comp.spv;

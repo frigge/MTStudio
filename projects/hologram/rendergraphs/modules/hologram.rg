@@ -1,16 +1,15 @@
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Module:rays]    path = modules/rt_rays.rg;
+[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
-
-	[Shader:gbuffer/frag]
-		path = shaders/gbuffer_no_textures.frag.spv;
+	rays  = rays;
 
 	[Pipeline:gbuffer/pipeline]
 	    descriptorsets = $scene_geometry/common_state
-		                 pbr_materials/materials
 						 gbuffer/desc;
 
-	[DescriptorSet:gbuffer/desc]
-		storagebuffers = $scene_geometry/transformations:allgraphics;
+    [DescriptorSet:gbuffer/desc]
+        storagebuffers = gbuffer/viewports:allgraphics
+      	                 scene_geometry/transformations:allgraphics;
 
 [Module:hologram_cdf_images] path = modules/cdf_images.rg;
 
