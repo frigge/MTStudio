@@ -245,10 +245,4 @@ vec3 importance_sample(sampler2D cdf_image, vec2 xi)
 	return importance_sample(cdf_image, xi, vec2(0), vec2(1));
 }
 
-mat3 get_tangent_space(vec3 tangent, vec3 n)
-{
-	vec3 bitangent = normalize(cross(tangent, n));
-	mat3 tangentTrans = mat3(tangent, -bitangent, n);
-	return tangentTrans;
-}
 #endif
