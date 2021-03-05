@@ -93,31 +93,33 @@ void main()
 	if (bool(aperture_settings.importance_sampling))
 		rand = importance_sample(aperture_cdf_image, rand).xy;
 
-	//deciding on a direction needs to happen in its own kernel
 	ivec2 sample_coord = ivec2(rand * imageSize(position));
-	imageAtomicAdd(sampled_pos_image, sample_coord, 1);
+	if (imageLoad(aperture_pdf_image, sample_coord).r > 0)
+	{
+		imageAtomicAdd(sampled_pos_image, sample_coord, 1);
 
-	vec4 p = imageLoad(position, sample_coord);
-	Light std_light = standard_light(point_light, p.xyz);
+		vec4 p = imageLoad(position, sample_coord);
+		Light std_light = standard_light(point_light, p.xyz);
 
-	vec2 cx = vec2(0);
-	if (p.a > 0.f) {
-		// TODO: angular attenuation, division by length
-		// TODO: distance of source to object
-		// TODO: material albedo
-		// MAYBE: visibility of source
-		// compare to https://core.ac.uk/download/pdf/217395775.pdf
-		cx += compute_complex_intensity(
-			wavelength,
-			phase_shift,
-			distance(p.xyz, aperture_p));
+		vec2 cx = vec2(0);
+		if (p.a > 0.f) {
+			// TODO: angular attenuation, division by length
+			// TODO: distance of source to object
+			// TODO: material albedo
+			// MAYBE: visibility of source
+			// compare to https://core.ac.uk/download/pdf/217395775.pdf
+			cx += compute_complex_intensity(
+				wavelength,
+				phase_shift,
+				distance(p.xyz, aperture_p));
 
-		cx += compute_complex_intensity(
-			wavelength,
-			phase_shift,
-			reference_light.dir.w);
+			cx += compute_complex_intensity(
+				wavelength,
+				phase_shift,
+				reference_light.dir.w);
+		}
+
+		float res = apply_complex_sample(cx, oldCx);
+		imageStore(speckle_accumulation, coord, oldCx);
 	}
-
-	float res = apply_complex_sample(cx, oldCx);
-	imageStore(speckle_accumulation, coord, oldCx);
 }

@@ -256,4 +256,12 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	return dot(new, new);
 }
 
+// (3.19) in Muffoletto
+vec2 wavefront_fk(vec3 obj_light, vec3 obj_aperture, vec3 normal, float lambda)
+{
+	// as per usual we leave out the constant factors for the integral
+	// but we put in the division by lambda, as that is important for the multispectral case
+	return vec2(0);
+}
+
 #endif // WAVE_OPTICS_MODULE
