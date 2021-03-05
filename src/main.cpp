@@ -3,7 +3,7 @@
 #include <chrono>
 #include <thread>
 
-#include <vulkan/vulkan.hpp>
+#include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
 #include "glm_include.h"
@@ -43,8 +43,10 @@ void acquire_instance_extensions(App &          app,
 	// extra: glfw instance extensions
 	uint32_t     count;
 	char const **glfwext = glfwGetRequiredInstanceExtensions(&count);
+	printf("required vulkan extensions by glfw:\n");
 	for (uint32_t i = 0u; i < count; i++) {
 		instanceExtensionsOut.add(glfwext[i]);
+		printf("\t%s\n", glfwext[i]);
 	}
 }
 
@@ -201,10 +203,9 @@ void updateCamera(GLFWwindow *        window,
 	glm::vec3 x = rotation[0];
 	glm::vec3 y = rotation[1];
 	glm::vec3 z = rotation[2];
-	float     speed{40.f};
-	x *= speed * delta;
-	y *= speed * delta;
-	z *= speed * delta;
+	x *= cam.speed * delta;
+	y *= cam.speed * delta;
+	z *= cam.speed * delta;
 
 	bool key_pressed = false;
 	if (app.state.keyboard.pressed[GLFW_KEY_W]) {

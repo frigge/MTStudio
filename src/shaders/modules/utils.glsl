@@ -113,6 +113,11 @@ bool intersect(Lightfield  lf,
 	return false;
 }
 
+vec2 tile_uv(vec2 uv, vec2 cnt)
+{
+	return mod(uv * cnt, vec2(1.f));
+}
+
 bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
 {
 	nearPlane = -FLT_MAX;

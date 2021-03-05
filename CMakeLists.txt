@@ -5,6 +5,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 project(mtstudio)
 
+if (APPLE)
+  include_directories(/usr/local/include)
+  link_directories(/usr/local/lib)
+endif ()
+
 option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
@@ -50,7 +55,7 @@ endif(WIN32)
 include_directories(${ASSIMP_INCLUDE_DIR})
 link_directories(${ASSIMP_LIBRARY_DIRS})
 
-if (UNIX)
+if (LINUX)
 	set(ADDITIONAL_LINUX_LIBS
 		stdc++fs
 		dl)
@@ -62,8 +67,6 @@ set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
 include_directories(${VKFFT_INCLUDE_DIR})
 
 set(files
-  lib/vkrenderer/src/img_io.cpp
-  lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
   src/experiment.cpp
@@ -92,6 +95,7 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/alpha_over.comp
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
@@ -118,8 +122,12 @@ add_subdirectory(lib/vkrenderer)
 
 function(add_glsl_shader filepath)
   get_filename_component(filename ${filepath} NAME)
+  set(glsl_target_env vulkan1.1)
+  if (APPLE)
+	set(glsl_target_env vulkan1.0)
+  endif()
   add_custom_command(
-	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=vulkan1.1 ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
 	OUTPUT ${filename}.spv
 	MAIN_DEPENDENCY ${filepath}
 	USES_TERMINAL)
@@ -155,8 +163,6 @@ function(add_experiment name)
 	lib/imgui/examples
 	lib/imgui
 	lib/ImGuizmo/
-	Vulkan::Vulkan
-	lib/vkrenderer/libs/VulkanMemoryAllocator/src
 	lib/vkrenderer/libs/include/container
 	)
 endfunction()
@@ -240,7 +246,6 @@ endif()
 
 target_link_libraries(mtstudio_core PUBLIC
   ${ASSIMP_LIBRARIES}
-  ${Vulkan_LIBRARIES}
   vkr
   ${THREAD}
   ${GLFW_LIBRARIES})
@@ -251,17 +256,13 @@ target_include_directories(mtstudio_core PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
   lib/imgui
-  lib/ImGuizmo/
-  Vulkan::Vulkan
-  lib/VulkanMemoryAllocator/src)
+  lib/ImGuizmo/)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
   lib/imgui
-  lib/ImGuizmo/
-  Vulkan::Vulkan
-  lib/VulkanMemoryAllocator/src)
+  lib/ImGuizmo/)
 
 #EXPERIMENTS GO HERE
 #=============================================================================
@@ -290,8 +291,6 @@ if (EXCLUSIVE_EXPERIMENT)
 	lib/imgui/examples
 	lib/imgui
 	lib/ImGuizmo/
-	Vulkan::Vulkan
-	lib/vkrenderer/libs/VulkanMemoryAllocator/src
 	lib/vkrenderer/libs/include/container
 	)
 

@@ -1,34 +1,18 @@
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Image:aperture_cx]
-	size = 2048 2048;
+	size = 1024 1024;
 	format = rg16;
 
 [Image:aperture_cx_filtered]
-	size   = 2048 2048;
+	size   = 1024 1024;
 	levels = 2;
 	format = rg16;
 
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
-		size            = 2048 2048;
+		size            = 1024 1024;
 		transfer_source = true;
-
-[Module:cx_convolution] path = modules/cx_convolution.rg;
-	size               = 2048;
-	cx                 = aperture_cx:compute;
-	cx_filtered        = aperture_cx_filtered<1>;
-	waveoptic_settings = spectral_settings/waveoptic_settings;
-	spectral_lights    = spectral_settings/spectral_lights;
-	settings           = spectral_settings/aperture_settings;
-	lights             = lights;
-	common_state       = common_state;
-
-[DescriptorSet:output_aperture_cx]
-	textures = aperture_cx:allgraphics;
-
-[DescriptorSet:output_aperture_cx_filtered]
-	textures = aperture_cx_filtered:allgraphics;
 
 [Module:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
@@ -36,6 +20,36 @@
 	[DescriptorSet:init/desc]
 		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
+
+[Image:debug]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
+[DescriptorSet:debug]
+	storageimages = debug:compute;
+
+[DescriptorSet:output_debug]
+	textures = debug:allgraphics;
+
+[Module:cx_convolution] path = modules/cx_convolution.rg;
+	dependency         = init/rp;
+	size               = 1024;
+	cx                 = aperture_cx:compute;
+	cx_filtered        = aperture_cx_filtered;
+	waveoptic_settings = spectral_settings/waveoptic_settings;
+	spectral_lights    = spectral_settings/spectral_lights;
+	settings           = spectral_settings/aperture_settings;
+	lights             = lights;
+	common_state       = common_state;
+
+[Pipeline:cx_convolution/kernel/pipe]
+	descriptorsets = cx_convolution/kernel/desc debug;
+
+[DescriptorSet:output_aperture_cx]
+	textures = aperture_cx:allgraphics;
+
+[DescriptorSet:output_aperture_cx_filtered]
+	textures = aperture_cx_filtered:allgraphics;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
