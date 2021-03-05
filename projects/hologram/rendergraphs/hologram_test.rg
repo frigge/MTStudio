@@ -9,7 +9,7 @@
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
-	transfer_destination         = true;
+	transfer_source         	 = true;
 	size                         = 1024 1024;
 
 [DescriptorSet:output_speckle_accumulation]
@@ -38,17 +38,7 @@
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = speckle_accumulation:compute;
-		storageimages = radiance:compute output_debug:compute;
-
-	[DescriptorSet:output_debug]
-		textures = output_debug:allgraphics;
-
-	[Image:output_debug]
-		inherit_swapchain_resolution = false;
-		per_swapchain_image          = false;
-		transfer_source              = true;
-		size                         = 1024 1024;
-		format                       = rgba32;
+		storageimages = radiance:compute;
 
 [Module:cx_to_phase_amplitude] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_phase_amplitude.comp.spv;

@@ -5,7 +5,6 @@ layout (local_size_x = 64) in;
 
 layout(binding = 0) uniform sampler2D input_image;
 layout(binding = 1, rgba32f) uniform image2D output_image;
-layout(binding = 2, rgba32f) uniform image2D output_debug;
 
 #include "modules/wave_optics.glsl"
 
@@ -31,19 +30,6 @@ void main()
 	ivec2 input_coord = ivec2(uv * input_size);
 	vec2  cx       = cx_texture(input_image, uv);
 	float radiance = dot(cx, cx);
-
-	vec4 debug_color = vec4(0, 0, 1, 1);
-	if(any(isinf(cx)))
-		debug_color.r += 0.5;
-	if(isinf(radiance))
-		debug_color.r += 0.5;
-
-	if(any(isnan(cx)))
-		debug_color.g += 0.5;
-	if (isnan(radiance))
-		debug_color.g += 0.5;
-
-	imageStore(output_debug, output_coord, debug_color);
 
 	// float gain = settings.range_end - settings.range_start;
 	// radiance -= settings.range_start;
