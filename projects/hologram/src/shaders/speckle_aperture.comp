@@ -1,5 +1,6 @@
- #version 450
+#version 450
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_EXT_shader_atomic_float : enable
 
 layout (local_size_x = 64) in;
 
@@ -38,7 +39,10 @@ layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
 layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
 
-layout(binding = 10) uniform sampler2D aperture_cdf_image;
+layout(binding = 10, r32f) uniform image2D sampled_pos_image;
+
+layout(binding = 11) uniform sampler2D aperture_cdf_image;
+
 
 #define N_SAMPLES 1
 
@@ -46,7 +50,6 @@ void main()
 {
 	int idx = int(gl_GlobalInvocationID.x);
 	ivec2 size = imageSize(speckle_accumulation).xy;
-	// wait a second that is not correct, right?
 	if (idx >= size.x * size.y) return;
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -83,46 +86,38 @@ void main()
 
 	Light reference_light = standard_light(point_light, aperture_p);
 
-	vec2 new = vec2(0);
-	// for (int j = 0; j < max(1, settings.n_hologram_points); ++j) {
-	{
-		if (settings.n_hologram_points > 0)
-			px_seed = px_seed % settings.n_hologram_points;
+	if (settings.n_hologram_points > 0)
+		px_seed = px_seed % settings.n_hologram_points;
 
-		vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-		if (bool(aperture_settings.importance_sampling))
-			rand = importance_sample(aperture_cdf_image, rand).xy;
+	vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
+	if (bool(aperture_settings.importance_sampling))
+		rand = importance_sample(aperture_cdf_image, rand).xy;
 
-		//deciding on a direction needs to happen in its own kernel
-		ivec2 sample_coord = ivec2(rand * imageSize(position));
+	//deciding on a direction needs to happen in its own kernel
+	ivec2 sample_coord = ivec2(rand * imageSize(position));
+	imageAtomicAdd(sampled_pos_image, sample_coord, 1);
 
-		vec4 p = imageLoad(position, sample_coord);
-		Light std_light = standard_light(point_light, p.xyz);
+	vec4 p = imageLoad(position, sample_coord);
+	Light std_light = standard_light(point_light, p.xyz);
 
-		vec2 cx = vec2(0);
-		if (p.a > 0.f) {
-			// TODO: angular attenuation, division by length
-			// TODO: distance of source to object
-			// TODO: material albedo
-			// MAYBE: visibility of source
-			// compare to https://core.ac.uk/download/pdf/217395775.pdf
-			cx = compute_complex_intensity(
-			    wavelength,
-			    phase_shift,
-			    distance(p.xyz, aperture_p));
+	vec2 cx = vec2(0);
+	if (p.a > 0.f) {
+		// TODO: angular attenuation, division by length
+		// TODO: distance of source to object
+		// TODO: material albedo
+		// MAYBE: visibility of source
+		// compare to https://core.ac.uk/download/pdf/217395775.pdf
+		cx += compute_complex_intensity(
+			wavelength,
+			phase_shift,
+			distance(p.xyz, aperture_p));
 
-			cx += compute_complex_intensity(
-				wavelength,
-				phase_shift,
-				reference_light.dir.w);
-		}
-
-		new += cx;
-		// imageStore(speckle_accumulation, coord, vec4(sin(distance(p.xyz, aperture_p)), 0, 0, 1));
-		// imageStore(speckle_accumulation, coord, vec4(distance(p.xyz, aperture_p), 0, 0, 1));
-		// imageStore(speckle_accumulation, coord, vec4(uv, 0, 1));
+		cx += compute_complex_intensity(
+			wavelength,
+			phase_shift,
+			reference_light.dir.w);
 	}
 
-	float res = apply_complex_sample(new, oldCx);
+	float res = apply_complex_sample(cx, oldCx);
 	imageStore(speckle_accumulation, coord, oldCx);
 }

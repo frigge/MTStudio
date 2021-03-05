@@ -17,7 +17,7 @@ void main()
 	if (idx >= image_size.x * image_size.y) 
 		return; 
 
-	ivec2 coord = ivec2(int(idx % image_size.x), int(idx / image_size.x));
+	ivec2 coord = ivec2(idx % image_size.x, idx / image_size.x);
 
 	vec2 cx = texelFetch(input_image, coord, 0).rg;
 
