@@ -77,6 +77,7 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/alpha_over.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/cx_to_phase_amplitude.comp
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp

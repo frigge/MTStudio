@@ -38,11 +38,49 @@
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = speckle_accumulation:compute;
-		storageimages = radiance:compute;
+		storageimages = radiance:compute output_debug:compute;
+
+	[DescriptorSet:output_debug]
+		textures = output_debug:allgraphics;
+
+	[Image:output_debug]
+		inherit_swapchain_resolution = false;
+		per_swapchain_image          = false;
+		transfer_source              = true;
+		size                         = 1024 1024;
+		format                       = rgba32;
+
+[Module:cx_to_phase_amplitude] path = modules/compute.rg;
+	shaderpath = shaders/cx_to_phase_amplitude.comp.spv;
+	dependency = hologram/speckle/rp;
+
+	[DescriptorSet:cx_to_phase_amplitude/desc]
+		textures = speckle_accumulation:compute;
+		storageimages = output_phase:compute output_amplitude:compute;
+
+	[DescriptorSet:output_phase]
+		textures = output_phase:allgraphics;
+
+	[DescriptorSet:output_amplitude]
+		textures = output_amplitude:allgraphics;
+
+	[Image:output_phase]
+		inherit_swapchain_resolution = false;
+		per_swapchain_image          = false;
+		transfer_source              = true;
+		size                         = 1024 1024;
+		format                       = r32;
+
+	[Image:output_amplitude]
+		inherit_swapchain_resolution = false;
+		per_swapchain_image          = false;
+		transfer_source              = true;
+		size                         = 1024 1024;
+		format                       = r32;
 
 [Module:tonemapping] path = modules/compute.rg;
 	shaderpath = shaders/tonemapping.comp.spv;
-	dependency = cx_to_radiance/rp;
+	dependency = cx_to_radiance/rp cx_to_phase_amplitude/rp;
 
 	[DescriptorSet:tonemapping/desc]
 		textures      = radiance:compute;
@@ -56,5 +94,6 @@
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
+		transfer_source              = true;
 		size                         = 1024 1024;
 		format                       = rgba32;
