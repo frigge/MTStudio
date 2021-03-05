@@ -28,9 +28,8 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void MT_DLL_EXPORT hmd_present(App &               app,
+void MT_DLL_EXPORT present(App &               app,
                                RenderGraph::Graph &graph,
                                Renderer &          renderer,
-                               uint32_t            idx,
-                               float               delta);
+                               uint32_t            idx);
 }

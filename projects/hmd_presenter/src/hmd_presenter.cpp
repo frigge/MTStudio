@@ -126,11 +126,10 @@ void update(App &               app,
 	if (g_openVRContext) g_openVRContext->update(graph);
 }
 
-void hmd_present(App &               app,
-                 RenderGraph::Graph &graph,
-                 Renderer &          renderer,
-                 uint32_t            idx,
-                 float               delta)
+void present(App &               app,
+             RenderGraph::Graph &graph,
+             Renderer &          renderer,
+             uint32_t            idx)
 {
 	if (g_openVRContext) g_openVRContext->present(graph, renderer, idx);
 }

@@ -19,10 +19,6 @@
 
 #include "gui.h"
 
-// TODO: kinda ugly to place here
-typedef void (*present_fn)(
-    App &, RenderGraph::Graph &, Renderer &, uint32_t, float);
-
 typedef bool (*get_instance_extensions_fn)(
     Array<String> &             instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
@@ -102,6 +98,18 @@ void update(App &               app,
 		gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
 		gui_end(graph, renderer, idx);
 	}
+}
+
+void present(App &               app,
+             RenderGraph::Graph &graph,
+             Renderer &          renderer,
+             uint32_t            idx)
+{
+	for (auto &experiment : app.experiments) {
+		experiment.checkAndReload();
+		experiment.present(app, graph, renderer, idx);
+	}
+	renderer.present(idx);
 }
 App app;
 
@@ -313,27 +321,15 @@ void mainLoop(App &               app,
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
 
-	// specific hmd presenter module access for additional
-	// calls (update, render, present)
-	Experiment *const pHmdPresenter =
-	    (app.experimentMap.contains("hmd_presenter"))
-	        ? &app.experiments[app.experimentMap["hmd_presenter"]]
-	        : nullptr;
-	present_fn hmd_present_function =
-	    (pHmdPresenter)
-	        ? pHmdPresenter->get_proc_addr<present_fn>("hmd_present")
-	        : nullptr;
-
 	while (!app.finished) {
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
 		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
+
 		renderer.draw(graph.queues[0]);
-		if (hmd_present_function)
-			hmd_present_function(app, graph, renderer, idx, delta);
-		renderer.present(idx);
+		present(app, graph, renderer, idx);
 
 		if (!app.paused)
 			++app.commonGPUState.s;
