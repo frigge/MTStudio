@@ -15,10 +15,15 @@ public:
 	// must call to get a valid context
 	bool init();
 	void setup(RenderGraph::Graph &graph);
+
 	void update(RenderGraph::Graph &graph);
+	bool present(RenderGraph::Graph &graph,
+	             Renderer &          renderer,
+	             uint32_t            idx) const;
+
 	void shutdown();
 
-	bool reopen();
+	bool reopen(RenderGraph::Graph& graph);
 
 	bool isOpen() const;
 
@@ -60,4 +65,10 @@ public:
 		glm::mat4 eyePosRight;
 		glm::mat4 hmdPose;
 	} renderMatrices;
+
+	struct
+	{
+		bool   useSwapchainImage{false};
+		String imagePath{"imgui/output"};
+	} settings;
 };

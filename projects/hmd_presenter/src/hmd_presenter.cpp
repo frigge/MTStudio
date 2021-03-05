@@ -4,10 +4,27 @@
 #include "scene_config_parser.h"
 
 #include "hmd_presenter.h"
-#include "openvr_presenter.h"
 #include "debug_helper.h"
 
 std::unique_ptr<OpenVRContext> g_openVRContext = std::make_unique<OpenVRContext>();
+
+
+void parse_options(SceneConfig const& cfg)
+{
+  for (auto node : cfg.nodes) {
+		if (node.type_string == "HmdPresenter") {
+		  for (auto &kv : node.settings) {
+			  kv.value_parser.str = kv.value;
+			  if (kv.key == "image_path") {
+				  g_openVRContext->settings.imagePath = kv.value;
+			  } else if (kv.key == "use_swapchain_image") {
+				  g_openVRContext->settings.useSwapchainImage = cfg::parse_bool(
+					  cfg::parse_next_token(kv.value_parser).str);
+			  }
+		  }
+    }
+  }
+}
 
 
 inline bool init_context()
@@ -85,7 +102,18 @@ void init(App &               app,
 {
 	if (!init_context()) return;
 
+	// parse options and check for sanity
+  parse_options(cfg);
+	if (!graph.imageNodeMap.contains(g_openVRContext->settings.imagePath)) { 
+		fprintf(stderr,
+		        "ERROR: ImageNode '%s' for HmdPresenter not found!\n",
+		        g_openVRContext->settings.imagePath.begin());
+		throw std::runtime_error("HmdPresenter got no image to present!");
+	}
+
 	g_openVRContext->setup(graph);
+
+	//printf("HMD resolution: %dx%d\n", g_openVRContext->renderWidth, g_openVRContext->renderHeight);
 }
 
 
@@ -104,10 +132,7 @@ void hmd_present(App &               app,
                  uint32_t            idx,
                  float               delta)
 {
-	if (!g_openVRContext || !g_openVRContext->isOpen())
-		return;
-
-	vr::present(*g_openVRContext, graph, renderer, idx);
+	if (g_openVRContext) g_openVRContext->present(graph, renderer, idx);
 }
 
 }

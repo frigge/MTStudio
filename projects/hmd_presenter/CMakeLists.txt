@@ -18,7 +18,6 @@ set(OPENVR_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/lib/openvr/headers/)
 add_experiment(hmd_presenter
  src/hmd_presenter.h src/hmd_presenter.cpp
  src/openvr_context.h src/openvr_context.cpp
- src/openvr_presenter.h src/openvr_presenter.cpp
 )
 
 

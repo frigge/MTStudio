@@ -2,6 +2,23 @@
 #include "debug_helper.h"
 
 #include <cassert>
+// returns VK_FORMAT_UNDEFINED if fmt aint supported
+VkFormat is_fmt_supported(vk::Format _fmt)
+{
+	VkFormat fmt = (VkFormat)_fmt;
+	switch (fmt) {
+	case VK_FORMAT_R8G8B8A8_UNORM:
+	case VK_FORMAT_R8G8B8A8_SRGB:
+	case VK_FORMAT_B8G8R8A8_UNORM:
+	case VK_FORMAT_B8G8R8A8_SRGB:
+	case VK_FORMAT_R32G32B32A32_SFLOAT:
+	case VK_FORMAT_R32G32B32_SFLOAT:
+	case VK_FORMAT_R16G16B16A16_SFLOAT:
+	case VK_FORMAT_A2R10G10B10_UINT_PACK32: return fmt;
+
+	default: return VK_FORMAT_UNDEFINED;
+	}
+}
 
 glm::mat4 ovr_to_glm_matrix(vr::HmdMatrix44_t const& mat) {
 	glm::mat4 m;
@@ -81,17 +98,25 @@ bool OpenVRContext::init() {
 
 void OpenVRContext::setup(RenderGraph::Graph &graph)
 {
-	auto &gbufferPass =
+	RenderGraph::RenderPassNode &gbufferPass =
 	    graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
 	gbufferPass.inherit_swapchain_resolution = false;
-	gbufferPass.width  = renderWidth * 2ui32;
-	gbufferPass.height = renderHeight;
+	gbufferPass.width                        = renderWidth * 2ui32;
+	gbufferPass.height                       = renderHeight;
 
-  if (graph.bufferNodeMap.contains("hmd_controller_vb")) {
-		pControllerVertBuffer = &graph.getBufferNode("hmd_controller_vb");
-  } else {
-	  dbout("WARNING: No 'hmd_controller_vb' buffer node found. Controller rendering won't be possible!\n");
-  }
+	// TODO should kind of be given to multiview which then can
+	// do its setup or vv.
+	// current problem is the different resolution "storages" are
+	// fighting each other.
+	// So this module needs to be loaded after multi_viewport module
+
+	// TODO whole controller thingie
+	// if (graph.bufferNodeMap.contains("hmd_controller_vb")) {
+	//	pControllerVertBuffer = &graph.getBufferNode("hmd_controller_vb");
+	//} else {
+	//  dbout("WARNING: No 'hmd_controller_vb' buffer node found. Controller
+	//  rendering won't be possible!\n");
+	//}
 }
 
 void OpenVRContext::update(RenderGraph::Graph &graph)
@@ -133,6 +158,66 @@ void OpenVRContext::update(RenderGraph::Graph &graph)
   updateHmdMatrixPose();
 }
 
+bool OpenVRContext::present(RenderGraph::Graph &graph,
+                            Renderer &          renderer,
+                            uint32_t            idx) const
+{
+	vr::EVRCompositorError lerr =
+	                           vr::EVRCompositorError::VRCompositorError_None,
+	                       rerr =
+	                           vr::EVRCompositorError::VRCompositorError_None;
+
+	static vr::VRTextureBounds_t bounds;
+	bounds.uMin = 0.0f;
+	bounds.uMax = 0.5f;
+	bounds.vMin = 0.0f;
+	bounds.vMax = 1.0f;
+
+	// query information of image to be presented
+	Image const &outputImage =
+	    graph.imageStore[graph.getImageNode(settings.imagePath).idx[idx]];
+	VkImage pImg = (settings.useSwapchainImage) ? renderer.ctx.swapchain.images[idx] : outputImage.image;
+	glm::ivec2 res =
+	    (settings.useSwapchainImage)
+	        ? glm::ivec2(renderer.ctx.swapchain.width, renderer.ctx.swapchain.height)
+	        : glm::ivec2(outputImage.width, outputImage.height);
+
+	// check if the hmd does support the format
+	VkFormat fmt = is_fmt_supported(
+	    (settings.useSwapchainImage) ? renderer.ctx.swapchain.getFormat().format
+	                                 : outputImage.format);
+	if (fmt == VK_FORMAT_UNDEFINED) {
+		fprintf(stderr, "ERROR: Invalid swapchain format for vr-present!\n");
+		return false;
+	}
+
+	vr::VRVulkanTextureData_t vd;
+	vd.m_nImage            = (uint64_t)pImg;
+	vd.m_pDevice           = (VkDevice_T *)renderer.ctx.dev;
+	vd.m_pPhysicalDevice   = (VkPhysicalDevice_T *)renderer.ctx.physicalDevice;
+	vd.m_pInstance         = (VkInstance_T *)renderer.ctx.instance;
+	vd.m_pQueue            = (VkQueue_T *)renderer.ctx.graphicsQueue;
+	vd.m_nQueueFamilyIndex = renderer.ctx.queueFamily;
+	vd.m_nWidth            = res.x;
+	vd.m_nHeight           = res.y;
+	vd.m_nFormat           = (uint32_t)fmt;
+	vd.m_nSampleCount      = 1ui32;  //TODO
+
+	vr::Texture_t tex;
+	tex.eType       = vr::TextureType_Vulkan;
+	tex.eColorSpace = vr::ColorSpace_Auto;
+	tex.handle = &vd;
+
+	lerr = vr::VRCompositor()->Submit(vr::Eye_Left, &tex, &bounds);
+
+	bounds.uMin = 0.5f;
+	bounds.uMax = 1.0f;
+	rerr        = vr::VRCompositor()->Submit(vr::Eye_Right, &tex, &bounds);
+
+	return lerr != vr::EVRCompositorError::VRCompositorError_None &&
+	       rerr != vr::EVRCompositorError::VRCompositorError_None;
+}
+
 void OpenVRContext::shutdown() {
   if (pHmd) {
     vr::VR_Shutdown();
@@ -141,9 +226,12 @@ void OpenVRContext::shutdown() {
   }
 }
 
-bool OpenVRContext::reopen() {
-  shutdown();
-  return init();
+bool OpenVRContext::reopen(RenderGraph::Graph &graph)
+{
+	shutdown();
+	if (!init()) return false;
+	setup(graph);
+	return true;
 }
 
 bool OpenVRContext::isOpen() const {
