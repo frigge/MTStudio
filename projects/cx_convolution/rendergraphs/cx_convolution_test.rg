@@ -86,3 +86,6 @@
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
 	final_pass = tonemapping/compute/rp;
+
+[DescriptorSet:output_imgui_fonts]
+	textures = imgui/fonts:allgraphics;
