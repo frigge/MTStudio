@@ -29,7 +29,7 @@ layout (binding = 4) buffer SpectralLights {
 };
 
 layout (binding = 5) buffer Apertures {
-	Aperture aperture_settings;
+	Aperture hologram_settings;
 };
 
 layout (binding = 6, rgba16f) uniform image2D position;
@@ -52,7 +52,7 @@ void main()
 	ivec2 size = imageSize(speckle_accumulation).xy;
 	if (idx >= size.x * size.y) return;
 
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	ivec2 coord = ivec2(idx % size.x, idx / size.x);
 	vec2 uv = vec2(coord) / vec2(size);
 
 	uint i = commonState.s;
@@ -81,45 +81,40 @@ void main()
 
 	float wavelength_scale = 1e-6f; // 1.f / pow(10, 6);
 	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
-	vec2 aperture_size = vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
-	vec3 aperture_p = (inverse(vp.view) * vec4((uv - vec2(0.5f)) * aperture_size, 0, 1)).xyz;
+	vec2 hologram_size = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
+	vec3 hologram_p = (inverse(vp.view) * vec4((uv - vec2(0.5f)) * hologram_size, 0, 1)).xyz;
 
-	Light reference_light = standard_light(point_light, aperture_p);
+	// Light reference_light = standard_light(point_light, hologram_p);
+	vec3 light_holo = hologram_p - point_light.pos.xyz;
+	// the reference beam is assumed to always hit the hologram
+	// TODO: actually consider visibility check here
+	// TODO: consider source intensity
+	vec2 cx = free_space_propagation(light_holo, wavelength);
 
+	// do the path via the aperture (== object gbuffer)
 	if (settings.n_hologram_points > 0)
 		px_seed = px_seed % settings.n_hologram_points;
 
 	vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-	if (bool(aperture_settings.importance_sampling))
+	if (bool(hologram_settings.importance_sampling))
 		rand = importance_sample(aperture_cdf_image, rand).xy;
 
 	ivec2 sample_coord = ivec2(rand * imageSize(position));
-	if (imageLoad(aperture_pdf_image, sample_coord).r > 0)
+	vec4 p = imageLoad(position, sample_coord);
+	if (p.a > 0)
 	{
 		imageAtomicAdd(sampled_pos_image, sample_coord, 1);
+		vec3 n = imageLoad(normal, sample_coord).xyz;
+		vec3 obj_light = point_light.pos.xyz - p.xyz;
+		vec3 obj_holo = hologram_p - p.xyz;
 
-		vec4 p = imageLoad(position, sample_coord);
-		Light std_light = standard_light(point_light, p.xyz);
-
-		vec2 cx = vec2(0);
-		if (p.a > 0.f) {
-			// TODO: angular attenuation, division by length
-			// TODO: distance of source to object
-			// TODO: material albedo
-			// MAYBE: visibility of source
-			// compare to https://core.ac.uk/download/pdf/217395775.pdf
-			cx += compute_complex_intensity(
-				wavelength,
-				phase_shift,
-				distance(p.xyz, aperture_p));
-
-			cx += compute_complex_intensity(
-				wavelength,
-				phase_shift,
-				reference_light.dir.w);
-		}
-
-		float res = apply_complex_sample(cx, oldCx);
-		imageStore(speckle_accumulation, coord, oldCx);
+		// TODO: material albedo
+		// MAYBE: visibility of source
+		// compare to https://core.ac.uk/download/pdf/217395775.pdf
+		// add interference
+		cx += 1e-6 * obj_wavefront_fk(obj_light, obj_holo, n, wavelength);
 	}
+
+	float new_radiance = apply_complex_sample(cx, oldCx);
+	imageStore(speckle_accumulation, coord, oldCx);
 }

@@ -58,7 +58,7 @@ void init(App &               app,
 	                renderer,
 	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
 	init_hologram_pdf(app, graph, renderer);
-	// TODO change this, just a test
+	// TODO: change this, just a test
 	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
 
 	gbufferRPNode.inherit_swapchain_resolution = false;

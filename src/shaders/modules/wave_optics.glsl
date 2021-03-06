@@ -256,12 +256,33 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	return dot(new, new);
 }
 
+vec2 free_space_propagation(vec3 light_holo, float lambda)
+{
+	float l1 = length(light_holo);
+	return cx_exp(l1 * 2 * PI /lambda) / l1;
+}
+
 // (3.19) in Muffoletto
-vec2 wavefront_fk(vec3 obj_light, vec3 obj_aperture, vec3 normal, float lambda)
+vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
 	// as per usual we leave out the constant factors for the integral
 	// but we put in the division by lambda, as that is important for the multispectral case
-	return vec2(0);
+	// positive sign because of faceforward obj_light
+	// not sure, if the normal vector shouldn't be the constant aperture normal in this case
+	// TODO: multiplication with aperture (== gbuffer) area for correct integral
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * (dot(normal, normalize(obj_light)) + dot(normal, normalize(obj_holo))) / (l1 * l2 * lambda);
+}
+
+vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// TODO: multiplication with aperture (== gbuffer) area for correct integral
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l1) * 2 * PI / lambda) * dot(normal, normalize(obj_holo)) / (l1 * l2 * lambda);
 }
 
 #endif // WAVE_OPTICS_MODULE
