@@ -273,7 +273,7 @@ vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * (dot(normal, normalize(obj_light)) + dot(normal, normalize(obj_holo))) / (l1 * l2 * lambda);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2 * lambda);
 }
 
 vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
@@ -282,7 +282,7 @@ vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l1) * 2 * PI / lambda) * dot(normal, normalize(obj_holo)) / (l1 * l2 * lambda);
+	return cx_exp((l1 + l1) * 2 * PI / lambda) * max(0, dot(normal, normalize(obj_holo))) / (l1 * l2 * lambda);
 }
 
 #endif // WAVE_OPTICS_MODULE

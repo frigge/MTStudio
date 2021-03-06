@@ -352,6 +352,8 @@ void init(App &               app,
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
+	PointLight light;
+	bool has_light = false;
 
 	for (auto node : cfg.nodes) {
 		String geometryFile;
@@ -378,6 +380,32 @@ void init(App &               app,
 				           "scene",
 				           geometryFile,
 				           recenter);
+		}
+		else if (node.type_string == "PointLight") {
+			has_light = true;
+			glm::vec3 pos{0};
+			glm::vec3 color{0};
+			for (auto kv : node.settings){
+				if(kv.key == "position"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						pos[i] = cfg::parse_float(token.str);
+					}
+				}
+				else if(kv.key == "color"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						color[i] = cfg::parse_float(token.str);
+					}
+				}
+			}
+			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -442,9 +470,11 @@ void init(App &               app,
 		}
 	}
 
-	auto &scene = app.scenes.sub(sceneIdx);
+	auto 	 &scene   = app.scenes.sub(sceneIdx);
 	scene.camIdx = app.cameras.size();
 	add_camera(app, scene, cam, camTrans);
+	if(has_light)
+		add_point_light(app, scene, graph, renderer, light);
 }
 
 void update(App &               app,
