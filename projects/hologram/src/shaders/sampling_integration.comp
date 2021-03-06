@@ -89,7 +89,7 @@ void main()
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
 	// TODO: consider source intensity
-	vec2 cx = free_space_propagation(light_holo, wavelength);
+	vec2 cx = 3e-1 * free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
 	if (settings.n_hologram_points > 0)
@@ -109,14 +109,14 @@ void main()
 
 		// light backfacing
 		// TODO: maybe include visibility of source
-		if(dot(obj_light, n) < 0)
+		if(dot(obj_light, n) > 0)
 		{
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
 			// compare to https://core.ac.uk/download/pdf/217395775.pdf
 			// add interference
-			cx += 1e-6 * obj_wavefront_fk(obj_light, obj_holo, n, wavelength);
+			cx += 3e-7 * obj_wavefront_rs(obj_light, obj_holo, n, wavelength);
 		}
 	}
 

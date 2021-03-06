@@ -22,7 +22,7 @@
 	res      = 1024 1024;
 
 [PointLight]
-	position = -0.05 0.0265 0.05;
+	position = 0.05 0.0265 0.05;
 	color    = 1 1 1;
 
 [Scene:hologram]
