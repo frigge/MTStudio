@@ -2,7 +2,6 @@
 
 [Module:pbr_materials] path = modules/materials.rg;
 
-
 [Module:hologram] path = modules/hologram.rg;
 	scene_geometry       = scene_geometry;
 	common_state         = common_state;
@@ -21,7 +20,7 @@
 		inherit_swapchain_resolution = false;
 		format                       = rgba32;
 		transfer_source         	 = true;
-		size                         = 1024 1024;
+		size                         = 8192 8192;
 
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
@@ -38,7 +37,7 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source         	 = true;
-		size                         = 1024 1024;
+		size                         = 8192 8192;
 
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
@@ -69,14 +68,14 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 1024 1024;
+		size                         = 8192 8192;
 		format                       = r32;
 
 	[Image:amplitude]
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 1024 1024;
+		size                         = 8192 8192;
 		format                       = r32;
 
 
@@ -116,5 +115,5 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 1024 1024;
+		size                         = 8192 8192;
 		format                       = rgba32;

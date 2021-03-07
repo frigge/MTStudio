@@ -28,7 +28,7 @@
 	dependency    = hologram_geometry_pdf/rp;
 
 [Module:speckle] path = modules/compute.rg;
-	shaderpath = shaders/sampling_integration.comp.spv;
+	shaderpath = shaders/speckle_accumulation.comp.spv;
 	dependency = compute_hologram_geometry_cdf/cdf_v/rp;
 
 	[DescriptorSet:speckle/desc]

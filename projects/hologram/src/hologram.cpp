@@ -15,7 +15,7 @@ struct
 } settings;
 }  // namespace
 
-void init_hologram_pdf(App &               app,
+void init_hologram(App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer)
 {
@@ -30,6 +30,12 @@ void init_hologram_pdf(App &               app,
 
 	hologramPDFImageNode.width  = w;
 	hologramPDFImageNode.height = h;
+
+	// set correct number of threads for the whole hologram
+	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
+	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
+	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
+	graph.getPipelineNode("tonemapping/pipe").compute_threads = w * h;
 }
 
 extern "C" {
@@ -51,7 +57,7 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	init_hologram_pdf(app, graph, renderer);
+	init_hologram(app, graph, renderer);
 	// TODO: change this, just a test
 	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
 
