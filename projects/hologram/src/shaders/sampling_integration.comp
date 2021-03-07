@@ -55,8 +55,10 @@ void main()
 	ivec2 coord = ivec2(idx % size.x, idx / size.x);
 	vec2 uv = vec2(coord) / vec2(size);
 
+	// TODO: Recheck the seed, can't shake the feeling something is fishy there
 	uint i = commonState.s;
-	uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	// uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	uint px_seed = i;
 
 	float phase_shift;
 	float wavelength;
@@ -83,28 +85,33 @@ void main()
 	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
 	vec2 hologram_size = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
 	vec3 hologram_p = (inverse(vp.view) * vec4((uv - vec2(0.5f)) * hologram_size, 0, 1)).xyz;
+	// size of aperture = size of near plane
+	// TODO: precompute and pass as parameter
+	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, -1, 1))).xyz;
+	vec3 v1 = (inverse(vp.view) * (vec4(1, -1, -1, 1))).xyz;
+	vec3 v2 = (inverse(vp.view) * (vec4(-1, 1, -1, 1))).xyz;
+	float aperture_size = length(v1 - v0) * length(v2 - v0);
 
 	// Light reference_light = standard_light(point_light, hologram_p);
 	vec3 light_holo = hologram_p - point_light.pos.xyz;
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
 	// TODO: consider source intensity
-	vec2 cx = 3e-1 * free_space_propagation(light_holo, wavelength);
+	vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
 	if (settings.n_hologram_points > 0)
 		px_seed = px_seed % settings.n_hologram_points;
 
-	vec2 rand = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
+	vec2 sample_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
 	if (bool(hologram_settings.importance_sampling))
-		rand = importance_sample(aperture_cdf_image, rand).xy;
+		sample_pos = importance_sample(aperture_cdf_image, sample_pos).xy;
 
-	vec2 sample_coord = vec2(rand * textureSize(position, 0));
-	vec4 p = texture(position, sample_coord);
+	vec4 p = texture(position, sample_pos);
 	if (p.a > 0)
 	{
-		imageAtomicAdd(sampled_pos_image, ivec2(sample_coord), 1);
-		vec3 n = normalize(texture(normal, sample_coord).xyz);
+		imageAtomicAdd(sampled_pos_image, ivec2(sample_pos * textureSize(position, 0)), 1);
+		vec3 n = normalize(texture(normal, sample_pos).xyz);
 		vec3 obj_light = point_light.pos.xyz - p.xyz;
 
 		// light backfacing
@@ -114,9 +121,7 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
-			// TODO: replace very crude multiplication with aperture (== gbuffer) area in world units for correct integral
-			// compare to https://core.ac.uk/download/pdf/217395775.pdf
-			cx += 3e-7 * obj_wavefront_fk(obj_light, obj_holo, n, wavelength) / wavelength;
+			cx += cx_mul(vec2(0, -1), 0.5 * aperture_size * point_light.color.r / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 

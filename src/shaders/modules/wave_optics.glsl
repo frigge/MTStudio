@@ -262,21 +262,20 @@ vec2 free_space_propagation(vec3 light_holo, float lambda)
 	return cx_exp(l1 * 2 * PI /lambda) / l1;
 }
 
-// (3.19) in Muffoletto
 vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
-	// as per usual we leave out the constant factors for the integral
-	// but we put in the division by lambda, as that is important for the multispectral case
+	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
 	// positive sign because of faceforward obj_light
 	// not sure, if the normal vector shouldn't be the constant aperture normal in this case
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * 0.5 * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2);
 }
 
 vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
+	// TODO: not sure about the formula, need to derive it like in fowles (principles of modern optics)
 	// TODO: multiplication with aperture (== gbuffer) area for correct integral
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
