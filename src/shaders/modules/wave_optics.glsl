@@ -269,11 +269,10 @@ vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	// but we put in the division by lambda, as that is important for the multispectral case
 	// positive sign because of faceforward obj_light
 	// not sure, if the normal vector shouldn't be the constant aperture normal in this case
-	// TODO: multiplication with aperture (== gbuffer) area for correct integral
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2 * lambda);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * 0.5 * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2);
 }
 
 vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
@@ -282,7 +281,7 @@ vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * max(0, dot(normal, normalize(obj_holo))) / (l1 * l2 * lambda);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * max(0, dot(normal, normalize(obj_holo))) / (l1 * l2);
 }
 
 #endif // WAVE_OPTICS_MODULE

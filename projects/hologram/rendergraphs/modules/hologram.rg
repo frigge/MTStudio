@@ -38,9 +38,9 @@
 		storagebuffers = $lights:compute
 		                 $spectral_settings/spectral_lights:compute
 						 $spectral_settings/aperture_settings:compute; #5
-		storageimages  = gbuffer/position:compute
-		                 gbuffer/normal:compute
-		                 $speckle_accumulation:compute
+		textures	   = gbuffer/position:compute
+		                 gbuffer/normal:compute; # 7
+		storageimages  = $speckle_accumulation:compute
 		                 hologram_cdf_images/pdf:compute 
 						 $sampled_positions:compute; #10
 		textures       = hologram_cdf_images/cdf:compute;

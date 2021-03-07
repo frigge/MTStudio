@@ -11,7 +11,7 @@ namespace
 {
 struct
 {
-	int n_hologram_points{5};
+	int n_hologram_points{0};
 } settings;
 }  // namespace
 

@@ -37,6 +37,7 @@
 		format 						 = rgba32;
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
+		transfer_source         	 = true;
 		size                         = 1024 1024;
 
 	[DescriptorSet:output_radiance]

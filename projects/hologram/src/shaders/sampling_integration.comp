@@ -32,8 +32,8 @@ layout (binding = 5) buffer Apertures {
 	Aperture hologram_settings;
 };
 
-layout (binding = 6, rgba16f) uniform image2D position;
-layout (binding = 7, rgba16f) uniform image2D normal;
+layout (binding = 6) uniform sampler2D position;
+layout (binding = 7) uniform sampler2D normal;
 
 layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
@@ -99,12 +99,12 @@ void main()
 	if (bool(hologram_settings.importance_sampling))
 		rand = importance_sample(aperture_cdf_image, rand).xy;
 
-	ivec2 sample_coord = ivec2(rand * imageSize(position));
-	vec4 p = imageLoad(position, sample_coord);
+	vec2 sample_coord = vec2(rand * textureSize(position, 0));
+	vec4 p = texture(position, sample_coord);
 	if (p.a > 0)
 	{
-		imageAtomicAdd(sampled_pos_image, sample_coord, 1);
-		vec3 n = imageLoad(normal, sample_coord).xyz;
+		imageAtomicAdd(sampled_pos_image, ivec2(sample_coord), 1);
+		vec3 n = normalize(texture(normal, sample_coord).xyz);
 		vec3 obj_light = point_light.pos.xyz - p.xyz;
 
 		// light backfacing
@@ -114,9 +114,9 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
+			// TODO: replace very crude multiplication with aperture (== gbuffer) area in world units for correct integral
 			// compare to https://core.ac.uk/download/pdf/217395775.pdf
-			// add interference
-			cx += 3e-7 * obj_wavefront_rs(obj_light, obj_holo, n, wavelength);
+			cx += 3e-7 * obj_wavefront_fk(obj_light, obj_holo, n, wavelength) / wavelength;
 		}
 	}
 
