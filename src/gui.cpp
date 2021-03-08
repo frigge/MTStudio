@@ -1086,6 +1086,9 @@ void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	style.WindowRounding = 0.0f;
 	ImVec4 *colors                      = style.Colors;
 
+	ImGuiIO &io = ImGui::GetIO();
+	io.FontGlobalScale = 0.5;
+
 	colors[ImGuiCol_Border]             = ImVec4(0.14f, 0.14f, 0.14f, 0.50f);
 	colors[ImGuiCol_ButtonActive]       = ImVec4(1.00f, 0.00f, 1.00f, 1.00f);
 	colors[ImGuiCol_ButtonHovered]      = ImVec4(0.80f, 0.36f, 0.89f, 1.00f);
