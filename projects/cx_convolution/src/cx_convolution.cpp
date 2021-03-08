@@ -88,7 +88,7 @@ void update(App &               app,
 		                              0.f,
 		                              1000.f);
 		app.reset |= ImGui::DragFloat(
-		    "Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);
+		    "Receiver Scale", &settings.receiver_scale, 0.01f, 1.f, 10.f);
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 	}

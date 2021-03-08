@@ -204,14 +204,15 @@ void load_scene(Scene &             scene,
                 Renderer &          renderer,
                 const char *        assetNodeName,
                 const String &      filename,
-                bool                renormalize_origins)
+                bool                renormalize_origins,
+                float               scale = 1.0)
 {
 	String str;
 	str.format("%s/%s", scene.modulePath.begin(), assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
 	if (!filename.empty())
 		assetNode.objects =
-		    geometryloader::load(filename.begin(), false, renormalize_origins);
+		    geometryloader::load(filename.begin(), false, renormalize_origins, scale);
 
 	if (assetNode.objects.meshData.perVertex.positions.empty()) {
 		printf("WARNING: geometry file %s is empty or wasn't loaded\n",
@@ -353,19 +354,23 @@ void init(App &               app,
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
 
-	for (auto node : cfg.nodes) {
+	for (auto const& node : cfg.nodes) {
 		String geometryFile;
 		bool   recenter = false;
+		float scale = 1.0f;
 		if (node.type_string == "Scene") {
 			sceneIdx = app.scenes.list.size();
 			app.scenes.insert(node.name, Scene());
 			auto &scene      = app.scenes.sub(sceneIdx);
 			scene.modulePath = "scene_geometry";
 
-			for (auto kv : node.settings) {
+			for (auto const& kv : node.settings) {
 				if (kv.key == "geometry") { geometryFile = kv.value; }
 				if (kv.key == "recenter") {
 					recenter = cfg::parse_bool(kv.value);
+				}
+				if(kv.key == "scale") {
+                    scale = cfg::parse_float(kv.value);
 				}
 				if (kv.key == "asset_modulepath") {
 					scene.modulePath = kv.value;
@@ -377,7 +382,8 @@ void init(App &               app,
 				           renderer,
 				           "scene",
 				           geometryFile,
-				           recenter);
+				           recenter,
+				           scale);
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;

@@ -308,10 +308,19 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			exportHoloFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-				// auto buffer = downloadImage<float>(renderer, img);
-				// writeImage(filename.begin(), buffer, img.width, img.height);
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+
+				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 			}
-			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+			else if(img.format == vk::Format::eR32Sfloat) {
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth);
+                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+                writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
+			}
+			else if (img.format == vk::Format::eR8G8B8A8Unorm) {
 				Array<uint32_t> buffer;
 				buffer.resize(img.width * img.height * img.depth * 4);
 				downloadImage(renderer,
@@ -1087,6 +1096,9 @@ void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	style.FrameRounding   = 4.f;
 	style.FrameBorderSize = 1.0f;
 	ImVec4 *colors        = style.Colors;
+
+	ImGuiIO &io = ImGui::GetIO();
+	io.FontGlobalScale = 0.5;
 
 	colors[ImGuiCol_Border]             = ImVec4(0.14f, 0.14f, 0.14f, 0.50f);
 	colors[ImGuiCol_ButtonActive]       = ImVec4(1.00f, 0.00f, 1.00f, 1.00f);

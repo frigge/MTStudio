@@ -41,10 +41,17 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Lights")) {
-		if (ImGui::Button("Add new Light")) {
-			add_point_light(
-				app, app.scenes.sub(app.active_scene), graph, renderer, {});
-		}
+        if (ImGui::Button("Add Light")) {
+            add_point_light(
+                app, app.scenes.sub(app.active_scene), graph, renderer, {});
+        }
+        if (ImGui::Button("Add Light @Cam")) {
+            auto &scene = app.scenes.sub(app.active_scene);
+            auto &camobj = scene.objects[app.cameras[scene.camIdx].objIdx];
+            auto &model  = scene.transformations[camobj.transformationIdx];
+            add_point_light(
+                app, app.scenes.sub(app.active_scene), graph, renderer, {model[3]});
+        }
 	}
 	ImGui::End();
 }
