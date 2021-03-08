@@ -114,6 +114,32 @@ void hemisphere_subdiv(in ivec2 coord, in vec2 uv, in ivec2 size, in ivec2 tilin
 	imageStore(debug, coord, vec4(out_ * bounds_mask, 1));
 }
 
+vec3 input_sampling(in ivec2 coord,
+                    in vec2  uv,
+                    in ivec2 size,
+                    in ivec2 tiling,
+                    out vec3 dir,
+                    float    subsampling)
+{
+	vec2 tuv = tile_uv(uv, vec2(tiling));
+	ivec2 tile_idx = ivec2(uv * tiling);
+	// vec2 bounds_uv = (tuv / subsampling - vec2(1 - subsampling));
+	vec2 bounds_uv = (tuv / subsampling);
+
+	float bounds_mask = normal_mask(bounds_uv);
+
+	uint idx       = gl_GlobalInvocationID.x;
+	vec2 initialCx = cx_texture(input_image, uv).rg;
+
+	float radius = filter_settings.receiver_scale;
+	// float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
+
+	vec3 col = randColor(uint(tile_idx.y * tiling.x + tile_idx.x));
+	return col * bounds_mask;
+	// vec3 filter_area_mask       = col * bounds_mask * dot(initialCx, initialCx);
+	// vec3 filter_hemisphere_mask = col * circle_mask;
+}
+
 void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
@@ -164,7 +190,10 @@ void main()
 	int step_offset = int(filter_settings.kernel_size * -0.5);
 
 	vec3 dir;
-	hemisphere_subdiv(output_coord, uv, size, ivec2(4), dir);
+	// hemisphere_subdiv(output_coord, uv, size, ivec2(4), dir);
+	vec3 dbg1 = input_sampling(output_coord, uv, size, ivec2(4), dir, 0.8);
+	vec3 dbg2 = input_sampling(output_coord, uv, size, ivec2(4), dir, 1.0);
+	imageStore(debug, coord, vec4(mix(dbg1, dbg2, 0.5), 1));
 
 	// vec2 cdf_min = vec2(max_filter_radius * -1);
 	// vec2 cdf_max = vec2(max_filter_radius);
