@@ -308,10 +308,19 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			exportHoloFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-				// auto buffer = downloadImage<float>(renderer, img);
-				// writeImage(filename.begin(), buffer, img.width, img.height);
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+
+				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 			}
-			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+			else if(img.format == vk::Format::eR32Sfloat) {
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth);
+                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+                writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
+			}
+			else if (img.format == vk::Format::eR8G8B8A8Unorm) {
 				Array<uint32_t> buffer;
 				buffer.resize(img.width * img.height * img.depth * 4);
 				downloadImage(renderer,
