@@ -1082,9 +1082,11 @@ void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 
     ImGui::StyleColorsDark();
 
-	ImGuiStyle &style = ImGui::GetStyle();
-	style.WindowRounding = 0.0f;
-	ImVec4 *colors                      = style.Colors;
+	ImGuiStyle &style     = ImGui::GetStyle();
+	style.WindowRounding  = 0.0f;
+	style.FrameRounding   = 4.f;
+	style.FrameBorderSize = 1.0f;
+	ImVec4 *colors        = style.Colors;
 
 	colors[ImGuiCol_Border]             = ImVec4(0.14f, 0.14f, 0.14f, 0.50f);
 	colors[ImGuiCol_ButtonActive]       = ImVec4(1.00f, 0.00f, 1.00f, 1.00f);
