@@ -22,7 +22,13 @@ void parse_options(SceneConfig const& cfg)
 					  cfg::parse_next_token(kv.value_parser).str);
 			  }
 		  }
-    }
+		} else if (node.type_string == "MultiViewport") {
+			for (auto& kv : node.settings) { kv.value_parser.str = kv.value;
+			if (kv.key == "gbuffer_path") {
+					g_openVRContext->settings.gbufferPath = kv.value;
+				}
+			}
+		}
   }
 }
 
@@ -111,7 +117,7 @@ void init(App &               app,
 		throw std::runtime_error("HmdPresenter got no image to present!");
 	}
 
-	g_openVRContext->setup(graph);
+	g_openVRContext->setup(app, graph);
 
 	//printf("HMD resolution: %dx%d\n", g_openVRContext->renderWidth, g_openVRContext->renderHeight);
 }
@@ -123,7 +129,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	if (g_openVRContext) g_openVRContext->update(graph);
+	if (g_openVRContext) g_openVRContext->update(app, graph, idx);
 }
 
 void present(App &               app,

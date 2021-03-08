@@ -16,8 +16,10 @@ set(OPENVR_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/lib/openvr/headers/)
 
 # create target as experiment/project
 add_experiment(hmd_presenter
- src/hmd_presenter.h src/hmd_presenter.cpp
- src/openvr_context.h src/openvr_context.cpp
+  src/hmd_presenter.h src/hmd_presenter.cpp
+  src/openvr_context.h src/openvr_context.cpp
+  
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/eye_viewport_generation.comp
 )
 
 

@@ -1,9 +1,24 @@
 #include "openvr_context.h"
 #include "debug_helper.h"
+#include "buffer.h"
 
 #include <cassert>
+
+inline Camera &get_current_cam(App &app)
+{
+	return app.cameras[app.scenes.sub(app.active_scene).camIdx];
+}
+
+inline glm::mat4 get_view_matrix(App &app)
+{
+	Scene &   scene  = app.scenes.sub(app.active_scene);
+	Camera &  camera = app.cameras[scene.camIdx];
+	SceObject &camObject = scene.objects[camera.objIdx];
+	return glm::inverse(scene.transformations[camObject.transformationIdx]);
+}
+
 // returns VK_FORMAT_UNDEFINED if fmt aint supported
-VkFormat is_fmt_supported(vk::Format _fmt)
+inline VkFormat is_fmt_supported(vk::Format _fmt)
 {
 	VkFormat fmt = (VkFormat)_fmt;
 	switch (fmt) {
@@ -26,7 +41,7 @@ glm::mat4 ovr_to_glm_matrix(vr::HmdMatrix44_t const& mat) {
 	m[1] = {mat.m[1][0], mat.m[1][1], mat.m[1][2], mat.m[1][3]};
 	m[2] = {mat.m[2][0], mat.m[2][1], mat.m[2][2], mat.m[2][3]};
 	m[3] = {mat.m[3][0], mat.m[3][1], mat.m[3][2], mat.m[3][3]};
-	return m;
+	return glm::transpose(m);
 }
 
 glm::mat4 ovr_to_glm_matrix(vr::HmdMatrix34_t const& mat) {
@@ -35,12 +50,12 @@ glm::mat4 ovr_to_glm_matrix(vr::HmdMatrix34_t const& mat) {
 	m[1] = {mat.m[1][0], mat.m[1][1], mat.m[1][2], mat.m[1][3]};
 	m[2] = {mat.m[2][0], mat.m[2][1], mat.m[2][2], mat.m[2][3]};
 	m[3] = {.0f, .0f, .0f, 1.f};
-	return m;
+	return glm::transpose(m);
 }
 
-glm::mat4 get_projection_matrix(vr::IVRSystem *pHmd, vr::Hmd_Eye eye)
+glm::mat4 get_projection_matrix(vr::IVRSystem *pHmd, vr::Hmd_Eye eye, float near, float far)
 {
-	vr::HmdMatrix44_t const mat = pHmd->GetProjectionMatrix(eye, .1f, 1000.f);
+	vr::HmdMatrix44_t const mat = pHmd->GetProjectionMatrix(eye, near, far);
 	glm::mat4 m = ovr_to_glm_matrix(mat);
 	return m;
 }
@@ -61,22 +76,22 @@ bool OpenVRContext::init() {
   vr::EVRInitError eError = vr::VRInitError_None;
   pHmd = vr::VR_Init(&eError, vr::VRApplication_Scene);
   if (eError != vr::VRInitError_None) {
-    pHmd = nullptr;
-	  String str;
-    str.format("ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
-    fprintf(stderr, "%s\n", str.begin());
-    return false;
+	  pHmd = nullptr;
+	  fprintf(stderr,
+		      "ERROR: Unable to init VR runtime: %s\n",
+		      vr::VR_GetVRInitErrorAsEnglishDescription(eError));
+	  return false;
   }
 
   pRenderModels = (vr::IVRRenderModels*)vr::VR_GetGenericInterface(vr::IVRRenderModels_Version, &eError);
   if (!pRenderModels) {
-    vr::VR_Shutdown();
-    pHmd = nullptr;
+	  vr::VR_Shutdown();
+	  pHmd = nullptr;
 
-    String str;
-    str.format("ERROR: Unable to init VR runtime: %s", vr::VR_GetVRInitErrorAsEnglishDescription(eError));
-    fprintf(stderr, "%s\n", str.begin());
-    return false;
+	  fprintf(stderr,
+		      "ERROR: Unable to init VR runtime: %s\n",
+		      vr::VR_GetVRInitErrorAsEnglishDescription(eError));
+	  return false;
   }
 
   if (!vr::VRCompositor()) {
@@ -87,28 +102,34 @@ bool OpenVRContext::init() {
 
   pHmd->GetRecommendedRenderTargetSize(&renderWidth, &renderHeight); 
 
-  // fetch render matrices (eye pos and projection)
-  renderMatrices.projectionLeft = get_projection_matrix(pHmd, vr::Eye_Left);
-  renderMatrices.projectionRight = get_projection_matrix(pHmd, vr::Eye_Right);
-  renderMatrices.eyePosLeft = get_eye_pos_matrix(pHmd, vr::Eye_Left);
-  renderMatrices.eyePosRight = get_eye_pos_matrix(pHmd, vr::Eye_Right);
-
   return true;
 }
 
-void OpenVRContext::setup(RenderGraph::Graph &graph)
+bool OpenVRContext::setup(App &app, RenderGraph::Graph &graph)
 {
+	// fetch render matrices (eye pos and projection)
+	Camera const &cam              = get_current_cam(app);
+	renderMatrices.projectionLeft  = get_projection_matrix(pHmd, vr::Eye_Left, cam.near, cam.far);
+	renderMatrices.projectionRight = get_projection_matrix(pHmd, vr::Eye_Right, cam.near, cam.far);
+	renderMatrices.eyePosLeft      = get_eye_pos_matrix(pHmd, vr::Eye_Left);
+	renderMatrices.eyePosRight     = get_eye_pos_matrix(pHmd, vr::Eye_Right);
+
+	// force gbuffer res to recommended from openvr
+	//TODO: module communication
 	RenderGraph::RenderPassNode &gbufferPass =
 	    graph.renderPassNodes[graph.renderPassNodeMap["gbuffer/gbuffer"]];
 	gbufferPass.inherit_swapchain_resolution = false;
 	gbufferPass.width                        = renderWidth * 2ui32;
 	gbufferPass.height                       = renderHeight;
 
-	// TODO should kind of be given to multiview which then can
-	// do its setup or vv.
-	// current problem is the different resolution "storages" are
-	// fighting each other.
-	// So this module needs to be loaded after multi_viewport module
+	// find buffer to upload the matices to
+	String matDataPath = (settings.gbufferPath + "/viewports").build();
+	if (graph.bufferNodeMap.contains(matDataPath)) {
+		pMatDataNode = &graph.getBufferNode(matDataPath);
+	} else {
+		fprintf(stderr, "ERROR: '%s' not found!\n", matDataPath.begin());
+		return false;
+	}
 
 	// TODO whole controller thingie
 	// if (graph.bufferNodeMap.contains("hmd_controller_vb")) {
@@ -117,9 +138,11 @@ void OpenVRContext::setup(RenderGraph::Graph &graph)
 	//  dbout("WARNING: No 'hmd_controller_vb' buffer node found. Controller
 	//  rendering won't be possible!\n");
 	//}
+
+	return true;
 }
 
-void OpenVRContext::update(RenderGraph::Graph &graph)
+void OpenVRContext::update(App &app, RenderGraph::Graph &graph, uint32_t idx)
 {
 	assert(isOpen());
 
@@ -150,12 +173,28 @@ void OpenVRContext::update(RenderGraph::Graph &graph)
 		}
 	}
 
-  if (pControllerVertBuffer && pHmd->IsInputAvailable()) {
+	if (pControllerVertBuffer && pHmd->IsInputAvailable()) {
 		updateControllerAxes(graph);
 	}
 
-	//TODO in sample called after render&present
-  updateHmdMatrixPose();
+	// TODO in sample called after render&present not before
+	updateTrackedPoses();
+
+	// upload render matrices
+	if (pMatDataNode) {
+		glm::mat4 const modelToHmd = renderMatrices.hmdPose * get_view_matrix(app);
+		struct
+		{
+			glm::mat4 m[4];
+		} matrices{renderMatrices.eyePosLeft * modelToHmd,
+		           renderMatrices.projectionLeft,
+		           renderMatrices.eyePosRight * modelToHmd,
+		           renderMatrices.projectionRight};
+
+		BufferMapper matDataMapped(pMatDataNode->buffers[idx]);
+		void *       dest = (void *)((uint32_t *)matDataMapped.data + 4);
+		std::memcpy(dest, &matrices, sizeof(matrices));
+	}
 }
 
 bool OpenVRContext::present(RenderGraph::Graph &graph,
@@ -206,7 +245,7 @@ bool OpenVRContext::present(RenderGraph::Graph &graph,
 	vr::Texture_t tex;
 	tex.eType       = vr::TextureType_Vulkan;
 	tex.eColorSpace = vr::ColorSpace_Auto;
-	tex.handle = &vd;
+	tex.handle      = &vd;
 
 	lerr = vr::VRCompositor()->Submit(vr::Eye_Left, &tex, &bounds);
 
@@ -226,11 +265,11 @@ void OpenVRContext::shutdown() {
   }
 }
 
-bool OpenVRContext::reopen(RenderGraph::Graph &graph)
+bool OpenVRContext::reopen(App &app, RenderGraph::Graph &graph)
 {
 	shutdown();
 	if (!init()) return false;
-	setup(graph);
+	setup(app, graph);
 	return true;
 }
 
@@ -291,12 +330,12 @@ void OpenVRContext::updateControllerAxes(RenderGraph::Graph& graph)
   //TODO controllerVertDataBuffer update
 }
 
-void OpenVRContext::updateHmdMatrixPose()
+void OpenVRContext::updateTrackedPoses()
 {
 	vr::VRCompositor()->WaitGetPoses(
 	    trackedDevicePoses, vr::k_unMaxTrackedDeviceCount, nullptr, 0ui32);
 
-	int validPoseCount = 0;
+	validPoseCount = 0;
 	poseClasses.clear();
 
 	for (int nDevice = 0; nDevice < vr::k_unMaxTrackedDeviceCount; ++nDevice) {

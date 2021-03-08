@@ -10,15 +10,14 @@
 [Module:rays] path = modules/rt_rays.rg;
 
 [Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
-    asset = scene_geometry/scene;
+  shaderpath = shaders/eye_viewport_generation.comp.spv;
+  asset = scene_geometry/scene;
 	rays  = rays;
-
-    [Pipeline:gbuffer/pipeline]
-        descriptorsets = scene_geometry/common_state gbuffer/desc;
-
-    [DescriptorSet:gbuffer/desc]
-        storagebuffers = gbuffer/viewports:allgraphics
-      	                 scene_geometry/transformations:allgraphics;
+  [Pipeline:gbuffer/pipeline]
+    descriptorsets = scene_geometry/common_state gbuffer/desc;
+  [DescriptorSet:gbuffer/desc]
+    storagebuffers = gbuffer/viewports:allgraphics
+   	                 scene_geometry/transformations:allgraphics;
 
 [Buffer:lights] hostvisible = true;
 [Module:pbr_materials] path = modules/materials.rg;
@@ -26,17 +25,14 @@
 [Module:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
-
 	[Pipeline:deferred_compute/pipe]
-	    descriptorsets = scene_geometry/common_state
+    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
 		                 gbuffer/gbuffer
-						 deferred_compute/desc;
-
+        						 deferred_compute/desc;
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
-
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;

@@ -33,7 +33,8 @@
 
 # Generates a set of viewports from the one in common_state
 [Module:viewport_generation] path = modules/compute.rg;
-    shaderpath = shaders/viewport_generation.comp.spv;
+    #shaderpath = shaders/viewport_generation.comp.spv;
+    shaderpath = $shaderpath;
 
 	[Pipeline:viewport_generation/pipe]
 	    descriptorsets = scene_geometry/common_state viewport_generation/desc;

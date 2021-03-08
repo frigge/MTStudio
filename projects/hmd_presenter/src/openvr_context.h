@@ -4,6 +4,7 @@
 #include "str.h"
 #include "glm_include.h"
 #include "rendergraph.h"
+#include "scene_config.h"
 
 
 struct OpenVRContext
@@ -14,16 +15,16 @@ public:
 
 	// must call to get a valid context
 	bool init();
-	void setup(RenderGraph::Graph &graph);
+	bool setup(App &app, RenderGraph::Graph &graph);
 
-	void update(RenderGraph::Graph &graph);
+	void update(App &app, RenderGraph::Graph &graph, uint32_t idx);
 	bool present(RenderGraph::Graph &graph,
 	             Renderer &          renderer,
 	             uint32_t            idx) const;
 
 	void shutdown();
 
-	bool reopen(RenderGraph::Graph& graph);
+	bool reopen(App &app, RenderGraph::Graph &graph);
 
 	bool isOpen() const;
 
@@ -36,7 +37,7 @@ public:
 private:
 	void setupTrackedDevice(vr::TrackedDeviceIndex_t);
 	void updateControllerAxes(RenderGraph::Graph &graph);
-	void updateHmdMatrixPose();
+	void updateTrackedPoses();
 
 public:
 	vr::IVRSystem *      pHmd          = nullptr;
@@ -49,6 +50,7 @@ public:
 	glm::mat4               mat4DevicePoses[vr::k_unMaxTrackedDeviceCount];
 	bool                    showTrackedDevice[vr::k_unMaxTrackedDeviceCount];
 	int                     trackedControllerCount{0};
+	int                     validPoseCount{0};
 
 	// poses classes we saw for this frame
 	std::string poseClasses;
@@ -56,6 +58,7 @@ public:
 	char deviceClasses[vr::k_unMaxTrackedDeviceCount];
 
 	RenderGraph::BufferNode *pControllerVertBuffer{nullptr};
+	RenderGraph::BufferNode *pMatDataNode{nullptr};
 
 	struct
 	{
@@ -70,5 +73,6 @@ public:
 	{
 		bool   useSwapchainImage{false};
 		String imagePath{"imgui/output"};
+		String gbufferPath{"gbuffer"};
 	} settings;
 };
