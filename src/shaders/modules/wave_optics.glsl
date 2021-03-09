@@ -240,10 +240,10 @@ void init_spectral_settings(uint             px_seed,
 	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
 
-float apply_complex_sample(vec2 new, inout vec4 cx)
+float apply_complex_sample(vec2 newValue, inout vec4 cx)
 {
-	new = (cx.rg * cx.a + new.rg) / (cx.a + 1.f);
-	cx = vec4(new, cx.b, cx.a + 1.f);
+	newValue = (cx.rg * cx.a + newValue.rg) / (cx.a + 1.f);
+	cx = vec4(newValue, cx.b, cx.a + 1.f);
 
 	// bool bin_finished = settings.light.phase_samples == 0;
 	// if (!bin_finished &&
@@ -253,7 +253,7 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	// 				coord,
 	// 				vec4(vec2(0), oldCx.b + 1, 0));
 	// }
-	return dot(new, new);
+	return dot(newValue, newValue);
 }
 
 vec2 free_space_propagation(vec3 light_holo, float lambda)

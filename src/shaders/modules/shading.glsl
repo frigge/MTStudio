@@ -119,6 +119,13 @@ vec3 polarToTangent(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
 	return vec3(sinTheta * cosPhi, cosTheta, sinTheta * sinPhi);
 }
 
+mat3 get_tangent_space(vec3 tangent, vec3 n)
+{
+	vec3 bitangent = normalize(cross(tangent, n));
+	mat3 tangentTrans = mat3(tangent, -bitangent, n);
+	return tangentTrans;
+}
+
 vec3 cosineHemisphere(vec3 orientation, vec3 eye, vec2 xi)
 {
 	float phi      = 2 * PI * xi.x;

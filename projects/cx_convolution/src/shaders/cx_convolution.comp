@@ -4,6 +4,7 @@
 layout (local_size_x = 64) in;
 
 #include "modules/wave_optics.glsl"
+#include "modules/shading.glsl"
 layout(binding = 0) uniform CommonState
 {
 	ivec2 size;
@@ -53,34 +54,90 @@ float intersect_plane(Ray r, Plane p)
 	return (dot(r.o, p.n) + dot(p.p, p.n)) / dot(r.dir, p.n);
 }
 
-void test_subdivision(ivec2 coord, vec2 uv)
+vec2 sampling_bounds(vec2 tuv, vec2 scale)
 {
-	ivec2 tiling = ivec2(4);
+	vec2 bounds_uv = tuv * scale;
+	return bounds_uv - (scale - vec2(1)) * 0.5f;
+}
+
+float normal_mask(vec2 uv)
+{
+	if (uv.x > 1.f || uv.x < 0.f || uv.y > 1.f || uv.y < 0.f)
+		return 0;
+	else
+		return 1;
+}
+
+vec3 hemisphere_subdiv(in ivec2 coord,
+                       in vec2  uv,
+                       in ivec2 size,
+                       in ivec2 tiling,
+					   in vec2 scale,
+                       out vec3 tile_center)
+{
 	vec2 tuv = tile_uv(uv, vec2(tiling));
 	ivec2 tile_idx = ivec2(uv * tiling);
-	vec2 scale = vec2(2.5f);
-	vec2 bounds_uv = tuv * scale;
-	bounds_uv -= (scale - vec2(1)) * 0.5f;
+	vec2 bounds_uv = tuv;
 
-	float bounds_mask;
-	if (bounds_uv.x > 1.f || bounds_uv.x < 0.f || bounds_uv.y > 1.f ||
-	    bounds_uv.y < 0.f)
-		bounds_mask = 0;
-	else
-		bounds_mask = 1;
+
+	tile_center = vec3((vec2(tile_idx) + vec2(0.5)) / vec2(tiling) * scale, 0);
+	float bounds_mask = normal_mask(bounds_uv);
 
 	uint  idx         = gl_GlobalInvocationID.x;
 	vec2  initialCx  = cx_texture(input_image, uv).rg;
 
-	float radius = filter_settings.receiver_scale;
+	vec2 tileSize = scale / vec2(tiling);
+
+	//minimum radius should be 0.5 * diagonal of tile
+	float radius = 0.5f * length(tileSize) * filter_settings.receiver_scale;
+
 	float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
 
-	vec3 col = randColor(uint(tile_idx.y * tiling.x + tile_idx.x));
-	// imageStore(debug, coord, vec4(col * bounds_mask, 1));
-	vec3 filter_area_mask       = col * bounds_mask * dot(initialCx, initialCx);
-	vec3 filter_hemisphere_mask = col * circle_mask;
-	vec3 out_ = mix(filter_area_mask, filter_hemisphere_mask, 0.5f);
-	imageStore(debug, coord, vec4(out_, 1));
+	//hologram plane is at z = 0 (local coords);
+	//hemispheres on top of this need to:
+	//  - have radius r (at least diagonal of tile/hogel)
+	//  - sample a square of radius s (< 1 means subsampling of hologram)
+	// => so dense UVs within each square
+
+	//this now is supposed to represent directions in a hemisphere;
+	ivec2 hemisphere_quantization = size / tiling;
+	ivec2 dir_idx = ivec2(bounds_uv * hemisphere_quantization);
+	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
+
+	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization);
+	vec3 dir = polarToTangent(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
+	uint texel_idx = dir_idx.y * (hemisphere_quantization.x * tiling.x) + dir_idx.x;
+
+	return dir * radius;
+}
+
+float input_sampling(in ivec2 coord,
+                     in vec2  uv,
+                     in ivec2 size,
+                     in ivec2 tiling,
+                     out vec3 dir,
+                     float    subsampling)
+{
+	vec2 tuv = tile_uv(uv, vec2(tiling));
+	ivec2 tile_idx = ivec2(uv * tiling);
+	// vec2 bounds_uv = (tuv / subsampling - vec2(1 - subsampling));
+	float scale = 1.f / subsampling;
+	// vec2 bounds_uv = (tuv * scale) - vec2(1.f - scale) * 0.5;
+	vec2 bounds_uv = (tuv * scale) + vec2(1.f - scale) * 0.5f;
+
+	float bounds_mask = normal_mask(bounds_uv);
+	return bounds_mask;
+
+	// uint idx       = gl_GlobalInvocationID.x;
+	// vec2 initialCx = cx_texture(input_image, uv).rg;
+
+	// float radius = filter_settings.receiver_scale;
+	// // float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
+
+	// vec3 col = randColor(uint(tile_idx.y * tiling.x + tile_idx.x));
+	// return col * bounds_mask * dot(uv, uv);
+	// // vec3 filter_area_mask       = col * bounds_mask * dot(initialCx, initialCx);
+	// // vec3 filter_hemisphere_mask = col * circle_mask;
 }
 
 void main()
@@ -94,7 +151,8 @@ void main()
 	    vec2(output_coord) / vec2(output_size);
 	ivec2 coord = ivec2(output_uv * size);
 
-	uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
+	// uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
+	uint px_seed = idx;
 	float phase_shift = 0.f;
 	float wavelength  = 0.f;
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
@@ -116,15 +174,15 @@ void main()
 	vec2 aperture_scale =
 	    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
 	//plane representation
-	vec3 destination_point = vec3((output_uv - vec2(0.5f)) * filter_settings.receiver_scale,
-	                              filter_settings.propagation_distance) * (commonState.s + 1);
+	// vec3 destination_point = vec3((output_uv - vec2(0.5f)) * filter_settings.receiver_scale,
+	//                               filter_settings.propagation_distance) * (commonState.s + 1);
 	//hemisphere representation
 	// vec3 destination_point = vec3((output_uv * 2.f - vec2(1.0f)), 0);
 	// destination_point.z    = max(0, 1 - destination_point.x * destination_point.x -
 	//                       destination_point.y * destination_point.z);
 
-	destination_point.z *= filter_settings.receiver_scale;
-	destination_point.z += filter_settings.propagation_distance;
+	// destination_point.z *= filter_settings.receiver_scale;
+	// destination_point.z += filter_settings.propagation_distance;
 
 	float max_filter_radius = filter_settings.coherence_scale * 1.f / float(commonState.s + 1);
 	float step_size = max_filter_radius / (filter_settings.kernel_size * 0.5f);
@@ -132,13 +190,21 @@ void main()
 
 	int step_offset = int(filter_settings.kernel_size * -0.5);
 
-	// vec2 cdf_min = vec2(max_filter_radius * -1);
-	// vec2 cdf_max = vec2(max_filter_radius);
-	// cdf_min += uv;
-	// cdf_max += uv;
-	// for (int i = 0; i < settings.light.wave_samples; ++i) {
-	// 	for (int y = 0; y < filter_settings.kernel_size; y++) {
-	// 		for (int x = 0; x < filter_settings.kernel_size; x++) {
+	vec3 tile_center;
+	vec3 point_on_hemisphere = hemisphere_subdiv(
+	    output_coord, uv, size, ivec2(2), aperture_scale, tile_center);
+	vec3 destination_point = tile_center + point_on_hemisphere;
+	// vec3 dbg = input_sampling(output_coord, uv, size, ivec2(4), dir, 0.4) *
+	// vec3(uv, 1);
+	imageStore(debug, coord, vec4(destination_point, 1));
+
+	vec2 cdf_min = vec2(max_filter_radius * -1);
+	vec2 cdf_max = vec2(max_filter_radius);
+	cdf_min += uv;
+	cdf_max += uv;
+	for (int i = 0; i < settings.light.wave_samples; ++i) {
+		for (int y = 0; y < filter_settings.kernel_size; y++) {
+			for (int x = 0; x < filter_settings.kernel_size; x++) {
 	// 			px_seed = int(wang_hash(uint(px_seed)));
 	// 			vec2 jitter =
 	// 			    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
@@ -174,14 +240,11 @@ void main()
 	// 			// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0, weight);
 	// 			if (any(isnan(new_value)) || any(isinf(new_value))) new_value = vec2(0);
 	// 			cx += vec4(new_value, 0, weight);
-	// 		}
-	// 	}
-	// }
+			}
+		}
+	}
 
-	test_subdivision(output_coord, uv);
-
-	// cx /= cx.a;
-	// if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);
-	// imageStore(output_image, output_coord, cx);
-	// imageStore(output_image, output_coord, vec4(uv, 0, 0));
+	cx /= cx.a;
+	if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);
+	imageStore(output_image, output_coord, cx);
 }

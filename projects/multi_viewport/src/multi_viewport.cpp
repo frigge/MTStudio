@@ -313,6 +313,8 @@ void update(App &               app,
 		}
 		ImGui::DragFloat2("Grid Size", reinterpret_cast<float*>(&genSettings.gridSize));
 		ImGui::DragFloat("FOV override", &genSettings.fovOverride, 1, 0, 179);
+		ImGui::LabelText("Viewport Res", "%ix%i px", settings.viewportSize.x, settings.viewportSize.y);
+	    ImGui::Separator();
 	}
     ImGui::End();
 

@@ -74,6 +74,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("kernel settings")) {
 		app.reset |= ImGui::DragInt(
 		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
@@ -87,7 +88,7 @@ void update(App &               app,
 		                              0.f,
 		                              1000.f);
 		app.reset |= ImGui::DragFloat(
-		    "Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);
+		    "Receiver Scale", &settings.receiver_scale, 0.01f, 1.f, 10.f);
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 	}
@@ -117,5 +118,6 @@ void update(App &               app,
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
+	ImGui::End();
 }
 }

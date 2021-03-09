@@ -22,8 +22,8 @@
 		storageimages = aperture_cx:compute;
 
 [Image:debug]
-	format                       = rgba32;
-	inherit_swapchain_resolution = true;
+	size   = 1024 1024;
+	format = rgba32;
 
 [DescriptorSet:debug]
 	storageimages = debug:compute;
@@ -86,3 +86,6 @@
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
 	final_pass = tonemapping/compute/rp;
+
+[DescriptorSet:output_imgui_fonts]
+	textures = imgui/fonts:allgraphics;
