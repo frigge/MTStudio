@@ -8,5 +8,6 @@ lib/glfw/
 *.vscode/
 *~
 
+*.json
 *.bat
 *.spv
