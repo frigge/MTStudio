@@ -68,29 +68,35 @@ float normal_mask(vec2 uv)
 		return 1;
 }
 
-vec3 hemisphere_subdiv(in ivec2 coord, in vec2 uv, in ivec2 size, in ivec2 tiling, out vec3 dir)
+vec3 hemisphere_subdiv(in ivec2 coord,
+                       in vec2  uv,
+                       in ivec2 size,
+                       in ivec2 tiling,
+					   in vec2 scale,
+                       out vec3 tile_center)
 {
 	vec2 tuv = tile_uv(uv, vec2(tiling));
 	ivec2 tile_idx = ivec2(uv * tiling);
 	vec2 bounds_uv = tuv;
 
+
+	tile_center = vec3((vec2(tile_idx) + vec2(0.5)) / vec2(tiling) * scale, 0);
 	float bounds_mask = normal_mask(bounds_uv);
 
 	uint  idx         = gl_GlobalInvocationID.x;
 	vec2  initialCx  = cx_texture(input_image, uv).rg;
 
-	float radius = filter_settings.receiver_scale;
+	vec2 tileSize = scale / vec2(tiling);
+
+	//minimum radius should be 0.5 * diagonal of tile
+	float radius = 0.5f * length(tileSize) * filter_settings.receiver_scale;
+
 	float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
 
-	// vec3 col = randColor(uint(tile_idx.y * tiling.x + tile_idx.x));
-	// imageStore(debug, coord, vec4(col * bounds_mask, 1));
-	// vec3 filter_area_mask       = col * bounds_mask * dot(initialCx, initialCx);
-	// vec3 filter_hemisphere_mask = col * circle_mask;
-
-	//hologram plane is at z = 0;
+	//hologram plane is at z = 0 (local coords);
 	//hemispheres on top of this need to:
-	//  - have radius r
-	//  - sample a square of radius s
+	//  - have radius r (at least diagonal of tile/hogel)
+	//  - sample a square of radius s (< 1 means subsampling of hologram)
 	// => so dense UVs within each square
 
 	//this now is supposed to represent directions in a hemisphere;
@@ -99,7 +105,7 @@ vec3 hemisphere_subdiv(in ivec2 coord, in vec2 uv, in ivec2 size, in ivec2 tilin
 	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
 
 	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization);
-	dir = polarToTangent(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
+	vec3 dir = polarToTangent(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
 	uint texel_idx = dir_idx.y * (hemisphere_quantization.x * tiling.x) + dir_idx.x;
 
 	return dir * radius;
@@ -145,7 +151,8 @@ void main()
 	    vec2(output_coord) / vec2(output_size);
 	ivec2 coord = ivec2(output_uv * size);
 
-	uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
+	// uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
+	uint px_seed = idx;
 	float phase_shift = 0.f;
 	float wavelength  = 0.f;
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
@@ -183,19 +190,21 @@ void main()
 
 	int step_offset = int(filter_settings.kernel_size * -0.5);
 
-	vec3 dir;
-	vec3 point_on_hemisphere = hemisphere_subdiv(output_coord, uv, size, ivec2(4), dir);
-	vec3 destination_point = point_on_hemisphere;
-	// vec3 dbg = input_sampling(output_coord, uv, size, ivec2(4), dir, 0.4) * vec3(uv, 1);
+	vec3 tile_center;
+	vec3 point_on_hemisphere = hemisphere_subdiv(
+	    output_coord, uv, size, ivec2(2), aperture_scale, tile_center);
+	vec3 destination_point = tile_center + point_on_hemisphere;
+	// vec3 dbg = input_sampling(output_coord, uv, size, ivec2(4), dir, 0.4) *
+	// vec3(uv, 1);
 	imageStore(debug, coord, vec4(destination_point, 1));
 
-	// vec2 cdf_min = vec2(max_filter_radius * -1);
-	// vec2 cdf_max = vec2(max_filter_radius);
-	// cdf_min += uv;
-	// cdf_max += uv;
-	// for (int i = 0; i < settings.light.wave_samples; ++i) {
-	// 	for (int y = 0; y < filter_settings.kernel_size; y++) {
-	// 		for (int x = 0; x < filter_settings.kernel_size; x++) {
+	vec2 cdf_min = vec2(max_filter_radius * -1);
+	vec2 cdf_max = vec2(max_filter_radius);
+	cdf_min += uv;
+	cdf_max += uv;
+	for (int i = 0; i < settings.light.wave_samples; ++i) {
+		for (int y = 0; y < filter_settings.kernel_size; y++) {
+			for (int x = 0; x < filter_settings.kernel_size; x++) {
 	// 			px_seed = int(wang_hash(uint(px_seed)));
 	// 			vec2 jitter =
 	// 			    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
@@ -231,12 +240,11 @@ void main()
 	// 			// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0, weight);
 	// 			if (any(isnan(new_value)) || any(isinf(new_value))) new_value = vec2(0);
 	// 			cx += vec4(new_value, 0, weight);
-	// 		}
-	// 	}
-	// }
+			}
+		}
+	}
 
-	// cx /= cx.a;
-	// if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);
-	// imageStore(output_image, output_coord, cx);
-	// imageStore(output_image, output_coord, vec4(uv, 0, 0));
+	cx /= cx.a;
+	if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);
+	imageStore(output_image, output_coord, cx);
 }
