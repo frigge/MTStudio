@@ -20,7 +20,7 @@
 		inherit_swapchain_resolution = false;
 		format                       = rgba32;
 		transfer_source         	 = true;
-		size                         = 8192 8192;
+		size                         = 1024 1024;
 
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
@@ -37,7 +37,7 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source         	 = true;
-		size                         = 8192 8192;
+		size                         = 1024 1024;
 
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
@@ -68,14 +68,14 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 8192 8192;
+		size                         = 1024 1024;
 		format                       = r32;
 
 	[Image:amplitude]
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 8192 8192;
+		size                         = 1024 1024;
 		format                       = r32;
 
 
@@ -115,5 +115,5 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 8192 8192;
+		size                         = 1024 1024;
 		format                       = rgba32;

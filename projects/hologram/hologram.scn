@@ -14,8 +14,8 @@
 
 #object loading
 [Camera]
-	position = 0 0.0265 0.08;
-	center   = 0 0.0265 0;
+	position = 0 0.031 0.08;
+	center   = 0 0.031 0;
 	near     = 0.01;
 	far      = 10;
 	speed    = 5;
@@ -27,8 +27,8 @@
 
 [Scene:hologram]
 	# The bunny has holes and has too many triangles (or holes?) to be validated with openholo
-	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
-	# geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit.obj;
+	# geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
+	geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
 	recenter = true;
 
 [MultiViewport]
