@@ -204,14 +204,15 @@ void load_scene(Scene &             scene,
                 Renderer &          renderer,
                 const char *        assetNodeName,
                 const String &      filename,
-                bool                renormalize_origins)
+                bool                renormalize_origins,
+                float               scale = 1.0)
 {
 	String str;
 	str.format("%s/%s", scene.modulePath.begin(), assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
 	if (!filename.empty())
 		assetNode.objects =
-		    geometryloader::load(filename.begin(), false, renormalize_origins);
+		    geometryloader::load(filename.begin(), false, renormalize_origins, scale);
 
 	if (assetNode.objects.meshData.perVertex.positions.empty()) {
 		printf("WARNING: geometry file %s is empty or wasn't loaded\n",
@@ -352,20 +353,26 @@ void init(App &               app,
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
+	PointLight light;
+	bool has_light = false;
 
-	for (auto node : cfg.nodes) {
+	for (auto const& node : cfg.nodes) {
 		String geometryFile;
 		bool   recenter = false;
+		float scale = 1.0f;
 		if (node.type_string == "Scene") {
 			sceneIdx = app.scenes.list.size();
 			app.scenes.insert(node.name, Scene());
 			auto &scene      = app.scenes.sub(sceneIdx);
 			scene.modulePath = "scene_geometry";
 
-			for (auto kv : node.settings) {
+			for (auto const& kv : node.settings) {
 				if (kv.key == "geometry") { geometryFile = kv.value; }
 				if (kv.key == "recenter") {
 					recenter = cfg::parse_bool(kv.value);
+				}
+				if(kv.key == "scale") {
+                    scale = cfg::parse_float(kv.value);
 				}
 				if (kv.key == "asset_modulepath") {
 					scene.modulePath = kv.value;
@@ -377,7 +384,34 @@ void init(App &               app,
 				           renderer,
 				           "scene",
 				           geometryFile,
-				           recenter);
+				           recenter,
+				           scale);
+		}
+		else if (node.type_string == "PointLight") {
+			has_light = true;
+			glm::vec3 pos{0};
+			glm::vec3 color{0};
+			for (auto kv : node.settings){
+				if(kv.key == "position"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						pos[i] = cfg::parse_float(token.str);
+					}
+				}
+				else if(kv.key == "color"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						color[i] = cfg::parse_float(token.str);
+					}
+				}
+			}
+			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -442,9 +476,11 @@ void init(App &               app,
 		}
 	}
 
-	auto &scene = app.scenes.sub(sceneIdx);
+	auto 	 &scene   = app.scenes.sub(sceneIdx);
 	scene.camIdx = app.cameras.size();
 	add_camera(app, scene, cam, camTrans);
+	if(has_light)
+		add_point_light(app, scene, graph, renderer, light);
 }
 
 void update(App &               app,

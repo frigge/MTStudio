@@ -4,17 +4,19 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-namespace {
-	struct GaborSettings
-	{
-	    uint32_t kernel_size          = 4;
-	    uint32_t max_steps            = 1;
-	    float    coherence_scale      = 1.f;
-	    float    propagation_distance = 1.f;
-	    float    receiver_scale       = 1.f;
-	    float    jitter_radius        = 1.f;
-    } settings;
-    }  // namespace
+namespace
+{
+struct GaborSettings
+{
+	uint32_t kernel_size          = 4;
+	uint32_t max_steps            = 1;
+	float    coherence_scale      = 1.f;
+	float    propagation_distance = 1.f;
+	float    receiver_scale       = 1.f;
+	float    jitter_radius        = 1.f;
+} settings;
+
+}  // namespace
 
 void init_gabor_kernel_test(App &               app,
                             GLFWwindow *        window,
@@ -26,40 +28,21 @@ void init_gabor_kernel_test(App &               app,
 
 	gaborSettingsNode.size = sizeof(settings);
 	auto &scene = app.scenes.sub(app.active_scene);
-	// uint32_t lightIdx = scene.objects.size();
-	// add_point_light(app,
-	//                 scene,
-	//                 graph,
-	//                 renderer,
-	//                 PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	// app.commonGPUState.current_selection = lightIdx;
 
 	auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 	auto &dNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
 	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[3].idx];
 	auto &imgNode = graph.imageNodes[imgMeta.imageIdx];
 
-	uint32_t w = imgNode.width >> 1;
-	uint32_t h = imgNode.height >> 1;
+	uint32_t w = imgNode.width >> imgMeta.baseMipLevel;
+	uint32_t h = imgNode.height >> imgMeta.baseMipLevel;
 
 	pNode.compute_threads = w * h + 64;
 
-	uint32_t threads = w * h * 4;
-	threads *= 4;
-	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads = threads + 64;
-
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app]() {
-			 if (ImGui::CollapsingHeader("kernel settings")) {
-				 app.reset |= ImGui::DragInt("Kernel Size", (int*)&settings.kernel_size, 1, 1, 32);
-				 app.reset |= ImGui::DragFloat("Coherence Scale", &settings.coherence_scale, 0.01, 0.01f, 100.f);
-				 app.reset |= ImGui::DragInt("Max Steps Size", (int*)&settings.max_steps, 1, 1, 32);
-				 app.reset |= ImGui::DragFloat("Propagation Distance", &settings.propagation_distance, 0.01f, 0.f, 1000.f);
-				 app.reset |= ImGui::DragFloat("Receiver Scale", &settings.receiver_scale, 0.01f, 0.f, 1000.f);
-				 app.reset |= ImGui::DragFloat("Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
-			 }
-			 return true;
-		 }, GuiCallbackType::PROPERTIES});
+	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads =
+	    imgNode.width * imgNode.height + 64;
+	graph.getPipelineNode("init/pipe").compute_threads =
+	    imgNode.width * imgNode.height + 64;
 }
 
 extern "C" {
@@ -91,6 +74,25 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("kernel settings")) {
+		app.reset |= ImGui::DragInt(
+		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
+		app.reset |= ImGui::DragFloat(
+		    "Coherence Scale", &settings.coherence_scale, 0.01, 0.01f, 100.f);
+		app.reset |= ImGui::DragInt(
+		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
+		app.reset |= ImGui::DragFloat("Propagation Distance",
+		                              &settings.propagation_distance,
+		                              0.01f,
+		                              0.f,
+		                              1000.f);
+		app.reset |= ImGui::DragFloat(
+		    "Receiver Scale", &settings.receiver_scale, 0.01f, 1.f, 10.f);
+		app.reset |= ImGui::DragFloat(
+		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
+	}
+
 	auto s = app.commonGPUState.s;
 	// bool enabled_changed = RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
 	bool enabled_changed = RenderGraph::enable_renderpass(
@@ -116,5 +118,6 @@ void update(App &               app,
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
+	ImGui::End();
 }
 }

@@ -10,7 +10,8 @@ const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
 const int RANDOM_APERTURE_POS_Y   = 2;
 const int RANDOM_WAVELENGTH_THETA = 3;
-const int RANDOM_WAVELENGTH_PHI   = 4; const int N_RANDOM_DIMENSIONS     = 5;
+const int RANDOM_WAVELENGTH_PHI   = 4; 
+const int N_RANDOM_DIMENSIONS     = 5;
 
 const int RANDOM_PHASE            = 0;
 const int RANDOM_PHASE_PIXEL_X    = 1;
@@ -239,10 +240,10 @@ void init_spectral_settings(uint             px_seed,
 	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
 
-float apply_complex_sample(vec2 new, inout vec4 cx)
+float apply_complex_sample(vec2 newValue, inout vec4 cx)
 {
-	new = (cx.rg * cx.a + new.rg) / (cx.a + 1.f);
-	cx = vec4(new, cx.b, cx.a + 1.f);
+	newValue = (cx.rg * cx.a + newValue.rg) / (cx.a + 1.f);
+	cx = vec4(newValue, cx.b, cx.a + 1.f);
 
 	// bool bin_finished = settings.light.phase_samples == 0;
 	// if (!bin_finished &&
@@ -252,7 +253,34 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	// 				coord,
 	// 				vec4(vec2(0), oldCx.b + 1, 0));
 	// }
-	return dot(new, new);
+	return dot(newValue, newValue);
+}
+
+vec2 free_space_propagation(vec3 light_holo, float lambda)
+{
+	float l1 = length(light_holo);
+	return cx_exp(l1 * 2 * PI /lambda) / l1;
+}
+
+vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
+	// positive sign because of faceforward obj_light
+	// not sure, if the normal vector shouldn't be the constant aperture normal in this case
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2);
+}
+
+vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// TODO: not sure about the formula, need to derive it like in fowles (principles of modern optics)
+	// TODO: multiplication with aperture (== gbuffer) area for correct integral
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * max(0, dot(normal, normalize(obj_holo))) / (l1 * l2);
 }
 
 #endif // WAVE_OPTICS_MODULE

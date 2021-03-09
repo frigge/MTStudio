@@ -14,13 +14,20 @@ option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
 if (WIN32)
-	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
-	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
-	include_directories(${GLFW_INCLUDE_DIR})
-	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
-	link_directories(${GLFW_LIBRARIES_PATH})
-	SET(GLFW_LIBRARIES glfw3dll)
-	
+  # Play nice, and ask for glfw first
+  find_package(glfw3 CONFIG QUIET)
+
+  if (NOT ${glfw3_FOUND})
+    SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
+    SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
+    include_directories(${GLFW_INCLUDE_DIR})
+    SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
+    link_directories(${GLFW_LIBRARIES_PATH})
+    SET(GLFW_LIBRARIES glfw3dll)
+  else()
+    set(GLFW_LIBRARIES glfw)
+  endif()
+
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
 	set(GLFW_LIBRARIES glfw)
@@ -28,32 +35,6 @@ endif()
 
 include_directories(${GLFW_INCLUDE_DIR})
 link_directories(${GLFW_LIBRARIES_PATH})
-
-
-if (WIN32)
-	set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
-	SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
-	
-	set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
-	
-	set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
-	set(ASSIMP_IRRXML_NAME IrrXML.lib)
-	set(ASSIMP_ZLIB_NAME zlibstatic)
-
-	set(ASSIMP_LIBRARIES
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
-	
-elseif(UNIX)
-	find_package(assimp REQUIRED)
-endif(WIN32)
-
-include_directories(${ASSIMP_INCLUDE_DIR})
-link_directories(${ASSIMP_LIBRARY_DIRS})
 
 if (LINUX)
 	set(ADDITIONAL_LINUX_LIBS
@@ -96,6 +77,7 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/alpha_over.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/cx_to_phase_amplitude.comp
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
@@ -170,12 +152,7 @@ endfunction()
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
 set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  message("Debug Build")
-  add_definitions("-O0 -DDEBUG")
-endif()
-
+set(CMAKE_CXX_FLAGS_DEBUG "-O0 -DDEBUG")
 
 if (WIN32)
 	add_definitions(-DNOMINMAX -DWIN32_LEAN_AND_MEAN /MP)
@@ -226,6 +203,17 @@ else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
 
+# this should probably be a cmake option at some point
+if(WIN32)
+  set(mt_modules ${CMAKE_CURRENT_BINARY_DIR}/modules/)
+  macro(to_define_win_path InputPath ResultingPath)
+    string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
+  endmacro()
+  to_define_win_path(${mt_modules} mt_modules)
+  message(STATUS "Setting MT_MODULE_DIR to "${mt_modules})
+  target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
+endif()
+
 add_executable(mtstudio src/main.cpp ${shaders})
 add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
@@ -245,7 +233,7 @@ if (UNIX)
 endif()
 
 target_link_libraries(mtstudio_core PUBLIC
-  ${ASSIMP_LIBRARIES}
+  ${Vulkan_LIBRARIES}
   vkr
   ${THREAD}
   ${GLFW_LIBRARIES})

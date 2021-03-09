@@ -15,7 +15,7 @@ struct
 } settings;
 }  // namespace
 
-void init_hologram_pdf(App &               app,
+void init_hologram(App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer)
 {
@@ -30,6 +30,12 @@ void init_hologram_pdf(App &               app,
 
 	hologramPDFImageNode.width  = w;
 	hologramPDFImageNode.height = h;
+
+	// set correct number of threads for the whole hologram
+	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
+	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
+	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
+	graph.getPipelineNode("tonemapping/pipe").compute_threads = w * h;
 }
 
 extern "C" {
@@ -50,69 +56,51 @@ void init(App &               app,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
-
 {
-	auto &scene = app.scenes.get("hologram");
-	add_point_light(app,
-	                scene,
-	                graph,
-	                renderer,
-	                PointLight{glm::vec4(0.f, 0.f, 0.4f, 1.f), glm::vec4(1)});
-	init_hologram_pdf(app, graph, renderer);
-	// TODO change this, just a test
+	init_hologram(app, graph, renderer);
+	// TODO: change this, just a test
 	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
 
 	gbufferRPNode.inherit_swapchain_resolution = false;
+	gbufferRPNode.width  = 256;
+	gbufferRPNode.height = 256;
 
-	cfg::KeyValuePair *view_res = nullptr;
-	cfg::KeyValuePair *view_count = nullptr;
+	glm::ivec2 count(4);
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "MultiViewport") {
 			for (auto &kv : node.settings) {
 				kv.value_parser.str = kv.value;
+
 				if (kv.key == "viewport_resolution") {
-					view_res = &kv;
-				}
-				else if (kv.key == "num_viewports") {
-					view_count = &kv;
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					gbufferRPNode.width =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number)
+						gbufferRPNode.height = gbufferRPNode.width;
+					else
+						gbufferRPNode.height = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
+				} else if (kv.key == "num_viewports") {
+					cfg::assert_token_type(
+					    kv.value_parser,
+					    cfg::peek_next_token(kv.value_parser),
+					    cfg::Token::Type::Number);
+					count.x =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
+
+					if (cfg::peek_next_token(kv.value_parser).type !=
+					    cfg::Token::Type::Number)
+						count.y = count.x;
+					else
+						count.y = cfg::parse_int(
+						    parse_next_token(kv.value_parser).str);
 				}
 			}
-		}
-	}
-
-	gbufferRPNode.width  = 256;
-	gbufferRPNode.height = 256;
-	glm::ivec2 count(4);
-
-	if (view_res) {
-		cfg::assert_token_type(view_res->value_parser,
-		                       cfg::peek_next_token(view_res->value_parser),
-		                       cfg::Token::Type::Number);
-		gbufferRPNode.width =
-		    cfg::parse_int(parse_next_token(view_res->value_parser).str);
-
-		if (cfg::peek_next_token(view_res->value_parser).type !=
-		    cfg::Token::Type::Number) {
-			gbufferRPNode.height = gbufferRPNode.width;
-		} else {
-			gbufferRPNode.height =
-			    cfg::parse_int(parse_next_token(view_res->value_parser).str);
-		}
-	}
-
-	if (view_count) {
-		cfg::assert_token_type(view_count->value_parser,
-		                       cfg::peek_next_token(view_count->value_parser),
-		                       cfg::Token::Type::Number);
-		count.x =
-		    cfg::parse_int(parse_next_token(view_count->value_parser).str);
-
-		if (cfg::peek_next_token(view_count->value_parser).type !=
-		    cfg::Token::Type::Number) {
-			count.y = count.x;
-		} else {
-			count.y =
-			    cfg::parse_int(parse_next_token(view_count->value_parser).str);
 		}
 	}
 

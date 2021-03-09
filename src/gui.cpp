@@ -308,10 +308,19 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			exportHoloFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-				// auto buffer = downloadImage<float>(renderer, img);
-				// writeImage(filename.begin(), buffer, img.width, img.height);
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+
+				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 			}
-			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+			else if(img.format == vk::Format::eR32Sfloat) {
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth);
+                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+                writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
+			}
+			else if (img.format == vk::Format::eR8G8B8A8Unorm) {
 				Array<uint32_t> buffer;
 				buffer.resize(img.width * img.height * img.depth * 4);
 				downloadImage(renderer,
@@ -1079,6 +1088,42 @@ void gui_update(App &               app,
 void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	initImGui(window, graph, renderer);
+
+    ImGui::StyleColorsDark();
+
+	ImGuiStyle &style = ImGui::GetStyle();
+	style.WindowRounding = 0.0f;
+	ImVec4 *colors                      = style.Colors;
+
+	ImGuiIO &io = ImGui::GetIO();
+	io.FontGlobalScale = 0.5;
+
+	colors[ImGuiCol_Border]             = ImVec4(0.14f, 0.14f, 0.14f, 0.50f);
+	colors[ImGuiCol_ButtonActive]       = ImVec4(1.00f, 0.00f, 1.00f, 1.00f);
+	colors[ImGuiCol_ButtonHovered]      = ImVec4(0.80f, 0.36f, 0.89f, 1.00f);
+	colors[ImGuiCol_Button]             = ImVec4(0.47f, 0.47f, 0.47f, 0.40f);
+	colors[ImGuiCol_CheckMark]          = ImVec4(0.98f, 0.26f, 0.79f, 1.00f);
+	colors[ImGuiCol_FrameBgActive]      = ImVec4(0.68f, 0.70f, 0.59f, 0.67f);
+	colors[ImGuiCol_FrameBgHovered]     = ImVec4(0.61f, 0.61f, 0.61f, 0.40f);
+	colors[ImGuiCol_FrameBg]            = ImVec4(0.38f, 0.38f, 0.38f, 0.54f);
+	colors[ImGuiCol_HeaderActive]       = ImVec4(0.01f, 1.00f, 0.00f, 1.00f);
+	colors[ImGuiCol_HeaderHovered]      = ImVec4(0.48f, 0.67f, 0.34f, 0.80f);
+	colors[ImGuiCol_Header]             = ImVec4(0.19f, 0.20f, 0.17f, 0.86f);
+	colors[ImGuiCol_MenuBarBg]          = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
+	colors[ImGuiCol_ScrollbarBg]        = ImVec4(0.24f, 0.24f, 0.24f, 0.53f);
+	colors[ImGuiCol_SeparatorActive]    = ImVec4(0.31f, 0.31f, 0.31f, 0.94f);
+	colors[ImGuiCol_SeparatorHovered]   = ImVec4(0.22f, 0.22f, 0.22f, 0.78f);
+	colors[ImGuiCol_Separator]          = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
+	colors[ImGuiCol_SliderGrabActive]   = ImVec4(0.98f, 0.88f, 0.26f, 1.00f);
+	colors[ImGuiCol_SliderGrab]         = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
+	colors[ImGuiCol_TabActive]          = ImVec4(0.28f, 0.28f, 0.28f, 1.00f);
+	colors[ImGuiCol_TabHovered]         = ImVec4(0.67f, 0.67f, 0.67f, 0.80f);
+	colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.30f, 0.30f, 0.30f, 1.00f);
+	colors[ImGuiCol_TabUnfocused]       = ImVec4(0.22f, 0.22f, 0.22f, 0.97f);
+	colors[ImGuiCol_Tab]                = ImVec4(0.41f, 0.41f, 0.41f, 0.86f);
+	colors[ImGuiCol_TitleBgActive]      = ImVec4(0.36f, 0.36f, 0.36f, 1.00f);
+	colors[ImGuiCol_TitleBg]            = ImVec4(0.23f, 0.23f, 0.23f, 1.00f);
+	colors[ImGuiCol_WindowBg]           = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
 }
 
 void captureMouse(App &app, GLFWwindow *window)

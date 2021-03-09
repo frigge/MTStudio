@@ -1,6 +1,7 @@
 [Project:hologram]
 	modules     = object_loading
-	              # shader_watcher
+	              shader_watcher
+	              viewport_picker
 				  raytracing
 	              deferred_rendering
 				  multi_viewport
@@ -13,22 +14,28 @@
 
 #object loading
 [Camera]
-	position = 0.097 0.064 0.077;
-	center   = 0 0.02 0;
+	position = 0 0.0265 0.08;
+	center   = 0 0.0265 0;
 	near     = 0.01;
 	far      = 10;
 	speed    = 5;
 	res      = 1024 1024;
 
+[PointLight]
+	position = 0.05 0.0265 0.05;
+	color    = 1 1 1;
+
 [Scene:hologram]
+	# The bunny has holes and has too many triangles (or holes?) to be validated with openholo
 	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
+	# geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit.obj;
 	recenter = true;
 
 [MultiViewport]
 	gbuffer_path        = hologram/gbuffer;
-    num_viewports       = 4;
-    viewport_resolution = 256;
-	grid_size           = 0.01;
+    num_viewports       = 1;
+    viewport_resolution = 1024;
+	grid_size           = 0.0;
 
 [Aperture]
 	size                = 100000;
