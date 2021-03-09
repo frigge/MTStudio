@@ -9,8 +9,7 @@ layout(binding = 1, r32f) uniform image2D miss;
 
 layout(binding = 2, rgba32f) uniform image2D ray_origin;
 layout(binding = 3, rgba32f) uniform image2D ray_direction;
-
-layout(binding = 4, r32f) uniform image2D tmaxImage;
+layout(binding = 4, r32f) uniform image2D tmax;
 
 struct HitValue {
 	float miss;
@@ -21,16 +20,14 @@ layout(location = 0) rayPayloadNV HitValue hitValue;
 void main()
 {
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
-	Ray r = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+	const Ray r = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
 
-	uint rayFlags = gl_RayFlagsOpaqueNV;
-	uint cullMask = 0xff;
-	float tmin = 0.001;
-//	float tmax = 10000.0;
-	float tmax = imageLoad(tmaxImage, coord).r;
+	const uint rayFlags = gl_RayFlagsOpaqueNV;
+	const uint cullMask = 0xff;
+	const float tmin = 0.001;
 
 	hitValue = HitValue(0);
-	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
+	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, imageLoad(tmax, coord).r, 0);
 
 	imageStore(miss, coord, vec4(hitValue.miss));
 }

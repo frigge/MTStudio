@@ -3,7 +3,7 @@
 
 layout (local_size_x = 64) in;
 
-#define COMMON_INPUTS_BINDING_OFFSET 9
+#define COMMON_INPUTS_BINDING_OFFSET 11
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/common_inputs.glsl"
@@ -15,17 +15,19 @@ layout(binding = 2, rg16f) uniform image2D uv;
 layout(binding = 3, r32f) uniform image2D depthImage;
 layout(binding = 4, rgba32f) uniform image2D ray_origin;
 layout(binding = 5, rgba32f) uniform image2D ray_direction;
-layout(binding = 6, r32f) uniform image2D tmax;
-layout(binding = 7, rgba32f) uniform image2D transmissonImage;
+layout(binding = 6, rgba32f) uniform image2D shadow_origin;
+layout(binding = 7, rgba32f) uniform image2D shadow_direction;
+layout(binding = 8, r32f) uniform image2D tmax;
+layout(binding = 9, rgba32f) uniform image2D transmissonImage;
 
-layout(binding = 8) uniform Settings {
+layout(binding = 10) uniform Settings {
 	vec4 light1_pos;
 	vec4 light1_color;
 	vec4 light2_pos;
 	vec4 light2_color;
 } settings;
 
-layout(binding = 11) buffer Lights {
+layout(binding = 13) buffer Lights {
 	PointLight lights[];
 };
 
@@ -67,7 +69,7 @@ void main()
 	vec4 transmisson = 1 / pow(light_distance, 2) * max(light_angle, 0) * light_color * color;
 
 	imageStore(transmissonImage, ivec2(coord), transmisson);
-	imageStore(ray_origin, ivec2(coord), vec4(hitPoint, 1));
-	imageStore(ray_direction, ivec2(coord), vec4(normalize(light_directon), 1));
+	imageStore(shadow_origin, ivec2(coord), vec4(hitPoint, 1));
+	imageStore(shadow_direction, ivec2(coord), vec4(normalize(light_directon), 1));
 	imageStore(tmax, ivec2(coord), vec4(light_distance - bias));
 }

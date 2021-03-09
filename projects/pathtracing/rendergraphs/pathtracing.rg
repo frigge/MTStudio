@@ -1,7 +1,9 @@
 [Module:scene_geometry] path = modules/geometry.rg;
 
-[Module:hits] path = modules/rt_hits.rg;
-[Module:rays] path = modules/rt_rays.rg;
+[Module:rt_hits] path = modules/rt_hits.rg;
+[Module:rt_rays] path = modules/rt_rays.rg;
+[Module:sd_hits] path = modules/sd_hits.rg;
+[Module:sd_rays] path = modules/sd_rays.rg;
 
 [Buffer:lights] hostvisible = true;
 [Buffer:settings] hostvisible = true;
@@ -22,14 +24,14 @@
 
 	[DescriptorSet:ray_generation/desc]
 		ubos          = scene_geometry/vp:compute;
-		storageimages = rays/origin:compute
-		                rays/direction:compute;
+		storageimages = rt_rays/origin:compute
+		                rt_rays/direction:compute;
 
 [Module:raytracing] path = modules/raytracing.rg;
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
-	hits         = hits;
-	rays         = rays;
+	hits         = rt_hits;
+	rays         = rt_rays;
 
 
 [Module:shadow_rays] path = modules/compute.rg;
@@ -37,14 +39,16 @@
 	dependency = raytracing/rp;
 
 	[DescriptorSet:shadow_rays/desc]
-		storageimages          = hits/normal:compute
-		                         hits/tangent:compute
-		                         hits/uv:compute
-		                         hits/depth:compute
-		                         rays/origin:compute
-		                         rays/direction:compute
-		                         rays/tmax:compute
-		                         transmission:compute;
+		storageimages = rt_hits/normal:compute
+		                rt_hits/tangent:compute
+		                rt_hits/uv:compute
+		                rt_hits/depth:compute
+		                rt_rays/origin:compute
+		                rt_rays/direction:compute
+		                sd_rays/origin:compute
+		                sd_rays/direction:compute
+		                sd_rays/tmax:compute
+		                transmission:compute;
 		ubos = settings:compute
 		       scene_geometry/vp:compute
 		       common_state:compute;
@@ -53,8 +57,8 @@
 [Module:shadow_trace] path = modules/shadow.rg;
 	dependency   = shadow_rays/rp;
 	scene_module = scene_geometry;
-	hits         = hits;
-	rays         = rays;
+	hits         = sd_hits;
+	rays         = sd_rays;
 
 
 [Module:lighting] path = modules/compute.rg;
@@ -63,7 +67,7 @@
 
 	[DescriptorSet:lighting/desc]
 	storageimages = transmission:compute
-	                hits/miss:compute;
+	                sd_hits/miss:compute;
 
 
 [Module:gbuffer] path = modules/gbuffer.rg;
