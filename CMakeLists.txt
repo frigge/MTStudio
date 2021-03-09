@@ -210,7 +210,7 @@ if(WIN32)
     string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
   endmacro()
   to_define_win_path(${mt_modules} mt_modules)
-  message(STATUS "Setting MT_MODULE_DIR to "${mt_modules})
+  message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
   target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
 endif()
 

@@ -1,0 +1,41 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#define FLT_MAX 3.402823466e+38
+#define FLT_MIN 1.175494351e-38
+
+layout (local_size_x = 64) in;
+
+// Determines the target level
+layout (push_constant) uniform Settings {
+	uint levelIdx;
+	// 0 = sum
+	// 1 = min
+	// 2 = max
+	uint operation;
+};
+
+layout (binding = 0, r32f) uniform image2D input_images[64];
+
+void main() {
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(input_images[levelIdx]).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	float accum = 0;
+	/*if(operation == 0) 		accum = 0;
+	else */if(operation == 1) accum = FLT_MAX;
+	else if(operation == 2) accum = FLT_MIN;
+
+	for(int x = 0; x < 2; ++x)
+	for(int y = 0; y < 2; ++y) {
+		float sampleBelow = imageLoad(input_images[levelIdx - 1], coord * 2 + ivec2(x,y)).r;
+		switch(operation) {
+			case 0: accum += sampleBelow; break;
+			case 1: accum = min(accum, sampleBelow); break;
+			case 2: accum = max(accum, sampleBelow); break;
+		}
+	}
+	imageStore(input_images[levelIdx], coord, vec4(accum));
+
+}
