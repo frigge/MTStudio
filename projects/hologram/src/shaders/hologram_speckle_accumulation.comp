@@ -89,6 +89,7 @@ void main()
 	vec3 light_holo = hologram_p - point_light.pos.xyz;
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
+	// TODO: move to it's own pass to save some time
 	vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
