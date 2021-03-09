@@ -53,7 +53,7 @@ void update(App &               app,
 	std::memcpy(mapper.data, &settings, sizeof(Settings));
 	
 	ImGui::Begin("Properties");
-	if (ImGui::CollapsingHeader("Bla")) {
+	if (ImGui::CollapsingHeader("Placeholder Lights")) {
 		app.reset |= ImGui::ColorEdit4("Position1", (float *)&settings.light1_pos, ImGuiColorEditFlags_Float);
 		app.reset |= ImGui::ColorEdit4("Color1", (float *)&settings.light1_color, ImGuiColorEditFlags_Float);
 		app.reset |= ImGui::ColorEdit4("Position2", (float *)&settings.light2_pos, ImGuiColorEditFlags_Float);

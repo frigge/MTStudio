@@ -82,7 +82,7 @@
 		path = shaders/gbuffer_no_textures.frag.spv;
 
 
-[Module:output] path = modules/accumulation_tonemapping.rg;
+[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 	render_after   = lighting/rp gbuffer/gbuffer;
 	input_radiance = transmission;
 	output         = imgui/output;
@@ -91,4 +91,4 @@
 	scene_module   = scene_geometry;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = output/overlay/rp;
+	final_pass = accumulation_tonemapping/overlay/rp;
