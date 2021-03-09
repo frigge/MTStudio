@@ -56,9 +56,9 @@ void main()
 	vec2 uv = vec2(coord) / vec2(size);
 
 	// TODO: Recheck the seed, can't shake the feeling something is fishy there
-	uint i = commonState.s;
+	// uint i = commonState.s;
 	// uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
-	uint px_seed = i;
+	uint px_seed = commonState.s;
 
 	float phase_shift;
 	float wavelength;
@@ -70,16 +70,9 @@ void main()
 		oldCx = imageLoad(speckle_accumulation, coord);
 
 	PointLight point_light = lights[0];
-	init_spectral_settings(px_seed,
-	                       coord,
-	                       size,
-	                       oldCx,
-	                       settings.light,
-						   spectral_lights[0],
-	                       point_light,
-	                       phase_bin,
-	                       phase_shift,
-	                       wavelength);
+	init_spectral_settings(px_seed, coord, size, oldCx, 
+						   settings.light, spectral_lights[0], point_light, 
+						   phase_bin, phase_shift, wavelength);
 
 	float wavelength_scale = 1e-6f; // 1.f / pow(10, 6);
 	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
@@ -96,7 +89,6 @@ void main()
 	vec3 light_holo = hologram_p - point_light.pos.xyz;
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
-	// TODO: consider source intensity
 	vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
@@ -104,8 +96,6 @@ void main()
 		px_seed = px_seed % settings.n_hologram_points;
 
 	vec2 sample_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-	if (bool(hologram_settings.importance_sampling))
-		sample_pos = importance_sample(aperture_cdf_image, sample_pos).xy;
 
 	vec4 p = texture(position, sample_pos);
 	if (p.a > 0)
