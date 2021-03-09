@@ -28,7 +28,7 @@
 	dependency    = hologram_geometry_pdf/rp;
 
 [Module:speckle] path = modules/compute.rg;
-	shaderpath = shaders/speckle_aperture.comp.spv;
+	shaderpath = shaders/speckle_accumulation.comp.spv;
 	dependency = compute_hologram_geometry_cdf/cdf_v/rp;
 
 	[DescriptorSet:speckle/desc]
@@ -38,8 +38,9 @@
 		storagebuffers = $lights:compute
 		                 $spectral_settings/spectral_lights:compute
 						 $spectral_settings/aperture_settings:compute; #5
-		storageimages  = gbuffer/position:compute
-		                 gbuffer/normal:compute
-		                 $speckle_accumulation:compute
-		                 hologram_cdf_images/pdf:compute; #10
+		textures	   = gbuffer/position:compute
+		                 gbuffer/normal:compute; # 7
+		storageimages  = $speckle_accumulation:compute
+		                 hologram_cdf_images/pdf:compute 
+						 $sampled_positions:compute; #10
 		textures       = hologram_cdf_images/cdf:compute;

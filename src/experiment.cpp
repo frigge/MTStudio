@@ -1,6 +1,7 @@
 
 #include <filesystem>
 #ifdef WIN32
+#include <strsafe.h>
 #else
 // #include <experimental/filesystem>
 #include <dlfcn.h>
@@ -22,24 +23,35 @@ Experiment::Experiment(const String &name_) :
     name(name_)
 {
 	static int exp_filename_idx{-1};
+
 #ifdef WIN32
 	const char *lib_pref = "";
 	const char *lib_ext  = ".dll";
 
-#ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug/"
-#else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release/"
-#endif
+	// needs full path and '\' separator to work
+	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "modules\\"
+	#endif
+
+	#ifdef DEBUG
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+	#else
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+	#endif
 #else
 	const char *lib_pref = "lib";
 	const char *lib_ext = ".so";
 
-#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "./modules/"
+	#endif
+
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
 	StringBuilder builder;
-	builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
+	builder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
 	builder.add(lib_pref);
 	builder.add(name);
 	if (!name.contains("_experiment")) builder.add("_experiment");
@@ -146,9 +158,37 @@ void Experiment::try_load()
 	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
-	new_handle = LoadLibraryA(filename.begin());
+	// new_handle = LoadLibraryExA("e:\\projects\\mtstudio\\build\\modules\\Debug\\object_loading_experiment.dll", NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+	new_handle = LoadLibraryExA(filename.begin(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!new_handle) {
-		GetLastError();
+		DWORD err = GetLastError();
+
+		// https://msdn.microsoft.com/en-us/library/ms680582%28VS.85%29.aspx
+		LPVOID lpMsgBuf;
+
+		FormatMessage(
+			FORMAT_MESSAGE_ALLOCATE_BUFFER |
+			FORMAT_MESSAGE_FROM_SYSTEM |
+			FORMAT_MESSAGE_IGNORE_INSERTS,
+			NULL,
+			err,
+			MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+			(LPTSTR) &lpMsgBuf,
+			0, NULL );
+
+		LPVOID lpDisplayBuf = (LPVOID)::LocalAlloc(LMEM_ZEROINIT,
+			(::lstrlen((LPCTSTR)lpMsgBuf) + 40) * sizeof(TCHAR));
+
+		StringCchPrintf((LPTSTR)lpDisplayBuf,
+			::LocalSize(lpDisplayBuf) / sizeof(TCHAR),
+			TEXT("Failed with error %d: %s"),
+			err, lpMsgBuf);
+
+		fprintf(stderr, "Couldn't load library %s: %s", filename.begin(), (LPCSTR)lpDisplayBuf);
+
+		LocalFree(lpMsgBuf);
+		LocalFree(lpDisplayBuf);
+
 		return;
 	}
 
