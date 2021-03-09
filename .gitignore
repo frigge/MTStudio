@@ -5,6 +5,8 @@ lib/glfw/
 *build*
 .vs/
 .idea/
+.vscode/
 
+*.json
 *.bat
 *.spv
