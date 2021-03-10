@@ -8,5 +8,8 @@
     [DescriptorSet:uniform_tex_operation/desc]
         storageimages = random_tex:compute;
 
+    [Pipeline:uniform_tex_operation/pipe]
+        pushconstants = 8:compute;
+
 [Module:imgui] path = modules/imgui.rg;
     final_pass = uniform_tex_operation/rp;
