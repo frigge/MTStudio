@@ -24,43 +24,45 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void init_operation_rp(uint32_t rpIdx,
+void init_operation_rp(RenderGraph::RenderPassNode& rpNode,
                        App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer,
                        uint32_t            operation) {
-    auto &rpNode = graph.renderPassNodes[rpIdx];
-    rpNode.customDraw = true;
+    rpNode.customDraw   = true;
 
-    const auto &pNode = graph.pipelineNodes[rpNode.pipelines[0]];
-    const auto &descNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-    const auto &imgNode =
-        graph.imageNodes[descNode.imageViewMeta[descNode.descriptors[0].idx]
-            .imageIdx];
+    uint32_t rpIdx  = graph.renderPassNodeMap[rpNode.name];
+	for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+		auto cmd = renderer.passes[rpIdx].beginSubCommandBuffer(i);
 
-    auto &pass = renderer.passes[rpIdx];
-    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-        auto &img = graph.imageStore[imgNode.idx[i]];
-        auto barrier      = Image::getMemoryBarrier(img.image, img.levels);
-        auto cmd = pass.beginSubCommandBuffer(i);
-        auto &pipeline     = renderer.computePipelines[pNode.idx];
+        rpNode.preTransitions(&graph, &renderer, i);
 
-        for(int lvl = 1; lvl <= imgNode.levels; ++lvl) {
-            Image::memoryBarrier(cmd,
-                                 barrier,
-                                 vk::PipelineStageFlagBits::eTransfer,
-                                 vk::PipelineStageFlagBits::eTransfer);
+	    for(auto const& pIdx : rpNode.pipelines) {
+			auto &pNode        = graph.pipelineNodes[pIdx];
+			auto &pipeline     = renderer.graphicsPipelines[pNode.idx];
+
+            const auto &descNode =
+			    graph.descriptorSetNodes[pNode.descriptorSets[0]];
+			const auto &imgNode =
+			    graph.imageNodes[descNode
+			                         .imageViewMeta[descNode.descriptors[0].idx]
+			                         .imageIdx];
+			pNode.compute_threads = (imgNode.width * imgNode.height + 64) / 64;
+			pipeline.bind(cmd, 0, 0);
             cmd.pushConstants(pipeline.pipelineLayout.get(),
                               vk::ShaderStageFlagBits::eAllGraphics,
                               0,
                               sizeof(uint32_t),
-                              &lvl);
+                              &imgNode.levels);
             cmd.pushConstants(pipeline.pipelineLayout.get(),
                               vk::ShaderStageFlagBits::eAllGraphics,
                               sizeof(uint32_t),
                               sizeof(uint32_t),
                               &operation);
+
+			pNode.executeCompute(&graph, &renderer, i, cmd);
 		}
+        rpNode.postTransitions(&graph, &renderer, i);
         cmd.end();
     }
 }
@@ -71,6 +73,12 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
+    for(int i = 0; i < graph.renderPassNodes.size(); ++i) {
+        auto& rpNode = graph.renderPassNodes[i];
+        if(rpNode.name.endsWith("uniform_tex_operation/rp")) {
+            init_operation_rp(rpNode, app, graph, renderer, 0);
+        }
+    }
 }
 
 void update(App &               app,
@@ -79,14 +87,5 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	static bool initialized = false;
-	if(!initialized) {
-        for(int i = 0; i < graph.renderPassNodes.size(); ++i) {
-            auto const& rpNode = graph.renderPassNodes[i];
-            if(rpNode.name.endsWith("uniform_tex_operation/rp")) {
-                init_operation_rp(i, app, graph, renderer, 0);
-            }
-        }
-	}
 }
 }
