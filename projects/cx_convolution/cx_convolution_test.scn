@@ -9,3 +9,6 @@
 	          cx_convolution;
 
 	rendergraph = rendergraphs/cx_convolution_test.rg;
+
+[Hologram]
+	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;

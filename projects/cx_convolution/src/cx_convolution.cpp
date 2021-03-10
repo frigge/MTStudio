@@ -18,12 +18,30 @@ struct GaborSettings
 
 }  // namespace
 
-void init_gabor_kernel_test(App &               app,
-                            GLFWwindow *        window,
-                            RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            const SceneConfig & cfg)
+void init_cx_convolution(App &               app,
+                         GLFWwindow *        window,
+                         RenderGraph::Graph &graph,
+                         Renderer &          renderer,
+                         const SceneConfig & cfg)
 {
+	for (const auto &node : cfg.nodes) {
+		if (node.type_string != "Hologram") continue;
+		for (auto kv : node.settings) {
+			kv.value_parser.str = kv.value;
+			if (kv.key == "image") {
+				//TODO parse image
+				Texture tx;
+				tx.load(kv.value, 1);
+
+				auto &apertureImageNode = graph.getImageNode("aperture/aperture");
+				apertureImageNode.width  = tx.width();
+				apertureImageNode.height = tx.height();
+				apertureImageNode.create(&graph, &renderer);
+				RenderGraph::uploadTexture(
+				    &renderer, tx, graph.imageStore[apertureImageNode.idx[0]]);
+			}
+		}
+	}
 	auto &gaborSettingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 
 	gaborSettingsNode.size = sizeof(settings);
@@ -65,7 +83,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	init_gabor_kernel_test(app, window, graph, renderer, cfg);
+	init_cx_convolution(app, window, graph, renderer, cfg);
 }
 
 void update(App &               app,

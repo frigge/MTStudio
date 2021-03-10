@@ -16,6 +16,9 @@
 [Scene]
 	geometry = ../projects/transmission_hologram/resources/shared/transmission_hologram.obj;
 	recenter = true;
+
+[Hologram]
+	image = ../projects/transmission_hologram/resources/shared/hologram_100micron.hdr;
 	          
 #the hologram computation
 [Project]
