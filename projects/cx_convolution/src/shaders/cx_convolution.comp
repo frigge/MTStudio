@@ -109,8 +109,9 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	return dir * radius;
 }
 
-vec2 sample_input(ivec2 coord,
+vec4 sample_input(ivec2 coord,
                   vec2  uv,
+				  uint seed,
                   ivec2 size,
                   ivec2 tiling,
                   float sampling_radius,
@@ -120,26 +121,25 @@ vec2 sample_input(ivec2 coord,
 	ivec2 tile_idx = ivec2(uv * tiling);
 
 	//adjust subsampling so that the sampling radius is respected as well
-	float sub = max(0, subsampling - sampling_radius);
-	// float sub = subsampling;
 
-	float scale = 1.f / sub;
-	vec2 bounds_uv = (tuv * scale) + vec2(1.f - scale) * 0.5f;
+	vec2 scale2 =  1.f / (1. - 2.f * vec2(sampling_radius));
+	vec2 scale = scale2 / subsampling;
+	vec2 bounds_uv = (tuv * scale) + (vec2(1.f) - scale) * 0.5f;
+	vec2 sub = 1.f / scale;
 
 	//sampling_uv is the rect within which we sample from the source hologram
-	vec2 sampling_uv = ((tuv * sub) + vec2(1.f - sub) * 0.5f);
+	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
-	vec2 sampling_pos = vec2(0.5f) * sampling_uv;
-	vec2 global_sampling_pos = (vec2(tile_idx) + sampling_pos) / vec2(tiling);
-	// vec2 sampling_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
-	Rect2D sampling_rect = create_rect2d(sampling_pos, vec2(sampling_radius));
 
-	vec2 cx = cx_texture(input_image, global_sampling_uv).rg;
+	vec2 sampling_pos = vec2(haltonFloat(0, seed), haltonFloat(1, seed)) - 0.5f;
+	// vec2 sampling_pos = vec2(0.5f) * sampling_uv;
+	vec2 global_sampling_pos = (vec2(tile_idx) + sampling_pos) / vec2(tiling);
+	vec4 cx = vec4(texture(input_image, global_sampling_pos).rg, 0, 1);
 
 	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
 
-	imageStore(debug, dbg_coord, vec4(cx, 0, 1));
+	imageStore(debug, dbg_coord, cx);
 	// imageStore(debug, dbg_coord, vec4(bounds_uv * normal_mask(bounds_uv), 0, 1));
 
 	return cx;
@@ -212,12 +212,13 @@ void main()
 	    hemisphere_subdiv(coord, uv, output_size, tiling, aperture_scale, tile_center);
 	vec3 destination_point = tile_center + point_on_hemisphere;
 
-	cx.rg = sample_input(input_coord,
-	                     uv,
-	                     input_size,
-	                     filter_settings.tiling,
-	                     filter_settings.sampling_radius,
-	                     filter_settings.subsampling);
+	cx = sample_input(input_coord,
+	                  uv,
+					  px_seed,
+	                  input_size,
+	                  filter_settings.tiling,
+	                  filter_settings.sampling_radius,
+	                  filter_settings.subsampling);
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));
 
@@ -228,17 +229,17 @@ void main()
 
 	//compute bounding rect over which we sample
 	//centered at halton sampled position within input_sampling rect
-	for (int i = 0; i < settings.light.wave_samples; ++i) {
-		for (int y = 0; y < filter_settings.kernel_size; y++) {
-			for (int x = 0; x < filter_settings.kernel_size; x++) {
+	// for (int i = 0; i < settings.light.wave_samples; ++i) {
+	// 	for (int y = 0; y < filter_settings.kernel_size; y++) {
+	// 		for (int x = 0; x < filter_settings.kernel_size; x++) {
 	// 			px_seed = int(wang_hash(uint(px_seed)));
-				vec2 jitter =
-				    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
-				jitter *= filter_settings.jitter_radius;
+				// vec2 jitter =
+				//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
+				// jitter *= filter_settings.jitter_radius;
 				// vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
 				// vec2 sample_uv = uv + offset;
-				vec2 new_value = vec2(0);
-				float weight = 1;
+				// vec2 new_value = vec2(0);
+				// float weight = 1;
 				// if (sample_uv.x > 0.f && sample_uv.y > 0.f &&
 				//     sample_uv.x < 1.f && sample_uv.y < 1.f) {
 				// 	vec2 sample_pos = sample_uv;
@@ -266,9 +267,9 @@ void main()
 	// 			// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0, weight);
 	// 			if (any(isnan(new_value)) || any(isinf(new_value))) new_value = vec2(0);
 	// 			cx += vec4(new_value, 0, weight);
-			}
-		}
-	}
+	// 		}
+	// 	}
+	// }
 
 	cx /= cx.a;
 	if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);

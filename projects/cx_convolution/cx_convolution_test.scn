@@ -1,6 +1,7 @@
 [Project]
 	modules = cdf_computation
 	          # style_editor
+			  object_loading #for PointLight
 	          shader_watcher
 			  viewport_picker
 	          spectral
@@ -9,6 +10,9 @@
 	          cx_convolution;
 
 	rendergraph = rendergraphs/cx_convolution_test.rg;
+
+[PointLight]
+[Scene]
 
 [Hologram]
 	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;

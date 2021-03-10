@@ -354,13 +354,16 @@ void init(App &               app,
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
 	PointLight light;
-	bool has_light = false;
+	bool       has_light = false;
+	bool       has_cam   = false;
+	bool       has_scene = false;
 
 	for (auto const& node : cfg.nodes) {
 		String geometryFile;
 		bool   recenter = false;
 		float scale = 1.0f;
 		if (node.type_string == "Scene") {
+			has_scene = true;
 			sceneIdx = app.scenes.list.size();
 			app.scenes.insert(node.name, Scene());
 			auto &scene      = app.scenes.sub(sceneIdx);
@@ -416,6 +419,7 @@ void init(App &               app,
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
 			glm::vec3 center;
+			has_cam = true;
 			for (auto kv : node.settings) {
 				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
@@ -476,11 +480,16 @@ void init(App &               app,
 		}
 	}
 
-	auto 	 &scene   = app.scenes.sub(sceneIdx);
-	scene.camIdx = app.cameras.size();
-	add_camera(app, scene, cam, camTrans);
-	if(has_light)
-		add_point_light(app, scene, graph, renderer, light);
+	if (has_scene) {
+		auto &scene = app.scenes.sub(sceneIdx);
+		if (has_light) add_point_light(app, scene, graph, renderer, light);
+		if (has_cam) {
+			scene.camIdx = app.cameras.size();
+			add_camera(app, scene, cam, camTrans);
+		}
+	} else {
+		cfg::report_error_and_exit("You need a scene for a Light or a Camera");
+	}
 }
 
 void update(App &               app,

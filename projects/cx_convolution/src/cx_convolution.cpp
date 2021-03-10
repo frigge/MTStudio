@@ -112,9 +112,9 @@ void update(App &               app,
 		app.reset |= ImGui::DragInt(
 		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
 		app.reset |= ImGui::DragFloat(
-		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 1.f);
+		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 1.0f);
 		app.reset |= ImGui::DragFloat(
-		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.0f, 1.f);
+		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.0f, 0.5f);
 		app.reset |= ImGui::DragFloat("Hemisphere Radius Scale",
 		                              &settings.hemisphere_radius_scale,
 		                              0.01f,

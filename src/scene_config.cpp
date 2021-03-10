@@ -8,24 +8,29 @@ void updateCameraBuffer(App &               app,
                         const Camera &      cam,
                         uint32_t            idx)
 {
-	auto &scene = app.scenes.sub(app.active_scene);
-	auto &camobj = scene.objects[cam.objIdx];
-	auto &model  = scene.transformations[camobj.transformationIdx];
-
-	glm::mat4 view = glm::inverse(model);
-	glm::mat4 proj = glm::perspective(
-	    glm::radians(cam.fov), cam.res.x / float(cam.res.y), cam.near, cam.far);
-
-	proj[1][1] *= -1.f;
-
+	if (app.scenes.list.empty()) return;
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto str = String().format("%s/vp", scene.modulePath.begin());
 
 	if (graph.bufferNodeMap.contains(str)) {
-		auto &bufferNode = graph.getBufferNode(str.begin());
-		auto device = renderer.ctx.dev;
+		auto &camobj = scene.objects[cam.objIdx];
+		auto &model  = scene.transformations[camobj.transformationIdx];
+
+		glm::mat4 view = glm::inverse(model);
+		glm::mat4 proj = glm::perspective(glm::radians(cam.fov),
+		                                  cam.res.x / float(cam.res.y),
+		                                  cam.near,
+		                                  cam.far);
+
+		proj[1][1] *= -1.f;
+
+		auto &       bufferNode = graph.getBufferNode(str.begin());
+		auto         device     = renderer.ctx.dev;
 		BufferMapper mapper(bufferNode.buffers[idx]);
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
-		std::memcpy((uint8_t*)mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
+		std::memcpy((uint8_t *)mapper.data + sizeof(glm::mat4),
+		            &proj,
+		            sizeof(glm::mat4));
 	}
 }
 
