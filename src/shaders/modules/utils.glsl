@@ -32,6 +32,21 @@ struct Rect
 	vec2  size;
 };
 
+struct Rect2D
+{
+	vec2 min;
+	vec2 max;
+};
+
+
+Rect2D create_rect2d(vec2 center, vec2 radius)
+{
+	Rect2D ret = Rect2D(vec2(-radius), vec2(radius));
+	ret.min += center;
+	ret.max += center;
+	return ret;
+}
+
 struct Lightfield
 {
 	Rect rect1;

@@ -11,3 +11,5 @@ lib/glfw/
 *.json
 *.bat
 *.spv
+.DS_Store
+.clangd

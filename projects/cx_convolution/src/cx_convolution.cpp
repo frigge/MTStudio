@@ -18,12 +18,30 @@ struct GaborSettings
 
 }  // namespace
 
-void init_gabor_kernel_test(App &               app,
-                            GLFWwindow *        window,
-                            RenderGraph::Graph &graph,
-                            Renderer &          renderer,
-                            const SceneConfig & cfg)
+void init_cx_convolution(App &               app,
+                         GLFWwindow *        window,
+                         RenderGraph::Graph &graph,
+                         Renderer &          renderer,
+                         const SceneConfig & cfg)
 {
+	for (const auto &node : cfg.nodes) {
+		if (node.type_string != "Hologram") continue;
+		for (auto kv : node.settings) {
+			kv.value_parser.str = kv.value;
+			if (kv.key == "image") {
+				//TODO parse image
+				Texture tx;
+				tx.load(kv.value, 1);
+
+				auto &apertureImageNode = graph.getImageNode("aperture/aperture");
+				apertureImageNode.width  = tx.width();
+				apertureImageNode.height = tx.height();
+				apertureImageNode.create(&graph, &renderer);
+				RenderGraph::uploadTexture(
+				    &renderer, tx, graph.imageStore[apertureImageNode.idx[0]]);
+			}
+		}
+	}
 	auto &gaborSettingsNode = graph.getBufferNode("cx_convolution/kernel_settings");
 
 	gaborSettingsNode.size = sizeof(settings);
@@ -31,12 +49,15 @@ void init_gabor_kernel_test(App &               app,
 
 	auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 	auto &dNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[3].idx];
+	//descriptors[3] should be input image  (cx)
+	//descriptors[6] should be output image (cx_filtered)
+	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[6].idx];
 	auto &imgNode = graph.imageNodes[imgMeta.imageIdx];
 
 	uint32_t w = imgNode.width >> imgMeta.baseMipLevel;
 	uint32_t h = imgNode.height >> imgMeta.baseMipLevel;
 
+	//run once per output pixel
 	pNode.compute_threads = w * h + 64;
 
 	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads =
@@ -65,7 +86,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	init_gabor_kernel_test(app, window, graph, renderer, cfg);
+	init_cx_convolution(app, window, graph, renderer, cfg);
 }
 
 void update(App &               app,
