@@ -15,11 +15,12 @@ layout(binding = 0) uniform CommonState
 } commonState;
 
 layout (binding = 1) uniform FilterSettings {
+	ivec2 tiling;
 	int   kernel_size;
-	int   maxSteps;
-	float coherence_scale;
-	float propagation_distance;
-	float receiver_scale;
+	int   max_steps;
+	float subsampling;
+	float sampling_radius;
+	float hemisphere_radius_scale;
 	float jitter_radius;
 }
 filter_settings;
@@ -83,13 +84,10 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	tile_center = vec3((vec2(tile_idx) + vec2(0.5)) / vec2(tiling) * scale, 0);
 	float bounds_mask = normal_mask(bounds_uv);
 
-	uint  idx         = gl_GlobalInvocationID.x;
-	vec2  initialCx  = cx_texture(input_image, uv).rg;
-
 	vec2 tileSize = scale / vec2(tiling);
 
 	//minimum radius should be 0.5 * diagonal of tile
-	float radius = 0.5f * length(tileSize) * filter_settings.receiver_scale;
+	float radius = 0.5f * length(tileSize) * filter_settings.hemisphere_radius_scale;
 
 	float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
 
@@ -111,16 +109,16 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	return dir * radius;
 }
 
-vec2 sample_input(in ivec2 coord,
-                   in vec2  uv,
-                   in ivec2 size,
-                   in ivec2 tiling,
-                   float    subsampling)
+vec2 sample_input(ivec2 coord,
+                  vec2  uv,
+                  ivec2 size,
+                  ivec2 tiling,
+                  float sampling_radius,
+                  float subsampling)
 {
 	vec2 tuv = tile_uv(uv, vec2(tiling));
 	ivec2 tile_idx = ivec2(uv * tiling);
 
-	float sampling_radius = 1.0f;
 	//adjust subsampling so that the sampling radius is respected as well
 	float sub = max(0, subsampling - sampling_radius);
 	// float sub = subsampling;
@@ -137,11 +135,13 @@ vec2 sample_input(in ivec2 coord,
 	// vec2 sampling_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
 	Rect2D sampling_rect = create_rect2d(sampling_pos, vec2(sampling_radius));
 
-	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
-	imageStore(debug, dbg_coord, vec4(global_sampling_uv, 0, 1));
+	vec2 cx = cx_texture(input_image, global_sampling_uv).rg;
 
-	float bounds_mask = normal_mask(bounds_uv);
-	vec2 cx = vec2(0);
+	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
+
+	imageStore(debug, dbg_coord, vec4(cx, 0, 1));
+	// imageStore(debug, dbg_coord, vec4(bounds_uv * normal_mask(bounds_uv), 0, 1));
+
 	return cx;
 
 	// uint idx       = gl_GlobalInvocationID.x;
@@ -202,24 +202,29 @@ void main()
 	// destination_point.z *= filter_settings.receiver_scale;
 	// destination_point.z += filter_settings.propagation_distance;
 
-	float max_filter_radius = filter_settings.coherence_scale * 1.f / float(commonState.s + 1);
-	float step_size = max_filter_radius / (filter_settings.kernel_size * 0.5f);
+	// float step_size = max_filter_radius / (filter_settings.kernel_size * 0.5f);
 
-	int step_offset = int(filter_settings.kernel_size * -0.5);
+	// int step_offset = int(filter_settings.kernel_size * -0.5);
 
 	vec3 tile_center;
 	ivec2 tiling = ivec2(2);
 	vec3  point_on_hemisphere =
 	    hemisphere_subdiv(coord, uv, output_size, tiling, aperture_scale, tile_center);
 	vec3 destination_point = tile_center + point_on_hemisphere;
-	cx.rg = sample_input(input_coord, uv, input_size, tiling, 0.5);
+
+	cx.rg = sample_input(input_coord,
+	                     uv,
+	                     input_size,
+	                     filter_settings.tiling,
+	                     filter_settings.sampling_radius,
+	                     filter_settings.subsampling);
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));
 
-	vec2 cdf_min = vec2(max_filter_radius * -1);
-	vec2 cdf_max = vec2(max_filter_radius);
-	cdf_min += uv;
-	cdf_max += uv;
+	// vec2 cdf_min = vec2(max_filter_radius * -1);
+	// vec2 cdf_max = vec2(max_filter_radius);
+	// cdf_min += uv;
+	// cdf_max += uv;
 
 	//compute bounding rect over which we sample
 	//centered at halton sampled position within input_sampling rect
@@ -230,8 +235,8 @@ void main()
 				vec2 jitter =
 				    vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
 				jitter *= filter_settings.jitter_radius;
-				vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
-				vec2 sample_uv = uv + offset;
+				// vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
+				// vec2 sample_uv = uv + offset;
 				vec2 new_value = vec2(0);
 				float weight = 1;
 				// if (sample_uv.x > 0.f && sample_uv.y > 0.f &&

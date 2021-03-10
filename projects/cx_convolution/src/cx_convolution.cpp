@@ -6,14 +6,15 @@
 
 namespace
 {
-struct GaborSettings
+struct FilterSettings
 {
-	uint32_t kernel_size          = 4;
-	uint32_t max_steps            = 1;
-	float    coherence_scale      = 1.f;
-	float    propagation_distance = 1.f;
-	float    receiver_scale       = 1.f;
-	float    jitter_radius        = 1.f;
+	glm::ivec2 tiling                  = glm::ivec2(2);
+	uint32_t   kernel_size             = 4;
+	uint32_t   max_steps               = 1;
+	float      subsampling             = 0.5f;
+	float      sampling_radius         = 0.f;
+	float      hemisphere_radius_scale = 1.f;
+	float      jitter_radius           = 1.f;
 } settings;
 
 }  // namespace
@@ -24,6 +25,7 @@ void init_cx_convolution(App &               app,
                          Renderer &          renderer,
                          const SceneConfig & cfg)
 {
+	app.default_output = "output_debug";
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string != "Hologram") continue;
 		for (auto kv : node.settings) {
@@ -49,21 +51,27 @@ void init_cx_convolution(App &               app,
 
 	auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 	auto &dNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-	//descriptors[3] should be input image  (cx)
-	//descriptors[6] should be output image (cx_filtered)
-	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[6].idx];
-	auto &imgNode = graph.imageNodes[imgMeta.imageIdx];
 
-	uint32_t w = imgNode.width >> imgMeta.baseMipLevel;
-	uint32_t h = imgNode.height >> imgMeta.baseMipLevel;
+	//descriptors[3] should be input image  (cx)
+	auto &inImgMeta = dNode.imageViewMeta[dNode.descriptors[3].idx];
+	auto &inImgNode = graph.imageNodes[inImgMeta.imageIdx];
+
+	//descriptors[6] should be output image (cx_filtered)
+	auto &outImgMeta = dNode.imageViewMeta[dNode.descriptors[6].idx];
+	auto &outImgNode = graph.imageNodes[outImgMeta.imageIdx];
+
+	uint32_t out_w = outImgNode.width >> outImgMeta.baseMipLevel;
+	uint32_t out_h = outImgNode.height >> outImgMeta.baseMipLevel;
+
+	uint32_t in_w = inImgNode.width >> inImgMeta.baseMipLevel;
+	uint32_t in_h = inImgNode.height >> inImgMeta.baseMipLevel;
 
 	//run once per output pixel
-	pNode.compute_threads = w * h + 64;
+	pNode.compute_threads = out_w * out_h + 64;
 
-	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads =
-	    imgNode.width * imgNode.height + 64;
-	graph.getPipelineNode("init/pipe").compute_threads =
-	    imgNode.width * imgNode.height + 64;
+	// graph.getPipelineNode("cx_convolution/upsample/pipe").compute_threads =
+	//     imgNode.width * imgNode.height + 64;
+	graph.getPipelineNode("init/pipe").compute_threads = in_w * in_h + 64;
 }
 
 extern "C" {
@@ -97,19 +105,21 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("kernel settings")) {
+		app.reset |=
+		    ImGui::DragInt2("Tiling", (int *)&settings.tiling, 1, 1, 512);
 		app.reset |= ImGui::DragInt(
 		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
-		app.reset |= ImGui::DragFloat(
-		    "Coherence Scale", &settings.coherence_scale, 0.01, 0.01f, 100.f);
 		app.reset |= ImGui::DragInt(
 		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
-		app.reset |= ImGui::DragFloat("Propagation Distance",
-		                              &settings.propagation_distance,
-		                              0.01f,
-		                              0.f,
-		                              1000.f);
 		app.reset |= ImGui::DragFloat(
-		    "Receiver Scale", &settings.receiver_scale, 0.01f, 1.f, 10.f);
+		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 1.f);
+		app.reset |= ImGui::DragFloat(
+		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.0f, 1.f);
+		app.reset |= ImGui::DragFloat("Hemisphere Radius Scale",
+		                              &settings.hemisphere_radius_scale,
+		                              0.01f,
+		                              1.f,
+		                              10.f);
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 	}

@@ -57,10 +57,10 @@
 		                 $spectral_lights:compute
 		                 $settings:compute;
 
-[Module:filter] path = compute.rg;
-	dependency = kernel/rp;
-	shaderpath = shaders/upsample.comp.spv;
+# [Module:upsample] path = compute.rg;
+# 	dependency = kernel/rp;
+# 	shaderpath = shaders/upsample.comp.spv;
 
-	[DescriptorSet:filter/desc]
-		textures      = aperture_cx_filtered<1>:compute;
-		storageimages = aperture_cx_filtered<0>:compute;
+# 	[DescriptorSet:filter/desc]
+# 		textures      = aperture_cx_filtered<1>:compute;
+# 		storageimages = aperture_cx_filtered<0>:compute;

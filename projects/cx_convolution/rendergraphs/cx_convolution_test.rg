@@ -60,7 +60,8 @@
 	per_swapchain_image          = false;
 
 [Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
-	dependency = cx_convolution/filter/rp;
+	# dependency = cx_convolution/upsample/rp;
+	dependency = cx_convolution/kernel/rp;
 	cx         = aperture_cx_filtered:compute;
 	radiance   = radiance:compute;
 
