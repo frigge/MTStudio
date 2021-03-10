@@ -40,7 +40,8 @@
 
 [Module:kernel] path = compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
-	dependency = cdf_computation/cdf_v/rp;
+	# dependency = cdf_computation/cdf_v/rp;
+	dependency = $dependency;
 
 	[DescriptorSet:kernel/desc]
 		ubos = $common_state:compute

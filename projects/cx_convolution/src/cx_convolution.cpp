@@ -49,12 +49,15 @@ void init_cx_convolution(App &               app,
 
 	auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 	auto &dNode = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[3].idx];
+	//descriptors[3] should be input image  (cx)
+	//descriptors[6] should be output image (cx_filtered)
+	auto &imgMeta = dNode.imageViewMeta[dNode.descriptors[6].idx];
 	auto &imgNode = graph.imageNodes[imgMeta.imageIdx];
 
 	uint32_t w = imgNode.width >> imgMeta.baseMipLevel;
 	uint32_t h = imgNode.height >> imgMeta.baseMipLevel;
 
+	//run once per output pixel
 	pNode.compute_threads = w * h + 64;
 
 	graph.getPipelineNode("cx_convolution/filter/pipe").compute_threads =
