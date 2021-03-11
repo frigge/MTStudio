@@ -59,7 +59,9 @@ float surface_phase_shift(float lambda, float hdotv, float hdotl)
 
 vec2 cx_exp(float x)
 {
-	return vec2(cos(x), sin(x));
+	// return vec2(cos(x), sin(x));
+	float sinx = sin(x);
+	return vec2(x + PI * 0.5f, sinx);
 }
 
 float sine_lookup[] = {0.0,
@@ -80,16 +82,6 @@ vec2 cx_exp_lookup(float x)
 vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 {
 	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
-}
-
-vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
-{
-	float phase = len / lambda;
-	phase *= 2. * PI;
-	phase += phase_shift;
-
-	return cx_exp(phase);
-	// return cx_exp_lookup(phase);
 }
 
 float sinc(float x)
@@ -262,6 +254,17 @@ vec2 free_space_propagation(vec3 light_holo, float lambda)
 	return cx_exp(l1 * 2 * PI /lambda) / l1;
 }
 
+//the naive method without any factors
+vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
+{
+	float phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(phase);
+	// return cx_exp_lookup(phase);
+}
+
 vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
 	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
@@ -270,7 +273,10 @@ vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * (max(0, dot(normal, normalize(obj_light))) + max(0, dot(normal, normalize(obj_holo)))) / (l1 * l2);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	       (max(0, dot(normal, normalize(obj_light))) +
+	        max(0, dot(normal, normalize(obj_holo)))) /
+	       (l1 * l2);
 }
 
 vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
@@ -280,7 +286,8 @@ vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * max(0, dot(normal, normalize(obj_holo))) / (l1 * l2);
+	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	       max(0, dot(normal, normalize(obj_holo))) / (l1 * l2);
 }
 
 #endif // WAVE_OPTICS_MODULE

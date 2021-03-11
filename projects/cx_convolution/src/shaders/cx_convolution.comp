@@ -111,9 +111,12 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 
 vec4 sample_input(ivec2 coord,
                   vec2  uv,
-				  uint seed,
+                  uint  seed,
                   ivec2 size,
                   ivec2 tiling,
+                  vec3  pos_on_hemisphere,
+                  float wavelength,
+                  vec2  aperture_scale,
                   float sampling_radius,
                   float subsampling)
 {
@@ -131,18 +134,43 @@ vec4 sample_input(ivec2 coord,
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
+	vec2 sampling_center =
+	    vec2(haltonFloat(0, seed), haltonFloat(1, seed)) * sampling_uv;
 
-	vec2 sampling_pos = vec2(haltonFloat(0, seed), haltonFloat(1, seed)) - 0.5f;
-	// vec2 sampling_pos = vec2(0.5f) * sampling_uv;
-	vec2 global_sampling_pos = (vec2(tile_idx) + sampling_pos) / vec2(tiling);
-	vec4 cx = vec4(texture(input_image, global_sampling_pos).rg, 0, 1);
+	vec4 cx = vec4(0);
+	for (int y = 0; y < filter_settings.kernel_size; y++) {
+		for (int x = 0; x < filter_settings.kernel_size; x++) {
+			vec2 sampling_pos =
+			    sampling_center + vec2(x, y) / vec2(filter_settings.kernel_size);
+			vec2 global_sampling_pos =
+			    (vec2(tile_idx) + sampling_pos) * aperture_scale / vec2(tiling);
+
+			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos, 0);
+			float d = length(holo_to_hemi);
+			vec2  initialCx = cx_texture(input_image, global_sampling_uv).rg;
+
+			// cx += vec4(cx_mul(initialCx.rg,
+			//                   obj_wavefront_fk(vec3(0, 1, 0),
+			//                                    holo_to_hemi,
+			//                                    vec3(0, 1, 0),
+			//                                    wavelength)),
+			//            0,
+			//            1);
+			cx += vec4(cx_mul(initialCx.rg,
+			                  compute_complex_intensity(wavelength, 0, d)),
+			           0,
+			           1);
+		}
+	}
 
 	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
 
-	imageStore(debug, dbg_coord, cx);
-	// imageStore(debug, dbg_coord, vec4(bounds_uv * normal_mask(bounds_uv), 0, 1));
+	// imageStore(debug, dbg_coord, vec4(0));
+	// imageStore(debug,
+	//            dbg_coord,
+	//            vec4(float(commonState.s), 0, 0, 1));
 
-	return cx;
+	return cx / cx.a;
 
 	// uint idx       = gl_GlobalInvocationID.x;
 	// vec2 initialCx = cx_texture(input_image, uv).rg;
@@ -170,11 +198,12 @@ void main()
 	ivec2 input_coord = ivec2(uv * input_size);
 
 	// uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
-	uint px_seed = idx;
+	uint px_seed = commonState.s;
 	float phase_shift = 0.f;
 	float wavelength  = 0.f;
 	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
-	vec4 cx = vec4(0);
+	vec4 cx = imageLoad(output_image, coord);
+	cx.rg *= cx.a;
 	PointLight point_light = lights[0];
 	init_spectral_settings(px_seed,
 	                       coord,
@@ -188,6 +217,9 @@ void main()
 	                       wavelength);
 	float wavelength_scale = 1/pow(10, 5);
 	wavelength *= wavelength_scale;
+
+	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
+	imageStore(debug, dbg_coord, vec4(0));
 
 	vec2 aperture_scale =
 	    vec2(aperture_settings.width, aperture_settings.height) * wavelength_scale;
@@ -207,18 +239,10 @@ void main()
 	// int step_offset = int(filter_settings.kernel_size * -0.5);
 
 	vec3 tile_center;
-	ivec2 tiling = ivec2(2);
 	vec3  point_on_hemisphere =
-	    hemisphere_subdiv(coord, uv, output_size, tiling, aperture_scale, tile_center);
+	    hemisphere_subdiv(coord, uv, output_size, filter_settings.tiling, aperture_scale, tile_center);
 	vec3 destination_point = tile_center + point_on_hemisphere;
 
-	cx = sample_input(input_coord,
-	                  uv,
-					  px_seed,
-	                  input_size,
-	                  filter_settings.tiling,
-	                  filter_settings.sampling_radius,
-	                  filter_settings.subsampling);
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));
 
@@ -229,47 +253,62 @@ void main()
 
 	//compute bounding rect over which we sample
 	//centered at halton sampled position within input_sampling rect
-	// for (int i = 0; i < settings.light.wave_samples; ++i) {
-	// 	for (int y = 0; y < filter_settings.kernel_size; y++) {
-	// 		for (int x = 0; x < filter_settings.kernel_size; x++) {
-	// 			px_seed = int(wang_hash(uint(px_seed)));
-				// vec2 jitter =
-				//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
-				// jitter *= filter_settings.jitter_radius;
-				// vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
-				// vec2 sample_uv = uv + offset;
-				// vec2 new_value = vec2(0);
-				// float weight = 1;
-				// if (sample_uv.x > 0.f && sample_uv.y > 0.f &&
-				//     sample_uv.x < 1.f && sample_uv.y < 1.f) {
-				// 	vec2 sample_pos = sample_uv;
-	// 				// if (bool(aperture_settings.importance_sampling) && commonState.s == 0)
-	// 				// 	sample_pos = importance_sample(
-	// 				// 	                 cdf_image, sample_uv, cdf_min, cdf_max)
-	// 				// 	                 .xy;
-	// 				vec3 aperture_p =
-	// 				    vec3(sample_rectangle(sample_pos, aperture_scale));
-	// 				vec2  initialCx  = cx_texture(input_image, sample_pos).rg;
-	// 				float d          = distance(aperture_p, destination_point);
+	for (int i = 0; i < settings.light.wave_samples; ++i) {
+		// 			px_seed = int(wang_hash(uint(px_seed)));
+		imageStore(debug,
+				dbg_coord,
+				vec4(float(commonState.s), 0, 0, 1));
 
-	// 				new_value = cx_mul(
-	// 				    initialCx,
-	// 				    compute_complex_intensity(wavelength, phase_shift, d));
-	// 				float gauss = gaussian(
-	// 				    distance(sample_pos.rg, uv) / max_filter_radius, 1.0);
-	// 				weight = gauss;
+		vec2 new_sample =
+		    sample_input(input_coord,
+		                 uv,
+		                 commonState.s * settings.light.wave_samples + i,
+		                 input_size,
+		                 filter_settings.tiling,
+		                 point_on_hemisphere,
+		                 wavelength,
+		                 aperture_scale,
+		                 filter_settings.sampling_radius,
+		                 filter_settings.subsampling).rg;
 
-	// 				float inclination =
-	// 				    dot(vec3(0, 0, 1),
-	// 				        normalize(destination_point - aperture_p));
-	// 				new_value *= inclination * weight;
-	// 			}
-	// 			// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0, weight);
-	// 			if (any(isnan(new_value)) || any(isinf(new_value))) new_value = vec2(0);
-	// 			cx += vec4(new_value, 0, weight);
-	// 		}
-	// 	}
-	// }
+		cx += vec4(length(new_sample), 0, 0, 1);
+		// vec2 jitter =
+		//     vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed)) - 0.5f;
+		// jitter *= filter_settings.jitter_radius;
+		// vec2 offset = vec2(ivec2(x, y) + step_offset + jitter) * step_size;
+		// vec2 sample_uv = uv + offset;
+		// vec2 new_value = vec2(0);
+		// float weight = 1;
+		// 	vec2 sample_pos = sample_uv;
+		// 				// if (bool(aperture_settings.importance_sampling) &&
+		// commonState.s == 0)
+		// 				// 	sample_pos = importance_sample(
+		// 				// 	                 cdf_image, sample_uv, cdf_min,
+		// cdf_max)
+		// 				// 	                 .xy;
+		// 				vec3 aperture_p =
+		// 				    vec3(sample_rectangle(sample_pos, aperture_scale));
+		// 				vec2  initialCx  = cx_texture(input_image,
+		// sample_pos).rg; 				float d          = distance(aperture_p,
+		// destination_point);
+
+		// 				new_value = cx_mul(
+		// 				    initialCx,
+		// 				    compute_complex_intensity(wavelength, phase_shift,
+		// d)); 				float gauss = gaussian( 				    distance(sample_pos.rg, uv) /
+		// max_filter_radius, 1.0); 				weight = gauss;
+
+		// 				float inclination =
+		// 				    dot(vec3(0, 0, 1),
+		// 				        normalize(destination_point - aperture_p));
+		// 				new_value *= inclination * weight;
+		// 			}
+		// 			// if (dot(new_value, new_value) > 0.f) cx += vec4(new_value, 0,
+		// weight); 			if (any(isnan(new_value)) || any(isinf(new_value)))
+		// new_value = vec2(0); 			cx += vec4(new_value, 0, weight);
+		// 		}
+		// 	}
+	}
 
 	cx /= cx.a;
 	if (any(isnan(cx)) || any(isinf(cx))) cx = vec4(0);

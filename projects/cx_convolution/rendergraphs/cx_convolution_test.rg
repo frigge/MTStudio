@@ -31,6 +31,8 @@
 [DescriptorSet:output_debug]
 	textures = debug:allgraphics;
 
+[Buffer:common_state] hostvisible = true;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	dependency         = init/rp;
 	size               = 4096;
@@ -51,13 +53,15 @@
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
 
-[Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
 
 [Image:radiance]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
+
+[DescriptorSet:output_radiance]
+	textures = radiance:allgraphics;
 
 [Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
 	# dependency = cx_convolution/upsample/rp;
