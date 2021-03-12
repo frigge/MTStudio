@@ -5,7 +5,7 @@
 	format = rg16;
 
 [Image:aperture_cx_filtered]
-	size   = 1024 1024;
+	size   = 2048 2048;
 	levels = 2;
 	format = rg16;
 
