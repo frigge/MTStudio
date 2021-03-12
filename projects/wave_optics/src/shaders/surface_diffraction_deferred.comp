@@ -153,7 +153,10 @@ void main()
 	float lambda = wavelength * float(inv_wave_mag);
 	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
 	                 float(height) / lambda;
-	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.dir.w);
+	vec2 new = compute_complex_intensity(wavelength,
+	                                     phase_shift + rotation,
+	                                     normal.xyz,
+	                                     light.dir.xyz * light.dir.w);
 
 	// new = cx_mul(new, cx_exp(rotation));
 

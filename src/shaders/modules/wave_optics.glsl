@@ -59,9 +59,7 @@ float surface_phase_shift(float lambda, float hdotv, float hdotl)
 
 vec2 cx_exp(float x)
 {
-	// return vec2(cos(x), sin(x));
-	float sinx = sin(x);
-	return vec2(x + PI * 0.5f, sinx);
+	return vec2(cos(x), sin(x));
 }
 
 float sine_lookup[] = {0.0,
@@ -255,13 +253,14 @@ vec2 free_space_propagation(vec3 light_holo, float lambda)
 }
 
 //the naive method without any factors
-vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
+vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
 {
+	float len = length(l);
 	float phase = len / lambda;
 	phase *= 2. * PI;
 	phase += phase_shift;
 
-	return cx_exp(phase);
+	return cx_exp(phase) * dot(n, l / len);
 	// return cx_exp_lookup(phase);
 }
 

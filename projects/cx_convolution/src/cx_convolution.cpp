@@ -25,7 +25,7 @@ void init_cx_convolution(App &               app,
                          Renderer &          renderer,
                          const SceneConfig & cfg)
 {
-	app.default_output = "output_debug";
+	// app.default_output = "output_debug";
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string != "Hologram") continue;
 		for (auto kv : node.settings) {
@@ -71,7 +71,7 @@ void init_cx_convolution(App &               app,
 
 	// graph.getPipelineNode("cx_convolution/upsample/pipe").compute_threads =
 	//     imgNode.width * imgNode.height + 64;
-	graph.getPipelineNode("init/pipe").compute_threads = in_w * in_h + 64;
+	graph.getPipelineNode("aperture_to_cx/pipe").compute_threads = in_w * in_h + 64;
 }
 
 extern "C" {
@@ -112,7 +112,7 @@ void update(App &               app,
 		app.reset |= ImGui::DragInt(
 		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
 		app.reset |= ImGui::DragFloat(
-		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 1.0f);
+		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 10.0f);
 		app.reset |= ImGui::DragFloat(
 		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.0f, 0.5f);
 		app.reset |= ImGui::DragFloat("Hemisphere Radius Scale",
