@@ -23,5 +23,5 @@ void main()
 
 	// atan returns in [-pi, pi]
 	imageStore(output_phase, coord, vec4(atan(cx.y, cx.x) / (2 * PI) + 0.5));
-	imageStore(output_amplitude, coord, vec4(1e-8 * length(cx)));
+	imageStore(output_amplitude, coord, vec4(5e-8 * length(cx)));
 }
