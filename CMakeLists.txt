@@ -162,7 +162,7 @@ endfunction()
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
 set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
-set(CMAKE_CXX_FLAGS_DEBUG "-O0 -DDEBUG")
+set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -DDEBUG")
 
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
@@ -217,7 +217,7 @@ if(WIN32)
     string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
   endmacro()
   to_define_win_path(${mt_modules} mt_modules)
-  message(STATUS "Setting MT_MODULE_DIR to "${mt_modules})
+  message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
   target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
 endif()
 

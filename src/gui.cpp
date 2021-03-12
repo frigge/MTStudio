@@ -1091,9 +1091,11 @@ void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 
     ImGui::StyleColorsDark();
 
-	ImGuiStyle &style = ImGui::GetStyle();
-	style.WindowRounding = 0.0f;
-	ImVec4 *colors                      = style.Colors;
+	ImGuiStyle &style     = ImGui::GetStyle();
+	style.WindowRounding  = 0.0f;
+	style.FrameRounding   = 4.f;
+	style.FrameBorderSize = 1.0f;
+	ImVec4 *colors        = style.Colors;
 
 	ImGuiIO &io = ImGui::GetIO();
 	io.FontGlobalScale = 0.5;
