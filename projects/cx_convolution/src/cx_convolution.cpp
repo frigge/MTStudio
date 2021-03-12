@@ -71,7 +71,7 @@ void init_cx_convolution(App &               app,
 
 	// graph.getPipelineNode("cx_convolution/upsample/pipe").compute_threads =
 	//     imgNode.width * imgNode.height + 64;
-	graph.getPipelineNode("init/pipe").compute_threads = in_w * in_h + 64;
+	graph.getPipelineNode("aperture_to_cx/pipe").compute_threads = in_w * in_h + 64;
 }
 
 extern "C" {

@@ -14,10 +14,10 @@
 		size            = 4096 4096;
 		transfer_source = true;
 
-[Module:init] path = modules/compute.rg;
+[Module:aperture_to_cx] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
-	[DescriptorSet:init/desc]
+	[DescriptorSet:aperture_to_cx/desc]
 		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
 
@@ -34,7 +34,7 @@
 [Buffer:common_state] hostvisible = true;
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
-	dependency         = init/rp;
+	dependency         = aperture_to_cx/rp;
 	size               = 4096;
 	cx                 = aperture_cx:compute;
 	cx_filtered        = aperture_cx_filtered;
@@ -44,8 +44,8 @@
 	lights             = lights;
 	common_state       = common_state;
 
-[Pipeline:cx_convolution/kernel/pipe]
-	descriptorsets = cx_convolution/kernel/desc debug;
+	[Pipeline:cx_convolution/kernel/pipe]
+		descriptorsets = cx_convolution/kernel/desc debug;
 
 [DescriptorSet:output_aperture_cx]
 	textures = aperture_cx:allgraphics;
