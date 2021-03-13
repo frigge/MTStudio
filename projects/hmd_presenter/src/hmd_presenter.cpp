@@ -140,4 +140,23 @@ void present(App &               app,
 	if (g_openVRContext) g_openVRContext->present(graph, renderer, idx);
 }
 
+
+void getLookDirection(glm::vec4 &lookDirOut)
+{
+	if (g_openVRContext) lookDirOut = g_openVRContext->curLookDirection;
+}
+void getPositionLeftEye(glm::vec4 &positionOut)
+{
+	if (g_openVRContext) positionOut = g_openVRContext->curLeftEyePos;
+}
+void getPositionRightEye(glm::vec4 &positionOut)
+{
+	if (g_openVRContext) positionOut = g_openVRContext->curLookDirection;
+}
+void getHmdPosition(glm::vec4 &positionOut)
+{
+	if (g_openVRContext) positionOut = g_openVRContext->curLookDirection;
+}
+
+
 }

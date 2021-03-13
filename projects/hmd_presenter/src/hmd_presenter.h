@@ -32,4 +32,10 @@ void MT_DLL_EXPORT present(App &               app,
                                RenderGraph::Graph &graph,
                                Renderer &          renderer,
                                uint32_t            idx);
+
+void MT_DLL_EXPORT getLookDirection(glm::vec4 &lookDirOut);
+void MT_DLL_EXPORT getPositionLeftEye(glm::vec4 &positionOut);
+void MT_DLL_EXPORT getPositionRightEye(glm::vec4 &positionOut);
+void MT_DLL_EXPORT getHmdPosition(glm::vec4 &positionOut);
+
 }

@@ -69,6 +69,16 @@ public:
 		glm::mat4 hmdPose;
 	} renderMatrices;
 
+	// eye * hmd * view
+	glm::vec4 curLookDirection{0.0f, 0.0f, -1.0f, 0.0f};
+	// hmd * view
+	glm::vec4 curHmdPosition{0.0f};
+	// eye * hmd * view
+	glm::vec4 curLeftEyePos{0.0f};
+	// eye * hmd * view
+	glm::vec4 curRightEyePos{0.0f};
+
+
 	struct
 	{
 		bool   useSwapchainImage{false};

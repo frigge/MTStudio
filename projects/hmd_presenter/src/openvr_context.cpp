@@ -115,18 +115,6 @@ bool OpenVRContext::setup(App &app, RenderGraph::Graph &graph)
 	renderMatrices.eyePosLeft      = get_eye_pos_matrix(pHmd, vr::Eye_Left);
 	renderMatrices.eyePosRight     = get_eye_pos_matrix(pHmd, vr::Eye_Right);
 
-	glm::vec4 forward{0.0f, 0.0f, -1.0f, 0.0f};
-	glm::vec4 leftForward  = renderMatrices.eyePosLeft * forward;
-	glm::vec4 rightForward = renderMatrices.eyePosRight * forward;
-	fprintf(stdout,
-	        "LEFT_EYE_MATRIX: %s\nRIGHT_EYE_MATRIX: %s\n",
-	        mat_str(renderMatrices.eyePosLeft).c_str(),
-	        mat_str(renderMatrices.eyePosRight).c_str());
-	fprintf(stdout,
-	        "LEFT_FORWARD: %s\nRIGHT_FORWARD: %s\n",
-	        vec_str(leftForward).c_str(),
-	        vec_str(rightForward).c_str());
-
 	// force gbuffer res to recommended from openvr
 	//TODO: module communication
 	RenderGraph::RenderPassNode &gbufferPass =
@@ -157,6 +145,7 @@ bool OpenVRContext::setup(App &app, RenderGraph::Graph &graph)
 
 void OpenVRContext::update(App &app, RenderGraph::Graph &graph, uint32_t idx)
 {
+	static glm::vec4 const FORWARD{0.0f, 0.0f, -1.0f, 0.0f};
 	assert(isOpen());
 
 	vr::VREvent_t event;
@@ -186,9 +175,10 @@ void OpenVRContext::update(App &app, RenderGraph::Graph &graph, uint32_t idx)
 		}
 	}
 
-	if (pControllerVertBuffer && pHmd->IsInputAvailable()) {
-		updateControllerAxes(graph);
-	}
+	//TODO
+	//if (pControllerVertBuffer && pHmd->IsInputAvailable()) {
+	//	updateControllerAxes(graph);
+	//}
 
 	updateTrackedPoses();
 
@@ -203,6 +193,12 @@ void OpenVRContext::update(App &app, RenderGraph::Graph &graph, uint32_t idx)
 
 		BufferMapper matDataMapped(pMatDataNode->buffers[idx]);
 		std::memcpy((uint32_t *)matDataMapped.data + 4, &mats, sizeof(mats));
+
+		// update the variables that can be queried from "outside"
+		curLookDirection = -1.f * scene2hmd * FORWARD;
+		curHmdPosition   = -scene2hmd[3];
+		curLeftEyePos    = -mats[0][3];
+		curRightEyePos   = -mats[2][3];
 	}
 }
 
