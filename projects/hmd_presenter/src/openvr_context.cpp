@@ -57,6 +57,7 @@ glm::mat4 get_projection_matrix(vr::IVRSystem *pHmd, vr::Hmd_Eye eye, float near
 {
 	vr::HmdMatrix44_t const mat = pHmd->GetProjectionMatrix(eye, near, far);
 	glm::mat4 m = ovr_to_glm_matrix(mat);
+	m[1][1] *= -1.f;
 	return m;
 }
 
@@ -113,6 +114,18 @@ bool OpenVRContext::setup(App &app, RenderGraph::Graph &graph)
 	renderMatrices.projectionRight = get_projection_matrix(pHmd, vr::Eye_Right, cam.near, cam.far);
 	renderMatrices.eyePosLeft      = get_eye_pos_matrix(pHmd, vr::Eye_Left);
 	renderMatrices.eyePosRight     = get_eye_pos_matrix(pHmd, vr::Eye_Right);
+
+	glm::vec4 forward{0.0f, 0.0f, -1.0f, 0.0f};
+	glm::vec4 leftForward  = renderMatrices.eyePosLeft * forward;
+	glm::vec4 rightForward = renderMatrices.eyePosRight * forward;
+	fprintf(stdout,
+	        "LEFT_EYE_MATRIX: %s\nRIGHT_EYE_MATRIX: %s\n",
+	        mat_str(renderMatrices.eyePosLeft).c_str(),
+	        mat_str(renderMatrices.eyePosRight).c_str());
+	fprintf(stdout,
+	        "LEFT_FORWARD: %s\nRIGHT_FORWARD: %s\n",
+	        vec_str(leftForward).c_str(),
+	        vec_str(rightForward).c_str());
 
 	// force gbuffer res to recommended from openvr
 	//TODO: module communication
@@ -177,23 +190,19 @@ void OpenVRContext::update(App &app, RenderGraph::Graph &graph, uint32_t idx)
 		updateControllerAxes(graph);
 	}
 
-	// TODO in sample called after render&present not before
 	updateTrackedPoses();
 
 	// upload render matrices
 	if (pMatDataNode) {
-		glm::mat4 const modelToHmd = renderMatrices.hmdPose * get_view_matrix(app);
-		struct
-		{
-			glm::mat4 m[4];
-		} matrices{renderMatrices.eyePosLeft * modelToHmd,
-		           renderMatrices.projectionLeft,
-		           renderMatrices.eyePosRight * modelToHmd,
-		           renderMatrices.projectionRight};
+		glm::mat4 const scene2hmd =
+		    renderMatrices.hmdPose * get_view_matrix(app);
+		glm::mat4 const mats[4] = {renderMatrices.eyePosLeft * scene2hmd,
+		                           renderMatrices.projectionLeft,
+		                           renderMatrices.eyePosRight * scene2hmd,
+		                           renderMatrices.projectionRight};
 
 		BufferMapper matDataMapped(pMatDataNode->buffers[idx]);
-		void *       dest = (void *)((uint32_t *)matDataMapped.data + 4);
-		std::memcpy(dest, &matrices, sizeof(matrices));
+		std::memcpy((uint32_t *)matDataMapped.data + 4, &mats, sizeof(mats));
 	}
 }
 
