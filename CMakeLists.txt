@@ -5,6 +5,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 project(mtstudio)
 
+option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
+if (WITH_CUDA)
+  add_definitions("-DMT_WITH_CUDA")
+  enable_language(CUDA)
+endif ()
+
 if (APPLE)
   include_directories(/usr/local/include)
   link_directories(/usr/local/lib)
