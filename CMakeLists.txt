@@ -6,6 +6,12 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 
 project(mtstudio)
 
+option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
+if (WITH_CUDA)
+  add_definitions("-DMT_WITH_CUDA")
+  enable_language(CUDA)
+endif ()
+
 # /MP option only makes sense if compiler is msvc
 # Thus https://stackoverflow.com/a/33859728
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
@@ -14,7 +20,6 @@ add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
 # https://stackoverflow.com/a/51190178
 add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
-
 
 if (APPLE)
   include_directories(/usr/local/include)
