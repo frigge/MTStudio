@@ -122,7 +122,7 @@ function(add_glsl_shader filepath)
   endif()
   add_custom_command(
 	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	OUTPUT ${filename}.spv
+	OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
 	MAIN_DEPENDENCY ${filepath}
 	USES_TERMINAL)
 endfunction()
@@ -162,7 +162,7 @@ function(add_experiment name)
 endfunction()
 
 if(UNIX)
-  # asan is also stable in latest msvc  
+  # TODO: asan is also stable in latest msvc  
   set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
   set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
   set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
@@ -185,7 +185,7 @@ function(add_hlsl_shader_module name filepath)
 	set(output )
 	add_custom_command(
 	  COMMAND glslc -fshader-stage=${stage} -fentry-point=${entry} ${CMAKE_SOURCE_DIR}/${filepath} -fhlsl_functionality1 -o ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv
-	  OUTPUT ${filename}.${entry}.spv
+	  OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv
 	  MAIN_DEPENDENCY ${filepath}
 	  USES_TERMINAL)
 	list(APPEND spv_file_outputs ${filename}.${entry}.spv)
