@@ -1,0 +1,13 @@
+# TODO: probably better to make the output dir a configurable option
+function(add_glsl_shader filepath)
+  get_filename_component(filename ${filepath} NAME)
+  set(glsl_target_env vulkan1.1)
+  if (APPLE)
+	set(glsl_target_env vulkan1.0)
+  endif()
+  add_custom_command(
+	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	MAIN_DEPENDENCY ${filepath}
+	USES_TERMINAL)
+endfunction()

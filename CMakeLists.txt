@@ -12,6 +12,12 @@ if (WITH_CUDA)
   enable_language(CUDA)
 endif ()
 
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+include(add_glsl_shader)
+include(add_experiment)
+include(add_hlsl_shader_module)
+
+# TODO: export targets: https://pabloariasal.github.io/2018/02/19/its-time-to-do-cmake-right/
 # /MP option only makes sense if compiler is msvc
 # Thus https://stackoverflow.com/a/33859728
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
@@ -118,54 +124,6 @@ set(imgui_files
 
 add_subdirectory(lib/vkrenderer)
 
-# TODO: probably better to make the output dir a configurable option
-function(add_glsl_shader filepath)
-  get_filename_component(filename ${filepath} NAME)
-  set(glsl_target_env vulkan1.1)
-  if (APPLE)
-	set(glsl_target_env vulkan1.0)
-  endif()
-  add_custom_command(
-	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	MAIN_DEPENDENCY ${filepath}
-	USES_TERMINAL)
-endfunction()
-
-function(add_experiment name)
-  set(target_name ${name}_experiment)
-  foreach(source_file ${ARGN})
-	get_filename_component(ext ${source_file} EXT)
-	if (${ext} STREQUAL ".cpp")
-	  list(APPEND cpp_files ${source_file})
-	elseif(${ext} MATCHES "^.glsl$|^.comp$|^.frag$|^.vert$|^.geom$|^.rgen$|^.rmiss$|^.rahit$|^.rchit$")
-	  add_glsl_shader(${source_file})
-	  list(APPEND glsl_files ${source_file})
-	endif()
-  endforeach()
-
-  if (EXCLUSIVE_EXPERIMENT)
-	add_library(${target_name} STATIC ${cpp_files} ${glsl_files})
-  else()
-	add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
-	target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
-
-	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
-	set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-	set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
-  endif()
-  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
-  target_link_libraries(${target_name} PUBLIC mtstudio_core)
-  target_include_directories(${target_name} PUBLIC
-	${CMAKE_SOURCE_DIR}/src/
-	lib/vkrenderer/src
-	lib/imgui/examples
-	lib/imgui
-	lib/ImGuizmo/
-	lib/vkrenderer/libs/include/container
-	)
-endfunction()
-
 if(UNIX)
   # TODO: asan is also stable in latest msvc  
   set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
@@ -174,37 +132,8 @@ if(UNIX)
   set(CMAKE_CXX_FLAGS_DEBUG "-g -O0" )
 endif(UNIX)
 
-
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
-
-function(add_hlsl_shader_module name filepath)
-  list(LENGTH ARGN shaderc)
-  math(EXPR shaderc "(${shaderc} / 2) - 1")
-  get_filename_component(filename ${filepath} NAME)
-  foreach(i RANGE ${shaderc})
-	math(EXPR entryidx "${i} * 2 + 0")
-	math(EXPR stageidx "${i} * 2 + 1")
-	list(GET ARGN ${entryidx} entry)
-	list(GET ARGN ${stageidx} stage)
-	set(output )
-	add_custom_command(
-	  COMMAND glslc -fshader-stage=${stage} -fentry-point=${entry} ${CMAKE_SOURCE_DIR}/${filepath} -fhlsl_functionality1 -o ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv
-	  OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv
-	  MAIN_DEPENDENCY ${filepath}
-	  USES_TERMINAL)
-	list(APPEND spv_file_outputs ${filename}.${entry}.spv)
-	list(APPEND spv_files ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv)
-  endforeach()
-  message("spv_files to link together: ${spv_files}")
-  message("spv files outputs: ${spv_file_outputs}")
-  add_custom_target(${name}
-	COMMAND spirv-link ${spv_files} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	DEPENDS ${spv_file_outputs}
-	USES_TERMINAL
-	SOURCES ${filepath})
-	# set(shaders ${shaders} "${filepath}" PARENT_SCOPE)
-endfunction()
 
 add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
