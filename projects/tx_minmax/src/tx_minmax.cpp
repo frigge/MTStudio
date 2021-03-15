@@ -24,7 +24,7 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void repeatForStages(RenderGraph::Graph *       graph,
+void repeatForLevels(RenderGraph::Graph *       graph,
                      Renderer *                 renderer,
                      vk::CommandBuffer &        cmdBuf,
                      Image &                    image,
@@ -43,12 +43,11 @@ void repeatForStages(RenderGraph::Graph *       graph,
 	barrier.subresourceRange.layerCount     = 1;
 	barrier.subresourceRange.levelCount     = 1;
 
-	uint32_t threadCnt                      = image.width * image.height + 64;
-
+	uint32_t w = image.width, h = image.height;
 	// Iterate from (ref+1) to whichever is the final level.
-	for (uint32_t level = 1; level  < image.levels; level++) {
+	for (uint32_t level = 1; level <= image.levels; level++) {
 		// Set barrier to next-lower mip level
-		barrier.subresourceRange.baseMipLevel = level - 1;
+		barrier.subresourceRange.baseMipLevel = std::min(level - 1, image.levels-1);
 		barrier.oldLayout                     = vk::ImageLayout::eGeneral;
 		barrier.newLayout                     = vk::ImageLayout::eGeneral;
 		barrier.srcAccessMask = vk::AccessFlagBits::eShaderWrite;
@@ -74,8 +73,10 @@ void repeatForStages(RenderGraph::Graph *       graph,
 		                  sizeof(uint32_t),
 		                     &operation);
 		pNode.bindDescriptorSets(graph, renderer, i, cmdBuf);
-
-		cmdBuf.dispatch(threadCnt / 64, 1, 1);
+		
+		cmdBuf.dispatch((w*h+64) / 64, 1, 1);
+		w >> 1;
+		h >> 1;
 	}
 	image.setLayout(cmdBuf, vk::ImageLayout::eShaderReadOnlyOptimal);
 }
@@ -105,7 +106,7 @@ void init_operation_rp(RenderGraph::RenderPassNode& rpNode,
 			    graph.imageNodes[descNode
 			                         .imageViewMeta[descNode.descriptors[0].idx]
 			                         .imageIdx];
-			repeatForStages(&graph,
+			repeatForLevels(&graph,
 			                &renderer,
 			                cmd,
 			                graph.imageStore[imgNode.idx[i]],
@@ -137,7 +138,13 @@ void update(App &               app,
 		initialized = true;
     for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 			auto &rpNode = graph.renderPassNodes[i];
-			if (rpNode.name.endsWith("uniform_tex_operation/rp")) {
+			if (rpNode.name.endsWith("texture_sum/rp")) {
+				init_operation_rp(rpNode, app, graph, renderer, 0);
+			}
+			if (rpNode.name.endsWith("texture_min/rp")) {
+				init_operation_rp(rpNode, app, graph, renderer, 1);
+			}
+			if (rpNode.name.endsWith("texture_max/rp")) {
 				init_operation_rp(rpNode, app, graph, renderer, 2);
 			}
 		}
