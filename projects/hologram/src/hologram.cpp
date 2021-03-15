@@ -13,6 +13,13 @@ struct
 {
 	int n_hologram_points{0};
 } settings;
+struct
+{
+	float left{-1.f};
+	float right{1.f};
+	float top{1.f};
+	float bottom{-1.f};
+} ortho_camera;
 }  // namespace
 
 void init_hologram(App &               app,
@@ -102,6 +109,41 @@ void init(App &               app,
 				}
 			}
 		}
+		else if (node.type_string == "OrthoCamera")
+		{
+			for (auto &kv : node.settings){
+				kv.value_parser.str = kv.value;
+
+				if(kv.key == "left"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					ortho_camera.left = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
+				else if(kv.key == "right"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					ortho_camera.right = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
+				else if(kv.key == "bottom"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					ortho_camera.bottom = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
+				else if(kv.key == "top"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					ortho_camera.top = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
+			}
+		}
 	}
 
 	gbufferRPNode.width *= count.x;
@@ -133,12 +175,46 @@ void update(App &               app,
 		                            1,
 		                            0,
 		                            MAX_HOLOGRAM_POINTS);
-		}
+	}
+	if(ImGui::CollapsingHeader("OrthoCamera")){
+		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -10.0f,  0.0f);
+		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  1.0f,   0.0f, 10.0f);
+		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 1.0f, -10.0f,  0.0f);
+		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    1.0f,   0.0f, 10.0f);
+	}
 	ImGui::End();
 
 	{
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
+	}
+
+	// overwrite projection matrix
+	if(app.scenes.list.empty()) return;
+	auto &scene = app.scenes.sub(app.active_scene);
+	auto str = String().format("%s/vp", scene.modulePath.begin());
+
+	if(graph.bufferNodeMap.contains(str))
+	{
+		auto &cam = app.cameras[scene.camIdx];
+		glm::mat4 proj = glm::ortho(ortho_camera.left, 
+									ortho_camera.right, 
+									ortho_camera.bottom, 
+									ortho_camera.top,
+									cam.near,
+									cam.far);
+		proj[1][1] *= -1.0f;
+		// glm::mat4 proj = glm::perspective(glm::radians(cam.fov),
+		//                                   cam.res.x / float(cam.res.y),
+		//                                   cam.near,
+		//                                   cam.far);
+
+		// proj[1][1] *= -1.f;
+
+		auto& bufferNode = graph.getBufferNode(str.begin());
+		auto device = renderer.ctx.dev;
+		BufferMapper mapper(bufferNode.buffers[idx]);
+		std::memcpy((uint8_t*)mapper.data + sizeof(glm::mat4), &proj, sizeof(glm::mat4));
 	}
 }
 }

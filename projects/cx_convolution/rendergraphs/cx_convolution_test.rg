@@ -5,7 +5,7 @@
 	format = rg16;
 
 [Image:aperture_cx_filtered]
-	size   = 1024 1024;
+	size   = 2048 2048;
 	levels = 2;
 	format = rg16;
 
@@ -14,10 +14,10 @@
 		size            = 4096 4096;
 		transfer_source = true;
 
-[Module:init] path = modules/compute.rg;
+[Module:aperture_to_cx] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
-	[DescriptorSet:init/desc]
+	[DescriptorSet:aperture_to_cx/desc]
 		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
 
@@ -31,8 +31,10 @@
 [DescriptorSet:output_debug]
 	textures = debug:allgraphics;
 
+[Buffer:common_state] hostvisible = true;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
-	dependency         = init/rp;
+	dependency         = aperture_to_cx/rp;
 	size               = 4096;
 	cx                 = aperture_cx:compute;
 	cx_filtered        = aperture_cx_filtered;
@@ -42,8 +44,8 @@
 	lights             = lights;
 	common_state       = common_state;
 
-[Pipeline:cx_convolution/kernel/pipe]
-	descriptorsets = cx_convolution/kernel/desc debug;
+	[Pipeline:cx_convolution/kernel/pipe]
+		descriptorsets = cx_convolution/kernel/desc debug;
 
 [DescriptorSet:output_aperture_cx]
 	textures = aperture_cx:allgraphics;
@@ -51,13 +53,15 @@
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
 
-[Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
 
 [Image:radiance]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
+
+[DescriptorSet:output_radiance]
+	textures = radiance:allgraphics;
 
 [Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
 	# dependency = cx_convolution/upsample/rp;

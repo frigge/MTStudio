@@ -11,12 +11,6 @@
 #endif
 #endif
 
-#ifdef WIN32
-#ifndef NDEBUG
-#define DEBUG
-#endif
-#endif
-
 #ifndef IMGUI_API
 #define IMGUI_API MT_DLL_EXPORT
 #endif

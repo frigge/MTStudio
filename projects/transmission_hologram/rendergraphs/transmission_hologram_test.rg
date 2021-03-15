@@ -72,12 +72,11 @@
 [Module:aperture] path = modules/paintable_aperture.rg;
 
 [Image:aperture_cx]
-	size = 512 512;
+	size = 4096 4096;
 	format = rg32;
 
 [Image:aperture_cx_filtered]
-	size = 512 512;
-	levels = 2;
+	size = 2048 2048;
 	format = rg32;
 
 [DescriptorSet:output_aperture_cx]
@@ -87,15 +86,29 @@
 	textures = aperture_cx_filtered:allgraphics;
 ###### End Waveoptics Resources
 
+[Image:debug]
+	size   = 1024 1024;
+	format = rgba32;
+
+[DescriptorSet:debug]
+	storageimages = debug:compute;
+
+[DescriptorSet:output_debug]
+	textures = debug:allgraphics;
+
 [Module:cx_convolution] path = modules/cx_convolution.rg;
+	dependency         = aperture_to_cx/rp;
 	size               = 512;
 	cx                 = aperture_cx:compute;
-	cx_filtered        = aperture_cx_filtered<1>;
+	cx_filtered        = aperture_cx_filtered;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;
 	settings           = spectral_settings/aperture_settings;
 	lights             = lights;
 	common_state       = common_state;
+
+	[Pipeline:cx_convolution/kernel/pipe]
+		descriptorsets = cx_convolution/kernel/desc debug;
 
 [Module:hologram_gbuffer] path = modules/gbuffer.rg;
 	asset = hologram_geometry/scene;
@@ -130,9 +143,8 @@
 	[RenderPass:transmission_hologram/rp]
 		dependencies = hologram_gbuffer/gbuffer
 		               # aperture_cdf/cdf_v/rp
-					   aperture_to_cx/rp
-					   # cx_convolution/kernel/rp
-					   cx_convolution/filter/rp;
+					   cx_convolution/kernel/rp;
+					   # cx_convolution/upsample/rp;
 
 	[DescriptorSet:transmission_hologram/desc]
 		ubos           = spectral_settings/waveoptic_settings:compute
