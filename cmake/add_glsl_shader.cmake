@@ -10,6 +10,7 @@ function(add_glsl_shader filepath)
                   OUTPUT_VARIABLE dependencies)
   # strip the target specifier with ": "
   string(REGEX REPLACE "^.*: " "" dependencies ${dependencies})
+  separate_arguments(dependencies)
   add_custom_command(
     COMMAND 
       glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
@@ -17,6 +18,7 @@ function(add_glsl_shader filepath)
             ${filepath} 
             -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
     OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+    MAIN_DEPENDENCY ${filepath}
     DEPENDS ${dependencies}
     USES_TERMINAL)
 endfunction()
