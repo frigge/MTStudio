@@ -13,6 +13,10 @@ struct
 {
 	int n_hologram_points{0};
 } settings;
+struct
+{
+	float top{1.f},bottom{-1.f},left{-1.f},right{1.f};
+} ortho_camera;
 }  // namespace
 
 void init_hologram(App &               app,
@@ -101,6 +105,10 @@ void init(App &               app,
 						    parse_next_token(kv.value_parser).str);
 				}
 			}
+		}
+		else if (node.type_string == "OrthoCamera")
+		{
+			// for (auto)
 		}
 	}
 
