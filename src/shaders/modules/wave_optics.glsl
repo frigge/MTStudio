@@ -267,26 +267,37 @@ vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
 vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
 	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
-	// positive sign because of faceforward obj_light
-	// not sure, if the normal vector shouldn't be the constant aperture normal in this case
+	// positive sign because of faceforward obj_holo
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) *
-	       (max(0, dot(normal, normalize(obj_light))) +
-	        max(0, dot(normal, normalize(obj_holo)))) /
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * 
+	       0.5 * (max(0, dot(normal, normalize(obj_light))) + 
+		   		  max(0, dot(normal, normalize(obj_holo)))) /
 	       (l1 * l2);
 }
 
-vec2 obj_wavefront_rs(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+vec2 obj_wavefront_rs1(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
-	// TODO: not sure about the formula, need to derive it like in fowles (principles of modern optics)
-	// TODO: multiplication with aperture (== gbuffer) area for correct integral
+	// Intro to fourier optics
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
 	return cx_exp((l1 + l2) * 2 * PI / lambda) *
-	       max(0, dot(normal, normalize(obj_holo))) / (l1 * l2);
+	       max(0, dot(normal, normalize(obj_light))) / 
+		   (l1 * l2);
+}
+
+vec2 obj_wavefront_rs2(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// Intro to fourier optics
+	// positive sign because of faceforward obj_holo
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	       max(0, dot(normal, normalize(obj_holo))) / 
+		   (l1 * l2);
 }
 
 #endif // WAVE_OPTICS_MODULE

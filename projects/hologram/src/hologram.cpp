@@ -177,10 +177,10 @@ void update(App &               app,
 		                            MAX_HOLOGRAM_POINTS);
 	}
 	if(ImGui::CollapsingHeader("OrthoCamera")){
-		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -10.0f,  0.0f);
-		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  1.0f,   0.0f, 10.0f);
-		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 1.0f, -10.0f,  0.0f);
-		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    1.0f,   0.0f, 10.0f);
+		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  1.0f,  0.0f, 1.0f);
+		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 1.0f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    1.0f,  0.0f, 1.0f);
 	}
 	ImGui::End();
 
