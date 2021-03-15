@@ -126,17 +126,25 @@ vec4 sample_input(ivec2 coord,
 
 	vec2 scale2 =  1.f / (1. - 2.f * vec2(sampling_radius));
 	vec2 scale = scale2 / subsampling;
-	vec2 bounds_uv = (tuv * scale) + (vec2(1.f) - scale) * 0.5f;
 	vec2 sub = 1.f / scale;
+	vec2 bounds_uv = (tuv * 1.f/subsampling) + (vec2(1.f) - 1.f/subsampling) * 0.5f;
+	float sampling_radius_scale = 1.f / (sampling_radius * 2);
+	vec2 dbg_sampling_pos = vec2(0.5) * sub;
+	vec2 sampling_bounds_uv = ((bounds_uv + (dbg_sampling_pos - 0.5)) * sampling_radius_scale) + (vec2(1.f) - sampling_radius_scale) * 0.5f;
 	float bounds_mask = normal_mask(bounds_uv);
 
+	vec3 tileColor = randColor(tile_idx.y * tiling.x + tile_idx.x);
+	vec3 subsamplingDbg = tileColor * normal_mask(bounds_uv);
+	vec3 samplingTile = tileColor * normal_mask(sampling_bounds_uv);
+	// vec3 subSampling = bounds_mask * randColor(tile_idx.y * tiling.x + tile_idx.x);
 	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
+	imageStore(debug, dbg_coord, vec4(mix(subsamplingDbg, samplingTile, 0.5), 1));
 
 	//sampling_uv is the rect within which we sample from the source hologram
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
-	imageStore(debug, dbg_coord, vec4(global_sampling_uv, 0, 1));
+	// imageStore(debug, dbg_coord, vec4(global_sampling_uv, 0, 1));
 
 	vec2 sampling_center =
 	    vec2(haltonFloat(0, seed), haltonFloat(1, seed)) * sampling_uv;
@@ -176,18 +184,7 @@ vec4 sample_input(ivec2 coord,
 	//            dbg_coord,
 	//            vec4(float(commonState.s), 0, 0, 1));
 
-	return cx / cx.a;
-
-	// uint idx       = gl_GlobalInvocationID.x;
-	// vec2 initialCx = cx_texture(input_image, uv).rg;
-
-	// float radius = filter_settings.receiver_scale;
-	// // float circle_mask = float(distance(vec2(0), tuv * 2.f - vec2(1)) < radius);
-
-	// vec3 col = randColor(uint(tile_idx.y * tiling.x + tile_idx.x));
-	// return col * bounds_mask * dot(uv, uv);
-	// // vec3 filter_area_mask       = col * bounds_mask * dot(initialCx, initialCx);
-	// // vec3 filter_hemisphere_mask = col * circle_mask;
+	return cx / cx.a * (scale.x * scale.y);
 }
 
 void main()
