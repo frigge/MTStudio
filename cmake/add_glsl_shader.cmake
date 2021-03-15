@@ -1,4 +1,5 @@
 # TODO: probably better to make the output dir a configurable option
+# TODO: use a find command for glslc instead of hoping it's in the path
 function(add_glsl_shader filepath)
   get_filename_component(filename ${filepath} NAME)
   set(glsl_target_env vulkan1.1)
