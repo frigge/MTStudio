@@ -11,7 +11,6 @@ function(add_glsl_shader filepath)
   string(REPLACE " " ";" dependency_list ${dependency_list})
   list(POP_FRONT dependency_list)
   list(POP_FRONT dependency_list)
-  message("Dependency List: " ${dependency_list})
   add_custom_command(
 	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
 	OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
