@@ -6,17 +6,16 @@ function(add_glsl_shader filepath)
   if (APPLE)
     set(glsl_target_env vulkan1.0)
   endif()
-  execute_process(COMMAND glslc ${filepath} -M -I ${CMAKE_SOURCE_DIR}/src/shaders/
-                  OUTPUT_VARIABLE dependencies)
-  # strip the target specifier with ": "
-  string(REGEX REPLACE "^.*: " "" dependencies ${dependencies})
+  execute_process(COMMAND glslc -M -I "${CMAKE_SOURCE_DIR}/src/shaders" ${filepath} OUTPUT_VARIABLE dependencies)
+  string(REPLACE ":" "" dependency_list ${dependencies})
+  string(REPLACE " " ";" dependency_list ${dependency_list})
+  list(POP_FRONT dependency_list)
+  list(POP_FRONT dependency_list)
+  message("Dependency List: " ${dependency_list})
   add_custom_command(
-    COMMAND 
-      glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
-            --target-env=${glsl_target_env} 
-            ${filepath} 
-            -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-    OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-    DEPENDS ${dependencies}
-    USES_TERMINAL)
+	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=${glsl_target_env} ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	MAIN_DEPENDENCY ${filepath}
+	DEPENDS ${dependencies_list}
+	USES_TERMINAL)
 endfunction()
