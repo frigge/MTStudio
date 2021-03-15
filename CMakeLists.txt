@@ -137,7 +137,7 @@ endif(UNIX)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
-add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
+# add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
 foreach(shader ${shader_src})
   add_glsl_shader(${shader})
@@ -163,7 +163,7 @@ if(WIN32)
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
-add_dependencies(mtstudio compute_pdf)
+# add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)
