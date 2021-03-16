@@ -22,6 +22,6 @@ void main() {
     vec2  uv    = vec2(coord) / vec2(textureSize(input_image, 0).xy);
 	
 	float sampleVal = texture(input_image, uv).r;
-	float adjusted = (sampleVal - lower.bound) / (upper.bound - lower.bound);
+	float adjusted = clamp((sampleVal - lower.bound) / (upper.bound - lower.bound), 0, 1);
 	imageStore(output_image, coord, vec4(adjusted));
 }

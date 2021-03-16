@@ -136,7 +136,7 @@ void update(App &               app,
 	static bool initialized = false;
 	if (!initialized) {
 		initialized = true;
-    for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+		for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 			auto &rpNode = graph.renderPassNodes[i];
 			if (rpNode.name.endsWith("texture_sum/rp")) {
 				init_operation_rp(rpNode, app, graph, renderer, 0);
@@ -147,20 +147,38 @@ void update(App &               app,
 			if (rpNode.name.endsWith("texture_max/rp")) {
 				init_operation_rp(rpNode, app, graph, renderer, 2);
 			}
+			if (rpNode.name.endsWith("normalize/rp")) {
+				for (auto pipelineIdx : rpNode.pipelines) {
+					auto &pipeline = graph.pipelineNodes[pipelineIdx];
+					auto &img =
+					    graph.imageStore
+					        [graph
+					             .descriptorSetNodes[pipeline.descriptorSets[0]]
+					             .imageViewMeta[0]
+					             .imageIdx];
+					pipeline.compute_threads =
+					    img.width * img.height * img.depth + 64;
+				}
+			}
 		}
 
-
-		// auto &imageNode = graph.getImageNode("random_tex");
-		// for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		// 	auto  tmpTex    = Texture{
-        //         imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT};
-		// 	auto *data = (float *)tmpTex.data();
-		// 	for (size_t i = 0; i < imageNode.width * imageNode.height; i++) {
-		// 		data[i] = float(rand()) / INT_MAX;
-		// 	}
-		// 	RenderGraph::uploadTexture(
-		// 	    &renderer, tmpTex, graph.imageStore[imageNode.idx[i]], false);
-		// }
+		if (graph.imageNodeMap.contains("random_tex")) {
+			// Noise debug texture
+			auto &imageNode = graph.getImageNode("random_tex");
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				auto tmpTex = Texture{
+				    imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT};
+				auto *data = (float *)tmpTex.data();
+				for (size_t i = 0; i < imageNode.width * imageNode.height;
+				     i++) {
+					data[i] = float(rand()) / INT_MAX;
+				}
+				RenderGraph::uploadTexture(&renderer,
+				                           tmpTex,
+				                           graph.imageStore[imageNode.idx[i]],
+				                           false);
+			}
+		}
 	}
 }
 }
