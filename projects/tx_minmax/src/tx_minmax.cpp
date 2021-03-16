@@ -149,17 +149,18 @@ void update(App &               app,
 			}
 		}
 
-		auto &imageNode = graph.getImageNode("random_tex");
-		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			auto  tmpTex    = Texture{
-                imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT};
-			auto *data = (float *)tmpTex.data();
-			for (size_t i = 0; i < imageNode.width * imageNode.height; i++) {
-				data[i] = float(rand()) / INT_MAX;
-			}
-			RenderGraph::uploadTexture(
-			    &renderer, tmpTex, graph.imageStore[imageNode.idx[i]], false);
-		}
+
+		// auto &imageNode = graph.getImageNode("random_tex");
+		// for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+		// 	auto  tmpTex    = Texture{
+        //         imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT};
+		// 	auto *data = (float *)tmpTex.data();
+		// 	for (size_t i = 0; i < imageNode.width * imageNode.height; i++) {
+		// 		data[i] = float(rand()) / INT_MAX;
+		// 	}
+		// 	RenderGraph::uploadTexture(
+		// 	    &renderer, tmpTex, graph.imageStore[imageNode.idx[i]], false);
+		// }
 	}
 }
 }

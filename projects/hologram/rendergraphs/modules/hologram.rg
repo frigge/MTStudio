@@ -41,6 +41,5 @@
 		textures	   = gbuffer/position:compute
 		                 gbuffer/normal:compute; # 7
 		storageimages  = $speckle_accumulation:compute
-		                 hologram_cdf_images/pdf:compute 
-						 $sampled_positions:compute; #10
-		textures       = hologram_cdf_images/cdf:compute;
+		                 hologram_cdf_images/pdf:compute;
+		textures       = hologram_cdf_images/cdf:compute; # 10
