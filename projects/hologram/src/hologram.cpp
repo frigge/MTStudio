@@ -26,23 +26,32 @@ void init_hologram(App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer)
 {
-	// init aperture cdf and tmp_cdf images
-	auto &specleAccImageNode =
-	    graph.getImageNode("speckle_accumulation");
-	auto &hologramPDFImageNode =
-	    graph.getImageNode("hologram/hologram_cdf_images/pdf");
+	// init cdf and tmp_cdf images
+	auto &scene = app.scenes.sub(app.active_scene);
+	auto &cam = app.cameras[scene.camIdx];
 
+	auto &hologramPDFImageNode = graph.getImageNode("hologram/hologram_cdf_images/pdf");
+	hologramPDFImageNode.width  = cam.res.x;
+	hologramPDFImageNode.height = cam.res.y;
+
+	auto &hologramCDFTmpImageNode = graph.getImageNode("hologram/hologram_cdf_images/cdf_tmp");
+	hologramCDFTmpImageNode.width = cam.res.x;
+	hologramCDFTmpImageNode.height = cam.res.y;
+
+	auto &hologramCDFImageNode = graph.getImageNode("hologram/hologram_cdf_images/cdf");
+	hologramCDFImageNode.width = cam.res.x;
+	hologramCDFImageNode.height = cam.res.y;
+
+	// the rest needs to have resolution of aperture
+	auto &specleAccImageNode = graph.getImageNode("speckle_accumulation");
 	uint32_t w = specleAccImageNode.width;
 	uint32_t h = specleAccImageNode.height;
 
-	hologramPDFImageNode.width  = w;
-	hologramPDFImageNode.height = h;
 
 	// set correct number of threads for the whole hologram
 	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
 	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
 	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
-	// graph.getPipelineNode("tonemapping/pipe").compute_threads = w * h;
 }
 
 extern "C" {
