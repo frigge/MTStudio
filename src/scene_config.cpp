@@ -40,6 +40,7 @@ void downloadImage(const Renderer &renderer,
                    glm::ivec2      offset,
                    glm::ivec2      size)
 {
+	renderer.ctx.dev.waitIdle();
 	size_t size_per_pixel = 0;
 	switch((VkFormat)img.format) {
 		case VK_FORMAT_R8G8B8A8_SNORM:

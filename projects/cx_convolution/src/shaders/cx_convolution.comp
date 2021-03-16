@@ -143,6 +143,7 @@ vec4 sample_input(ivec2 coord,
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
+	// seed = 4;
 	vec2 sampling_center = vec2(haltonFloat(0, seed), haltonFloat(1, seed));
 	sampling_center = to_global(sampling_rect, sampling_center);
 
@@ -177,6 +178,8 @@ vec4 sample_input(ivec2 coord,
 			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos * aperture_scale, 0);
 			float d = length(holo_to_hemi);
 			// ? why is this complex? Isn't it just an amplitude hologram?
+			// this is not sampling the hologram, but the wavefront at the hologram plane
+			// this leaves room for preprocessing of the incomming wavefront (different light sources for example)
 			vec2  initialCx = texture(input_image, global_sampling_pos).rg;
 
 			// cx += vec4(cx_mul(initialCx.rg,

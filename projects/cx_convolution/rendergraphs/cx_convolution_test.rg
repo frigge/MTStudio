@@ -22,8 +22,9 @@
 		storageimages = aperture_cx:compute;
 
 [Image:debug]
-	size   = 1024 1024;
-	format = rgba32;
+	per_swapchain_image = false;
+	size                = 1024 1024;
+	format              = rgba8;
 
 [DescriptorSet:debug]
 	storageimages = debug:compute;
