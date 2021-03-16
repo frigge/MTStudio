@@ -3,21 +3,23 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0, rgba32f) uniform image2D transmissionImage;
-layout(binding = 1, r32f) uniform image2D missImage;
+layout(binding = 0, rgba32f) uniform image2D lighting_color_image;
+layout(binding = 1, rgba32f) uniform image2D accumulationImage;
+layout(binding = 2, r32f) uniform image2D missImage;
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(transmissionImage).xy;
+	ivec2 size = imageSize(lighting_color_image).xy;
 	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 
-	vec4 transmission = imageLoad(transmissionImage, ivec2(coord)).rgba;
+	vec4 lighting_color = imageLoad(lighting_color_image, ivec2(coord)).rgba;
+	vec4 accumulation = imageLoad(accumulationImage, ivec2(coord)).rgba;
 	float miss = imageLoad(missImage, ivec2(coord)).r;
 
-	vec4 light = transmission * miss;
+	accumulation += lighting_color * miss;
 
-	imageStore(transmissionImage, ivec2(coord), light);
+	imageStore(accumulationImage, ivec2(coord), accumulation);
 }

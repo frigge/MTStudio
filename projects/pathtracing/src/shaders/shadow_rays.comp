@@ -18,7 +18,7 @@ layout(binding = 5, rgba32f) uniform image2D ray_direction;
 layout(binding = 6, rgba32f) uniform image2D shadow_origin;
 layout(binding = 7, rgba32f) uniform image2D shadow_direction;
 layout(binding = 8, r32f) uniform image2D tmax;
-layout(binding = 9, rgba32f) uniform image2D transmissonImage;
+layout(binding = 9, rgba32f) uniform image2D lighting_color_image;
 
 layout(binding = 10) uniform Settings {
 	vec4 light1_pos;
@@ -43,6 +43,7 @@ void main()
 	float depth = imageLoad(depthImage, ivec2(coord)).r;
 	vec3 origin = imageLoad(ray_origin, ivec2(coord)).rgb;
 	vec3 direction = imageLoad(ray_direction, ivec2(coord)).rgb;
+	vec4 lighting_color = imageLoad(lighting_color_image, ivec2(coord));
 	float bias = 0.001;
 
 	vec3 hitPoint = origin + direction * depth + normal * bias;
@@ -65,10 +66,9 @@ void main()
 	float light_distance = length(light_directon);
 	float light_angle = dot(normalize(light_directon), normal);
 
-	vec4 color = vec4(length(normal));
-	vec4 transmisson = 1 / pow(light_distance, 2) * max(light_angle, 0) * light_color * color;
+	lighting_color = 1 / pow(light_distance, 2) * max(light_angle, 0) * light_color * vec4(length(normal));
 
-	imageStore(transmissonImage, ivec2(coord), transmisson);
+	imageStore(lighting_color_image, ivec2(coord), lighting_color);
 	imageStore(shadow_origin, ivec2(coord), vec4(hitPoint, 1));
 	imageStore(shadow_direction, ivec2(coord), vec4(normalize(light_directon), 1));
 	imageStore(tmax, ivec2(coord), vec4(light_distance - bias));
