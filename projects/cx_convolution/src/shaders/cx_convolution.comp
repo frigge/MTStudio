@@ -128,17 +128,12 @@ vec4 sample_input(ivec2 coord,
 	vec2 scale = scale2 / subsampling;
 	vec2 sub = 1.f / scale;
 	vec2 bounds_uv = (tuv * 1.f/subsampling) + (vec2(1.f) - 1.f/subsampling) * 0.5f;
+	vec2 sample_bounds_uv = (tuv * scale) + (vec2(1.f) - scale) * 0.5f;
 	float sampling_radius_scale = 1.f / (sampling_radius * 2);
-	vec2 dbg_sampling_pos = vec2(0.5) * sub;
-	vec2 sampling_bounds_uv = ((bounds_uv + (dbg_sampling_pos - 0.5)) * sampling_radius_scale) + (vec2(1.f) - sampling_radius_scale) * 0.5f;
+	// vec2 dbg_sampling_pos = vec2(0.5) * sub;
+	// vec2 dbg_sampling_pos = vec2(0.5) * sub;
+	vec2 sampling_bounds_uv = bounds_uv * sampling_radius_scale + (vec2(1.f) - sampling_radius_scale) * 0.5f;
 	float bounds_mask = normal_mask(bounds_uv);
-
-	vec3 tileColor = randColor(tile_idx.y * tiling.x + tile_idx.x);
-	vec3 subsamplingDbg = tileColor * normal_mask(bounds_uv);
-	vec3 samplingTile = tileColor * normal_mask(sampling_bounds_uv);
-	// vec3 subSampling = bounds_mask * randColor(tile_idx.y * tiling.x + tile_idx.x);
-	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
-	imageStore(debug, dbg_coord, vec4(mix(subsamplingDbg, samplingTile, 0.5), 1));
 
 	//sampling_uv is the rect within which we sample from the source hologram
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
@@ -148,6 +143,24 @@ vec4 sample_input(ivec2 coord,
 
 	vec2 sampling_center =
 	    vec2(haltonFloat(0, seed), haltonFloat(1, seed)) * sampling_uv;
+
+	vec3 tileColor = randColor(tile_idx.y * tiling.x + tile_idx.x);
+	vec3 subsamplingDbg = tileColor * normal_mask(bounds_uv);
+	vec3 samplingBoundDbg = tileColor * normal_mask(sample_bounds_uv);
+	uint s = 4;
+	// vec2 dbg_sampling_center =
+	//     vec2(haltonFloat(0, s), haltonFloat(1, s)) * sampling_bounds_uv;
+	vec2 dbg_sampling_center =
+	    vec2(-0.5, 0) * sampling_bounds_uv;
+	vec3 samplingTile =
+	    tileColor * normal_mask(sampling_bounds_uv + dbg_sampling_center);
+	// vec3 subSampling = bounds_mask * randColor(tile_idx.y * tiling.x + tile_idx.x);
+	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
+	vec3 dbgOut = subsamplingDbg;
+	dbgOut = mix(dbgOut, samplingBoundDbg, 0.5);
+	dbgOut = mix(dbgOut, samplingTile, 0.5);
+	// imageStore(debug, dbg_coord, vec4(mix(subsamplingDbg, samplingTile, 0.5), 1));
+	imageStore(debug, dbg_coord, vec4(dbgOut, 1));
 
 	PointLight point_light = lights[0];
 	vec4 cx = vec4(0);
