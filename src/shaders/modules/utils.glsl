@@ -47,6 +47,35 @@ Rect2D create_rect2d(vec2 center, vec2 radius)
 	return ret;
 }
 
+vec2 to_global(Rect2D rect, vec2 local)
+{
+	return local * (rect.max - rect.min) + rect.min;
+}
+
+vec2 center(Rect2D rect)
+{
+	return (rect.min + rect.max) * 0.5f;
+}
+
+void add(inout Rect2D rect, vec2 v)
+{
+	rect.min += v;
+	rect.max += v;
+}
+
+void mul(inout Rect2D rect, vec2 v)
+{
+	rect.min *= v;
+	rect.max *= v;
+}
+void scale_rect(inout Rect2D rect, vec2 s)
+{
+	vec2 c = center(rect);
+	add(rect, -c);
+	mul(rect, s);
+	add(rect, c);
+}
+
 struct Lightfield
 {
 	Rect rect1;

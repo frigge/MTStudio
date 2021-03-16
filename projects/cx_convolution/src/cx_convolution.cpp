@@ -11,8 +11,8 @@ struct FilterSettings
 	glm::ivec2 tiling                  = glm::ivec2(2);
 	uint32_t   kernel_size             = 4;
 	uint32_t   max_steps               = 1;
-	float      subsampling             = 0.5f;
-	float      sampling_radius         = 0.f;
+	float      subsampling             = 1.0f;
+	float      sampling_radius         = 0.001f;
 	float      hemisphere_radius_scale = 1.f;
 	float      jitter_radius           = 1.f;
 } settings;
@@ -114,10 +114,11 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat(
 		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 10.0f);
 		app.reset |= ImGui::DragFloat(
-		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.0f, 0.5f);
+		    "Sampling Radius", &settings.sampling_radius, 0.01f, 0.001f, 0.5f);
 		app.reset |= ImGui::DragFloat("Hemisphere Radius Scale",
 		                              &settings.hemisphere_radius_scale,
-		                              0.01f);
+		                              0.01f,
+		                              1.f);
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 	}

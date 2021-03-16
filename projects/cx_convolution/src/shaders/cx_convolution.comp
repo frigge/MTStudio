@@ -61,12 +61,18 @@ vec2 sampling_bounds(vec2 tuv, vec2 scale)
 	return bounds_uv - (scale - vec2(1)) * 0.5f;
 }
 
-float normal_mask(vec2 uv)
+float mask_rect(Rect2D rect, vec2 coord)
 {
-	if (uv.x > 1.f || uv.x < 0.f || uv.y > 1.f || uv.y < 0.f)
+	if (coord.x > rect.max.x || coord.x < rect.min.x || coord.y > rect.max.y ||
+	    coord.y < rect.min.y)
 		return 0;
 	else
 		return 1;
+}
+
+float normal_mask(vec2 uv)
+{
+	return mask_rect(Rect2D(vec2(0), vec2(1)), uv);
 }
 
 vec3 polar_to_cartesian(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
@@ -101,7 +107,7 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
 
 	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization) * vec2(PI, 2.f * PI);
-	// polar -= vec2(PI);
+	// polar -= vec2(0, PI);
 	vec3 dir = polar_to_cartesian(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
 	uint texel_idx = dir_idx.y * (hemisphere_quantization.x * tiling.x) + dir_idx.x;
 
@@ -124,59 +130,55 @@ vec4 sample_input(ivec2 coord,
 
 	//adjust subsampling so that the sampling radius is respected as well
 
+	Rect2D sampling_rect = Rect2D(vec2(0), vec2(1));
+	Rect2D tile = sampling_rect;
+	scale_rect(tile, vec2(subsampling));
 	vec2 scale2 =  1.f / (1. - 2.f * vec2(sampling_radius));
 	vec2 scale = scale2 / subsampling;
 	vec2 sub = 1.f / scale;
-	vec2 bounds_uv = (tuv * 1.f/subsampling) + (vec2(1.f) - 1.f/subsampling) * 0.5f;
-	vec2 sample_bounds_uv = (tuv * scale) + (vec2(1.f) - scale) * 0.5f;
+	scale_rect(sampling_rect, sub);
 	float sampling_radius_scale = 1.f / (sampling_radius * 2);
-	// vec2 dbg_sampling_pos = vec2(0.5) * sub;
-	// vec2 dbg_sampling_pos = vec2(0.5) * sub;
-	vec2 sampling_bounds_uv = bounds_uv * sampling_radius_scale + (vec2(1.f) - sampling_radius_scale) * 0.5f;
-	float bounds_mask = normal_mask(bounds_uv);
 
 	//sampling_uv is the rect within which we sample from the source hologram
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
-	// imageStore(debug, dbg_coord, vec4(global_sampling_uv, 0, 1));
-
-	vec2 sampling_center =
-	    vec2(haltonFloat(0, seed), haltonFloat(1, seed)) * sampling_uv;
+	seed = 4;
+	vec2 sampling_center = vec2(haltonFloat(0, seed), haltonFloat(1, seed));
+	// vec2 sampling_center = vec2(0, 0);
+	sampling_center = to_global(sampling_rect, sampling_center);
 
 	vec3 tileColor = randColor(tile_idx.y * tiling.x + tile_idx.x);
-	vec3 subsamplingDbg = tileColor * normal_mask(bounds_uv);
-	vec3 samplingBoundDbg = tileColor * normal_mask(sample_bounds_uv);
-	uint s = 4;
-	// vec2 dbg_sampling_center =
-	//     vec2(haltonFloat(0, s), haltonFloat(1, s)) * sampling_bounds_uv;
-	vec2 dbg_sampling_center =
-	    vec2(-0.5, 0) * sampling_bounds_uv;
-	vec3 samplingTile =
-	    tileColor * normal_mask(sampling_bounds_uv + dbg_sampling_center);
-	// vec3 subSampling = bounds_mask * randColor(tile_idx.y * tiling.x + tile_idx.x);
+	vec3 tileDbg = tileColor * mask_rect(tile, tuv);
+	vec3 subsamplingDbg = tileColor * mask_rect(sampling_rect, tuv);
+	Rect2D filter_rect = create_rect2d(sampling_center, vec2(sampling_radius));
+	scale_rect(filter_rect, vec2(subsampling));
+
+	vec3 filterRectDbg = tileColor * mask_rect(filter_rect, tuv);
+	vec2 dbg_sampling_center = vec2(-1.0, 0);
 	ivec2 dbg_coord = ivec2(imageSize(debug) * uv);
-	vec3 dbgOut = subsamplingDbg;
-	dbgOut = mix(dbgOut, samplingBoundDbg, 0.5);
-	dbgOut = mix(dbgOut, samplingTile, 0.5);
-	// imageStore(debug, dbg_coord, vec4(mix(subsamplingDbg, samplingTile, 0.5), 1));
+
+	vec3 dbgOut = tileDbg;
+	dbgOut      = mix(dbgOut, subsamplingDbg, 0.5);
+	dbgOut      = mix(dbgOut, filterRectDbg, 0.5);
+
 	imageStore(debug, dbg_coord, vec4(dbgOut, 1));
 
 	PointLight point_light = lights[0];
 	vec4 cx = vec4(0);
 	for (int y = 0; y < filter_settings.kernel_size; y++) {
 		for (int x = 0; x < filter_settings.kernel_size; x++) {
-			vec2 sampling_pos =
-			    sampling_center + vec2(x, y) / vec2(filter_settings.kernel_size);
+			vec2 sampling_pos = (vec2(x, y) + vec2(0.5)) / vec2(filter_settings.kernel_size);
+			//transforms to tile_global coordinates
+			sampling_pos = to_global(filter_rect, sampling_pos);
 			vec2 global_sampling_pos =
 			    (vec2(tile_idx) + sampling_pos) / vec2(tiling);
+
+			imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
 
 			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos * aperture_scale, 0);
 			float d = length(holo_to_hemi);
 			vec2  initialCx = texture(input_image, global_sampling_pos).rg;
-
-			// dbg_coord = ivec2(global_sampling_pos * imageSize(debug));
-			// imageStore(debug, dbg_coord, vec4(1, 1, 1, 1));
 
 			// cx += vec4(cx_mul(initialCx.rg,
 			//                   obj_wavefront_fk(vec3(0, 1, 0),
@@ -192,12 +194,8 @@ vec4 sample_input(ivec2 coord,
 		}
 	}
 
-	// imageStore(debug, dbg_coord, vec4(0));
-	// imageStore(debug,
-	//            dbg_coord,
-	//            vec4(float(commonState.s), 0, 0, 1));
-
-	return cx / cx.a * (scale.x * scale.y);
+	// return cx / cx.a * (scale.x * scale.y);
+	return cx / cx.a;
 }
 
 void main()
