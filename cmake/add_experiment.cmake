@@ -32,4 +32,9 @@ function(add_experiment name)
 	lib/ImGuizmo/
 	lib/vkrenderer/libs/include/container
 	)
+  
+  if (WITH_CUDA)
+    set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+    target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
+  endif ()
 endfunction()

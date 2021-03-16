@@ -12,6 +12,8 @@ if (WITH_CUDA)
   set(CMAKE_CUDA_STANDARD 14)
   set(CMAKE_CUDA_STANDARD_REQUIRED ON)
   enable_language(CUDA)
+  # apparently it is still required to link the libraries manually to each target
+  find_package(CUDA REQUIRED)
 endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
@@ -173,6 +175,13 @@ else()
   target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
   set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 endif()
+
+if (WITH_CUDA)
+  target_link_libraries(mtstudio PUBLIC ${CUDA_LIBRARIES})
+  target_link_libraries(mtstudio_core PUBLIC ${CUDA_LIBRARIES})
+  set_property(TARGET mtstudio PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+  set_property(TARGET mtstudio_core PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+endif ()
 
 target_link_libraries(mtstudio PUBLIC mtstudio_core)
 
