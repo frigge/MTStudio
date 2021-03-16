@@ -1,38 +1,44 @@
-[Image:random_tex]
-	size = 2048 2048;
-	format = r32;
-	levels = full;
-	
+# Set $image_in and $image_out to respective images
+# Set $dependencies to prior rp
+# Add [...]/normalize/rp to subsequent rp dependencies
+
 [Buffer:upper_bound]
 	size = 4;
 	
 [Buffer:lower_bound]
 	size = 4;
 	
-[Module:min] path = tx_min.rg;
-    image_in = random_tex;
-	buffer_out = lower_bound;
+[Module:texture_min] path = modules/compute.rg;
+    shaderpath = shaders/uniform_tex_operation.comp.spv;
 
-[Module:max] path = tx_max.rg;
-    image_in = random_tex;
-	buffer_out = upper_bound;
+    [DescriptorSet:texture_min/desc]
+        storageimages  = $image_in<0,64>:compute;
+        storagebuffers = lower_bound:compute;
+
+    [Pipeline:texture_min/pipe]
+        pushconstants = 8:compute;
+
+    [RenderPass:texture_min/rp]
+        dependencies = $dependencies;
+
+[Module:texture_max] path = modules/compute.rg;
+    shaderpath = shaders/uniform_tex_operation.comp.spv;
+
+    [DescriptorSet:texture_max/desc]
+        storageimages  = $image_in<0,64>:compute;
+        storagebuffers = upper_bound:compute;
+
+    [Pipeline:texture_max/pipe]
+        pushconstants = 8:compute;
+
+    [RenderPass:texture_min/rp]
+        dependencies = $dependencies;
 
 [Module:normalize] path = modules/compute.rg;
     shaderpath = shaders/normalize_texture.comp.spv;
-	dependency = min/texture_min/rp max/texture_max/rp; 
+	dependency = texture_min/rp texture_max/rp; 
 
 	[DescriptorSet:normalize/desc]
-		textures = random_tex:compute;
-		storageimages = normalized_tex:compute;
+		textures = $image_in:compute;
+		storageimages = $image_out:compute;
 		storagebuffers = upper_bound:compute lower_bound:compute;
-
-[Image:normalized_tex]
-	size = 1024 1024;
-	format = r32;
-	per_swapchain_image = true;
-
-[DescriptorSet:output_result]
-	textures = normalized_tex:allgraphics;
-
-[Module:imgui] path = modules/imgui.rg;
-    final_pass = normalize/rp;
