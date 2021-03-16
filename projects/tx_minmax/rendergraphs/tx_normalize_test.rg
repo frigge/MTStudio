@@ -8,7 +8,7 @@
 	image_out = normalized_tex;
 
 [Image:normalized_tex]
-	size = 1024 1024;
+	size = 2048 2048;
 	format = r32;
 	per_swapchain_image = true;
 
