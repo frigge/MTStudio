@@ -125,6 +125,30 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
+	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+		auto &rpNode = graph.renderPassNodes[i];
+		if (rpNode.name.endsWith("normalize/rp")) {
+			for (auto pipelineIdx : rpNode.pipelines) {
+				auto &pipeline = graph.pipelineNodes[pipelineIdx];
+				auto &descriptorSet =
+				    graph.descriptorSetNodes[pipeline.descriptorSets[0]];
+				for (uint32_t descriptorIdx = 0;
+				     descriptorIdx < descriptorSet.descriptors.size();
+				     descriptorIdx++) {
+					auto &descriptor = descriptorSet.descriptors[descriptorIdx];
+					if (descriptor.type == vk::DescriptorType::eStorageImage) {
+						auto &img =
+						    graph.imageNodes[descriptorSet
+						                         .imageViewMeta[descriptor.idx]
+						                         .imageIdx];
+						pipeline.compute_threads =
+						    img.width * img.height * img.depth + 64;
+					}
+				}
+			}
+		}
+	}
+}
 }
 
 void update(App &               app,
@@ -147,21 +171,6 @@ void update(App &               app,
 			if (rpNode.name.endsWith("texture_max/rp")) {
 				init_operation_rp(rpNode, app, graph, renderer, 2);
 			}
-			if (rpNode.name.endsWith("normalize/rp")) {
-				for (auto pipelineIdx : rpNode.pipelines) {
-					auto &pipeline = graph.pipelineNodes[pipelineIdx];
-					auto &img =
-					    graph.imageStore
-					        [graph
-					             .descriptorSetNodes[pipeline.descriptorSets[0]]
-					             .imageViewMeta[0]
-					             .imageIdx];
-					pipeline.compute_threads =
-					    img.width * img.height * img.depth + 64;
-				}
-			}
-		}
-
 		if (graph.imageNodeMap.contains("random_tex")) {
 			// Noise debug texture
 			auto &imageNode = graph.getImageNode("random_tex");
