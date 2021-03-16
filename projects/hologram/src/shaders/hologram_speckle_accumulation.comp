@@ -36,10 +36,6 @@ layout (binding = 7) uniform sampler2D normal;
 
 layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
-layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
-
-layout(binding = 10) uniform sampler2D aperture_cdf_image;
-
 
 void main()
 {

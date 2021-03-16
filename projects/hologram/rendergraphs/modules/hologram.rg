@@ -11,25 +11,9 @@
         storagebuffers = gbuffer/viewports:allgraphics
       	                 scene_geometry/transformations:allgraphics;
 
-[Module:hologram_cdf_images] path = modules/cdf_images.rg;
-
-[Module:hologram_geometry_pdf] path = modules/compute.rg;
-	shaderpath = shaders/pdf_from_visible_geometry.comp.spv;
-	dependency = gbuffer/gbuffer;
-
-	[DescriptorSet:hologram_geometry_pdf/desc]
-		storageimages = gbuffer/normal:compute
-		                hologram_cdf_images/pdf:compute;
-
-[Module:compute_hologram_geometry_cdf] path = modules/compute_cdf.rg;
-	pdf_image     = hologram_cdf_images/pdf;
-    cdf_image     = hologram_cdf_images/cdf;
-	tmp_cdf_image = hologram_cdf_images/cdf_tmp;
-	dependency    = hologram_geometry_pdf/rp;
-
 [Module:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation.comp.spv;
-	dependency = compute_hologram_geometry_cdf/cdf_v/rp;
+	dependency = gbuffer/gbuffer;
 
 	[DescriptorSet:speckle/desc]
 		ubos           = $scene_geometry/vp:compute #0
@@ -40,6 +24,4 @@
 						 $spectral_settings/aperture_settings:compute; #5
 		textures	   = gbuffer/position:compute
 		                 gbuffer/normal:compute; # 7
-		storageimages  = $speckle_accumulation:compute
-		                 hologram_cdf_images/pdf:compute;
-		textures       = hologram_cdf_images/cdf:compute; # 10
+		storageimages  = $speckle_accumulation:compute; # 8

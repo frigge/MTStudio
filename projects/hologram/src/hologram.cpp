@@ -26,22 +26,6 @@ void init_hologram(App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer)
 {
-	// init cdf and tmp_cdf images
-	auto &scene = app.scenes.sub(app.active_scene);
-	auto &cam = app.cameras[scene.camIdx];
-
-	auto &hologramPDFImageNode = graph.getImageNode("hologram/hologram_cdf_images/pdf");
-	hologramPDFImageNode.width  = cam.res.x;
-	hologramPDFImageNode.height = cam.res.y;
-
-	auto &hologramCDFTmpImageNode = graph.getImageNode("hologram/hologram_cdf_images/cdf_tmp");
-	hologramCDFTmpImageNode.width = cam.res.x;
-	hologramCDFTmpImageNode.height = cam.res.y;
-
-	auto &hologramCDFImageNode = graph.getImageNode("hologram/hologram_cdf_images/cdf");
-	hologramCDFImageNode.width = cam.res.x;
-	hologramCDFImageNode.height = cam.res.y;
-
 	// the rest needs to have resolution of aperture
 	auto &specleAccImageNode = graph.getImageNode("speckle_accumulation");
 	uint32_t w = specleAccImageNode.width;

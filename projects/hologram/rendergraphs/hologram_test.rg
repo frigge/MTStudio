@@ -77,16 +77,6 @@
 		size                         = 4096 4096;
 		format                       = r32;
 
-
-#### Tonemapping is wonky right now
-# [Module:tonemapping] path = modules/compute.rg;
-# 	shaderpath = shaders/tonemapping.comp.spv;
-# 	dependency = cx_to_radiance/rp;
-
-# 	[DescriptorSet:tonemapping/desc]
-# 		textures      = radiance:compute;
-# 		storageimages = imgui/output:compute;
-
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
