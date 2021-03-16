@@ -4,7 +4,7 @@
 layout (local_size_x = 64) in;
 
 layout(binding = 0) uniform sampler2D input_image;
-layout(binding = 1, rgba32f) uniform image2D output_image;
+layout(binding = 1, r32f) uniform image2D output_image;
 
 #include "modules/wave_optics.glsl"
 
@@ -31,9 +31,5 @@ void main()
 	vec2  cx           = cx_texture(input_image, uv);
 	float radiance     = dot(cx, cx);
 
-	// float gain = settings.range_end - settings.range_start;
-	// radiance -= settings.range_start;
-	// radiance /= gain;
-	imageStore(output_image, output_coord, vec4(radiance, 0, 0, 1));
-	// imageStore(output_image, output_coord, vec4(uv.x, uv.y, 0, 1));
+	imageStore(output_image, output_coord, vec4(radiance));
 }

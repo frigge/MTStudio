@@ -56,8 +56,9 @@
 [Buffer:lights]       hostvisible = true;
 
 [Image:radiance]
-	format                       = rgba32;
-	inherit_swapchain_resolution = true;
+	size                         = 1024 1024;
+	format                       = r32;
+	inherit_swapchain_resolution = false;
 	per_swapchain_image          = false;
 
 [DescriptorSet:output_radiance]
@@ -91,6 +92,10 @@
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
 	final_pass = tonemapping/compute/rp;
+
+	[Image:imgui/output]
+		inherit_swapchain_resolution = false;
+		size                         = 1024 1024;
 
 [DescriptorSet:output_imgui_fonts]
 	textures = imgui/fonts:allgraphics;
