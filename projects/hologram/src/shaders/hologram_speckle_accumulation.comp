@@ -1,6 +1,5 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
-#extension GL_EXT_shader_atomic_float : enable
 
 layout (local_size_x = 64) in;
 
@@ -37,14 +36,6 @@ layout (binding = 7) uniform sampler2D normal;
 
 layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
 
-layout(binding = 9, r32f) uniform image2D aperture_pdf_image;
-
-layout(binding = 10, r32f) uniform image2D sampled_pos_image;
-
-layout(binding = 11) uniform sampler2D aperture_cdf_image;
-
-
-#define N_SAMPLES 1
 
 void main()
 {
@@ -101,7 +92,6 @@ void main()
 	vec4 p = texture(position, sample_pos);
 	if (p.a > 0)
 	{
-		imageAtomicAdd(sampled_pos_image, ivec2(sample_pos * textureSize(position, 0)), 1);
 		vec3 n = normalize(texture(normal, sample_pos).xyz);
 		vec3 obj_light = point_light.pos.xyz - p.xyz;
 
@@ -112,7 +102,7 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
-			cx += cx_mul(vec2(0, -1), 0.5 * aperture_size * point_light.color.r / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			cx += cx_mul(vec2(0, -1), aperture_size * point_light.color.r / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 

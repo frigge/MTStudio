@@ -1,3 +1,3 @@
 [Project]
-	rendergraph = rendergraphs/tx_minmax.rg;
+	rendergraph = rendergraphs/tx_op_test.rg;
 	modules      = tx_minmax;

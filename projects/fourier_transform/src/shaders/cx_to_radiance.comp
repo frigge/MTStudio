@@ -17,22 +17,23 @@ layout(binding = 1, rgba32f) uniform image2D output_image;
 void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
-	ivec2 input_size  = textureSize(input_image, 0).xy;
-
 	ivec2 output_size = imageSize(output_image).xy;
-	ivec2 output_coord = ivec2(int(idx % output_size.x), int(idx / output_size.x));
 
-	if (output_coord.x >= input_size.x || output_coord.y >= input_size.y)
-		return;
-	float aspect      = float(output_size.x) / float(output_size.y);
-	vec2  uv       = vec2(output_coord) / vec2(output_size);
-	uv.x = min(1, uv.x * aspect);
-	ivec2 input_coord = ivec2(uv * input_size);
-	vec2  cx       = cx_texture(input_image, uv);
-	float radiance = dot(cx, cx);
+	if (idx >= output_size.x * output_size.y) return;
+
+	ivec2 output_coord = ivec2(idx % output_size.x, idx / output_size.x);
+	vec2 uv 		   = vec2(output_coord) / vec2(output_size);
+
+	ivec2 input_size   = textureSize(input_image, 0).xy;
+	float aspect       = float(output_size.x) / float(output_size.y);
+	// uv.x 			   = min(1, uv.x * aspect);
+	ivec2 input_coord  = ivec2(uv * input_size);
+	vec2  cx           = cx_texture(input_image, uv);
+	float radiance     = dot(cx, cx);
 
 	// float gain = settings.range_end - settings.range_start;
 	// radiance -= settings.range_start;
 	// radiance /= gain;
-	imageStore(output_image, output_coord, vec4(vec3(radiance), 1));
+	imageStore(output_image, output_coord, vec4(radiance, 0, 0, 1));
+	// imageStore(output_image, output_coord, vec4(uv.x, uv.y, 0, 1));
 }

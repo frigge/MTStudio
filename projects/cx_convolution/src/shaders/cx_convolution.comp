@@ -178,6 +178,7 @@ vec4 sample_input(ivec2 coord,
 
 			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos * aperture_scale, 0);
 			float d = length(holo_to_hemi);
+			// ? why is this complex? Isn't it just an amplitude hologram?
 			vec2  initialCx = texture(input_image, global_sampling_pos).rg;
 
 			// cx += vec4(cx_mul(initialCx.rg,
@@ -201,14 +202,14 @@ vec4 sample_input(ivec2 coord,
 void main()
 {
 	uint  idx         = gl_GlobalInvocationID.x;
-	ivec2 input_size  = textureSize(input_image, 0).xy;
 	ivec2 output_size = imageSize(output_image).xy;
-
-	ivec2 coord = ivec2(int(idx % output_size.x), int(idx / output_size.x));
 
 	if (idx >= output_size.x * output_size.y) return;
 
+	ivec2 coord = ivec2(idx % output_size.x, idx / output_size.x);
 	vec2 uv = vec2(coord) / vec2(output_size);
+
+	ivec2 input_size  = textureSize(input_image, 0).xy;
 	ivec2 input_coord = ivec2(uv * input_size);
 
 	// uint px_seed = computeSeed(uint(commonState.s), N_RANDOM_DIMENSIONS, size);
