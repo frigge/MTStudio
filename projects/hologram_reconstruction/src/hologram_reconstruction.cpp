@@ -40,7 +40,7 @@ void init(App &               app,
 					tx.load(kv.value, 1);
 
 					auto &apertureImageNode =
-					    graph.getImageNode("aperture/aperture");
+					    graph.getImageNode("aperture");
 					apertureImageNode.width  = tx.width();
 					apertureImageNode.height = tx.height();
 					apertureImageNode.create(&graph, &renderer);
@@ -53,11 +53,10 @@ void init(App &               app,
 		}
 	}
 
-    auto &ain = graph.getImageNode("aperture/aperture");
-	graph.getPipelineNode("hologram_reconstruction/pipe").compute_threads =
-	    ain.width * ain.height * ain.depth + 64;
-    
     auto &r = graph.getImageNode("reconstruction");
+	graph.getPipelineNode("hologram_reconstruction/pipe").compute_threads =
+	    r.width * r.height * r.depth + 64;
+    
 	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads =
 	    r.width * r.height * r.depth + 64;
 }

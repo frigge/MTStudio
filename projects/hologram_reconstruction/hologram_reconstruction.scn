@@ -1,12 +1,9 @@
 [Project]
 	modules = tx_minmax
-			  hologram_reconstruction
 			  viewport_picker
 			  object_loading
-			  aperture
-			  spectral
-			  paintable_aperture
-			  shader_watcher;
+			  shader_watcher
+			  hologram_reconstruction;
 
 	rendergraph = rendergraphs/hologram_reconstruction.rg;
 
