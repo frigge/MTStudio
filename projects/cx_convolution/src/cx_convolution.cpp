@@ -4,18 +4,25 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#include "../../aperture/src/aperture.h"
+
 namespace
 {
 struct FilterSettings
 {
 	glm::ivec2 tiling                  = glm::ivec2(2);
-	uint32_t   kernel_size             = 4;
+	uint32_t   kernel_size             = 7;
 	uint32_t   max_steps               = 1;
 	float      subsampling             = 1.0f;
-	float      sampling_radius         = 0.001f;
-	float      hemisphere_radius_scale = 1.f;
+	float      sampling_radius         = 0.01f;
+	float      hemisphere_radius_scale = 10.f;
 	float      jitter_radius           = 1.f;
 } settings;
+
+struct
+{
+	glm::ivec2 output_res;
+} info;
 
 }  // namespace
 
@@ -62,6 +69,8 @@ void init_cx_convolution(App &               app,
 
 	uint32_t out_w = outImgNode.width >> outImgMeta.baseMipLevel;
 	uint32_t out_h = outImgNode.height >> outImgMeta.baseMipLevel;
+
+	info.output_res = glm::ivec2(out_w, out_h);
 
 	uint32_t in_w = inImgNode.width >> inImgMeta.baseMipLevel;
 	uint32_t in_h = inImgNode.height >> inImgMeta.baseMipLevel;
@@ -118,9 +127,43 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat("Hemisphere Radius Scale",
 		                              &settings.hemisphere_radius_scale,
 		                              0.01f,
-		                              1.f);
+		                              1.f,
+		                              100.f);
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
+
+		glm::vec2 radius = glm::vec2(settings.sampling_radius * settings.subsampling);
+		glm::vec2 aperture_size;
+		{
+			auto &apertureSettingsNode =
+			    graph.getBufferNode("spectral_settings/aperture_settings");
+			BufferMapper mapper(apertureSettingsNode.buffers[0]);
+			auto *aperture = (Aperture*)mapper.data;
+			aperture_size.x = aperture->width;
+			aperture_size.y = aperture->height;
+		}
+
+		glm::vec2 tile_size =
+		    glm::vec2(aperture_size) / glm::vec2(settings.tiling);
+
+		radius *= tile_size;
+		float hemisphere_radius =
+		    glm::length(tile_size) * settings.hemisphere_radius_scale;
+
+		glm::ivec2 hemisphere_res = info.output_res / settings.tiling;
+
+		ImGui::Text("Kernel radius: (%f, %f) micron", radius.x, radius.y);
+		ImGui::Text("Hemisphere radius: %f micron", hemisphere_radius);
+		ImGui::Text("Output Res: (%i, %i) px",
+		            info.output_res.x,
+		            info.output_res.y);
+		ImGui::Text("Hemisphere resolution: (%i, %i) px",
+		            hemisphere_res.x,
+		            hemisphere_res.y);
+
+		float     lambda             = 0.65;
+		glm::vec2 min_phase_coverage = radius * 2.f / lambda;
+		ImGui::Text("Phase coverage range: [%f .. inf]", min_phase_coverage.x);
 	}
 
 	auto s = app.commonGPUState.s;
