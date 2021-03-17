@@ -143,7 +143,7 @@ vec4 sample_input(ivec2 coord,
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
-	// seed = 4;
+	// seed = 3;
 	vec2 sampling_center = vec2(haltonFloat(0, seed), haltonFloat(1, seed));
 	sampling_center = to_global(sampling_rect, sampling_center);
 

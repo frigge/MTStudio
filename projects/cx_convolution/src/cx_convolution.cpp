@@ -19,10 +19,11 @@ struct FilterSettings
 	float      jitter_radius           = 1.f;
 } settings;
 
-struct
+struct Info
 {
+	glm::ivec2 input_res;
 	glm::ivec2 output_res;
-} info;
+};
 
 }  // namespace
 
@@ -32,6 +33,12 @@ void init_cx_convolution(App &               app,
                          Renderer &          renderer,
                          const SceneConfig & cfg)
 {
+	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	if (experiment.settings.empty()) {
+		experiment.settings.add(Info{});
+	}
+
+	auto &info = cast<Info>(experiment.settings[0]);
 	// app.default_output = "output_debug";
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string != "Hologram") continue;
@@ -70,10 +77,11 @@ void init_cx_convolution(App &               app,
 	uint32_t out_w = outImgNode.width >> outImgMeta.baseMipLevel;
 	uint32_t out_h = outImgNode.height >> outImgMeta.baseMipLevel;
 
-	info.output_res = glm::ivec2(out_w, out_h);
-
 	uint32_t in_w = inImgNode.width >> inImgMeta.baseMipLevel;
 	uint32_t in_h = inImgNode.height >> inImgMeta.baseMipLevel;
+
+	info.output_res = glm::ivec2(out_w, out_h);
+	info.input_res = glm::ivec2(in_w, in_h);
 
 	//run once per output pixel
 	pNode.compute_threads = out_w * out_h + 64;
@@ -106,12 +114,31 @@ void init(App &               app,
 	init_cx_convolution(app, window, graph, renderer, cfg);
 }
 
+void aligned_text(float &maxItemWidth, const char *label, const char *fmt, ...)
+{
+	ImGui::SetNextItemWidth(maxItemWidth);
+	float       itemWidth = ImGui::CalcTextSize(label).x;
+	ImGui::Text("%s", label);
+	ImGui::SameLine();
+	ImGui::Dummy(ImVec2(maxItemWidth - itemWidth, 0));
+	ImGui::SameLine();
+	maxItemWidth = std::max(maxItemWidth, itemWidth);
+
+	va_list args;
+	va_start(args, fmt);
+	ImGui::TextV(fmt, args);
+    va_end(args);
+}
+
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
             uint32_t            idx,
             float               delta)
 {
+	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	auto &info = cast<Info>(experiment.settings[0]);
+
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("kernel settings")) {
 		app.reset |=
@@ -132,7 +159,6 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat(
 		    "Jitter Radius", &settings.jitter_radius, 0.01f, 0.f, 2.f);
 
-		glm::vec2 radius = glm::vec2(settings.sampling_radius * settings.subsampling);
 		glm::vec2 aperture_size;
 		{
 			auto &apertureSettingsNode =
@@ -143,27 +169,30 @@ void update(App &               app,
 			aperture_size.y = aperture->height;
 		}
 
-		glm::vec2 tile_size =
-		    glm::vec2(aperture_size) / glm::vec2(settings.tiling);
+		glm::vec2 tile_size = glm::vec2(aperture_size) * settings.subsampling /
+		                      glm::vec2(settings.tiling);
 
-		radius *= tile_size;
+		glm::vec2 radius = glm::vec2(settings.sampling_radius) * tile_size;
 		float hemisphere_radius =
 		    glm::length(tile_size) * settings.hemisphere_radius_scale;
 
 		glm::ivec2 hemisphere_res = info.output_res / settings.tiling;
 
-		ImGui::Text("Kernel radius: (%f, %f) micron", radius.x, radius.y);
-		ImGui::Text("Hemisphere radius: %f micron", hemisphere_radius);
-		ImGui::Text("Output Res: (%i, %i) px",
-		            info.output_res.x,
-		            info.output_res.y);
-		ImGui::Text("Hemisphere resolution: (%i, %i) px",
-		            hemisphere_res.x,
-		            hemisphere_res.y);
+		static float maxItemWidth = 0;
+
+		ImGui::Text("Info:");
+		ImGui::Indent();
+		aligned_text(maxItemWidth, "kernel_radius:", "(%f, %f) micron", radius.x, radius.y);
+		aligned_text(maxItemWidth, "Hemisphere radius:", "%f micron", hemisphere_radius);
+		aligned_text(maxItemWidth, "Tile Size:", "(%f, %f) micron", tile_size.x, tile_size.y);
+		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / info.input_res.x);
+		aligned_text(maxItemWidth, "Output Res:", "(%i, %i) px", info.output_res.x, info.output_res.y);
+		aligned_text(maxItemWidth, "Hemisphere resolution:", "(%i, %i) px", hemisphere_res.x, hemisphere_res.y);
 
 		float     lambda             = 0.65;
 		glm::vec2 min_phase_coverage = radius * 2.f / lambda;
-		ImGui::Text("Phase coverage range: [%f .. inf]", min_phase_coverage.x);
+		aligned_text(maxItemWidth, "Hemisphere radius:", "[%f .. inf]", min_phase_coverage.x);
+		ImGui::Unindent();
 	}
 
 	auto s = app.commonGPUState.s;
