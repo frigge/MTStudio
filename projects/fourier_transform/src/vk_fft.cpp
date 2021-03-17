@@ -196,9 +196,9 @@ void init_fft(App &               app,
 	    false;  // set to true if output is a different buffer, so it
 	            // can have zeropadding/C2R automatically removed
 	config.outputBuffer     = buffer;
-	config.bufferSize       = &bufferSize;
-	config.inputBufferSize  = &bufferSize;
-	config.outputBufferSize = &bufferSize;
+	config.bufferSize       = (VkDeviceSize*)&bufferSize;
+	config.inputBufferSize  = (VkDeviceSize*)&bufferSize;
+	config.outputBufferSize = (VkDeviceSize*)&bufferSize;
 
 	// Initialize each app.
 	initializeVulkanFFT(&fftApp, config);

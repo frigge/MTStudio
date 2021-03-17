@@ -3,16 +3,19 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0, rgba32f) uniform image2D input_image;
-layout (binding = 1, rgba8)   uniform image2D output_image;
+layout(binding = 0)          uniform sampler2D input_image;
+layout(binding = 1, rgba32f) uniform image2D output_image;
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(input_image).xy;
-	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	ivec2 size = imageSize(output_image).xy;
 
-	vec3 new_color = imageLoad(input_image, coord).rgb;
+	if (idx >= size.x * size.y) return;
+
+	ivec2 coord = ivec2(idx % size.x, idx / size.x);
+
+	vec3 new_color = texelFetch(input_image, coord, 0).rgb;
 	new_color = new_color / (new_color + vec3(1));
 	new_color = pow(new_color, 1.f/vec3(2.2));
 	imageStore(output_image, coord, vec4(new_color, 1));

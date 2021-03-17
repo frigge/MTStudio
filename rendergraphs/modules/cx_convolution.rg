@@ -19,8 +19,11 @@
 # 	radiance   = cdf_images/pdf:compute;
 
 [Module:sobel] path = compute.rg;
-	dependency = init/rp update/rp;
+	# dependency = $dependency update/rp;
 	shaderpath  = shaders/sobel.comp.spv;
+
+	[RenderPass:sobel/rp]
+		dependencies = $dependency update/rp;
 
 	[DescriptorSet:sobel/desc]
 		storageimages = aperture/aperture:compute
@@ -37,7 +40,8 @@
 
 [Module:kernel] path = compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
-	dependency = cdf_computation/cdf_v/rp;
+	# dependency = cdf_computation/cdf_v/rp;
+	dependency = $dependency;
 
 	[DescriptorSet:kernel/desc]
 		ubos = $common_state:compute
@@ -53,10 +57,10 @@
 		                 $spectral_lights:compute
 		                 $settings:compute;
 
-[Module:filter] path = compute.rg;
-	dependency = kernel/rp;
-	shaderpath = shaders/upsample.comp.spv;
+# [Module:upsample] path = compute.rg;
+# 	dependency = kernel/rp;
+# 	shaderpath = shaders/upsample.comp.spv;
 
-	[DescriptorSet:filter/desc]
-		textures      = aperture_cx_filtered<1>:compute;
-		storageimages = aperture_cx_filtered<0>:compute;
+# 	[DescriptorSet:filter/desc]
+# 		textures      = aperture_cx_filtered<1>:compute;
+# 		storageimages = aperture_cx_filtered<0>:compute;

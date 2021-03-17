@@ -1,6 +1,9 @@
 [Project]
-	modules     = object_loading;
+	modules     = object_loading light_ui;
 	rendergraph = rendergraphs/forward_rendering.rg;
 
 [Scene]
-	geometry = ../resources/smiley.obj;
+	# geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/bunny.dae;
+	geometry = ../../transmission_hologram/shared/resources/bunny.obj;
+	recenter = true;

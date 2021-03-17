@@ -1,0 +1,3 @@
+[Project]
+	rendergraph = rendergraphs/tx_normalize_test.rg;
+	modules      = tx_minmax;

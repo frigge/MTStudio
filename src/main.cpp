@@ -3,7 +3,9 @@
 #include <chrono>
 #include <thread>
 
-#include <vulkan/vulkan.hpp>
+#include <filesystem>
+
+#include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
 #include "glm_include.h"
@@ -26,21 +28,23 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
+	uint32_t camIdx = app.scenes.sub(app.active_scene).camIdx;
 	app.reset |=
 	    app.state.mouse.moved ||
 	    (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
 	     glm::dot(app.cameras[camIdx].vel, app.cameras[camIdx].vel) > 0.001f);
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (app.reset) {
-		scene.commonGPUState.s = 0;
+		app.commonGPUState.s = 0;
 		app.reset            = false;
 	}
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		BufferMapper mapper(stateBufferNode.buffers[idx]);
-		std::memcpy(mapper.data, &scene.commonGPUState, sizeof(CommonGPUState));
+
+	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
+            BufferMapper mapper(bufferNode.buffers[idx]);
+            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+		}
 	}
 
 	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
@@ -109,7 +113,7 @@ glm::mat3 yawCamera(float value)
 
 glm::mat3 pitchCamera(float value)
 {
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &cam    = app.cameras[scene.camIdx];
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
@@ -131,7 +135,7 @@ void updateCamera(GLFWwindow *        window,
 	glfwGetCursorPos(window, &pos.x, &pos.y);
 	glm::vec2 newpos(pos);
 
-	auto &scene  = app.scenes[app.active_scene];
+	auto &scene  = app.scenes.sub(app.active_scene);
 	auto &cam    = app.cameras[scene.camIdx];
 	auto &camobj = scene.objects[cam.objIdx];
 	auto &model  = scene.transformations[camobj.transformationIdx];
@@ -157,10 +161,9 @@ void updateCamera(GLFWwindow *        window,
 	glm::vec3 x = rotation[0];
 	glm::vec3 y = rotation[1];
 	glm::vec3 z = rotation[2];
-	float     speed{40.f};
-	x *= speed * delta;
-	y *= speed * delta;
-	z *= speed * delta;
+	x *= cam.speed * delta;
+	y *= cam.speed * delta;
+	z *= cam.speed * delta;
 
 	bool key_pressed = false;
 	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
@@ -266,34 +269,36 @@ void mainLoop(App &               app,
 	for (auto &cam : app.cameras) { cam.vel = glm::vec3(0); }
 	auto start = clock::now();
 	initKeyState();
-	auto &scene = app.scenes[app.active_scene];
-	while (!glfwWindowShouldClose(window)) {
+	auto &scene = app.scenes.sub(app.active_scene);
+	while (!app.finished) {
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		updateCamera(window, graph, renderer, delta);
+		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
 		update(app, graph, renderer, window, renderer.currentFrame, delta);
 		renderer.draw(graph.queues[0]);
 		renderer.present(idx);
 		if (!app.paused)
-			++scene.commonGPUState.s;
+			++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
 		start = end;
+		app.finished = glfwWindowShouldClose(window);
 	}
 }
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes[app.active_scene];
-	scene.commonGPUState.s    = 0;
+	auto &scene = app.scenes.sub(app.active_scene);
+	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
-	scene.commonGPUState.size = glm::ivec2(width, height);
-	if (graph.bufferNodeMap.contains("common_state")) {
-		auto &stateBufferNode = graph.getBufferNode("common_state");
-		stateBufferNode.size  = sizeof(CommonGPUState);
+	app.commonGPUState.size = glm::ivec2(width, height);
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if(bufferNode.name.endsWith("common_state")) {
+            bufferNode.size  = sizeof(CommonGPUState);
+        }
 	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
@@ -307,6 +312,9 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 
 int main(int argc, char **argv)
 {
+	std::cout << "Hi, I'm running here: " << std::filesystem::current_path() << std::endl;
+	std::cout << "Think about that, when everything goes tits up, further down the line." << std::endl;
+
 	if (!glfwInit()) {
 		fprintf(stderr, "ERROR: Could not initialize GLFW\n");
 		exit(EXIT_FAILURE);
@@ -333,26 +341,23 @@ int main(int argc, char **argv)
 	rendergraph_searchpaths.add(String(scene_folder));
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
-	app.scenes.add(Scene());
-	app.scenes[0].modulePath = "scene_geometry";
-	app.scenes[0].camIdx     = 0;
-	add_camera(app,
-	           app.scenes[0],
-	           Camera(),
-	           glm::inverse(glm::lookAt(
-	               glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
-
 	{
 		uint32_t     count;
+		Array<const char*> extensions;
 		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
-		Renderer renderer(glfwext, count);
+		extensions.resize(count);
+		std::memcpy(extensions.begin(), glfwext, count * sizeof(char*));
+
+		printf("required vulkan extensions by glfw:\n");
+		for (int i = 0; i < extensions.size(); ++i) {
+			printf("\t%s\n", extensions[i]);
+		}
+
+		Renderer renderer(extensions.begin(), extensions.size());
 		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
 		glfwSetKeyCallback(window, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
-		auto width         = renderer.ctx.swapchain.width;
-		auto height        = renderer.ctx.swapchain.height;
-		app.cameras[0].res = glm::ivec2(width, height);
 
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(

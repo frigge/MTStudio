@@ -18,18 +18,8 @@ layout (location = 4) flat in int inDrawID;
 
 #include "modules/common_inputs.glsl"
 
-struct TextureIdx
-{
-	uint albedo;
-	uint specular;
-};
-
-layout (binding = 3) buffer TextureIndices {
-	TextureIdx textureIdx[];
-};
-
-layout(binding = 4) uniform sampler2D albedoTx[256];
-layout(binding = 5) uniform sampler2D specularTx[256];
+#define MATERIAL_INPUTS_BINDING_SET 1
+#include "modules/material_inputs.glsl"
 
 void main() {
 	TextureIdx txIdx = textureIdx[inDrawID];

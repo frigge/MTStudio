@@ -219,6 +219,8 @@ void exportHoloFile(const Renderer &renderer,
 	case VK_FORMAT_R16_UINT:
 		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
 		break;
+	default:
+		break;
 	}
 
 	header.rawSize = ((uint64_t)img.width) * img.height * img.depth *
@@ -259,6 +261,9 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	Array<const char*> images;
 	uint32_t i{0};
 	int initialIdx = 0;
+	//TODO extract module prefix and check if resulting name starts
+	//with "output_" to make this work with modules, that have
+	//"output" in their name.
 	for (const auto &desc : graph.descriptorSetNodes) {
 		if (desc.name.contains("output")) {
 			if (desc.name == app.default_output) initialIdx = i;
@@ -303,10 +308,19 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			exportHoloFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
-				// auto buffer = downloadImage<float>(renderer, img);
-				// writeImage(filename.begin(), buffer, img.width, img.height);
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth * 4);
+				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+
+				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
 			}
-			if (img.format == vk::Format::eR8G8B8A8Unorm) {
+			else if(img.format == vk::Format::eR32Sfloat) {
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * img.depth);
+                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+                writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
+			}
+			else if (img.format == vk::Format::eR8G8B8A8Unorm) {
 				Array<uint32_t> buffer;
 				buffer.resize(img.width * img.height * img.depth * 4);
 				downloadImage(renderer,
@@ -349,9 +363,9 @@ void common_properties_gui(App &               app,
                            float               delta)
 {
 	static bool pause_at_powers_of_two{false};
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (pause_at_powers_of_two && !app.paused) {
-		uint32_t x = scene.commonGPUState.s;
+		uint32_t x = app.commonGPUState.s;
 		pause_rendering(app, graph, renderer, !(x & (x - 1)));
 	}
 
@@ -364,17 +378,17 @@ void common_properties_gui(App &               app,
 		pause_rendering(app, graph, renderer, !app.paused);
 	}
 	static float total_time = 0.f;
-	if (scene.commonGPUState.s == 0) total_time = 0;
+	if (app.commonGPUState.s == 0) total_time = 0;
 	if (!app.paused) total_time += delta;
 	ImGui::Text("Sample: %i (%f ms)\nTotal: %f ms\nAverage: %f",
-	            scene.commonGPUState.s,
+	            app.commonGPUState.s,
 	            delta * 1000.f,
 	            total_time * 1000.f,
-	            total_time * 1000.f / (scene.commonGPUState.s + 1));
+	            total_time * 1000.f / (app.commonGPUState.s + 1));
 
 	if (ImGui::CollapsingHeader("Object")) {
-		if (scene.commonGPUState.current_selection < ~0u) {
-			auto objIdx = scene.commonGPUState.current_selection;
+		if (app.commonGPUState.current_selection < ~0u) {
+			auto objIdx = app.commonGPUState.current_selection;
 			auto &obj   = scene.objects[objIdx];
 			const char *name = scene.names[obj.nameIdx].begin();
 
@@ -436,6 +450,7 @@ void common_properties_gui(App &               app,
 				app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
 				app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
 				app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
+				app.reset |= ImGui::DragFloat("Speed", &cam.speed);
 				break;
 			}
 			default: break;
@@ -459,7 +474,7 @@ void apply_transforms_to_leafs(App &               app,
                                PointLight *        pointLights,
                                glm::mat4           trans)
 {
-	Scene &scene = app.scenes[app.active_scene];
+	Scene &scene = app.scenes.sub(app.active_scene);
 	auto &object = scene.objects[objIdx];
 	auto &objectTrans = scene.transformations[object.transformationIdx];
 
@@ -493,6 +508,9 @@ void apply_transforms_to_leafs(App &               app,
 			                   renderer.currentFrame);
 			break;
 		}
+		default:
+			//not a leaf or simply has no geometry
+			break;
 		}
 	}
 	// until here <==
@@ -517,12 +535,12 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	Vec2f cursor             = px - app.viewport_origin;
 	auto  objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
 	auto &objectIdxImg       = graph.imageStore[objectIdxImageNode.idx[0]];
-	auto &scene              = app.scenes[app.active_scene];
+	auto &scene              = app.scenes.sub(app.active_scene);
 
 	cursor *= 1.f/app.viewport_image_scale;
 	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
 	    cursor.y >= objectIdxImg.height) {
-		scene.commonGPUState.object_under_mouse = ~0u;
+		app.commonGPUState.object_under_mouse = ~0u;
 		return false;
 	}
 	Array<uint16_t> objectIdx;
@@ -542,13 +560,13 @@ bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		auto *      drawList = ImGui::GetWindowDrawList();
 		auto        color    = IM_COL32(170, 170, 255, 255);
 		drawList->AddText(px + Vec2f(0, -20), color, name);
-		scene.commonGPUState.object_under_mouse = objectIdx[0];
+		app.commonGPUState.object_under_mouse = objectIdx[0];
 		if (ImGui::IsItemClicked()) {
-			scene.commonGPUState.current_selection = idx;
+			app.commonGPUState.current_selection = idx;
 			return true;
 		}
 	} else {
-		scene.commonGPUState.object_under_mouse = ~0u;
+		app.commonGPUState.object_under_mouse = ~0u;
 	}
 	return false;
 }
@@ -567,13 +585,10 @@ bool common_viewport_gui(App &               app,
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
 
-	uint32_t camIdx = app.scenes[app.active_scene].camIdx;
-	const auto &cam = app.cameras[camIdx];
-
-	if (descriptorSetNode.name == "imgui/output") {
-		width  = cam.res.x;
-		height = cam.res.y;
-	}
+	// if (descriptorSetNode.name == "imgui/output") {
+	// 	width  = cam.res.x;
+	// 	height = cam.res.y;
+	// }
 	uint32_t original_width  = width;
 	uint32_t original_height = height;
 
@@ -619,21 +634,26 @@ bool common_viewport_gui(App &               app,
 	    app.viewport_image_scale,
 	    cursor.x, cursor.y,
 	    scaled_cursor.x, scaled_cursor.y);
-	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin()); 
+	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin());
 
-	float aspect = cam.res.x / float(cam.res.y);
-	glm::mat4 proj =
-	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
-
-	auto &scene = app.scenes[app.active_scene];
-	auto view = glm::inverse(
-	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
 	bool clicked_something{false};
 	app.selection_idx = 0;
 
-	if (!graph.imageNodeMap.contains("gbuffer/objectidx")) {
+	if (!graph.imageNodeMap.contains("gbuffer/objectidx") ||
+	    app.scenes.list.empty()) {
 		return ImGui::IsItemClicked(0);
 	}
+	auto &      scene  = app.scenes.sub(app.active_scene);
+	uint32_t    camIdx = scene.camIdx;
+	const auto &cam    = app.cameras[camIdx];
+
+	float     aspect = cam.res.x / float(cam.res.y);
+	glm::mat4 proj =
+	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
+
+	auto view = glm::inverse(
+	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
+
 	bool point_hovered = false;
 	{
 		String str;
@@ -674,7 +694,7 @@ bool common_viewport_gui(App &               app,
 			glm::mat4 deltaTrans = trans;
 			bool      show_handle =
 			    object.dataIdx == ~0u ||
-			    scene.commonGPUState.current_selection == app.selection_idx ||
+			    app.commonGPUState.current_selection == app.selection_idx ||
 			    object.type != SceneObjectType::MESH;
 			if (show_handle &&
 			    transform_3d(
@@ -685,12 +705,12 @@ bool common_viewport_gui(App &               app,
 			        proj,
 			        rect,
 			        &trans,
-			        scene.commonGPUState.current_selection == app.selection_idx,
+			        app.commonGPUState.current_selection == app.selection_idx,
 			        &point_hovered)) {
-				scene.commonGPUState.current_selection = app.selection_idx;
+				app.commonGPUState.current_selection = app.selection_idx;
 				clicked_something     = true;
 			}
-			if (ImGuizmo::IsUsing() && i == scene.commonGPUState.current_selection) {
+			if (ImGuizmo::IsUsing() && i == app.commonGPUState.current_selection) {
 				deltaTrans = glm::inverse(deltaTrans) * trans;
 				scene.transformations[object.transformationIdx] *= deltaTrans;
 				apply_transforms_to_leafs(
@@ -734,7 +754,7 @@ void draw_outliner_nodes(App &                  app,
                          const Array<uint32_t> &nodes,
                          const String &         filter)
 {
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	for (uint32_t i : nodes) {
 		const auto &object = scene.objects[i];
 		StringView  name   = scene.names[object.nameIdx];
@@ -746,7 +766,7 @@ void draw_outliner_nodes(App &                  app,
 		if (!filter.empty() && !name.contains(filter)) {
 			continue;
 		}
-		if (i == scene.commonGPUState.current_selection) {
+		if (i == app.commonGPUState.current_selection) {
 			flags |= ImGuiTreeNodeFlags_Selected;
 		}
 
@@ -761,7 +781,7 @@ void draw_outliner_nodes(App &                  app,
 			ImGui::PopStyleColor();
 		}
 
-		if (ImGui::IsItemClicked()) { scene.commonGPUState.current_selection = i; }
+		if (ImGui::IsItemClicked()) { app.commonGPUState.current_selection = i; }
 		ImGui::PopID();
 
 		if (node_open) {
@@ -773,10 +793,10 @@ void draw_outliner_nodes(App &                  app,
 
 void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	String scene_path = (app.scenes[app.active_scene].modulePath + "/scene").build();
+	String scene_path = (app.scenes.sub(app.active_scene).modulePath + "/scene").build();
 	static Array<const char *> scenes;
 	if (scenes.empty()) {
-		for (const Scene &scene : app.scenes) {
+		for (const Scene &scene : app.scenes.list) {
 			scenes.add(scene.modulePath.begin());
 		}
 	}
@@ -784,7 +804,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::Begin("Outliner");
 	ImGui::Combo("Active Scene", (int*)&app.active_scene, scenes.begin(), scenes.size());
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (ImGui::Button("Add Empty")) {
 		add_object(scene, "Empty");
 	}
@@ -799,14 +819,14 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 	ImGui::SameLine();
 	if (ImGui::Button("Remove Empty")) {
-		if (scene.commonGPUState.current_selection >= meshCnt)
-			remove_object(scene, scene.names[scene.commonGPUState.current_selection]);
+		if (app.commonGPUState.current_selection >= meshCnt)
+			remove_object(scene, scene.names[app.commonGPUState.current_selection]);
 	}
 
 
 	bool noValidItemSelected =
-	    scene.commonGPUState.current_selection == ~0u ||
-	    scene.objects[scene.commonGPUState.current_selection].dataIdx < ~0u;
+	    app.commonGPUState.current_selection == ~0u ||
+	    scene.objects[app.commonGPUState.current_selection].dataIdx < ~0u;
 
 	if (noValidItemSelected) {
 		ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
@@ -877,12 +897,12 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
 
 		for (uint32_t item : popup_selection) {
-			set_parent(app, item, scene.commonGPUState.current_selection);
+			set_parent(app, item, app.commonGPUState.current_selection);
 			apply_transforms_to_leafs(
 			    app,
 			    graph,
 			    renderer,
-			    scene.commonGPUState.current_selection,
+			    app.commonGPUState.current_selection,
 			    transformationData,
 			    (PointLight *)pointLightMapper.data);
 		}
@@ -1010,10 +1030,10 @@ void draw_viewport(App &               app,
 	ImGui::Begin("Viewport");
 	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 	if (viewport_clicked) {
-		if (scene.commonGPUState.current_selection < ~0u)
-			scene.commonGPUState.current_selection = ~0u;
+		if (app.commonGPUState.current_selection < ~0u)
+			app.commonGPUState.current_selection = ~0u;
 		else
 			captureMouse(app, window);
 	}
@@ -1068,14 +1088,52 @@ void gui_update(App &               app,
 void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	initImGui(window, graph, renderer);
+
+    ImGui::StyleColorsDark();
+
+	ImGuiStyle &style     = ImGui::GetStyle();
+	style.WindowRounding  = 0.0f;
+	style.FrameRounding   = 4.f;
+	style.FrameBorderSize = 1.0f;
+	ImVec4 *colors        = style.Colors;
+
+	ImGuiIO &io = ImGui::GetIO();
+	io.FontGlobalScale = 0.5;
+
+	colors[ImGuiCol_Border]             = ImVec4(0.14f, 0.14f, 0.14f, 0.50f);
+	colors[ImGuiCol_ButtonActive]       = ImVec4(1.00f, 0.00f, 1.00f, 1.00f);
+	colors[ImGuiCol_ButtonHovered]      = ImVec4(0.80f, 0.36f, 0.89f, 1.00f);
+	colors[ImGuiCol_Button]             = ImVec4(0.47f, 0.47f, 0.47f, 0.40f);
+	colors[ImGuiCol_CheckMark]          = ImVec4(0.98f, 0.26f, 0.79f, 1.00f);
+	colors[ImGuiCol_FrameBgActive]      = ImVec4(0.68f, 0.70f, 0.59f, 0.67f);
+	colors[ImGuiCol_FrameBgHovered]     = ImVec4(0.61f, 0.61f, 0.61f, 0.40f);
+	colors[ImGuiCol_FrameBg]            = ImVec4(0.38f, 0.38f, 0.38f, 0.54f);
+	colors[ImGuiCol_HeaderActive]       = ImVec4(0.01f, 1.00f, 0.00f, 1.00f);
+	colors[ImGuiCol_HeaderHovered]      = ImVec4(0.48f, 0.67f, 0.34f, 0.80f);
+	colors[ImGuiCol_Header]             = ImVec4(0.19f, 0.20f, 0.17f, 0.86f);
+	colors[ImGuiCol_MenuBarBg]          = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
+	colors[ImGuiCol_ScrollbarBg]        = ImVec4(0.24f, 0.24f, 0.24f, 0.53f);
+	colors[ImGuiCol_SeparatorActive]    = ImVec4(0.31f, 0.31f, 0.31f, 0.94f);
+	colors[ImGuiCol_SeparatorHovered]   = ImVec4(0.22f, 0.22f, 0.22f, 0.78f);
+	colors[ImGuiCol_Separator]          = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
+	colors[ImGuiCol_SliderGrabActive]   = ImVec4(0.98f, 0.88f, 0.26f, 1.00f);
+	colors[ImGuiCol_SliderGrab]         = ImVec4(0.22f, 0.22f, 0.22f, 1.00f);
+	colors[ImGuiCol_TabActive]          = ImVec4(0.28f, 0.28f, 0.28f, 1.00f);
+	colors[ImGuiCol_TabHovered]         = ImVec4(0.67f, 0.67f, 0.67f, 0.80f);
+	colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.30f, 0.30f, 0.30f, 1.00f);
+	colors[ImGuiCol_TabUnfocused]       = ImVec4(0.22f, 0.22f, 0.22f, 0.97f);
+	colors[ImGuiCol_Tab]                = ImVec4(0.41f, 0.41f, 0.41f, 0.86f);
+	colors[ImGuiCol_TitleBgActive]      = ImVec4(0.36f, 0.36f, 0.36f, 1.00f);
+	colors[ImGuiCol_TitleBg]            = ImVec4(0.23f, 0.23f, 0.23f, 1.00f);
+	colors[ImGuiCol_WindowBg]           = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
 }
 
 void captureMouse(App &app, GLFWwindow *window)
 {
 	app.state.mouse.pressed              = false;
 	app.state.mouse.captured             = true;
-	auto &scene = app.scenes[app.active_scene];
-	scene.commonGPUState.current_selection = ~0;
+	auto &scene = app.scenes.sub(app.active_scene);
+	app.commonGPUState.current_selection = ~0;
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 }
 }

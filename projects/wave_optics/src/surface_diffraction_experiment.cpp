@@ -70,7 +70,7 @@ void init_surface_diffraction(App &               app,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	auto  &scene = app.scenes[app.active_scene];
+	auto  &scene = app.scenes.sub(app.active_scene);
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 
 	create_and_init_surface_height(graph, renderer);
@@ -86,7 +86,11 @@ void init_surface_diffraction(App &               app,
 	lightBufferNode.create(&graph, &renderer);
 	spectralLightBufferNode.create(&graph, &renderer);
 
-	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	add_point_light(app,
+	                app.scenes.sub(0),
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 
 	auto & camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(
@@ -98,7 +102,7 @@ void init_surface_diffraction(App &               app,
 		                  renderer,
 		                  graph.getBufferNode("spectral_lights"),
 		                  settings.gpu.spectral);
-		     auto idx = scene.commonGPUState.current_selection - 1;
+		     auto idx = app.commonGPUState.current_selection - 1;
 		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
 			     auto &heightsBufferNode = graph.getBufferNode("heights");
 			     BufferMapper heightMapper(

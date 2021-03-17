@@ -33,7 +33,7 @@ void spectral_gui(App &                    app,
 		exit(EXIT_FAILURE);
 	}
 	// if (ImGui::CollapsingHeader("Spectral Light Settings")) {
-	// 	auto &scene = app.scenes[app.active_scene];
+	// 	auto &scene = app.scenes.sub(app.active_scene);
 	// 	app.reset |= ImGui::SliderInt("phase_bins", &spectral.phase_bins, 1, 8);
 	// 	app.reset |= ImGui::DragInt(
 	// 	    "phase_samples", &spectral.phase_samples, 1.f, 0, 1 << 15);
@@ -41,7 +41,7 @@ void spectral_gui(App &                    app,
 	// 	    "wave_magnitude", &spectral.wave_magnitude, 1, 0, 15);
 	// 	BufferMapper mapper(lightBufferNode.buffers[0]);
 	// 	auto *       lights = (SpectralLight *)mapper.data;
-	// 	for (uint32_t i = 0; i < scene.commonGPUState.numLights; ++i) {
+	// 	for (uint32_t i = 0; i < app.commonGPUState.numLights; ++i) {
 	// 		app.reset |= ImGui::DragFloat(
 	// 		    "phase_range", &lights[i].phase_range, 0.1f, 0.0f, 2.f * PI);
 	// 		app.reset |= ImGui::SliderFloat(

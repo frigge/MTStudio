@@ -7,65 +7,27 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 10 
+#define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
 
-layout(binding = 2)          uniform sampler2D normalTx;
-layout(binding = 3)          uniform sampler2D positionTx;
-layout(binding = 4)          uniform sampler2D uvTx;
+#define GBUFFER_BINDING_SET 2
+#include "modules/gbuffer.glsl"
 
-layout(binding = 5)          uniform sampler2D albedoTx[256];
-layout(binding = 6)          uniform sampler2D specularTx[256];
-layout(binding = 7)          uniform sampler2D sky;
+layout(set = 3, binding = 0, rgba32f) uniform image2D   outdiffuse;
 
-layout(binding = 8, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 9, rgba32f) uniform image2D   outdiffuse;
-
-layout (binding = 13) buffer Lights {
+layout (set = 3, binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-struct PBRMaterial
-{
-	vec3  albedo;
-	float specular;
-	float roughness;
-	float metalness;
-	float occlusion;
-};
-
-PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
-{
-	Material mat = get_material(materialIdx);
-	PBRMaterial pbr_mat;
-	pbr_mat.albedo = mat.albedo;
-
-	TextureIdx txIdx = textureIdx[materialIdx];
-	if (txIdx.albedo < ~0u)
-		pbr_mat.albedo = pow(texture(albedoTx[txIdx.albedo], txUV).rgb, vec3(2.2));
-
-	pbr_mat.specular  = pow(0.4, 2.2);
-	pbr_mat.roughness = mat.roughness;
-	pbr_mat.metalness = 0;
-	pbr_mat.occlusion = 0.f;
-	if (txIdx.specular < ~0) {
-		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
-		pbr_mat.occlusion = pbr.r;
-		pbr_mat.roughness = pbr.g;
-		pbr_mat.metalness = pbr.b;
-	}
-
-	return pbr_mat;
-}
-
 vec3 lookup_envmap(vec3 dir)
 {
-	vec2 skyUV;
+	/*vec2 skyUV;
 	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
 	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
 	skyUV.t = 1.f - skyUV.t;
 	// return pow(texture(sky, skyUV).rgb, vec3(2.2));
-	return texture(sky, skyUV).rgb;
+	return texture(sky, skyUV).rgb;*/
+	return vec3(0);
 }
 
 vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 

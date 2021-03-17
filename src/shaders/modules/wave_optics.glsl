@@ -10,35 +10,17 @@ const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
 const int RANDOM_APERTURE_POS_Y   = 2;
 const int RANDOM_WAVELENGTH_THETA = 3;
-const int RANDOM_WAVELENGTH_PHI   = 4; const int N_RANDOM_DIMENSIONS     = 5;
+const int RANDOM_WAVELENGTH_PHI   = 4; 
+const int N_RANDOM_DIMENSIONS     = 5;
 
 const int RANDOM_PHASE            = 0;
 const int RANDOM_PHASE_PIXEL_X    = 1;
 const int RANDOM_PHASE_PIXEL_Y    = 2;
 const int RANDOM_PHASE_DIMENSIONS = 3;
 
-// vec3 random_sample_circular_slit(ivec3 seed,
-//                                  vec4  slit_pos,
-//                                  vec2  slit_size)
-// {
-// 	vec3 slit_center = slit_pos.xyz;
-
-// 	vec2 xi = vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y));
-// 	float phi      = 2 * PI * xi.x;
-// 	float sinTheta = sqrt(1.f - xi.y);
-
-// 	return slit_center +
-// 	       vec3((vec2(sinTheta * cos(phi), sinTheta * sin(phi)) - vec2(0.5)) *
-// 	                slit_size,
-// 	            0);
-// }
-
 struct Aperture
 {
-	vec4  right;
-	vec4  up;
-	vec4  normal;
-	vec4  pos;
+	mat4  trans;
 	float width;
 	float height;
 	float importance_sampling;
@@ -59,7 +41,7 @@ struct SpectralLight
 	float wavelength_deviation;
 };
 
-dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 aperture_size)
+vec3 sample_rectangle(vec2 sample_pos, vec2 aperture_size)
 {
 	return vec3((sample_pos - vec2(0.5)) * aperture_size, 0.f);
 }
@@ -80,13 +62,11 @@ vec2 cx_exp(float x)
 	return vec2(cos(x), sin(x));
 }
 
-float sine_lookup[] = {
-0.0,
- 0.9510565162951535,
- 0.5877852522924732,
- -0.587785252292473,
- -0.9510565162951536
-};
+float sine_lookup[] = {0.0,
+                       0.9510565162951535,
+                       0.5877852522924732,
+                       -0.587785252292473,
+                       -0.9510565162951536};
 
 vec2 cx_exp_lookup(float x)
 {
@@ -100,16 +80,6 @@ vec2 cx_exp_lookup(float x)
 vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 {
 	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
-}
-
-vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
-{
-	float phase = len / lambda;
-	phase *= 2. * PI;
-	phase += phase_shift;
-
-	return cx_exp(phase);
-	// return cx_exp_lookup(phase);
 }
 
 float sinc(float x)
@@ -260,10 +230,10 @@ void init_spectral_settings(uint             px_seed,
 	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
 
-float apply_complex_sample(vec2 new, inout vec4 cx)
+float apply_complex_sample(vec2 newValue, inout vec4 cx)
 {
-	new = (cx.rg * cx.a + new.rg) / (cx.a + 1.f);
-	cx = vec4(new, cx.b, cx.a + 1.f);
+	newValue = (cx.rg * cx.a + newValue.rg) / (cx.a + 1.f);
+	cx = vec4(newValue, cx.b, cx.a + 1.f);
 
 	// bool bin_finished = settings.light.phase_samples == 0;
 	// if (!bin_finished &&
@@ -273,7 +243,61 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	// 				coord,
 	// 				vec4(vec2(0), oldCx.b + 1, 0));
 	// }
-	return dot(new, new);
+	return dot(newValue, newValue);
+}
+
+vec2 free_space_propagation(vec3 light_holo, float lambda)
+{
+	float l1 = length(light_holo);
+	return cx_exp(l1 * 2 * PI /lambda) / l1;
+}
+
+//the naive method without any factors
+vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
+{
+	float len = length(l);
+	float phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(phase) * dot(n, l / len);
+	// return cx_exp_lookup(phase);
+}
+
+vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
+	// positive sign because of faceforward obj_holo
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) * 
+	       0.5 * (max(0, dot(normal, normalize(obj_light))) + 
+		   		  max(0, dot(normal, normalize(obj_holo)))) /
+	       (l1 * l2);
+}
+
+vec2 obj_wavefront_rs1(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// Intro to fourier optics
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	       max(0, dot(normal, normalize(obj_light))) / 
+		   (l1 * l2);
+}
+
+vec2 obj_wavefront_rs2(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+{
+	// Intro to fourier optics
+	// positive sign because of faceforward obj_holo
+	float l1 = length(obj_light);
+	float l2 = length(obj_holo);
+
+	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	       max(0, dot(normal, normalize(obj_holo))) / 
+		   (l1 * l2);
 }
 
 #endif // WAVE_OPTICS_MODULE

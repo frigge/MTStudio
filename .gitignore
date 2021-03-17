@@ -5,6 +5,11 @@ lib/glfw/
 *build*
 .vs/
 .idea/
+*.vscode/
+*~
 
+*.json
 *.bat
 *.spv
+.DS_Store
+.clangd

@@ -1,8 +1,9 @@
 
-#ifdef WIN32
 #include <filesystem>
+#ifdef WIN32
+#include <strsafe.h>
 #else
-#include <experimental/filesystem>
+// #include <experimental/filesystem>
 #include <dlfcn.h>
 #endif
 
@@ -18,10 +19,47 @@ typedef void (*init_fn_t)(App &               app,
                           Renderer &          renderer,
                           const SceneConfig & cfg);
 
-Experiment::Experiment(const String &filename_) :
-    filename(filename_)
+Experiment::Experiment(const String &name_) :
+    name(name_)
 {
-    try_load();
+	static int exp_filename_idx{-1};
+
+#ifdef WIN32
+	const char *lib_pref = "";
+	const char *lib_ext  = ".dll";
+
+	// needs full path and '\' separator to work
+	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "modules\\"
+	#endif
+
+	#ifdef DEBUG
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+	#else
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+	#endif
+#else
+	const char *lib_pref = "lib";
+	const char *lib_ext = ".so";
+
+	#ifndef MT_MODULE_DIR
+	#define MT_MODULE_DIR "./modules/"
+	#endif
+
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+#endif
+
+	StringBuilder builder;
+	builder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
+	builder.add(lib_pref);
+	builder.add(name);
+	if (!name.contains("_experiment")) builder.add("_experiment");
+	builder.add(lib_ext);
+
+	filename = builder.build();
+
+	try_load();
 	if (!handle) {
 		fprintf(stderr, "ERROR: could not load experiment\n");
  		assert(false);
@@ -33,6 +71,7 @@ Experiment::~Experiment() { close(); }
 
 Experiment::Experiment(Experiment &&other) :
     filename(std::move(other.filename)),
+    name(std::move(other.name)),
     settings(std::move(other.settings)),
     handle(std::move(other.handle)),
     init_fn(std::move(other.init_fn)),
@@ -46,6 +85,7 @@ Experiment::Experiment(Experiment &&other) :
 Experiment & Experiment::operator=(Experiment &&other)
 {
 	filename     = std::move(other.filename);
+	name         = std::move(other.name);
 	settings     = std::move(other.settings);
 	init_fn      = std::move(other.init_fn);
 	update_fn    = std::move(other.update_fn);
@@ -63,7 +103,7 @@ void Experiment::close()
 
 	if (destruct_fn) destruct_fn();
 
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
 #elif defined(WIN32)
 	FreeLibrary((HMODULE)handle);
@@ -80,6 +120,7 @@ void Experiment::init(App &               app,
                       Renderer &          renderer,
                       const SceneConfig & cfg)
 {
+	printf("Init: %s\n", name.begin());
 	init_fn(app, window, graph, renderer, cfg);
 }
 
@@ -94,11 +135,10 @@ void Experiment::update(App &               app,
 
 void Experiment::try_load()
 {
-	printf("try loading new version of module ...\n");
+	printf("try loading module %s\n", name.begin());
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
-	auto old_destruct_fn = destruct_fn;
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
@@ -118,9 +158,37 @@ void Experiment::try_load()
 	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
-	new_handle = LoadLibraryA(filename.begin());
+	// new_handle = LoadLibraryExA("e:\\projects\\mtstudio\\build\\modules\\Debug\\object_loading_experiment.dll", NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+	new_handle = LoadLibraryExA(filename.begin(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!new_handle) {
-		GetLastError();
+		DWORD err = GetLastError();
+
+		// https://msdn.microsoft.com/en-us/library/ms680582%28VS.85%29.aspx
+		LPVOID lpMsgBuf;
+
+		FormatMessage(
+			FORMAT_MESSAGE_ALLOCATE_BUFFER |
+			FORMAT_MESSAGE_FROM_SYSTEM |
+			FORMAT_MESSAGE_IGNORE_INSERTS,
+			NULL,
+			err,
+			MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+			(LPTSTR) &lpMsgBuf,
+			0, NULL );
+
+		LPVOID lpDisplayBuf = (LPVOID)::LocalAlloc(LMEM_ZEROINIT,
+			(::lstrlen((LPCTSTR)lpMsgBuf) + 40) * sizeof(TCHAR));
+
+		StringCchPrintf((LPTSTR)lpDisplayBuf,
+			::LocalSize(lpDisplayBuf) / sizeof(TCHAR),
+			TEXT("Failed with error %d: %s"),
+			err, lpMsgBuf);
+
+		fprintf(stderr, "Couldn't load library %s: %s", filename.begin(), (LPCSTR)lpDisplayBuf);
+
+		LocalFree(lpMsgBuf);
+		LocalFree(lpDisplayBuf);
+
 		return;
 	}
 
@@ -132,17 +200,24 @@ void Experiment::try_load()
 	if (!new_handle) return;
 
 	load_time = last_written();
+	if (load_time == old_load_time) {
+#if defined(linux) || defined(__APPLE__)
+		dlclose(new_handle);
+#elif defined(WIN32)
+		// TODO
+#endif
+	}
 
 	handle = new_handle;
 }
 
 uint64_t Experiment::last_written()
 {
-#ifdef WIN32
+// #ifdef WIN32
 	namespace fs = std::filesystem;
-#else
-	namespace fs = std::experimental::filesystem;
-#endif
+// #else
+	// namespace fs = std::experimental::filesystem;
+// #endif
 	try {
 		auto ftime = fs::last_write_time(filename.begin());
 		return ftime.time_since_epoch().count();
@@ -181,38 +256,11 @@ void init(App &               app,
 
 void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &cfg)
 {
-	static int exp_filename_idx{-1};
-#ifdef WIN32
-	const char *lib_pref = "";
-	const char *lib_ext  = ".dll";
 
-#ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Debug/"
-#else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "/Release/"
-#endif
-#else
-	const char *lib_pref = "lib";
-	const char *lib_ext  = ".so";
-
-#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
-#endif
-
-	for (const auto &experiment_name : cfg.experiment_files) {
+	for (const auto &name : cfg.experiment_files) {
 		StringBuilder builder;
-		builder.add("./modules/" MT_DLL_PATH_DEBUG_OR_RELEASE);
-		builder.add(lib_pref);
-		builder.add(experiment_name);
-		if (!experiment_name.contains("_experiment"))
-			builder.add("_experiment");
-		builder.add(lib_ext);
-
-
-		String exp_filename = builder.build();
-
-		builder = {};
 		builder.add("../projects/");
-		builder.add(experiment_name);
+		builder.add(name);
 		builder.add("/");
 		searchpaths.add(builder.build());
 		builder.add("rendergraphs/");
@@ -220,30 +268,28 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		builder.add("modules/");
 		searchpaths.add(builder.build());
 
-		if (!exp_filename.empty()) {
-			app.experimentMap.insert(experiment_name, app.experiments.size());
-			app.experiments.add(exp_filename);
+		if (!name.empty()) {
+			app.experimentMap.insert(name, app.experiments.size());
+			app.experiments.add(name);
 		} else {
-			fprintf(stderr,
-			        "ERROR: could not find module: %s (expected file: %s)\n",
-			        cfg.name.begin(),
-			        exp_filename.begin());
+			fprintf(stderr, "ERROR: could not find module: %s\n", name.begin());
 			exit(EXIT_FAILURE);
 		}
 	}
 }
 
 void init_experiments(App &               app,
-						GLFWwindow *        window,
-						RenderGraph::Graph &graph,
-						Renderer &          renderer,
-						const SceneConfig & cfg)
+                      GLFWwindow *        window,
+                      RenderGraph::Graph &graph,
+                      Renderer &          renderer,
+                      const SceneConfig & cfg)
 {
 #ifdef EXCLUSIVE_EXPERIMENT
 	init(app, window, graph, renderer, cfg);
 	return;
 #endif
 
+	printf("\nInitializing Experiments ...\n\n");
 	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
 		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
 		vpBufferNode.size  = sizeof(glm::mat4) * 2;
@@ -253,5 +299,6 @@ void init_experiments(App &               app,
 	for (auto &experiment : app.experiments) {
 		experiment.init(app, window, graph, renderer, cfg);
 	}
+	printf("\nDone Initializing Experiments\n\n");
 }
 }
