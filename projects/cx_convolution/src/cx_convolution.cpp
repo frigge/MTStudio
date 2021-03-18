@@ -130,6 +130,14 @@ void aligned_text(float &maxItemWidth, const char *label, const char *fmt, ...)
     va_end(args);
 }
 
+glm::vec3 polar_to_cartesian(float cosTheta,
+                             float sinTheta,
+                             float cosPhi,
+                             float sinPhi)
+{
+	return glm::vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
+}
+
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
@@ -186,12 +194,44 @@ void update(App &               app,
 		aligned_text(maxItemWidth, "Hemisphere radius:", "%f micron", hemisphere_radius);
 		aligned_text(maxItemWidth, "Tile Size:", "(%f, %f) micron", tile_size.x, tile_size.y);
 		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / info.input_res.x);
-		aligned_text(maxItemWidth, "Output Res:", "(%i, %i) px", info.output_res.x, info.output_res.y);
+		glm::ivec2 texels_per_tile = info.input_res / settings.tiling;
+		aligned_text(maxItemWidth,
+		             "Num Texels Per Tile:",
+		             "(%i, %i)",
+		             texels_per_tile.x,
+		             texels_per_tile.y);
+		aligned_text(maxItemWidth,
+		             "Output Res:",
+		             "(%i, %i) px",
+		             info.output_res.x,
+		             info.output_res.y);
 		aligned_text(maxItemWidth, "Hemisphere resolution:", "(%i, %i) px", hemisphere_res.x, hemisphere_res.y);
 
 		float     lambda             = 0.65;
-		glm::vec2 min_phase_coverage = radius * 2.f / lambda;
-		aligned_text(maxItemWidth, "Hemisphere radius:", "[%f .. inf]", min_phase_coverage.x);
+		glm::vec3 point_on_hemisphere_center = glm::vec3(0, 0, 1) * hemisphere_radius;
+
+		float min_phase_start = hemisphere_radius * 2.f * PI / lambda;
+		float     min_phase_end =
+		    glm::distance(point_on_hemisphere_center, glm::vec3(radius, 0)) *
+		    2.f * PI / lambda;
+
+		float theta = 0.5f / float(hemisphere_res.x) * PI;
+		float     sinTheta = sin(theta);
+		float     cosTheta = cos(theta);
+		float     sinPhi   = 0.f;
+		float     cosPhi   = 1.f;
+		glm::vec3 point_on_hemisphere_corner =
+		    polar_to_cartesian(cosTheta, sinTheta, cosPhi, sinPhi) * hemisphere_radius;
+		float max_phase_start =
+		    glm::distance(point_on_hemisphere_corner, glm::vec3(radius, 0)) *
+		    2.f * PI / lambda;
+		float max_phase_end =
+		    glm::distance(point_on_hemisphere_corner, glm::vec3(radius, 0)) *
+		    2.f * PI / lambda;
+
+		float min_phase_coverage = min_phase_end - min_phase_start;
+		float max_phase_coverage = max_phase_end - max_phase_start;
+		aligned_text(maxItemWidth, "Phase Range:", "[%f .. %f]", min_phase_coverage, max_phase_coverage);
 		ImGui::Unindent();
 	}
 
