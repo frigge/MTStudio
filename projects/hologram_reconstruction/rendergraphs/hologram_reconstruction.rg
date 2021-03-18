@@ -1,31 +1,37 @@
 [Image:aperture]
-	size = 4096 4096;
-	transfer_source = true;
-	format = r32;
+	size 						 = 4096 4096;
+	transfer_source	   		     = true;
+	transfer_destination		 = true;
+	inherit_swapchain_resolution = false;
+	per_swapchain_image			 = false;
+	format 						 = r32;
 
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
-
-[Buffer:lights] hostvisible = true;
-
-[Buffer:common_state] hostvisible = true;
 
 [Module:hologram_reconstruction] path = modules/compute.rg;
 	shaderpath = shaders/hologram_reconstruction.comp.spv;
 
 	[Image:reconstruction]
-		size = 1024 1024;
-		transfer_source = true;
-		format = rg32;
+		size 						 = 1024 1024;
+		transfer_source 			 = true;
+		inherit_swapchain_resolution = false;
+		per_swapchain_image			 = false;
+		format 						 = rgba32;
 
 	[DescriptorSet:output_reconstruction]
 		textures = reconstruction:allgraphics;
 
+	[Buffer:common_state] hostvisible = true;
+	[Buffer:lights] hostvisible = true;
+	[Buffer:recon_parameters] hostvisible = true;
+
 	[DescriptorSet:hologram_reconstruction/desc]
-		ubos 		  = common_state:compute;
-		textures 	  = aperture:compute;
-		ubos 		  = lights:compute;
-		storageimages = reconstruction:compute;
+		textures 	   = aperture:compute;
+		storagebuffers = lights:compute;
+		ubos 		   = common_state:compute
+						 recon_parameters:compute;
+		storageimages  = reconstruction:compute;
 
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
@@ -40,7 +46,7 @@
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures 	  = reconstruction:compute;
-		storageimages = radiance:compute;
+		storageimages = imgui/output:compute;
 
 # [Module:normalize_radiance] path = modules/tx_normalize.rg;
 # 	dependencies = cx_to_radiance/rp;
