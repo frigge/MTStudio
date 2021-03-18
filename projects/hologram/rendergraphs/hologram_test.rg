@@ -30,8 +30,8 @@
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = speckle_accumulation:compute;
-		storageimages = radiance:compute;
-		# storageimages = imgui/output:compute;
+		# storageimages = radiance:compute;
+		storageimages = imgui/output:compute;
 
 	[Image:radiance] 
 		format 						 = rgba32;
@@ -44,10 +44,10 @@
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
 
-[Module:normalize_radiance] path = modules/tx_normalize.rg;
-	dependencies = cx_to_radiance/rp;
-	image_in = radiance;
-	image_out = imgui/output;
+# [Module:normalize_radiance] path = modules/tx_normalize.rg;
+# 	dependencies = cx_to_radiance/rp;
+# 	image_in = radiance;
+# 	image_out = imgui/output;
 
 [Module:cx_to_phase_amplitude] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_phase_amplitude.comp.spv;
@@ -80,8 +80,8 @@
 ######## Imgui output
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = normalize_radiance/normalize/rp cx_to_phase_amplitude/rp;
-	# final_pass = cx_to_radiance/rp cx_to_phase_amplitude/rp;
+	# final_pass = normalize_radiance/normalize/rp cx_to_phase_amplitude/rp;
+	final_pass = cx_to_radiance/rp cx_to_phase_amplitude/rp;
 
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;

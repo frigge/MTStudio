@@ -12,7 +12,7 @@ struct
 	float aperture_size{1000};    // micron
 	float image_plane_size{100000}; // micron
 	float wavelength{650}; 		  // nm
-	float max_holo_val{155031140000000.f};
+	float max_holo_val{557056.f};
 } settings;
 }  // namespace
 
@@ -81,7 +81,7 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat("image_plane_size (micron)", &settings.image_plane_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("aperture_size (micron)", &settings.aperture_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("wavelength (nm)", &settings.wavelength, 10.f, 250.f, 680.f);
-		app.reset |= ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 200000000000000.f);
+		app.reset |= ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 1000000.f);
 	}
 	ImGui::End();
 
