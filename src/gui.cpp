@@ -369,6 +369,8 @@ void common_properties_gui(App &               app,
 		pause_rendering(app, graph, renderer, !(x & (x - 1)));
 	}
 
+	if (!ImGui::CollapsingHeader("Rendering")) return;
+
 	if (ImGui::Button("Reset Rendering")) {
 		app.reset = true;
 	}
