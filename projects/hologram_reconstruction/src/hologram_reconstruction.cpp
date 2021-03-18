@@ -8,11 +8,12 @@ namespace
 {
 struct
 {
-	float image_plane_dist{1};    // m
+	float image_plane_dist{10};    // micron
 	float aperture_size{1000};    // micron
 	float image_plane_size{100000}; // micron
 	float wavelength{650}; 		  // nm
 	float max_holo_val{557056.f};
+	float output_scaling{1 / 557056.f};
 } settings;
 }  // namespace
 
@@ -77,11 +78,13 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if(ImGui::CollapsingHeader("Recon Parameters")){
-		app.reset |= ImGui::DragFloat("image_plane_dist (m)", &settings.image_plane_dist, 0.01f, 0.01f, 10.0f);
+		app.reset |= ImGui::DragFloat("image_plane_dist (micron)", &settings.image_plane_dist, 0.1f, 1.f, 10000.0f);
 		app.reset |= ImGui::DragFloat("image_plane_size (micron)", &settings.image_plane_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("aperture_size (micron)", &settings.aperture_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("wavelength (nm)", &settings.wavelength, 10.f, 250.f, 680.f);
-		app.reset |= ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 1000000.f);
+
+		ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 1000000.f);
+		ImGui::DragFloat("output_scaling", &settings.output_scaling, 1e-6f, 0.f, 1.f);
 	}
 	ImGui::End();
 
