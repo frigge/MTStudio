@@ -26,6 +26,5 @@
 [DescriptorSet:output_evaluation_buffer]
     textures = evaluation_buffer:allgraphics;
 
-
 [Module:imgui] path = modules/imgui.rg;
     final_pass = normalize/normalize/rp;
