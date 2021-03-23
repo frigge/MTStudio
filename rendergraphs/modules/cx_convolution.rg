@@ -18,30 +18,35 @@
 # 	cx         = $cx;
 # 	radiance   = cdf_images/pdf:compute;
 
-[Module:sobel] path = compute.rg;
-	# dependency = $dependency update/rp;
-	shaderpath  = shaders/sobel.comp.spv;
+# [Module:sobel] path = compute.rg;
+# 	# dependency = $dependency update/rp;
+# 	shaderpath  = shaders/sobel.comp.spv;
 
-	[RenderPass:sobel/rp]
-		dependencies = $dependency update/rp;
+# 	[RenderPass:sobel/rp]
+# 		dependencies = $dependency update/rp;
 
-	[DescriptorSet:sobel/desc]
-		storageimages = aperture/aperture:compute
-		                cx_convolution/cdf_images/pdf:compute;
+# 	[DescriptorSet:sobel/desc]
+# 		storageimages = aperture/aperture:compute
+# 		                cx_convolution/cdf_images/pdf:compute;
 
-[Module:cdf_computation] path = compute_cdf.rg;
-	# dependency     = wavefront_pdf/compute_module/rp;
-	dependency     = sobel/rp;
-	pdf_image      = cdf_images/pdf;
-	cdf_image      = cdf_images/cdf;
-	tmp_cdf_image  = cdf_images/cdf_tmp;
+# [Module:cdf_computation] path = compute_cdf.rg;
+# 	# dependency     = wavefront_pdf/compute_module/rp;
+# 	dependency     = sobel/rp;
+# 	pdf_image      = cdf_images/pdf;
+# 	cdf_image      = cdf_images/cdf;
+# 	tmp_cdf_image  = cdf_images/cdf_tmp;
 
 [Buffer:kernel_settings]
+
+[Module:mipmaps] path = modules/mipmaps.rg;
+	dependency = $dependency;
+	image      = $cx;
 
 [Module:kernel] path = compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
 	# dependency = cdf_computation/cdf_v/rp;
-	dependency = $dependency;
+	# dependency = $dependency;
+	dependency = mipmaps/mipmap;
 
 	[DescriptorSet:kernel/desc]
 		ubos = $common_state:compute
