@@ -1,8 +1,9 @@
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Image:aperture_cx]
-	size = 4096 4096;
+	size   = 4096 4096;
 	format = rg16;
+	levels = all;
 
 [Image:aperture_cx_filtered]
 	size   = 2048 2048;
