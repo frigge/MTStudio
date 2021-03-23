@@ -101,7 +101,7 @@ enum class SceneObjectType : uint8_t
 struct MT_DLL_EXPORT Camera
 {
 	glm::vec3  vel{0};
-	glm::ivec2 res;
+	glm::ivec2 res{1200, 700};
 	float      fov{45.f};
 	float      near{.1f};
 	float      far{100.f};

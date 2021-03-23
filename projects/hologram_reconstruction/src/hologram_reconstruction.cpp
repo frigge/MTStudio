@@ -8,6 +8,11 @@ namespace
 {
 struct
 {
+	float image_plane_dist{1};    // m
+	float aperture_size{1000};    // micron
+	float image_plane_size{100000}; // micron
+	float wavelength{650}; 		  // nm
+	float max_holo_val{155031140000000.f};
 } settings;
 }  // namespace
 
@@ -59,6 +64,9 @@ void init(App &               app,
     
 	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads =
 	    r.width * r.height * r.depth + 64;
+
+	auto &settingsNode = graph.getBufferNode("recon_parameters");
+	settingsNode.size += sizeof(settings);
 }
 
 void update(App &               app,
@@ -67,5 +75,20 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
+	if(ImGui::CollapsingHeader("Recon Parameters")){
+		app.reset |= ImGui::DragFloat("image_plane_dist (m)", &settings.image_plane_dist, 0.01f, 0.01f, 10.0f);
+		app.reset |= ImGui::DragFloat("image_plane_size (micron)", &settings.image_plane_size, 1.0f, 10.0f, 1e6f);
+		app.reset |= ImGui::DragFloat("aperture_size (micron)", &settings.aperture_size, 1.0f, 10.0f, 1e6f);
+		app.reset |= ImGui::DragFloat("wavelength (nm)", &settings.wavelength, 10.f, 250.f, 680.f);
+		app.reset |= ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 200000000000000.f);
+	}
+	ImGui::End();
+
+	{
+		auto &settingsNode = graph.getBufferNode("recon_parameters");
+		BufferMapper mapper(settingsNode.buffers[idx]);
+		std::memcpy((char*)mapper.data, &settings, sizeof(settings));
+	}
 }
 }
