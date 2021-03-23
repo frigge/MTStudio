@@ -16,6 +16,7 @@ layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
 	int n_hologram_points;
+	vec2 holo_offset;
 }
 settings;
 
@@ -66,9 +67,9 @@ void main()
 						   phase_bin, phase_shift, wavelength);
 
 	float wavelength_scale = 1e-6f; // 1.f / pow(10, 6);
-	wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
-	vec2 hologram_size = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
-	vec3 hologram_p = (inverse(vp.view) * vec4((uv - vec2(0.5f)) * hologram_size, 0, 1)).xyz;
+	wavelength 			   = spectral_lights[0].wavelength_mean * wavelength_scale;
+	vec2 hologram_size 	   = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
+	vec3 hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5f) + settings.holo_offset) * hologram_size, 0, 1)).xyz;
 	// size of aperture = size of near plane
 	// TODO: precompute and pass as parameter
 	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, -1, 1))).xyz;
@@ -107,5 +108,6 @@ void main()
 	}
 
 	float new_radiance = apply_complex_sample(cx, oldCx);
-	imageStore(speckle_accumulation, coord, oldCx);
+	// imageStore(speckle_accumulation, coord, oldCx);
+	imageStore(speckle_accumulation, coord, vec4(settings.holo_offset, 0, 1));
 }
