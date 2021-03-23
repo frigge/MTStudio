@@ -355,28 +355,25 @@ void init(App &               app,
 	cam.res           = glm::ivec2(width, height);
 	PointLight light;
 	bool       has_light = false;
-	bool       has_cam   = false;
 	bool       has_scene = false;
 
-	for (auto const& node : cfg.nodes) {
+	for (auto const &node : cfg.nodes) {
 		String geometryFile;
 		bool   recenter = false;
-		float scale = 1.0f;
+		float  scale    = 1.0f;
 		if (node.type_string == "Scene") {
 			has_scene = true;
-			sceneIdx = app.scenes.list.size();
+			sceneIdx  = app.scenes.list.size();
 			app.scenes.insert(node.name, Scene());
 			auto &scene      = app.scenes.sub(sceneIdx);
 			scene.modulePath = "scene_geometry";
 
-			for (auto const& kv : node.settings) {
+			for (auto const &kv : node.settings) {
 				if (kv.key == "geometry") { geometryFile = kv.value; }
 				if (kv.key == "recenter") {
 					recenter = cfg::parse_bool(kv.value);
 				}
-				if(kv.key == "scale") {
-                    scale = cfg::parse_float(kv.value);
-				}
+				if (kv.key == "scale") { scale = cfg::parse_float(kv.value); }
 				if (kv.key == "asset_modulepath") {
 					scene.modulePath = kv.value;
 				}
@@ -389,39 +386,35 @@ void init(App &               app,
 				           geometryFile,
 				           recenter,
 				           scale);
-		}
-		else if (node.type_string == "PointLight") {
+		} else if (node.type_string == "PointLight") {
 			has_light = true;
 			glm::vec3 pos{0};
 			glm::vec3 color{0};
-			for (auto kv : node.settings){
-				if(kv.key == "position"){
+			for (auto kv : node.settings) {
+				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
 						cfg::assert_token_type(
-							kv.value_parser, token, cfg::Token::Type::Number);
+						    kv.value_parser, token, cfg::Token::Type::Number);
 						pos[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "color"){
+				} else if (kv.key == "color") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
 						cfg::assert_token_type(
-							kv.value_parser, token, cfg::Token::Type::Number);
+						    kv.value_parser, token, cfg::Token::Type::Number);
 						color[i] = cfg::parse_float(token.str);
 					}
 				}
 			}
 			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
-		}
-		else if (node.type_string == "Camera") {
-			glm::vec3 pos;
-			glm::vec3 center;
-			has_cam = true;
+		} else if (node.type_string == "Camera") {
+			glm::vec3 pos{0.f, 0.f, 1.f};
+			glm::vec3 center{0.f, 0.f, 0.f};
 			for (auto kv : node.settings) {
-				if (kv.key == "position") {
+				if (kv.key == "position" || kv.key == "focus-point") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; ++i) {
 						auto token = parse_next_token(kv.value_parser);
@@ -439,25 +432,25 @@ void init(App &               app,
 					}
 				} else if (kv.key == "near") {
 					kv.value_parser.str = kv.value;
-					auto token = parse_next_token(kv.value_parser);
+					auto token          = parse_next_token(kv.value_parser);
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.near = cfg::parse_float(token.str);
 				} else if (kv.key == "far") {
 					kv.value_parser.str = kv.value;
-					auto token = parse_next_token(kv.value_parser);
+					auto token          = parse_next_token(kv.value_parser);
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.far = cfg::parse_float(token.str);
 				} else if (kv.key == "fov") {
 					kv.value_parser.str = kv.value;
-					auto token = parse_next_token(kv.value_parser);
+					auto token          = parse_next_token(kv.value_parser);
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.fov = cfg::parse_float(token.str);
 				} else if (kv.key == "res") {
 					kv.value_parser.str = kv.value;
-					auto token = parse_next_token(kv.value_parser);
+					auto token          = parse_next_token(kv.value_parser);
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.res.x = cfg::parse_float(token.str);
@@ -469,7 +462,7 @@ void init(App &               app,
 					}
 				} else if (kv.key == "speed") {
 					kv.value_parser.str = kv.value;
-					auto token = parse_next_token(kv.value_parser);
+					auto token          = parse_next_token(kv.value_parser);
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.speed = cfg::parse_float(token.str);
@@ -483,10 +476,8 @@ void init(App &               app,
 	if (has_scene) {
 		auto &scene = app.scenes.sub(sceneIdx);
 		if (has_light) add_point_light(app, scene, graph, renderer, light);
-		if (has_cam) {
-			scene.camIdx = app.cameras.size();
-			add_camera(app, scene, cam, camTrans);
-		}
+		scene.camIdx = app.cameras.size();
+		add_camera(app, scene, cam, camTrans);
 	} else {
 		cfg::report_error_and_exit("You need a scene for a Light or a Camera");
 	}
