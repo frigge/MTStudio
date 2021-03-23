@@ -4,21 +4,11 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#include "aperture.h"
+
 namespace
 {
-struct alignas(16) Aperture
-{
-	glm::mat4 trans{1};
-	float     width{10.f};
-	float     height{10.f};
-	float     importance_sampling{1.f};
-};
-
-struct
-{
-	Aperture gpu_aperture_settings;
-	bool symmetric_aperture{true};
-} settings;
+	ApertureSettings settings;
 }  // namespace
 
 extern "C" {

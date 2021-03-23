@@ -81,6 +81,7 @@
 ## Buffers for the GUI itself
 [Module:imgui] path = modules/imgui.rg;
 	final_pass = normalize_radiance/normalize/rp cx_to_phase_amplitude/rp;
+	# final_pass = cx_to_radiance/rp cx_to_phase_amplitude/rp;
 
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;

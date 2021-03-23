@@ -32,7 +32,9 @@
 	color    = 1 1 1;
 
 [Scene:hologram]
-	geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
+	# geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
+	# recenter = true;
+	geometry = ../projects/transmission_hologram/resources/shared/sphere.obj;
 	recenter = true;
 
 [MultiViewport]

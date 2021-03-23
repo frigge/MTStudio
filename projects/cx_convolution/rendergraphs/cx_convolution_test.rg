@@ -88,7 +88,8 @@
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
+		textures      = accumulation:compute;
+		storageimages = imgui/output:compute;
 
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;

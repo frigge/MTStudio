@@ -143,7 +143,7 @@ vec4 sample_input(ivec2 coord,
 	vec2 sampling_uv = ((tuv * sub) + (vec2(1.f) - sub) * 0.5f); //
 	vec2 global_sampling_uv = (vec2(tile_idx) + sampling_uv) / vec2(tiling);
 
-	// seed = 4;
+	// seed = 3;
 	vec2 sampling_center = vec2(haltonFloat(0, seed), haltonFloat(1, seed));
 	sampling_center = to_global(sampling_rect, sampling_center);
 
@@ -182,6 +182,12 @@ vec4 sample_input(ivec2 coord,
 			// this leaves room for preprocessing of the incomming wavefront (different light sources for example)
 			vec2  initialCx = cx_texture(input_image, global_sampling_pos).rg;
 
+			float weight =
+			    gaussian(float(x) / float(filter_settings.kernel_size) - 0.5f,
+			             0.5f) *
+			    gaussian(float(y) / float(filter_settings.kernel_size) - 0.5f,
+			             0.5f);
+
 			// cx += vec4(cx_mul(initialCx.rg,
 			//                   obj_wavefront_fk(vec3(0, 1, 0),
 			//                                    holo_to_hemi,
@@ -192,7 +198,7 @@ vec4 sample_input(ivec2 coord,
 			cx += vec4(cx_mul(initialCx.rg,
 			                  compute_complex_intensity(wavelength, 0, vec3(0, 0, 1), holo_to_hemi)),
 			           0,
-			           1);
+			           1) * weight;
 		}
 	}
 

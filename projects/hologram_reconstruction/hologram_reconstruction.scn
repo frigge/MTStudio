@@ -1,12 +1,9 @@
 [Project]
 	modules = tx_minmax
-			  hologram_reconstruction
 			  viewport_picker
 			  object_loading
-			  aperture
-			  spectral
-			  paintable_aperture
-			  shader_watcher;
+			  shader_watcher
+			  hologram_reconstruction;
 
 	rendergraph = rendergraphs/hologram_reconstruction.rg;
 
@@ -22,4 +19,4 @@
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/nanosuit_radiance_normalized_1000_micron.hdr;
+	image = ../projects/transmission_hologram/resources/shared/nanosuit_radiance_1000_micron.hdr;
