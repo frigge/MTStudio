@@ -18,6 +18,7 @@ layout (binding = 1) uniform FilterSettings {
 	ivec2 tiling;
 	int   kernel_size;
 	int   max_steps;
+	int   mipmap_level;
 	float subsampling;
 	float sampling_radius;
 	float hemisphere_radius_scale;
@@ -180,7 +181,10 @@ vec4 sample_input(ivec2 coord,
 			// ? why is this complex? Isn't it just an amplitude hologram?
 			// this is not sampling the hologram, but the wavefront at the hologram plane
 			// this leaves room for preprocessing of the incomming wavefront (different light sources for example)
-			vec2  initialCx = cx_texture(input_image, global_sampling_pos).rg;
+			vec2 initialCx = cx_texture(input_image,
+			                            global_sampling_pos,
+			                            filter_settings.mipmap_level)
+			                     .rg;
 
 			float weight =
 			    gaussian(float(x) / float(filter_settings.kernel_size) - 0.5f,

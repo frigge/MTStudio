@@ -170,7 +170,7 @@ void main()
 				    dot(normalize(p.xyz - vec3(aperture_p)), aperture_normal));
 
 				// vec2 aperture_cx = cx_texture(aperture, aperture_uv).rg;
-				vec2 new = cx_texture(aperture, aperture_uv).rg;
+				vec2 new = cx_texture(aperture, aperture_uv, 0).rg;
 
 				// phase modulation hologram
 				// phase_shift += aperture_phase_shift;

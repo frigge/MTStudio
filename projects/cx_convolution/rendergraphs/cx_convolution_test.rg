@@ -38,7 +38,7 @@
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	dependency         = aperture_to_cx/rp;
 	size               = 4096;
-	cx                 = aperture_cx:compute;
+	cx                 = aperture_cx;
 	cx_filtered        = aperture_cx_filtered;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;

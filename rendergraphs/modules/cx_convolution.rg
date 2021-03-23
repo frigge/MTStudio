@@ -4,7 +4,7 @@
 
 	[DescriptorSet:update/desc]
 		textures      = $cx_filtered:compute;
-		storageimages = $cx;
+		storageimages = $cx:compute;
 
 	[RenderPass:update/rp]
 		enabled = false;
@@ -18,23 +18,23 @@
 # 	cx         = $cx;
 # 	radiance   = cdf_images/pdf:compute;
 
-# [Module:sobel] path = compute.rg;
-# 	# dependency = $dependency update/rp;
-# 	shaderpath  = shaders/sobel.comp.spv;
+[Module:sobel] path = compute.rg;
+	# dependency = $dependency update/rp;
+	shaderpath  = shaders/sobel.comp.spv;
 
-# 	[RenderPass:sobel/rp]
-# 		dependencies = $dependency update/rp;
+	[RenderPass:sobel/rp]
+		dependencies = $dependency update/rp;
 
-# 	[DescriptorSet:sobel/desc]
-# 		storageimages = aperture/aperture:compute
-# 		                cx_convolution/cdf_images/pdf:compute;
+	[DescriptorSet:sobel/desc]
+		storageimages = aperture/aperture:compute
+		                cx_convolution/cdf_images/pdf:compute;
 
-# [Module:cdf_computation] path = compute_cdf.rg;
-# 	# dependency     = wavefront_pdf/compute_module/rp;
-# 	dependency     = sobel/rp;
-# 	pdf_image      = cdf_images/pdf;
-# 	cdf_image      = cdf_images/cdf;
-# 	tmp_cdf_image  = cdf_images/cdf_tmp;
+[Module:cdf_computation] path = compute_cdf.rg;
+	# dependency     = wavefront_pdf/compute_module/rp;
+	dependency     = sobel/rp;
+	pdf_image      = cdf_images/pdf;
+	cdf_image      = cdf_images/cdf;
+	tmp_cdf_image  = cdf_images/cdf_tmp;
 
 [Buffer:kernel_settings]
 
@@ -53,7 +53,7 @@
 		       kernel_settings:compute
 		       $waveoptic_settings:compute;
 
-		textures       = $cx
+		textures       = $cx:compute
 		                 cdf_images/cdf:compute
 		                 cdf_images/pdf:compute;
 		storageimages  = $cx_filtered:compute;
