@@ -279,13 +279,12 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 }
 
 void init_experiments(App &               app,
-                      GLFWwindow *        window,
                       RenderGraph::Graph &graph,
                       Renderer &          renderer,
                       const SceneConfig & cfg)
 {
 #ifdef EXCLUSIVE_EXPERIMENT
-	init(app, window, graph, renderer, cfg);
+	init(app, app.pWindow, graph, renderer, cfg);
 	return;
 #endif
 
@@ -297,7 +296,7 @@ void init_experiments(App &               app,
 
 
 	for (auto &experiment : app.experiments) {
-		experiment.init(app, window, graph, renderer, cfg);
+		experiment.init(app, app.pWindow, graph, renderer, cfg);
 	}
 	printf("\nDone Initializing Experiments\n\n");
 }
