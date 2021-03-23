@@ -73,7 +73,6 @@ struct MT_DLL_EXPORT Experiment
 
 extern "C" {
 void MT_DLL_EXPORT init_experiments(App &               app,
-                                    GLFWwindow *        window,
                                     RenderGraph::Graph &graph,
                                     Renderer &          renderer,
                                     const SceneConfig & cfg);

@@ -13,6 +13,7 @@ struct FilterSettings
 	glm::ivec2 tiling                  = glm::ivec2(2);
 	uint32_t   kernel_size             = 7;
 	uint32_t   max_steps               = 1;
+	uint32_t   mipmap_level            = 0;
 	float      subsampling             = 1.0f;
 	float      sampling_radius         = 0.01f;
 	float      hemisphere_radius_scale = 10.f;
@@ -155,6 +156,8 @@ void update(App &               app,
 		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
 		app.reset |= ImGui::DragInt(
 		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
+		app.reset |= ImGui::DragInt(
+		    "Mipmap level", (int *)&settings.mipmap_level, 1, 1, 32);
 		app.reset |= ImGui::DragFloat(
 		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 10.0f);
 		app.reset |= ImGui::DragFloat(
@@ -184,6 +187,10 @@ void update(App &               app,
 		float hemisphere_radius =
 		    glm::length(tile_size) * settings.hemisphere_radius_scale;
 
+		glm::ivec2 input_res;
+		input_res.x = info.input_res.x >> settings.mipmap_level;
+		input_res.y = info.input_res.x >> settings.mipmap_level;
+
 		glm::ivec2 hemisphere_res = info.output_res / settings.tiling;
 
 		static float maxItemWidth = 0;
@@ -193,8 +200,8 @@ void update(App &               app,
 		aligned_text(maxItemWidth, "kernel_radius:", "(%f, %f) micron", radius.x, radius.y);
 		aligned_text(maxItemWidth, "Hemisphere radius:", "%f micron", hemisphere_radius);
 		aligned_text(maxItemWidth, "Tile Size:", "(%f, %f) micron", tile_size.x, tile_size.y);
-		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / info.input_res.x);
-		glm::ivec2 texels_per_tile = info.input_res / settings.tiling;
+		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / input_res.x);
+		glm::ivec2 texels_per_tile = input_res / settings.tiling;
 		aligned_text(maxItemWidth,
 		             "Num Texels Per Tile:",
 		             "(%i, %i)",

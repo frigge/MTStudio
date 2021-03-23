@@ -28,7 +28,7 @@ void main()
 	float aspect       = float(output_size.x) / float(output_size.y);
 	uv.x 			   = min(1, uv.x * aspect);
 	ivec2 input_coord  = ivec2(uv * input_size);
-	vec2  cx           = cx_texture(input_image, uv);
+	vec2  cx           = cx_texture(input_image, uv, 0);
 	float radiance     = dot(cx, cx);
 
 	imageStore(output_image, output_coord, vec4(radiance));

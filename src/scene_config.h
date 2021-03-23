@@ -146,6 +146,7 @@ struct App
 	ordered_hashset<String> windows;
 
 	Vec2f viewport_origin{0, 0};
+	Vec2i viewport_size{0, 0};
 	float viewport_image_scale{1};
 
 	std::vector<
@@ -174,6 +175,8 @@ struct App
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
+
+	GLFWwindow *pWindow{nullptr};
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
@@ -181,12 +184,6 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  void *          dst,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
-
-MT_DLL_EXPORT void updateCameraBuffer(App &               app,
-                                      RenderGraph::Graph &graph,
-                                      Renderer &          renderer,
-                                      const Camera &      cam,
-                                      uint32_t            idx);
 
 MT_DLL_EXPORT void add_object(Scene &         scene,
                               const String &  name,

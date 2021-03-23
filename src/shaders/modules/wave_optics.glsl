@@ -186,18 +186,24 @@ ivec2 clamp_to_size(ivec2 coord, ivec2 size)
 	return ivec2(max(0, min(coord.x, size.x - 1)), max(0, min(coord.y, size.y - 1)));
 }
 
-vec2 cx_texture(sampler2D img, vec2 uv)
+vec2 cx_texture(sampler2D img, vec2 uv, int mipmap_level)
 {
-	ivec2 size = ivec2(textureSize(img, 0));
+	ivec2 size = ivec2(textureSize(img, mipmap_level));
 	ivec2 coord = ivec2(uv * size);
 	vec2 alpha = uv * size - vec2(coord);
 
-	vec2 a = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), 0).rg,
-	                        alpha.x);
-	vec2 b = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), 0).rg,
-	                        alpha.x);
+	vec2 a = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), mipmap_level)
+	        .rg,
+	    alpha.x);
+	vec2 b = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), mipmap_level)
+	        .rg,
+	    alpha.x);
 	return cx_interpolate(a, b, alpha.y);
 }
 
