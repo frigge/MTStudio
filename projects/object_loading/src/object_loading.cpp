@@ -1007,7 +1007,8 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	}
 }
 
-void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer) {
+void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer)
+{
 	// reset selection index for picking update
 	app.selection_idx = 0;
 
