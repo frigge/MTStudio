@@ -968,6 +968,8 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Vec2f px                 = ImGui::GetMousePos();
 	Vec2f cursor             = px - app.viewport_origin;
+
+	if (!graph.imageNodeMap.contains("gbuffer/objectidx")) return;
 	auto  objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
 	auto &objectIdxImg       = graph.imageStore[objectIdxImageNode.idx[0]];
 	auto &scene              = app.scenes.sub(app.active_scene);
