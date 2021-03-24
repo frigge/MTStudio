@@ -12,6 +12,7 @@ namespace
 struct
 {
 	int n_hologram_points = 0;
+	float dummy = 0;
 	glm::vec2 holo_offset = glm::vec2(0, 0);
 } settings;
 struct
@@ -182,7 +183,7 @@ void update(App &               app,
 		                            0,
 		                            MAX_HOLOGRAM_POINTS);
 									
-		app.reset |= ImGui::DragFloat2("Image Plane Offset", glm::value_ptr(settings.holo_offset), 0.5f, -5.0f, 5.0f);
+		app.reset |= ImGui::DragFloat2("Holo Offset", glm::value_ptr(settings.holo_offset), 0.1f, -5.0f, 5.0f);
 	}
 	if(ImGui::CollapsingHeader("OrthoCamera")){
 		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -1.0f, 0.0f);
