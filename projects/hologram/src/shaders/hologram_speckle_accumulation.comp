@@ -70,12 +70,13 @@ void main()
 	float wavelength_scale = 1e-6f; // 1.f / pow(10, 6);
 	wavelength 			   = spectral_lights[0].wavelength_mean * wavelength_scale;
 	vec2 hologram_size 	   = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
-	vec3 hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5f) + settings.holo_offset) * hologram_size, 0, 1)).xyz;
+	// since we know size in world coordinates and have an offset in world space, we can just transform from local to world coordinates
+	vec3 hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5)) * hologram_size + settings.holo_offset, 0, 1)).xyz;
 	// size of aperture = size of near plane
 	// TODO: precompute and pass as parameter
-	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, -1, 1))).xyz;
-	vec3 v1 = (inverse(vp.view) * (vec4(1, -1, -1, 1))).xyz;
-	vec3 v2 = (inverse(vp.view) * (vec4(-1, 1, -1, 1))).xyz;
+	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, 0, 1))).xyz;
+	vec3 v1 = (inverse(vp.view) * (vec4(1, -1, 0, 1))).xyz;
+	vec3 v2 = (inverse(vp.view) * (vec4(-1, 1, 0, 1))).xyz;
 	float aperture_size = length(v1 - v0) * length(v2 - v0);
 
 	// Light reference_light = standard_light(point_light, hologram_p);
@@ -83,7 +84,7 @@ void main()
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
 	// TODO: move to it's own pass to save some time
-	vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
+	vec2 cx = free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
 	if (settings.n_hologram_points > 0)
@@ -104,10 +105,11 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
-			cx += cx_mul(vec2(0, -1), aperture_size * point_light.color.r / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			// cx += cx_mul(vec2(0, -1), aperture_size / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 
 	float new_radiance = apply_complex_sample(cx, oldCx);
 	imageStore(speckle_accumulation, coord, oldCx);
+	// imageStore(speckle_accumulation, coord, vec4(hologram_p, 1));
 }

@@ -28,7 +28,7 @@
 	bottom 	 	  = -0.035;
 
 	# unit: image_plane_width / 2
-	holo_offset_x = -1.42857; # ~ 45° exiting angle
+	holo_offset_x = -0.5; # ~ 45° exiting angle
 	holo_offset_y =	 0.0;
 
 [PointLight]
