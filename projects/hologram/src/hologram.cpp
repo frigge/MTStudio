@@ -183,7 +183,7 @@ void update(App &               app,
 		                            0,
 		                            MAX_HOLOGRAM_POINTS);
 									
-		app.reset |= ImGui::DragFloat2("Holo Offset", glm::value_ptr(settings.holo_offset), 0.1f, -5.0f, 5.0f);
+		app.reset |= ImGui::DragFloat2("Holo Offset", glm::value_ptr(settings.holo_offset), 0.001f, -5.0f, 5.0f);
 	}
 	if(ImGui::CollapsingHeader("OrthoCamera")){
 		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   0.01f, -1.0f, 0.0f);

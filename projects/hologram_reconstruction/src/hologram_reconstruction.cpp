@@ -8,11 +8,12 @@ namespace
 {
 struct
 {
-	float image_plane_dist{80000};    // micron
-	float aperture_size{100000};    // micron
+	glm::vec3 image_plane_center = glm::vec3(0.03, 0, 0.03);
+	float aperture_size{1000};    // micron
 	float image_plane_size{1000}; // micron
 	float wavelength{650}; 		  // nm
-	float max_holo_val{25856.f};
+	float max_holo_val{23552.f};
+	float dummy; // aligned to 32 bytes
 } settings;
 }  // namespace
 
@@ -76,7 +77,7 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if(ImGui::CollapsingHeader("Recon Parameters")){
-		app.reset |= ImGui::DragFloat("image_plane_dist (micron)", &settings.image_plane_dist, 1.f, 10.f, 100000.0f);
+		app.reset |= ImGui::DragFloat3("Image plane center", glm::value_ptr(settings.image_plane_center), 0.001f, 0.0f, 1.0f);
 		app.reset |= ImGui::DragFloat("image_plane_size (micron)", &settings.image_plane_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("aperture_size (micron)", &settings.aperture_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("wavelength (nm)", &settings.wavelength, 10.f, 250.f, 680.f);

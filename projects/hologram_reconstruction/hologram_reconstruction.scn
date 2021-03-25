@@ -7,17 +7,22 @@
 
 	rendergraph = rendergraphs/hologram_reconstruction.rg;
 
+
+# scene:
+# x reconstructed object
+#  \
+#   \   l point light
+#    \ / 
+#     h hologram plane z = 0
+#      \
+#       c camera
+
 # object loading needed for point light
-# pos depends on hologram.scn
-# there the camera is at position = 0 0.031 0.08; with near plane at 0 and the 
-# point light is at 	 position = 0.05 0.031 0.05;
-# now the hologram is at position = 0 0 0;
 [PointLight]
-	# position = 0.05 0 -0.03;
-	position = 0.05 0 0.03;
+	position = 0.03 0 -0.03;
 	color = 1 1 1;
 
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/small_sphere_amplitude_100000_micron.hdr;
+	image = ../projects/transmission_hologram/resources/shared/generated_holograms/small_sphere_amplitude_1000_micron.hdr;
