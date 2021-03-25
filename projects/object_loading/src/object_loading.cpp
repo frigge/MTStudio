@@ -587,6 +587,10 @@ void parse_options(App &               app,
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cam.speed = cfg::parse_float(token.str);
 				}
+				else {
+					cfg::report_error_and_exit(cfg::report_parser_error(
+					    kv.value_parser, "Unknown token"));
+				}
 			}
 			camTrans =
 			    glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
@@ -1007,7 +1011,8 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	}
 }
 
-void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer) {
+void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer)
+{
 	// reset selection index for picking update
 	app.selection_idx = 0;
 

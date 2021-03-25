@@ -162,6 +162,57 @@ vec2 tile_uv(vec2 uv, vec2 cnt)
 	return mod(uv * cnt, vec2(1.f));
 }
 
+vec3 polar_to_cartesian(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
+{
+	return vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
+}
+
+vec2 cartesian_to_polar(vec3 dir)
+{
+	vec2 uv;
+	uv.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
+	uv.t = max(0.f, min(1.f, acos(dir.y) / PI));
+	// uv.t = 1.f - uv.t;
+	return uv;
+}
+
+vec3 lf_hemisphere_subdiv(vec2 tuv, ivec2 tile_idx, ivec2 size, ivec2 tiling)
+{
+	ivec2 hemisphere_quantization = size / tiling;
+	ivec2 dir_idx = ivec2(tuv * hemisphere_quantization);
+	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
+
+	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization) * vec2(PI, 2.f * PI);
+	return polar_to_cartesian(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
+}
+
+vec4 sample_lightfield(sampler2D img, vec3 eye, vec2 uv, ivec2 tiling)
+{
+	ivec2 tile_idx = ivec2(uv * tiling);
+	vec2 tile_frac = uv * tiling - vec2(tile_idx);
+	vec2 tuv = tile_uv(uv, tiling);
+
+	vec2 dir_uv = cartesian_to_polar(eye);
+
+	//bilinear interpolation
+	float weight[] = {(1.f - tile_frac.x) * (1.f - tile_frac.y),
+	                  tile_frac.x * (1.f - tile_frac.y),
+	                  (1.f - tile_frac.x) * tile_frac.y,
+	                  tile_frac.x * tile_frac.y};
+
+	vec2 global_dir_uv[] = {
+	    (vec2(tile_idx + ivec2(0, 0)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(1, 0)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(0, 1)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(1, 1)) + dir_uv) / vec2(tiling)};
+
+	// return texture(aperture, global_dir_uv).rg;
+	return texture(img, global_dir_uv[0]) * weight[0] +
+	       texture(img, global_dir_uv[1]) * weight[1] +
+	       texture(img, global_dir_uv[2]) * weight[2] +
+	       texture(img, global_dir_uv[3]) * weight[3];
+}
+
 bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
 {
 	nearPlane = -FLT_MAX;
