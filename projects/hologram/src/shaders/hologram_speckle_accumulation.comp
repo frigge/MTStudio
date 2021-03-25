@@ -84,7 +84,7 @@ void main()
 	// the reference beam is assumed to always hit the hologram
 	// TODO: actually consider visibility check here
 	// TODO: move to it's own pass to save some time
-	vec2 cx = free_space_propagation(light_holo, wavelength);
+	vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
 
 	// do the path via the aperture (== object gbuffer)
 	if (settings.n_hologram_points > 0)
@@ -105,11 +105,10 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
-			// cx += cx_mul(vec2(0, -1), aperture_size / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			cx += cx_mul(vec2(0, -1), point_light.color.r * aperture_size / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 
 	float new_radiance = apply_complex_sample(cx, oldCx);
 	imageStore(speckle_accumulation, coord, oldCx);
-	// imageStore(speckle_accumulation, coord, vec4(hologram_p, 1));
 }
