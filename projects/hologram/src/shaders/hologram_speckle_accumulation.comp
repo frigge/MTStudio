@@ -104,7 +104,14 @@ void main()
 			vec3 obj_holo = hologram_p - p.xyz;
 
 			// TODO: material albedo
-			cx += cx_mul(vec2(0, -1), aperture_size * point_light.color.r / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			// cx += cx_mul(
+			//     vec2(0, -1),
+			//     aperture_size * point_light.color.r / wavelength *
+			//         obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			cx += cx_mul(
+			    vec2(0, -1),
+			    aperture_size * point_light.color.r *
+			        obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 

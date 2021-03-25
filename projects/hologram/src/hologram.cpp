@@ -186,10 +186,10 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat2("Holo Offset", glm::value_ptr(settings.holo_offset), 0.1f, -5.0f, 5.0f);
 	}
 	if(ImGui::CollapsingHeader("OrthoCamera")){
-		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -1.0f, 0.0f);
-		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  1.0f,  0.0f, 1.0f);
-		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 1.0f, -1.0f, 0.0f);
-		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    1.0f,  0.0f, 1.0f);
+		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   0.01f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  0.01f,  0.0f, 1.0f);
+		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 0.01f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    0.01f,  0.0f, 1.0f);
 	}
 	ImGui::End();
 
