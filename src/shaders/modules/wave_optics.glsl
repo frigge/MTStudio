@@ -277,6 +277,8 @@ vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 	float l1 = length(obj_light);
 	float l2 = length(obj_holo);
 
+	// TODO: instead of saturated dot product return, if any positivity violated?
+
 	return cx_exp((l1 + l2) * 2 * PI / lambda) * 
 	       0.5 * (max(0, dot(normal, normalize(obj_light))) + 
 		   		  max(0, dot(normal, normalize(obj_holo)))) /

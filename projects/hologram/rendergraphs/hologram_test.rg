@@ -35,7 +35,6 @@
 
 	[Image:radiance] 
 		format 						 = rgba32;
-		levels						 = full;
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source         	 = true;

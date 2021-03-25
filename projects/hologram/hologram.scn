@@ -43,10 +43,10 @@
 
 [Scene:hologram]
 	# assumes that this is roughly centered at (0, ., 0)
-	# geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
-	# recenter = true;
-	geometry = ../projects/transmission_hologram/resources/shared/small_sphere.obj;
+	geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
 	recenter = true;
+	# geometry = ../projects/transmission_hologram/resources/shared/small_sphere.obj;
+	# recenter = true;
 
 [MultiViewport]
 	gbuffer_path        = hologram/gbuffer;
