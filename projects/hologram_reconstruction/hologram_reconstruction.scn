@@ -17,6 +17,13 @@
 #      \
 #       c camera
 
+# for real image:
+#    l point light
+#   /
+#  h
+# /
+#c real image
+
 # object loading needed for point light
 [PointLight]
 	position = 0.03 0 -0.03;

@@ -8,12 +8,12 @@ namespace
 {
 struct
 {
-	glm::vec3 image_plane_center = glm::vec3(0.03, 0, 0.03);
+	glm::vec3 image_plane_center = glm::vec3(-0.03, 0, 0.03);
 	float aperture_size{1000};    // micron
 	float image_plane_size{1000}; // micron
 	float wavelength{650}; 		  // nm
 	float max_holo_val{23552.f};
-	float dummy; // aligned to 32 bytes
+	float sub_holo{1.f}; 
 } settings;
 }  // namespace
 
@@ -82,6 +82,7 @@ void update(App &               app,
 		app.reset |= ImGui::DragFloat("aperture_size (micron)", &settings.aperture_size, 1.0f, 10.0f, 1e6f);
 		app.reset |= ImGui::DragFloat("wavelength (nm)", &settings.wavelength, 10.f, 250.f, 680.f);
 		app.reset |= ImGui::DragFloat("max_hologram_value", &settings.max_holo_val, 1000.f, 100.f, 1000000.f);
+		app.reset |= ImGui::DragFloat("sub_holo", &settings.sub_holo, 0.01f, 0.0f, 1.0f);
 	}
 	ImGui::End();
 
