@@ -73,7 +73,8 @@ void main()
 	// since we know size in world coordinates and have an offset in world space, we can just transform from local to world coordinates
 	vec3 hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5)) * hologram_size + settings.holo_offset, 0, 1)).xyz;
 	// size of aperture = size of near plane
-	// TODO: precompute and pass as parameter
+	// BUG: this is wrong, as it should be the projection matrix and not the view matrix
+	// TODO: precompute and pass as parameter, compute from parameters given via the config file
 	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, 0, 1))).xyz;
 	vec3 v1 = (inverse(vp.view) * (vec4(1, -1, 0, 1))).xyz;
 	vec3 v2 = (inverse(vp.view) * (vec4(-1, 1, 0, 1))).xyz;
