@@ -198,6 +198,9 @@ void update(App &               app,
 		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
 	}
 
+	// enable normalization render pass only all 100 steps
+	// RenderGraph::enable_renderpass(graph, renderer, "normalize_radiance/normalize/rp", app.commonGPUState.s % 100 == 0);
+
 	// overwrite projection matrix
 	if(app.scenes.list.empty()) return;
 	auto &scene = app.scenes.sub(app.active_scene);
