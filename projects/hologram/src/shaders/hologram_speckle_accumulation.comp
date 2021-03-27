@@ -16,7 +16,7 @@ layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
 	int n_hologram_points;
-	float dummy;
+	float gbuffer_area;
 	vec2 holo_offset;
 }
 settings;
@@ -72,13 +72,6 @@ void main()
 	vec2 hologram_size 	   = vec2(hologram_settings.width, hologram_settings.height) * wavelength_scale;
 	// since we know size in world coordinates and have an offset in world space, we can just transform from local to world coordinates
 	vec3 hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5)) * hologram_size + settings.holo_offset, 0, 1)).xyz;
-	// size of aperture = size of near plane
-	// BUG: this is wrong, as it should be the projection matrix and not the view matrix
-	// TODO: precompute and pass as parameter, compute from parameters given via the config file
-	vec3 v0 = (inverse(vp.view) * (vec4(-1, -1, 0, 1))).xyz;
-	vec3 v1 = (inverse(vp.view) * (vec4(1, -1, 0, 1))).xyz;
-	vec3 v2 = (inverse(vp.view) * (vec4(-1, 1, 0, 1))).xyz;
-	float aperture_size = length(v1 - v0) * length(v2 - v0);
 
 	// Light reference_light = standard_light(point_light, hologram_p);
 	vec3 light_holo = hologram_p - point_light.pos.xyz;
@@ -105,8 +98,9 @@ void main()
 		{
 			vec3 obj_holo = hologram_p - p.xyz;
 
+			// size of aperture == size of gbuffer
 			// TODO: material albedo
-			cx += cx_mul(vec2(0, -1), point_light.color.r * aperture_size / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			cx += cx_mul(vec2(0, -1), point_light.color.r * settings.gbuffer_area / wavelength * obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 		}
 	}
 

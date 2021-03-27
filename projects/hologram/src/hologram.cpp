@@ -12,7 +12,7 @@ namespace
 struct
 {
 	int n_hologram_points = 0;
-	float dummy = 0;
+	float gbuffer_area = 0;
 	glm::vec2 holo_offset = glm::vec2(0, 0);
 } settings;
 struct
@@ -194,6 +194,7 @@ void update(App &               app,
 	ImGui::End();
 
 	{
+		settings.gbuffer_area = (ortho_camera.right - ortho_camera.left) * (ortho_camera.top - ortho_camera.bottom);
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
 	}
