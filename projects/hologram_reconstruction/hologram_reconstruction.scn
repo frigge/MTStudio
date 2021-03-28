@@ -32,4 +32,4 @@
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/generated_holograms/nanosuit_interference_amplitude_1000_micron.raw;
+	image = ../projects/transmission_hologram/resources/shared/generated_holograms/nanosuit_1024_points_interference_amplitude_1000_micron.hdr;

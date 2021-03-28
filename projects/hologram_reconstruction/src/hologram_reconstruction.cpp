@@ -8,12 +8,12 @@ namespace
 {
 struct
 {
-	// glm::vec3 image_plane_center = glm::vec3(0.03, 0, 0.03);
-	glm::vec3 image_plane_center = glm::vec3(0.001, 0, 0.001);
+	glm::vec3 image_plane_center = glm::vec3(0.03, 0, 0.03);
+	// glm::vec3 image_plane_center = glm::vec3(0.001, 0, 0.001);
 	float aperture_size{1000};    // micron
 	float image_plane_size{1000}; // micron
 	float wavelength{650}; 		  // nm
-	float max_holo_val{1130496.f};
+	float max_holo_val{10880.f};
 	float sub_holo{1.f}; 
 } settings;
 }  // namespace
