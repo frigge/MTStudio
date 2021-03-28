@@ -35,9 +35,10 @@ void init_hologram(App &               app,
 
 
 	// set correct number of threads for the whole hologram
-	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
+	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("hologram_reference_wave_scaling/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h + 64;
 }
 
 extern "C" {

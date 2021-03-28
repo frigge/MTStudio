@@ -6,9 +6,7 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
-layout (binding = 2) uniform sampler2D speckle_accumulation;
-
-layout(binding = 3) uniform Settings
+layout(binding = 2) uniform Settings
 {
 	SpectralSettings light;
 	int n_hologram_points;
@@ -17,18 +15,19 @@ layout(binding = 3) uniform Settings
 }
 settings;
 
-layout (binding = 4) buffer Lights {
+layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 5) buffer SpectralLights {
+layout (binding = 4) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (binding = 6) buffer Apertures {
+layout (binding = 5) buffer Apertures {
 	Aperture hologram_settings;
 };
 
+layout (binding = 6) uniform sampler2D speckle_accumulation;
 layout (binding = 7, rgba32f) uniform image2D output_image;
 
 void main(){
