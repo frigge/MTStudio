@@ -44,19 +44,14 @@ void main()
 	if (idx >= size.x * size.y) return;
 
 	// do the path via the aperture (== object gbuffer)
-	// TODO: Recheck the seed, can't shake the feeling something is fishy there
-	// uint i = commonState.s;
-	// uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
 	uint px_seed = commonState.s;
 	if (settings.n_hologram_points > 0)
 		px_seed = px_seed % settings.n_hologram_points;
 
-	vec2 sample_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-	vec4 p 			= texture(position, sample_pos);
-	if (p.a <= 0) return;
-
-	ivec2 coord = ivec2(idx % size.x, idx / size.x);
-	vec2  uv 	= vec2(coord) / vec2(size);
+	vec2 sample_pos 	   = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
+	vec4 p 				   = texture(position, sample_pos);
+	ivec2 coord 		   = ivec2(idx % size.x, idx / size.x);
+	vec2  uv 			   = vec2(coord) / vec2(size);
 
 	PointLight point_light = lights[0];
 	float wavelength 	   = spectral_lights[0].wavelength_mean * 1e-6; // wavelength_mean in µm
@@ -66,17 +61,22 @@ void main()
 
 	vec3  n 			   = normalize(texture(normal, sample_pos).xyz);
 	vec3  obj_light 	   = point_light.pos.xyz - p.xyz;
+	vec3  obj_holo 		   = hologram_p - p.xyz;
 
-	// light backfacing
+	// backfacing and no hit case
 	// TODO: maybe include visibility of source
-	if(dot(obj_light, n) <= 0) return;
+	if(p.a <= 0 || dot(obj_light, n) <= 0 || dot(obj_holo, n) <= 0){
+		vec2 cx 		   = imageLoad(speckle_accumulation, coord).rg;
+		cx 				   = (cx * commonState.s) / (commonState.s + 1);
+		imageStore(speckle_accumulation, coord, vec4(cx, 0, commonState.s + 1));
+	}
+	else{
+		// TODO: material albedo
+		vec2 cx   		   = obj_wavefront_fk(obj_light, obj_holo, n, wavelength);
 
-	// TODO: material albedo
-	vec3 obj_holo = hologram_p - p.xyz;
-	vec2 cx 	  = obj_wavefront_fk(obj_light, obj_holo, n, wavelength);
-
-	// rg = real, imag; b = initial phase offset; a = sample counter for weighting
-	vec2 old_cx = imageLoad(speckle_accumulation, coord).rg;
-	cx = (old_cx + commonState.s + cx) / (commonState.s + 1);
-	imageStore(speckle_accumulation, coord, vec4(cx, 0, commonState.s));
+		// rg = real, imag; b = initial phase offset; a = sample counter for weighting
+		vec2 old_cx		   = imageLoad(speckle_accumulation, coord).rg;
+		cx 				   = (old_cx * commonState.s + cx) / (commonState.s + 1);
+		imageStore(speckle_accumulation, coord, vec4(cx, 0, commonState.s + 1));
+	}
 }
