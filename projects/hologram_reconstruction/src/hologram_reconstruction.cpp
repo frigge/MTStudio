@@ -13,7 +13,7 @@ struct
 	float aperture_size{1000};    // micron
 	float image_plane_size{1000}; // micron
 	float wavelength{650}; 		  // nm
-	float max_holo_val{10880.f};
+	float max_holo_val{3872.f};
 	float sub_holo{1.f}; 
 } settings;
 }  // namespace

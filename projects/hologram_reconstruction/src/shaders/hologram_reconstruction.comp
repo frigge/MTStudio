@@ -36,21 +36,23 @@ void main() {
 	if (idx >= output_size.x * output_size.y) return;
 
 	ivec2 output_coord = ivec2(idx % output_size.x, idx / output_size.x);
-	vec2 uv = output_coord / vec2(output_size);
-	vec3 point_on_image_plane = vec3((uv - 0.5) * params.image_plane_size * 1e-6, 0) + params.image_plane_center;
+	dvec2 uv = output_coord / dvec2(output_size);
+	dvec3 point_on_image_plane = dvec3((uv - 0.5) * params.image_plane_size * 1e-6, 0) + params.image_plane_center;
 
 	vec2 sample_pos = params.sub_holo * (vec2(haltonFloat(0, commonState.s), haltonFloat(1, commonState.s)) - 0.5) + 0.5;
-	vec3 point_on_holo = vec3((sample_pos - 0.5) * params.aperture_size * 1e-6, 0);
+	dvec3 point_on_holo = dvec3((dvec2(sample_pos) - 0.5) * params.aperture_size * 1e-6, 0);
 
-	vec3 n = vec3(0, 0, 1);
+	dvec3 n = dvec3(0, 0, 1);
 	float tx_val = texture(input_image, sample_pos).r;
-	float holo = (params.max_holo_val * params.max_holo_val) - (tx_val * tx_val);
+	float holo = 1. - min(1, (tx_val * tx_val) / (params.max_holo_val * params.max_holo_val));
 
 	float aperture_area = params.aperture_size * params.aperture_size * 1e-12;
 	// negative obj to light vector to have correct sign in fk term
-	vec2 cx = cx_mul(vec2(0, -1), aperture_area * lights[0].color.r / (params.wavelength * 1e-9) * holo * obj_wavefront_fk(
-					 point_on_holo - lights[0].pos.xyz, point_on_image_plane - point_on_holo, n, params.wavelength * 1e-9
-					));
+	vec2 cx = cx_mul(vec2(0, -1), aperture_area * lights[0].color.r / (params.wavelength * 1e-9) * holo * 
+					 vec2(obj_wavefront_fk(point_on_holo - lights[0].pos.xyz, 
+					 	  point_on_image_plane - point_on_holo, 
+						  n, 
+						  params.wavelength * 1e-9)));
 
 	vec2 old_cx = imageLoad(output_image, output_coord).rg;
 	cx = (old_cx * commonState.s + cx) / (commonState.s + 1);

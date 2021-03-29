@@ -1,7 +1,7 @@
 #ifndef WAVE_OPTICS_MODULE
 #define WAVE_OPTICS_MODULE
 #ifndef PI
-#define PI 3.1415926535
+#define PI 3.1415926535897932384626433832795
 #endif
 #include "random.glsl"
 #include "shading.glsl"
@@ -281,43 +281,41 @@ dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dv
 	// return cx_exp_lookup(phase);
 }
 
-vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 obj_wavefront_fk(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
 {
 	// this assumes that there is no backfacing wrt. to the normal
 	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
 	// positive sign because of faceforward obj_holo
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	// TODO: instead of saturated dot product return, if any positivity violated?
-
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * 
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) * 
 	       0.5 * (dot(normal, normalize(obj_light)) + 
 		   		  dot(normal, normalize(obj_holo))) /
 	       (l1 * l2);
 }
 
-vec2 obj_wavefront_rs1(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 obj_wavefront_rs1(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
 {
 	// this assumes that there is no backfacing wrt. to the normal
 	// Intro to fourier optics
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
 	       dot(normal, normalize(obj_light)) / 
 		   (l1 * l2);
 }
 
-vec2 obj_wavefront_rs2(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 obj_wavefront_rs2(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
 {
 	// this assumes that there is no backfacing wrt. to the normal
 	// Intro to fourier optics
 	// positive sign because of faceforward obj_holo
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) *
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
 	       dot(normal, normalize(obj_holo)) / 
 		   (l1 * l2);
 }
