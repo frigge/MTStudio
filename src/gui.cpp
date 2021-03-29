@@ -155,6 +155,57 @@ void exportHoloFile(const Renderer &renderer,
 	free(rawData);
 }
 
+void exportRawFile(const Renderer &renderer,
+				   Image 		  &img,
+				   const char 	  *out = NULL)
+{
+	size_t num_ele;
+	size_t element_size = 0;
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R8G8B8A8_SNORM:
+		num_ele = 4;
+		element_size = sizeof(char);
+		break;
+	case VK_FORMAT_R8G8B8A8_UNORM:
+		num_ele = 4;
+		element_size = sizeof(char);
+		break;
+	case VK_FORMAT_R32G32B32A32_SFLOAT:
+		num_ele = 4;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R32G32_SFLOAT:
+		num_ele = 2;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R32_SFLOAT:
+		num_ele = 1;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R16_UINT:
+		num_ele = 1;
+		element_size = sizeof(uint16_t);
+		break;
+	default:
+		break;
+	}
+
+	size_t total_px = size_t(img.width) * img.height * img.depth;
+	size_t bufSize  = num_ele * element_size * total_px;
+	void *rawData  = malloc(bufSize);
+
+	downloadImage(renderer,
+	              img,
+	              rawData,
+	              glm::ivec2(0),
+	              glm::ivec2(img.width, img.height));
+
+	auto outfile = fopen(out, "wb");
+	fwrite(rawData, element_size, num_ele * total_px, outfile);
+	fclose(outfile);
+	free(rawData);
+}
+
 uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
@@ -202,9 +253,11 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
-		if (StringView(filename.begin() + filename.size() - 6)
-		        .contains(".holo")) {
+		if (StringView(filename.begin() + filename.size() - 6) .contains(".holo")) {
 			exportHoloFile(renderer, img, filename.begin());
+		}
+		else if (StringView(filename.begin() + filename.size() - 5).contains(".raw")){
+			exportRawFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
                 Array<float> buffer;

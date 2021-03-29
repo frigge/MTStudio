@@ -17,6 +17,13 @@
 #      \
 #       c camera
 
+# for real image:
+#    l point light
+#   /
+#  h
+# /
+#c real image
+
 # object loading needed for point light
 [PointLight]
 	position = 0.03 0 -0.03;
@@ -25,4 +32,4 @@
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/generated_holograms/small_sphere_amplitude_1000_micron.hdr;
+	image = ../projects/transmission_hologram/resources/shared/generated_holograms/nanosuit_1024_points_interference_amplitude_1000_micron.hdr;

@@ -12,7 +12,7 @@ namespace
 struct
 {
 	int n_hologram_points = 0;
-	float dummy = 0;
+	float gbuffer_area = 0;
 	glm::vec2 holo_offset = glm::vec2(0, 0);
 } settings;
 struct
@@ -35,9 +35,10 @@ void init_hologram(App &               app,
 
 
 	// set correct number of threads for the whole hologram
-	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
+	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("hologram_reference_wave_scaling/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h + 64;
 }
 
 extern "C" {
@@ -194,9 +195,13 @@ void update(App &               app,
 	ImGui::End();
 
 	{
+		settings.gbuffer_area = (ortho_camera.right - ortho_camera.left) * (ortho_camera.top - ortho_camera.bottom);
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
 	}
+
+	// enable normalization render pass only all 100 steps
+	// RenderGraph::enable_renderpass(graph, renderer, "normalize_radiance/normalize/rp", app.commonGPUState.s % 100 == 0);
 
 	// overwrite projection matrix
 	if(app.scenes.list.empty()) return;
