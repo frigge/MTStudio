@@ -6,15 +6,17 @@
 
 [Buffer:vertex_buffer]
 [Buffer:index_buffer]
+[Buffer:indirect_buffer]
 
 [VertexAttribute:vertex_attribute]
 	buffer = vertex_buffer;
 	format = rg32 rg32 rgba8;
 
 [Asset:asset]
-	attributes   = vertex_attribute;
-	index_buffer = index_buffer;
-	indextype    = uint16;
+	attributes      = vertex_attribute;
+	index_buffer    = index_buffer;
+	indirect_buffer = indirect_buffer;
+	indextype       = uint16;
 
 [Image:fonts]
 	format               = rgba8;

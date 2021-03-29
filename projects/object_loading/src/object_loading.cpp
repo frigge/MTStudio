@@ -477,7 +477,10 @@ void parse_options(App &               app,
 	bool       has_light = false;
 	bool       has_scene = false;
 
-	for (auto const &node : cfg.nodes) {
+	Array<uint32_t> objects;
+
+	for (uint32_t i = 0; i < cfg.nodes.size(); ++i) {
+		const auto &node = cfg.nodes[i];
 		String geometryFile;
 		bool   recenter = false;
 		float  scale    = 1.0f;
@@ -594,6 +597,8 @@ void parse_options(App &               app,
 			}
 			camTrans =
 			    glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
+		} else if (node.type_string == "Object") {
+			objects.add(i);
 		}
 	}
 
@@ -602,6 +607,49 @@ void parse_options(App &               app,
 		if (has_light) add_point_light(app, scene, graph, renderer, light);
 		scene.camIdx = app.cameras.size();
 		add_camera(app, scene, cam, camTrans);
+
+		if (!objects.empty()) {
+			auto &assetNode = graph.getAssetNode(
+			    String().format("%s/scene", scene.modulePath).begin());
+			auto &transformationNode = graph.getBufferNode(
+			    String().format("%s/transformations", scene.modulePath));
+			BufferMapper mapper(transformationNode.buffers[0]);
+			auto *       data = (glm::mat4 *)mapper.data;
+
+			for (uint32_t i : objects) {
+				const auto &node = cfg.nodes[i];
+				if (!scene.objectMap.contains(node.name)) continue;
+				uint32_t objIdx = scene.objectMap[node.name];
+				auto &   obj    = scene.objects[objIdx];
+
+				glm::mat4 trans(1);
+				for (auto kv : node.settings) {
+					kv.value_parser.str = kv.value;
+					if (kv.key == "position") {
+						uint32_t i = 0;
+						for (; kv.value_parser.i < kv.value.size() && i < 3;
+						     ++i) {
+							auto token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(kv.value_parser,
+							                       token,
+							                       cfg::Token::Type::Number);
+							float component = cfg::parse_float(token.str);
+							trans[3][i]     = component;
+						}
+					} else if (kv.key == "scale") {
+						auto token = cfg::parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
+						float scale = cfg::parse_float(token.str);
+						trans[0] *= scale;
+						trans[1] *= scale;
+						trans[2] *= scale;
+					}
+				}
+				data[obj.dataIdx]                            = trans;
+				scene.transformations[obj.transformationIdx] = trans;
+			}
+		}
 	} else {
 		cfg::report_error_and_exit("You need a scene for a Light or a Camera");
 	}
@@ -666,8 +714,7 @@ void draw_object_gui(App& app, RenderGraph::Graph& graph, Renderer& renderer, Sc
 				app.reset |= ImGui::ColorEdit3(
 				    name,
 				    (float *)&lights[obj.dataIdx].color,
-				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR |
-				        ImGuiColorEditFlags_InputHSV);
+				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
 				break;
 			}
 			case SceneObjectType::CAMERA: {

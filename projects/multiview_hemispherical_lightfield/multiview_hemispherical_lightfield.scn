@@ -1,5 +1,5 @@
 [Project]
-	modules     = object_loading multiview_hemispherical_lightfield;
+	modules     = object_loading multiview_hemispherical_lightfield shader_watcher;
 	rendergraph = rendergraphs/multiview_hemispherical_lightfield.rg;
 
 [Module:multiview] path = ../projects/multi_viewport/multi_viewport.scn;

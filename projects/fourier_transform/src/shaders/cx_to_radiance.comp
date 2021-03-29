@@ -31,5 +31,5 @@ void main()
 	vec2  cx           = cx_texture(input_image, uv, 0);
 	float radiance     = dot(cx, cx);
 
-	imageStore(output_image, output_coord, vec4(radiance));
+	imageStore(output_image, output_coord, vec4(vec3(radiance), 1));
 }

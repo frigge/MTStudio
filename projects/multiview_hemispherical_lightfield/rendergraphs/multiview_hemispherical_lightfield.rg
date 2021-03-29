@@ -62,10 +62,13 @@
 	shaderpath = shaders/to_lightfield.comp.spv;
 	dependency = tonemapping/compute/rp;
 
+	[Pipeline:to_lightfield/pipe]
+		descriptorsets = to_lightfield/desc gbuffer/gbuffer;
+
 	[DescriptorSet:to_lightfield/desc]
-	storagebuffers    = gbuffer/viewports:compute;
-		textures      = imgui/output:compute;
-		storageimages = lf_output:compute;
+		textures       = imgui/output:compute;
+		storageimages  = lf_output:compute;
+		storagebuffers = gbuffer/viewports:compute;
 
 [Module:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;

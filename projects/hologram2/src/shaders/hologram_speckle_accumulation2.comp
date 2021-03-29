@@ -1,0 +1,129 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/shading.glsl"
+
+#include "modules/common_inputs.glsl"
+#include "modules/wave_optics.glsl"
+
+#define MAX_HOLOGRAM_POINTS 32
+
+layout(binding = 2) uniform Settings
+{
+	SpectralSettings light;
+	int n_hologram_points;
+	float dummy;
+	vec2 holo_offset;
+}
+settings;
+
+layout (binding = 3) buffer Lights {
+	PointLight lights[];
+};
+
+layout (binding = 4) buffer SpectralLights {
+	SpectralLight spectral_lights[];
+};
+
+layout (binding = 5) buffer Apertures {
+	Aperture hologram_settings;
+};
+
+layout (binding = 6) uniform sampler2D position;
+layout (binding = 7) uniform sampler2D normal;
+
+layout (binding = 8, rgba32f) uniform image2D speckle_accumulation;
+
+#define CDF_IMAGES_BINDING_SET 1
+#include "modules/cdf_images.glsl"
+
+void main()
+{
+	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 size = imageSize(speckle_accumulation).xy;
+	if (idx >= size.x * size.y) return;
+
+	ivec2 coord = ivec2(idx % size.x, idx / size.x);
+	vec2 uv = vec2(coord) / vec2(size);
+
+	// TODO: Recheck the seed, can't shake the feeling something is fishy there
+	// uint i = commonState.s;
+	// uint px_seed = computeSeed(i, N_RANDOM_DIMENSIONS, size);
+	uint px_seed = commonState.s;
+
+	float phase_shift;
+	float wavelength;
+
+	// rg = real, imag; b = initial phase offset; a = sample counter for weighting
+	vec4  oldCx = vec4(0);
+	int   phase_bin   = compute_phase_bin(px_seed, settings.light);
+	if (commonState.s > 0)
+		oldCx = imageLoad(speckle_accumulation, coord);
+
+	PointLight point_light = lights[0];
+	init_spectral_settings(px_seed, coord, size, oldCx, 
+						   settings.light, spectral_lights[0], point_light, 
+						   phase_bin, phase_shift, wavelength);
+
+	double wavelength_scale = 1e-6f;
+	double d_wavelength = spectral_lights[0].wavelength_mean * wavelength_scale;
+	dvec2  hologram_size =
+	    vec2(hologram_settings.width, hologram_settings.height) *
+	    wavelength_scale;
+	// since we know size in world coordinates and have an offset in world
+	// space, we can just transform from local to world coordinates
+	dvec3 hologram_p = (inverse(dmat4(vp.view)) *
+	                    dvec4((uv - vec2(0.5)) * hologram_size, 0, 1))
+	                       .xyz;
+
+	// Light reference_light = standard_light(point_light, hologram_p);
+	dvec3 light_holo = hologram_p - dvec3(point_light.pos.xyz);
+	// vec3 light_holo = vec3(0, 0, 0.4);
+
+	// the reference beam is assumed to always hit the hologram
+	// TODO: actually consider visibility check here
+	// TODO: move to it's own pass to save some time
+	// vec2 cx = point_light.color.r * free_space_propagation(light_holo, wavelength);
+	vec2 cx = vec2(0);
+
+	// do the path via the aperture (== object gbuffer)
+	if (settings.n_hologram_points > 0)
+		px_seed = px_seed % settings.n_hologram_points;
+
+	vec2 sample_pos = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
+	if (bool(hologram_settings.importance_sampling)) {
+		sample_pos = importance_sample(cdf, sample_pos).rg;
+	}
+
+	vec4 p = texture(position, sample_pos);
+	if (p.a > 0)
+	{
+		// cx = vec2(1, 0);
+		vec3 n = normalize(texture(normal, sample_pos).xyz);
+		dvec3 obj_light = point_light.pos.xyz - p.xyz;
+
+		// light backfacing
+		// TODO: maybe include visibility of source
+		// if(dot(obj_light, n) > 0)
+		{
+			dvec3 obj_holo = hologram_p - p.xyz;
+
+			// TODO: material albedo
+			// cx += cx_mul(
+			//     vec2(0, -1),
+			//     point_light.color.r * aperture_size / wavelength *
+			//         obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
+			cx += vec2(d_compute_complex_intensity(d_wavelength, 0, n, obj_holo));
+			cx += vec2(d_compute_complex_intensity(d_wavelength, 0, dvec3(0, 0, 1), light_holo));
+		}
+	}
+
+	float radiance = apply_complex_sample(cx, oldCx);
+	imageStore(speckle_accumulation, coord, oldCx);
+	// imageStore(speckle_accumulation, coord, vec4(light_holo, 1));
+	// imageStore(speckle_accumulation, coord, vec4(vec3(length(light_holo)), 1));
+}

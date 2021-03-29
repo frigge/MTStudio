@@ -270,6 +270,17 @@ vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
 	// return cx_exp_lookup(phase);
 }
 
+dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dvec3 l)
+{
+	double len = length(l);
+	double phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(float(mod(phase, 2. * PI))) * dot(n, l / len);
+	// return cx_exp_lookup(phase);
+}
+
 vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
 {
 	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
