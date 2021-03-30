@@ -16,7 +16,8 @@ void main()
 	ivec2 coord = ivec2(idx % size.x, idx / size.x);
 
 	vec3 new_color = texelFetch(input_image, coord, 0).rgb;
-	new_color = new_color / (new_color + vec3(1));
-	new_color = pow(new_color, 1.f/vec3(2.2));
+	// new_color = new_color / (new_color + vec3(1));
+	new_color = 1.f - exp(-new_color);
+	// new_color = pow(new_color, 1.f/vec3(2.2));
 	imageStore(output_image, coord, vec4(new_color, 1));
 }
