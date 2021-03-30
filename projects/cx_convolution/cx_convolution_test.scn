@@ -20,4 +20,4 @@
 
 [Hologram]
 	# image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
-	image = hologram_10micron.png;
+	image = hologram_100micron.png;
