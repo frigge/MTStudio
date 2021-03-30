@@ -1,0 +1,187 @@
+# -*- org-confirm-babel-evaluate: nil -*-
+#+title: Pixel Integration Test
+
+* Setup
+  Load sympy
+#+begin_src ipython :session
+  import numpy as np
+
+  import sympy
+  from sympy import *
+
+  import matplotlib
+  from matplotlib import pyplot as plt
+
+  def output(*args):
+	  for a in args:
+		  print(latex(a, mode="equation*", mat_delim=""))
+#+end_src
+
+#+RESULTS:
+: # Out[110]:
+
+Default symbols:
+#+begin_src ipython :session
+  x, y, z = symbols("x y z")
+  n, m, k = symbols("n m k", integer=True)
+  lambd = symbols("\lambda")
+#+end_src
+
+
+
+#+RESULTS:
+: # Out[2]:
+
+Some functions
+#+begin_src ipython :session
+  def symdot(a, b):
+	  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+  def length(a):
+	  return sqrt(np.dot(a, a))
+
+  def distance(a, b):
+	  return length(a - b)
+
+  def symlength(a):
+	  return sqrt(symdot(a, a))
+
+  def symdistance(a, b):
+	  return symlength(a - b)
+#+end_src
+
+#+RESULTS:
+: # Out[505]:
+
+* Formular for single point on pixel
+#+begin_src ipython :results output raw drawer :session
+  def fk(x, lambd):
+	  return exp(I * pi * x) / lambd
+
+  output(fk(x, lambd))
+#+end_src
+
+
+#+RESULTS:
+:results:
+\begin{equation*}\frac{e^{i \pi x}}{\lambda}\end{equation*}
+:end:
+* Simple integral
+
+#+begin_src ipython :results output raw drawer :session
+  ret = integrate(exp(I * pi * x / lambd), (x, 0, 1))
+  output(ret)
+#+end_src
+
+#+RESULTS:
+:results:
+\begin{equation*}- \frac{i \lambda e^{\frac{i \pi}{\lambda}}}{\pi} + \frac{i \lambda}{\pi}\end{equation*}
+:end:
+
+* how does distance change?
+#+begin_src ipython :results output raw drawer :session
+  #3 points
+  A = np.array([3., 0.])
+  B = np.array([2., 5.])
+  C = np.array([4., 12.])
+
+  t = 0.5
+  tBC = (1. - t) * B + t * C
+  print(tBC)
+#+end_src
+
+#+RESULTS:
+:results:
+[3.  8.5]
+:end:
+
+length of AB and AC
+
+#+begin_src ipython :session
+  distance(A, B), distance(A, C)
+#+end_src
+
+#+RESULTS:
+: # Out[318]:
+: : (5.09901951359278, 8.06225774829855)
+
+#+begin_src ipython :results raw filename drawer :session
+  from matplotlib.patches import Polygon
+  p = Polygon(np.array([A, B, C]))
+  ax = plt.gca()
+  ax.add_patch(p)
+  ax.add_line(plt.Line2D((A[0], tBC[0]), (A[1], tBC[1]), lw=1.5, c='black', ls='--'))
+
+  ax.set_xlim(min(A[0], B[0], C[0]) - 1, max(A[0], B[0], C[0]) + 1)
+  ax.set_ylim(min(A[1], B[1], C[1]) - 1, max(A[1], B[1], C[1]) + 1)
+#+end_src
+
+#+RESULTS:
+:results:
+# Out[458]:
+: (-1.0, 13.0)
+[[file:./obipy-resources/DwC9qd.png]]
+:end:
+
+now plot how distance changes with changing t
+
+#+begin_src ipython :results raw filename drawer :session
+  n = 10.
+  tvalues = [t / n for t in range(int(n))]
+  yvalues = [distance(A, (1. - t) * B + t * C) for t in tvalues]
+  plt.plot(tvalues, yvalues)
+#+end_src
+
+#+RESULTS:
+:results:
+# Out[459]:
+: [<matplotlib.lines.Line2D at 0x10f863850>]
+[[file:./obipy-resources/Yg8el2.png]]
+:end:
+  
+* More complicated
+
+#+begin_src ipython :results output raw drawer :session
+  proj = 1
+  d = x + proj
+  dtl, dtr, dbl, dbr = symbols("d_{tl}, d_{tr}, d_{bl}, d_{br}")
+  res1 = Integral(Integral(fk(x+y, lambd), (x, y, y + dtl)), (y, dtl, dbl))
+  res2 = integrate(integrate(fk(x+y, lambd), (x, y, y + dtl)), (y, dtl, dbl))
+  output(res1)
+  output(res2)
+#+end_src
+
+#+RESULTS:
+:results:
+\begin{equation*}\int\limits_{d_{tl}}^{d_{bl}}\int\limits_{y}^{d_{tl} + y} \frac{e^{i \pi \left(x + y\right)}}{\lambda}\, dx\, dy\end{equation*}
+\begin{equation*}\begin{cases} \frac{\left(1 - e^{i \pi d_{tl}}\right) e^{2 i \pi d_{bl}}}{2 \pi^{2} \lambda} - \frac{\left(1 - e^{i \pi d_{tl}}\right) e^{2 i \pi d_{tl}}}{2 \pi^{2} \lambda} & \text{for}\: \lambda > -\infty \wedge \lambda < \infty \wedge \lambda \neq 0 \\\frac{d_{bl} d_{tl}}{\lambda} - \frac{d_{tl}^{2}}{\lambda} & \text{otherwise} \end{cases}\end{equation*}
+:end:
+
+* Lets ramp it a up a notch
+  Define 3d points on hemisphere and the 3 corners of the pixel
+#+begin_src ipython :results output raw drawer :session
+  point_on_hemisphere = Matrix(symarray("p", (3)))
+  tl = Matrix(symarray("tl", (3)))
+  tr = Matrix(symarray("tr", (3)))
+  bl = Matrix(symarray("bl", (3)))
+  br = Matrix(symarray("br", (3)))
+#+end_src
+
+#+RESULTS:
+:results:
+:end:
+
+#+begin_src ipython :results output raw drawer :session
+  tltr = tr - tl
+
+  def mix(a, b, alpha):
+	  return a * (1. - alpha) + b * alpha
+
+  # output(Integral(symdistance(point_on_hemisphere, mix(tl, tr, x)), (x, 0, 1)))
+  output(integrate(symdistance(point_on_hemisphere, mix(tl, tr, x)), (x, 0, 1)))
+#+end_src
+
+#+RESULTS:
+:results:
+\begin{equation*}\int\limits_{0}^{1} \sqrt{\left(p_{0} - tl_{0} \left(1.0 - x\right) - tr_{0} x\right)^{2} + \left(p_{1} - tl_{1} \left(1.0 - x\right) - tr_{1} x\right)^{2} + \left(p_{2} - tl_{2} \left(1.0 - x\right) - tr_{2} x\right)^{2}}\, dx\end{equation*}
+:end:
