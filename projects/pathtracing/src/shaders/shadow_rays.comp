@@ -3,31 +3,32 @@
 
 layout (local_size_x = 64) in;
 
-#define COMMON_INPUTS_BINDING_OFFSET 11
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
-#include "modules/common_inputs.glsl"
 #include "modules/shading.glsl"
 
-layout(binding = 0, rgba16f) uniform image2D normalImage;
-layout(binding = 1, rgba16f) uniform image2D tangent;
-layout(binding = 2, rg16f) uniform image2D uv;
-layout(binding = 3, r32f) uniform image2D depthImage;
-layout(binding = 4, rgba32f) uniform image2D ray_origin;
-layout(binding = 5, rgba32f) uniform image2D ray_direction;
-layout(binding = 6, rgba32f) uniform image2D shadow_origin;
-layout(binding = 7, rgba32f) uniform image2D shadow_direction;
-layout(binding = 8, r32f) uniform image2D tmax;
-layout(binding = 9, rgba32f) uniform image2D lighting_color_image;
+#define RT_HITS_BINDING_SET 1
+#include "modules/rt_hits.glsl"
 
-layout(binding = 10) uniform Settings {
+#define RT_RAYS_BINDING_SET 2
+#include "modules/rt_rays.glsl"
+
+#define SD_RAYS_BINDING_SET 3
+#include "modules/sd_rays.glsl"
+
+#define COMMON_INPUTS_BINDING_SET 4
+#include "modules/common_inputs.glsl"
+
+layout(binding = 0, rgba32f) uniform image2D lighting_color_image;
+
+layout(binding = 1) uniform Settings {
 	vec4 light1_pos;
 	vec4 light1_color;
 	vec4 light2_pos;
 	vec4 light2_color;
 } settings;
 
-layout(binding = 13) buffer Lights {
+layout(binding = 2) buffer Lights {
 	PointLight lights[];
 };
 
@@ -39,8 +40,8 @@ void main()
 
 	if (idx > size.x * size.y) return;
 
-	vec3 normal = imageLoad(normalImage, ivec2(coord)).rgb;
-	float depth = imageLoad(depthImage, ivec2(coord)).r;
+	vec3 normal = imageLoad(normal_image, ivec2(coord)).rgb;
+	float depth = imageLoad(depth_image, ivec2(coord)).r;
 	vec3 origin = imageLoad(ray_origin, ivec2(coord)).rgb;
 	vec3 direction = imageLoad(ray_direction, ivec2(coord)).rgb;
 	vec4 lighting_color = imageLoad(lighting_color_image, ivec2(coord));

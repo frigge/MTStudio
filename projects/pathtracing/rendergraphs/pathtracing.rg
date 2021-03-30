@@ -7,7 +7,6 @@
 
 [Buffer:lights] hostvisible = true;
 [Buffer:settings] hostvisible = true;
-[Buffer:common_state] hostvisible = true;
 
 [Image:throughput]
 	format                       = rgba32;
@@ -50,20 +49,17 @@
 	dependency = raytracing_first/rp;
 
 	[DescriptorSet:shadow_rays_1/desc]
-		storageimages = rt_hits/normal:compute
-		                rt_hits/tangent:compute
-		                rt_hits/uv:compute
-		                rt_hits/depth:compute
-		                rt_rays/origin:compute
-		                rt_rays/direction:compute
-		                sd_rays/origin:compute
-		                sd_rays/direction:compute
-		                sd_rays/tmax:compute
-		                lighting_color:compute;
-		ubos = settings:compute
-		       scene_geometry/vp:compute
-		       common_state:compute;
+		storageimages = lighting_color:compute;
+		ubos = settings:compute;
 		storagebuffers = lights:compute;
+
+	[Pipeline:shadow_rays_1/pipe]
+		descriptorsets = shadow_rays_1/desc
+		                 rt_hits/rt_hits
+		                 rt_rays/rt_rays
+		                 sd_rays/sd_rays
+		                 scene_geometry/common_state;
+
 
 [Module:shadow_trace_1] path = modules/shadow.rg;
 	dependency   = shadow_rays_1/rp;
@@ -77,8 +73,11 @@
 
 	[DescriptorSet:lighting_1/desc]
 	storageimages = lighting_color:compute
-	                accumulation:compute
-	                sd_hits/miss:compute;
+	                accumulation:compute;
+
+	[Pipeline:lighting_1/pipe]
+		descriptorsets = lighting_1/desc
+		                 sd_hits/sd_hits;
 
 
 [Module:extension_rays_1] path = modules/compute.rg;
@@ -86,16 +85,14 @@
 	dependency = lighting_1/rp;
 
 	[DescriptorSet:extension_rays_1/desc]
-		storageimages = rt_hits/normal:compute
-		                rt_hits/tangent:compute
-		                rt_hits/uv:compute
-		                rt_hits/depth:compute
-		                rt_rays/origin:compute
-		                rt_rays/direction:compute
-		                throughput:compute;
-		ubos = settings:compute
-		       scene_geometry/vp:compute
-		       common_state:compute;
+		storageimages = throughput:compute;
+		ubos = settings:compute;
+
+	[Pipeline:extension_rays_1/pipe]
+		descriptorsets = extension_rays_1/desc
+		                 rt_hits/rt_hits
+		                 rt_rays/rt_rays
+		                 scene_geometry/common_state;
 
 [Module:raytracing_1] path = modules/raytracing.rg;
 	dependency   = extension_rays_1/rp;
@@ -110,20 +107,16 @@
 	dependency = raytracing_1/rp;
 
 	[DescriptorSet:shadow_rays_final/desc]
-		storageimages = rt_hits/normal:compute
-		                rt_hits/tangent:compute
-		                rt_hits/uv:compute
-		                rt_hits/depth:compute
-		                rt_rays/origin:compute
-		                rt_rays/direction:compute
-		                sd_rays/origin:compute
-		                sd_rays/direction:compute
-		                sd_rays/tmax:compute
-		                lighting_color:compute;
-		ubos = settings:compute
-		       scene_geometry/vp:compute
-		       common_state:compute;
+		storageimages = lighting_color:compute;
+		ubos = settings:compute;
 		storagebuffers = lights:compute;
+
+	[Pipeline:shadow_rays_final/pipe]
+		descriptorsets = shadow_rays_final/desc
+		                 rt_hits/rt_hits
+		                 rt_rays/rt_rays
+		                 sd_rays/sd_rays
+		                 scene_geometry/common_state;
 
 [Module:shadow_trace_final] path = modules/shadow.rg;
 	dependency   = shadow_rays_final/rp;
@@ -137,29 +130,55 @@
 
 	[DescriptorSet:lighting_final/desc]
 	storageimages = lighting_color:compute
-	                accumulation:compute
-	                sd_hits/miss:compute;
+	                accumulation:compute;
+
+	[Pipeline:lighting_final/pipe]
+		descriptorsets = lighting_final/desc
+		                 sd_hits/sd_hits;
 
 
-[Module:gbuffer] path = modules/gbuffer.rg;
-    asset = scene_geometry/scene;
+#[Module:pbr_materials] path = modules/materials.rg;
+#[Module:gbuffer] path = modules/gbuffer.rg;
+#	asset = scene_geometry/scene;
+#
+#	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
+#
+#	[Pipeline:gbuffer/pipeline]
+#	    descriptorsets = scene_geometry/common_state
+#		                 pbr_materials/materials
+#						 gbuffer/desc;
+#
+#	[DescriptorSet:gbuffer/desc]
+#		storagebuffers = scene_geometry/transformations:allgraphics;
+#
+#[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
+#	render_after   = lighting_final/rp gbuffer/gbuffer;
+#	input_radiance = accumulation;
+#	output         = imgui/output;
+#	common_state   = scene_geometry/common_state;
+#	gbuffer        = gbuffer;
+#	scene_module   = scene_geometry;
 
-	[DescriptorSet:gbuffer/desc]
-		ubos           = scene_geometry/vp:allgraphics
-		                 common_state:allgraphics;
-		storagebuffers = scene_geometry/transformations:allgraphics;
+[Image:accumulator]
+	inherit_swapchain_resolution = true;
+	per_swapchain_image          = false;
+	format                       = rgba32;
+	transfer_source              = true;
 
-	[Shader:gbuffer/frag]
-		path = shaders/gbuffer_no_textures.frag.spv;
+[Module:accumulation] path = modules/xma.rg;
+	dependency = lighting_final/rp;
 
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/common_state:compute;
+		storageimages = accumulation:compute accumulator:compute;
 
-[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
-	render_after   = lighting_final/rp gbuffer/gbuffer;
-	input_radiance = accumulation;
-	output         = imgui/output;
-	common_state   = common_state;
-	gbuffer        = gbuffer;
-	scene_module   = scene_geometry;
+[Module:tonemapping] path = modules/tonemapping.rg;
+	dependency = accumulation/compute/rp;
+
+	[DescriptorSet:tonemapping/compute/desc]
+		textures = accumulator:compute;
+		storageimages = imgui/output:compute;
 
 [Module:imgui] path = modules/imgui.rg;
-	final_pass = accumulation_tonemapping/overlay/rp;
+#	final_pass = accumulation_tonemapping/overlay/rp;
+	final_pass = tonemapping/compute/rp;
