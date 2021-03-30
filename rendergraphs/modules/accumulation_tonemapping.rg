@@ -17,7 +17,8 @@
 		dependencies = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute $output:compute;
+		textures = accumulation:compute;
+		storageimages = $output:compute;
 
 [Module:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;

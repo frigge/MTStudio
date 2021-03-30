@@ -1,8 +1,21 @@
 [Project]
 	modules     = object_loading
+#	              viewport_picker
 	              raytracing
 	              pathtracing;
 	rendergraph = rendergraphs/pathtracing.rg;
+
+[Camera]
+	position = 1.5 5 15;
+	center   = 2 4 0;
+
+#[PointLight]
+#	position = 0 1 0;
+#	color    = 1 0 0;
+#
+#[PointLight]
+#	position = 1 3 1;
+#	color    = 0 1 0;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;

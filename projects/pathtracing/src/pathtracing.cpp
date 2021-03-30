@@ -33,13 +33,23 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+//	auto& commandNode = graph.getBufferNode("command");
+//	auto& throughputImage = graph.getImageNode("throughput");
+//	vkCmdClearColorImage(commandNode,
+//	                     throughputImage,
+//	                     VK_IMAGE_LAYOUT_GENERAL,
+//	                     glm::vec4(0),
+//	                     );
+	
+	auto &scene = app.scenes.sub(app.active_scene);
+	
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
 	
 	const PointLight red{glm::vec4(0,1,0,1), glm::vec4(1,0,0,1)};
-	add_point_light(app.scenes[app.active_scene], graph, renderer, red);
+	add_point_light(app, scene, graph, renderer, red);
 	const PointLight green{glm::vec4(1,3,1,1), glm::vec4(0,1,0,1)};
-	add_point_light(app.scenes[app.active_scene], graph, renderer, green);
+	add_point_light(app, scene, graph, renderer, green);
 }
 
 void update(App &               app,

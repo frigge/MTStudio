@@ -443,8 +443,7 @@ void common_properties_gui(App &               app,
 				app.reset |= ImGui::ColorEdit3(
 				    name,
 				    (float *)&lights[obj.dataIdx].color,
-				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR |
-				        ImGuiColorEditFlags_InputHSV);
+				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
 				break;
 			}
 			case SceneObjectType::CAMERA: {
