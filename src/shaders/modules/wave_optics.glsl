@@ -252,12 +252,6 @@ float apply_complex_sample(vec2 newValue, inout vec4 cx)
 	return dot(newValue, newValue);
 }
 
-vec2 free_space_propagation(vec3 light_holo, float lambda)
-{
-	float l1 = length(light_holo);
-	return cx_exp(l1 * 2 * PI /lambda) / l1;
-}
-
 //the naive method without any factors
 vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
 {
@@ -279,6 +273,12 @@ dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dv
 
 	return cx_exp(float(mod(phase, 2. * PI))) * dot(n, l / len);
 	// return cx_exp_lookup(phase);
+}
+
+dvec2 free_space_propagation(dvec3 light_holo, double lambda)
+{
+	double l1 = length(light_holo);
+	return cx_exp(float(mod(l1 * 2 * PI /lambda, 2. * PI))) / l1;
 }
 
 dvec2 obj_wavefront_fk(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)

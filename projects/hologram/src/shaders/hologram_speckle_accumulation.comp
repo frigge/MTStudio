@@ -49,7 +49,11 @@ void main()
 		px_seed = px_seed % settings.n_hologram_points;
 
 	// vec2   sample_pos 	   = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-	vec2   sample_pos 	   = vec2(int(px_seed % size.x), (px_seed / size.x)) / vec2(size);
+
+	// Convergence test: regular grid
+	ivec2  pos_size		   = textureSize(position, 0).xy;
+	vec2   sample_pos 	   = vec2(int(px_seed % pos_size.x), (px_seed / pos_size.x)) / vec2(pos_size);
+
 	vec4   p 			   = texture(position, sample_pos);
 	ivec2  coord 		   = ivec2(idx % size.x, idx / size.x);
 	dvec2  uv 			   = dvec2(coord) / dvec2(size);
@@ -64,20 +68,18 @@ void main()
 	dvec3  obj_light 	   = point_light.pos.xyz - p.xyz;
 	dvec3  obj_holo		   = hologram_p - p.xyz;
 
+	vec2   old_cx 	   	   = imageLoad(speckle_accumulation, coord).rg;
+	if(commonState.s <= 0)
+		old_cx = vec2(0);
+
 	// backfacing and no hit case
 	// TODO: maybe include visibility of source
 	if(p.a <= 0 || dot(obj_light, n) <= 0 || dot(obj_holo, n) <= 0){
-		vec2 old_cx 		   = imageLoad(speckle_accumulation, coord).rg;
-		// old_cx			   = (old_cx * commonState.s) / (commonState.s + 1);
 		imageStore(speckle_accumulation, coord, vec4(old_cx, 0, commonState.s + 1));
 	}
 	else{
 		// TODO: material albedo
 		vec2 cx   		   = vec2(obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
-
-		// rg = real, imag; b = initial phase offset; a = sample counter for weighting
-		vec2 old_cx		   = imageLoad(speckle_accumulation, coord).rg;
-		// cx 				   = (old_cx * commonState.s + cx) / (commonState.s + 1);
 		imageStore(speckle_accumulation, coord, vec4(old_cx + cx, 0, commonState.s + 1));
 	}
 }
