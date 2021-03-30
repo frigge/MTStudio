@@ -51,6 +51,11 @@ layout (binding = 9) buffer Apertures {
 
 layout (set = 1, binding = 0, rgba32f) uniform image2D debug;
 
+#define OUTPUT_FORMAT_HEMISPHERE 0
+#define OUTPUT_FORMAT_PLANE 1
+
+layout(constant_id = 0) const int output_format = 0;
+
 float intersect_plane(Ray r, Plane p)
 {
 	return (dot(r.o, p.n) + dot(p.p, p.n)) / dot(r.dir, p.n);
@@ -241,8 +246,12 @@ void main()
 
 	// int step_offset = int(filter_settings.kernel_size * -0.5);
 
-	vec3 point_on_hemisphere = hemisphere_subdiv(
+	vec3 destination_point = vec3(0);
+	if (output_format == OUTPUT_FORMAT_HEMISPHERE) {
+	destination_point = hemisphere_subdiv(
 	    uv, output_size, filter_settings.tiling, aperture_scale);
+	} else if (output_format == OUTPUT_FORMAT_PLANE) {
+	}
 
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));
@@ -262,7 +271,7 @@ void main()
 		                 commonState.s * settings.light.wave_samples + i,
 		                 input_size,
 		                 filter_settings.tiling,
-		                 point_on_hemisphere,
+		                 destination_point,
 		                 wavelength,
 		                 aperture_scale,
 		                 filter_settings.sampling_radius,

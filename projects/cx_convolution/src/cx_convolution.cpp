@@ -26,6 +26,14 @@ struct Info
 	glm::ivec2 output_res;
 };
 
+struct HostSettings
+{
+	enum OutputFormat {
+		HEMISPHERE = 0,
+		PLANE
+	} output_format;
+} host_settings;
+
 }  // namespace
 
 void init_cx_convolution(App &               app,
@@ -48,7 +56,7 @@ void init_cx_convolution(App &               app,
 			if (kv.key == "image") {
 				//TODO parse image
 				Texture tx;
-				tx.load(kv.value, 1);
+				tx.load(kv.value, 0);
 
 				auto &apertureImageNode = graph.getImageNode("aperture/aperture");
 				apertureImageNode.width  = tx.width();
@@ -86,6 +94,10 @@ void init_cx_convolution(App &               app,
 
 	//run once per output pixel
 	pNode.compute_threads = out_w * out_h + 64;
+
+	pNode.shaders[0].specializationInfo.dataSize = sizeof(host_settings.output_format);
+	pNode.shaders[0].specializationInfo.pData = &host_settings.output_format;
+	pNode.shaders[0].specializationMap.add({0, 0, sizeof(host_settings.output_format)});
 
 	// graph.getPipelineNode("cx_convolution/upsample/pipe").compute_threads =
 	//     imgNode.width * imgNode.height + 64;
@@ -240,6 +252,18 @@ void update(App &               app,
 		float max_phase_coverage = max_phase_end - max_phase_start;
 		aligned_text(maxItemWidth, "Phase Range:", "[%f .. %f]", min_phase_coverage, max_phase_coverage);
 		ImGui::Unindent();
+
+		auto old_format = host_settings.output_format;
+		ImGui::RadioButton("Output Hemisphere", (int*)&host_settings.output_format, HostSettings::HEMISPHERE);
+		ImGui::RadioButton("Output Plane", (int*)&host_settings.output_format, HostSettings::PLANE);
+
+		if (old_format != host_settings.output_format) {
+			app.reset = true;
+			//recreate pipeline
+			auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
+			renderer.ctx.dev.waitIdle();
+			pNode.create(&graph, &renderer);
+		}
 	}
 
 	auto s = app.commonGPUState.s;

@@ -1,7 +1,7 @@
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
 [Image:aperture_cx]
-	size   = 4096 4096;
+	size   = 2048 2048;
 	format = rg16;
 	levels = all;
 
@@ -12,7 +12,8 @@
 
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
-		size            = 4096 4096;
+		size            = 2048 2048;
+		format          = rgba8;
 		transfer_source = true;
 
 [Module:aperture_to_cx] path = modules/compute.rg;
@@ -37,7 +38,7 @@
 
 [Module:cx_convolution] path = modules/cx_convolution.rg;
 	dependency         = aperture_to_cx/rp;
-	size               = 4096;
+	size               = 2048;
 	cx                 = aperture_cx;
 	cx_filtered        = aperture_cx_filtered;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
