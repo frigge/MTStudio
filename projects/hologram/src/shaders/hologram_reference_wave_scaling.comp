@@ -41,8 +41,11 @@ void main(){
 	PointLight point_light  = lights[0];
 	float wavelength	    = spectral_lights[0].wavelength_mean * 1e-6;
 
+	// normalization by sample count + 1
+	vec4 tx 				= texture(speckle_accumulation, uv);
+	vec2 object_wave 	    = tx.rg / tx.a;
+
 	// area of integration is gbuffer area
-	vec2 object_wave 	    = texture(speckle_accumulation, uv).rg;
 	object_wave 		    = cx_mul(vec2(0, -1), point_light.color.r * settings.gbuffer_area / wavelength * object_wave);
 
 	vec2 hologram_size 	    = vec2(hologram_settings.width, hologram_settings.height) * 1e-6; // width, height in µm
