@@ -4,12 +4,12 @@
 	rays  = rays;
 
 	[Pipeline:gbuffer/pipeline]
-	    descriptorsets = $scene_geometry/common_state
-						 gbuffer/desc;
+		descriptorsets = $scene_geometry/common_state
+		                 gbuffer/desc;
 
-    [DescriptorSet:gbuffer/desc]
-        storagebuffers = gbuffer/viewports:allgraphics
-      	                 scene_geometry/transformations:allgraphics;
+	[DescriptorSet:gbuffer/desc]
+		storagebuffers = gbuffer/viewports:allgraphics
+		                 scene_geometry/transformations:allgraphics;
 
 	[Image:gbuffer/normal]    format = rgba32;
 	[Image:gbuffer/position]  format = rgba32;
@@ -32,12 +32,18 @@
 	tmp_cdf_image = cdf_images/cdf_tmp;
 	cdf_image     = cdf_images/cdf;
 
+[Image:debug] format = rgba32;
+	size = 4096 4096;
+
+[DescriptorSet:output_debug]
+	textures = debug:allgraphics;
+
 [Module:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation2.comp.spv;
 	dependency = cdf_computation/cdf_v/rp;
 
 	[Pipeline:speckle/pipe]
-		descriptorsets = speckle/desc cdf_images/cdf_images;
+		descriptorsets = speckle/desc gbuffer/gbuffer cdf_images/cdf_images;
 
 	[DescriptorSet:speckle/desc]
 		ubos           = $scene_geometry/vp:compute #0
@@ -45,7 +51,7 @@
 		                 $spectral_settings/waveoptic_settings:compute;
 		storagebuffers = $lights:compute
 		                 $spectral_settings/spectral_lights:compute
-						 $spectral_settings/aperture_settings:compute; #5
-		textures	   = gbuffer/position:compute
-		                 gbuffer/normal:compute; # 7
-		storageimages  = $speckle_accumulation:compute; # 8
+		                 $spectral_settings/aperture_settings:compute #5
+		                 gbuffer/viewports:compute;
+		storageimages  = $speckle_accumulation:compute
+		                 debug:compute;
