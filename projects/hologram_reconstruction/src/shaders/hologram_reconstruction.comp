@@ -46,13 +46,11 @@ void main() {
 	float tx_val = texture(input_image, sample_pos).r;
 	float holo = 1. - min(1, (tx_val * tx_val) / (params.max_holo_val * params.max_holo_val));
 
-	float aperture_area = params.aperture_size * params.aperture_size * 1e-12;
 	// negative obj to light vector to have correct sign in fk term
-	vec2 cx = cx_mul(vec2(0, -1), aperture_area * lights[0].color.r / (params.wavelength * 1e-9) * holo * 
-					 vec2(obj_wavefront_fk(point_on_holo - lights[0].pos.xyz, 
+	vec2 cx = holo * vec2(obj_wavefront_fk(point_on_holo - lights[0].pos.xyz, 
 					 	  point_on_image_plane - point_on_holo, 
 						  n, 
-						  params.wavelength * 1e-9)));
+						  params.wavelength * 1e-9));
 
 	vec2 old_cx = imageLoad(output_image, output_coord).rg;
 	cx = (old_cx * commonState.s + cx) / (commonState.s + 1);
