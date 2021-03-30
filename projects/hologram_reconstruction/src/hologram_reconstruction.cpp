@@ -9,11 +9,10 @@ namespace
 struct
 {
 	glm::vec3 image_plane_center = glm::vec3(0.03, 0, 0.03);
-	// glm::vec3 image_plane_center = glm::vec3(0.001, 0, 0.001);
-	float aperture_size{1000};    // micron
-	float image_plane_size{1000}; // micron
+	float aperture_size{32};    // micron
+	float image_plane_size{32}; // micron
 	float wavelength{650}; 		  // nm
-	float max_holo_val{10880.f};
+	float max_holo_val{2464.f};
 	float sub_holo{1.f}; 
 } settings;
 }  // namespace
@@ -61,6 +60,9 @@ void init(App &               app,
 
     auto &r = graph.getImageNode("reconstruction");
 	graph.getPipelineNode("hologram_reconstruction/pipe").compute_threads =
+	    r.width * r.height * r.depth + 64;
+
+	graph.getPipelineNode("hologram_reconstruction_scaling/pipe").compute_threads =
 	    r.width * r.height * r.depth + 64;
     
 	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads =

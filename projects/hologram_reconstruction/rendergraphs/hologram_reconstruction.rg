@@ -12,14 +12,14 @@
 [Module:hologram_reconstruction] path = modules/compute.rg;
 	shaderpath = shaders/hologram_reconstruction.comp.spv;
 
-	[Image:reconstruction]
+	[Image:reconstruction_accumulation]
 		size 						 = 1024 1024;
 		transfer_source 			 = true;
 		inherit_swapchain_resolution = false;
 		per_swapchain_image			 = false;
 		format 						 = rgba32;
 
-	[DescriptorSet:output_reconstruction]
+	[DescriptorSet:output_reconstruction_accumulation]
 		textures = reconstruction:allgraphics;
 
 	[Buffer:common_state] hostvisible = true;
@@ -31,11 +31,32 @@
 		storagebuffers = lights:compute;
 		ubos 		   = common_state:compute
 						 recon_parameters:compute;
+		storageimages  = reconstruction_accumulation:compute;
+
+[Module:hologram_reconstruction_scaling] path = modules/compute.rg;
+	shaderpath = shaders/hologram_reconstruction_scaling.comp.spv;
+	dependency = hologram_reconstruction/rp;
+
+	[Image:reconstruction]
+		inherit_swapchain_resolution = false;
+		size						 = 1024 1024;
+		transfer_source				 = true;
+		per_swapchain_image			 = false;
+		format						 = rgba32;
+
+	[DescriptorSet:output_reconstruction]
+		textures = reconstruction_accumulation:allgraphics;
+
+	[DescriptorSet:hologram_reconstruction_scaling/desc]
+		textures	   = reconstruction_accumulation:compute;
+		storagebuffers = lights:compute;
+		ubos		   = common_state:compute
+						 recon_parameters:compute;
 		storageimages  = reconstruction:compute;
 
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
-	dependency = hologram_reconstruction/rp;
+	dependency = hologram_reconstruction_scaling/rp;
 
 	[Image:radiance]
 		format 						 = r32;

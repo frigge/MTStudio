@@ -48,20 +48,20 @@ void main()
 	if (settings.n_hologram_points > 0)
 		px_seed = px_seed % settings.n_hologram_points;
 
-	vec2 sample_pos 	   = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
-	vec4 p 				   = texture(position, sample_pos);
-	ivec2 coord 		   = ivec2(idx % size.x, idx / size.x);
-	vec2  uv 			   = vec2(coord) / vec2(size);
+	vec2   sample_pos 	   = vec2(haltonFloat(0, px_seed), haltonFloat(1, px_seed));
+	vec4   p 			   = texture(position, sample_pos);
+	ivec2  coord 		   = ivec2(idx % size.x, idx / size.x);
+	dvec2  uv 			   = dvec2(coord) / dvec2(size);
 
 	PointLight point_light = lights[0];
-	float wavelength 	   = spectral_lights[0].wavelength_mean * 1e-6; // wavelength_mean in µm
-	vec2  hologram_size	   = vec2(hologram_settings.width, hologram_settings.height) * 1e-6; // width, height in µm
+	double wavelength 	   = spectral_lights[0].wavelength_mean * 1e-6; // wavelength_mean in µm
+	dvec2  hologram_size   = dvec2(hologram_settings.width, hologram_settings.height) * 1e-6; // width, height in µm
 	// since we know size in world coordinates and have an offset in world space, we can just transform from local to world coordinates
-	vec3  hologram_p 	   = (inverse(vp.view) * vec4((uv - vec2(0.5)) * hologram_size + settings.holo_offset, 0, 1)).xyz;
+	dvec3  hologram_p 	   = (inverse(vp.view) * dvec4((uv - dvec2(0.5)) * hologram_size + settings.holo_offset, 0., 1.)).xyz;
 
-	vec3  n 			   = normalize(texture(normal, sample_pos).xyz);
-	vec3  obj_light 	   = point_light.pos.xyz - p.xyz;
-	vec3  obj_holo 		   = hologram_p - p.xyz;
+	dvec3  n 			   = normalize(texture(normal, sample_pos).xyz);
+	dvec3  obj_light 	   = point_light.pos.xyz - p.xyz;
+	dvec3  obj_holo		   = hologram_p - p.xyz;
 
 	// backfacing and no hit case
 	// TODO: maybe include visibility of source
@@ -72,7 +72,7 @@ void main()
 	}
 	else{
 		// TODO: material albedo
-		vec2 cx   		   = obj_wavefront_fk(obj_light, obj_holo, n, wavelength);
+		vec2 cx   		   = vec2(obj_wavefront_fk(obj_light, obj_holo, n, wavelength));
 
 		// rg = real, imag; b = initial phase offset; a = sample counter for weighting
 		vec2 old_cx		   = imageLoad(speckle_accumulation, coord).rg;
