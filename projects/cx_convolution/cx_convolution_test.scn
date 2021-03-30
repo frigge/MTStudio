@@ -19,4 +19,5 @@
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	# image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	image = hologram_100micron.png;

@@ -43,6 +43,5 @@
 [Image:output]
 	format                       = rgba8;
 	inherit_swapchain_resolution = true;
-	per_swapchain_image          = true;
 
 [DescriptorSet:output] textures = output:allgraphics;

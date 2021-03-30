@@ -156,6 +156,19 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	return window;
 }
 
+void resize(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	//TODO recreate all images that inherit_swapchain_resolution
+	//and the corresponding descriptor sets
+	for (auto &rpNode : graph.renderPassNodes) {
+		for (auto &outputIdx : rpNode.outputs) {
+			if (graph.imageNodes[outputIdx].name == "swapchain") {
+				rpNode.init(&graph, &renderer);
+			}
+		}
+	}
+}
+
 void mainLoop(App &               app,
               RenderGraph::Graph &graph,
               Renderer &          renderer)
@@ -172,8 +185,8 @@ void mainLoop(App &               app,
 
 		auto idx = renderer.prepareDraw();
 		update(app, graph, renderer, renderer.currentFrame, delta);
-		renderer.draw(graph.queues[0]);
-		renderer.present(idx);
+		if (!renderer.draw(graph.queues[0])) resize(graph, renderer);
+		if (!renderer.present(idx)) resize(graph, renderer);
 		if (!app.paused)
 			++app.commonGPUState.s;
 		auto end = clock::now();

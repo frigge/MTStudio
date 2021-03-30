@@ -19,7 +19,7 @@
 		inherit_swapchain_resolution = false;
 		format                       = rgba32;
 		transfer_source         	 = true;
-		size                         = 4096 4096;
+		size                         = 2048 2048;
 
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
@@ -38,7 +38,7 @@
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		# transfer_source         	 = true;
-		size                         = 4096 4096;
+		size                         = 2048 2048;
 
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
@@ -59,7 +59,6 @@
 
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;
-		per_swapchain_image          = false;
 		transfer_source              = true;
-		size                         = 4096 4096;
-		format                       = rgba32;
+		size                         = 2048 2048;
+		# format                       = rgba32;
