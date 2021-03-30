@@ -4,7 +4,7 @@
 
 	[DescriptorSet:update/desc]
 		textures      = $cx_filtered:compute;
-		storageimages = $cx;
+		storageimages = $cx:compute;
 
 	[RenderPass:update/rp]
 		enabled = false;
@@ -38,17 +38,22 @@
 
 [Buffer:kernel_settings]
 
+[Module:mipmaps] path = modules/mipmaps.rg;
+	dependency = $dependency;
+	image      = $cx;
+
 [Module:kernel] path = compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
 	# dependency = cdf_computation/cdf_v/rp;
-	dependency = $dependency;
+	# dependency = $dependency;
+	dependency = mipmaps/mipmap;
 
 	[DescriptorSet:kernel/desc]
 		ubos = $common_state:compute
 		       kernel_settings:compute
 		       $waveoptic_settings:compute;
 
-		textures       = $cx
+		textures       = $cx:compute
 		                 cdf_images/cdf:compute
 		                 cdf_images/pdf:compute;
 		storageimages  = $cx_filtered:compute;

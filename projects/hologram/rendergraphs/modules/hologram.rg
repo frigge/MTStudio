@@ -11,6 +11,9 @@
         storagebuffers = gbuffer/viewports:allgraphics
       	                 scene_geometry/transformations:allgraphics;
 
+	[Image:gbuffer/normal]    format = rgba32;
+	[Image:gbuffer/position]  format = rgba32;
+
 [Module:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation.comp.spv;
 	dependency = gbuffer/gbuffer;

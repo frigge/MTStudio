@@ -10,43 +10,27 @@ layout (local_size_x = 64) in;
 // Determines the target level
 layout (push_constant) uniform Settings {
 	uint levelIdx;
-	// 0 = sum
-	// 1 = min
-	// 2 = max
-	uint operation;
+	uint isBaseLevel; // used to force single-channel read on lowest mip level
 };
 
-layout (binding = 0, r32f) uniform image2D input_images[];
-layout (binding = 1) buffer Output {
-	float value;
-} output_buffer;
+layout (binding = 0, rgba32f) uniform image2D input_images[];
 
 void main() {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(input_images[levelIdx-1]).xy;
+	ivec2 size = imageSize(input_images[levelIdx]).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	
 	if(coord.x >= size.x || coord.y >= size.y) return;
 
-	float accum;
-	if(operation == 0) 			accum = 0;
-	else if (operation == 1)	accum = FLT_MAX;
-	else if (operation == 2)	accum = FLT_MIN;
+	// Accumulated results: SUM, MIN, MAX, IGNORED
+	vec4 accum = vec4(0, FLT_MAX, FLT_MIN, 1);
 
 	for (int x = 0; x < 2; ++x)
 	for (int y = 0; y < 2; ++y) {
-		float sampleBelow = imageLoad(input_images[levelIdx - 1], coord * 2 + ivec2(x, y)).r;
-		switch (operation) {
-			case 0: accum += sampleBelow;				break;
-			case 1: accum  = min(accum, sampleBelow);	break;
-			case 2: accum  = max(accum, sampleBelow);	break;
-		}
+		vec4 sampleBelow = imageLoad(input_images[levelIdx - 1], coord * 2 + ivec2(x, y));
+		accum[0] += sampleBelow[0];
+		accum[1]  = min(accum[1], sampleBelow[1u * isBaseLevel]);
+		accum[2]  = max(accum[2], sampleBelow[2u * isBaseLevel]);
 	}
-
-	if(size.x == 2 && size.y == 2 && coord.x == 0 && coord.y == 0) {
-		output_buffer.value = accum;
-	}
-	else {
-		imageStore(input_images[levelIdx], coord, vec4(accum));
-	}
+	imageStore(input_images[levelIdx], coord, accum);
 }

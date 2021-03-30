@@ -1,0 +1,35 @@
+[Project]
+	modules = tx_minmax
+			  viewport_picker
+			  object_loading
+			  shader_watcher
+			  hologram_reconstruction;
+
+	rendergraph = rendergraphs/hologram_reconstruction.rg;
+
+
+# scene:
+# x reconstructed object
+#  \
+#   \   l point light
+#    \ / 
+#     h hologram plane z = 0
+#      \
+#       c camera
+
+# for real image:
+#    l point light
+#   /
+#  h
+# /
+#c real image
+
+# object loading needed for point light
+[PointLight]
+	position = 0.03 0 -0.03;
+	color = 1 1 1;
+
+[Scene]
+
+[Hologram]
+	image = ../projects/transmission_hologram/resources/shared/generated_holograms/nanosuit_8192_points_amplitude_1000_micron.hdr;

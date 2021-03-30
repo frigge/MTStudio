@@ -1,7 +1,7 @@
 #ifndef WAVE_OPTICS_MODULE
 #define WAVE_OPTICS_MODULE
 #ifndef PI
-#define PI 3.1415926535
+#define PI 3.1415926535897932384626433832795
 #endif
 #include "random.glsl"
 #include "shading.glsl"
@@ -186,18 +186,24 @@ ivec2 clamp_to_size(ivec2 coord, ivec2 size)
 	return ivec2(max(0, min(coord.x, size.x - 1)), max(0, min(coord.y, size.y - 1)));
 }
 
-vec2 cx_texture(sampler2D img, vec2 uv)
+vec2 cx_texture(sampler2D img, vec2 uv, int mipmap_level)
 {
-	ivec2 size = ivec2(textureSize(img, 0));
+	ivec2 size = ivec2(textureSize(img, mipmap_level));
 	ivec2 coord = ivec2(uv * size);
 	vec2 alpha = uv * size - vec2(coord);
 
-	vec2 a = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), 0).rg,
-	                        alpha.x);
-	vec2 b = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), 0).rg,
-	                        alpha.x);
+	vec2 a = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), mipmap_level)
+	        .rg,
+	    alpha.x);
+	vec2 b = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), mipmap_level)
+	        .rg,
+	    alpha.x);
 	return cx_interpolate(a, b, alpha.y);
 }
 
@@ -264,39 +270,53 @@ vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
 	// return cx_exp_lookup(phase);
 }
 
-vec2 obj_wavefront_fk(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dvec3 l)
 {
+	double len = length(l);
+	double phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(float(mod(phase, 2. * PI))) * dot(n, l / len);
+	// return cx_exp_lookup(phase);
+}
+
+dvec2 obj_wavefront_fk(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
+{
+	// this assumes that there is no backfacing wrt. to the normal
 	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
 	// positive sign because of faceforward obj_holo
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) * 
-	       0.5 * (max(0, dot(normal, normalize(obj_light))) + 
-		   		  max(0, dot(normal, normalize(obj_holo)))) /
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) * 
+	       0.5 * (dot(normal, normalize(obj_light)) + 
+		   		  dot(normal, normalize(obj_holo))) /
 	       (l1 * l2);
 }
 
-vec2 obj_wavefront_rs1(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 obj_wavefront_rs1(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
 {
+	// this assumes that there is no backfacing wrt. to the normal
 	// Intro to fourier optics
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) *
-	       max(0, dot(normal, normalize(obj_light))) / 
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
+	       dot(normal, normalize(obj_light)) / 
 		   (l1 * l2);
 }
 
-vec2 obj_wavefront_rs2(vec3 obj_light, vec3 obj_holo, vec3 normal, float lambda)
+dvec2 obj_wavefront_rs2(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
 {
+	// this assumes that there is no backfacing wrt. to the normal
 	// Intro to fourier optics
 	// positive sign because of faceforward obj_holo
-	float l1 = length(obj_light);
-	float l2 = length(obj_holo);
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
 
-	return cx_exp((l1 + l2) * 2 * PI / lambda) *
-	       max(0, dot(normal, normalize(obj_holo))) / 
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
+	       dot(normal, normalize(obj_holo)) / 
 		   (l1 * l2);
 }
 

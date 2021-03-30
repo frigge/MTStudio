@@ -18,6 +18,7 @@ layout (binding = 1) uniform FilterSettings {
 	ivec2 tiling;
 	int   kernel_size;
 	int   max_steps;
+	int   mipmap_level;
 	float subsampling;
 	float sampling_radius;
 	float hemisphere_radius_scale;
@@ -75,13 +76,7 @@ float normal_mask(vec2 uv)
 	return mask_rect(Rect2D(vec2(0), vec2(1)), uv);
 }
 
-vec3 polar_to_cartesian(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
-{
-	return vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
-}
-
-vec3 hemisphere_subdiv(in ivec2 coord,
-                       in vec2  uv,
+vec3 hemisphere_subdiv(in vec2  uv,
                        in ivec2 size,
                        in ivec2 tiling,
 					   in vec2 scale)
@@ -89,28 +84,10 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	vec2 tuv = tile_uv(uv, vec2(tiling));
 	ivec2 tile_idx = ivec2(uv * tiling);
 
+	vec3 dir = lf_hemisphere_subdiv(tuv, tile_idx, size, tiling);
 	vec2 tileSize = scale / vec2(tiling);
-
-	//minimum radius should be 0.5 * diagonal of tile
-	float radius = 0.5f * length(tileSize) * filter_settings.hemisphere_radius_scale;
 	vec2 tile_center = (vec2(tile_idx) + vec2(0.5)) * tileSize;
-
-	//hologram plane is at z = 0 (local coords);
-	//hemispheres on top of this need to:
-	//  - have radius r (at least diagonal of tile/hogel)
-	//  - sample a square of radius s (< 1 means subsampling of hologram)
-	// => so dense UVs within each square
-
-	//this now is supposed to represent directions in a hemisphere;
-	ivec2 hemisphere_quantization = size / tiling;
-	ivec2 dir_idx = ivec2(tuv * hemisphere_quantization);
-	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
-
-	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization) * vec2(PI, 2.f * PI);
-	// polar -= vec2(0, PI);
-	vec3 dir = polar_to_cartesian(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
-	uint texel_idx = dir_idx.y * (hemisphere_quantization.x * tiling.x) + dir_idx.x;
-
+	float radius = 0.5f * length(tileSize) * filter_settings.hemisphere_radius_scale;
 	return vec3(tile_center, 0) + dir * radius;
 }
 
@@ -180,7 +157,10 @@ vec4 sample_input(ivec2 coord,
 			// ? why is this complex? Isn't it just an amplitude hologram?
 			// this is not sampling the hologram, but the wavefront at the hologram plane
 			// this leaves room for preprocessing of the incomming wavefront (different light sources for example)
-			vec2  initialCx = cx_texture(input_image, global_sampling_pos).rg;
+			vec2 initialCx = cx_texture(input_image,
+			                            global_sampling_pos,
+			                            filter_settings.mipmap_level)
+			                     .rg;
 
 			float weight =
 			    gaussian(float(x) / float(filter_settings.kernel_size) - 0.5f,
@@ -262,7 +242,7 @@ void main()
 	// int step_offset = int(filter_settings.kernel_size * -0.5);
 
 	vec3 point_on_hemisphere = hemisphere_subdiv(
-	    coord, uv, output_size, filter_settings.tiling, aperture_scale);
+	    uv, output_size, filter_settings.tiling, aperture_scale);
 
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));

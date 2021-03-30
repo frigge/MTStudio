@@ -13,107 +13,6 @@
 #include "node_editor.h"
 #include "gui.h"
 
-//@EXERCISE_FN 04
-bool draw_3d_pos(const char *  label,
-                 const Camera &cam,
-                 glm::mat4     vp,
-                 ImRect        rect,
-                 glm::vec4     pos,
-                 bool          selected,
-                 bool *        hovered)
-{
-	//TODO implement this
-	//@EXERCISE
-	glm::vec2 mousePos = ImGui::GetMousePos();
-	auto * drawList = ImGui::GetWindowDrawList();
-	glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
-
-	glm::vec4 screen_pos = vp * pos;
-	if (screen_pos.w < cam.near) return false;
-
-	screen_pos /= screen_pos.w;
-	glm::vec2 px =
-	    (glm::vec2(screen_pos.x, screen_pos.y) + glm::vec2(1)) * 0.5f;
-	px = glm::vec2(px.x, 1.f - px.y);
-	px *= size;
-	// <==
-
-	//image pixel coordinate to screen pixel offset
-	px += glm::vec2(rect.Min);
-
-	//TODO check if pixel is inside image rect
-	//@EXERCISE
-	if (px.x < rect.Min.x || px.y < rect.Min.y || px.x >= rect.Max.x ||
-	    px.y >= rect.Max.y)
-		return false;
-	// <==
-
-	*hovered = false;
-	auto  color   = IM_COL32(255, 255, 255, 255);
-	float radius  = 4.f;
-
-	//TODO draw the points using the imgui drawlist api
-	//@EXERCISE
-	if (selected) {
-		color  = IM_COL32(150, 150, 150, 255);
-		radius = 3.f;
-		drawList->AddText(px + glm::vec2(0, -20), color, label);
-	} else {
-		float dist = glm::distance(px, mousePos);
-
-		static const float click_radius = 8.f;
-		*hovered                         = dist < click_radius;
-		if (*hovered) {
-			radius = click_radius;
-			color  = IM_COL32(170, 170, 255, 255);
-			drawList->AddText(px + glm::vec2(0, -20), color, label);
-		}
-	}
-	drawList->AddCircleFilled(px, radius, color);
-	// <==
-
-	return ImGui::IsMouseClicked(0) && *hovered;
-}
-
-//@EXERCISE_FN 04
-bool transform_3d(App &            app,
-                  const char *     label,
-                  const Camera &   cam,
-                  const glm::mat4 &view,
-                  const glm::mat4 &proj,
-                  const ImRect &   rect,
-                  glm::mat4 *      mat,
-                  bool             active,
-                  bool *           hovered)
-{
-	if (active) {
-		int operation;
-		switch(app.transMode) {
-		case TransformationMode::Translation:
-			operation = ImGuizmo::TRANSLATE;
-			break;
-		case TransformationMode::Rotation:
-			operation = ImGuizmo::ROTATE;
-			break;
-		case TransformationMode::Scale:
-			operation = ImGuizmo::SCALE;
-			break;
-		}
-
-		ImGuizmo::Manipulate(glm::value_ptr(view),
-		                     glm::value_ptr(proj),
-							 (ImGuizmo::OPERATION)operation,
-		                     ImGuizmo::LOCAL,
-		                     (float*)mat);
-		glm::vec4 pos = (*mat)[3];
-		draw_3d_pos(label, cam, proj * view, rect, pos, true, hovered);
-	}
-	else {
-		glm::vec4 pos = (*mat)[3];
-		return draw_3d_pos(label, cam, proj * view, rect, pos, false, hovered);
-	}
-	return false;
-}
 
 void initDockLayout(App &app)
 {
@@ -256,6 +155,57 @@ void exportHoloFile(const Renderer &renderer,
 	free(rawData);
 }
 
+void exportRawFile(const Renderer &renderer,
+				   Image 		  &img,
+				   const char 	  *out = NULL)
+{
+	size_t num_ele;
+	size_t element_size = 0;
+	switch ((VkFormat)img.format) {
+	case VK_FORMAT_R8G8B8A8_SNORM:
+		num_ele = 4;
+		element_size = sizeof(char);
+		break;
+	case VK_FORMAT_R8G8B8A8_UNORM:
+		num_ele = 4;
+		element_size = sizeof(char);
+		break;
+	case VK_FORMAT_R32G32B32A32_SFLOAT:
+		num_ele = 4;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R32G32_SFLOAT:
+		num_ele = 2;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R32_SFLOAT:
+		num_ele = 1;
+		element_size = sizeof(float);
+		break;
+	case VK_FORMAT_R16_UINT:
+		num_ele = 1;
+		element_size = sizeof(uint16_t);
+		break;
+	default:
+		break;
+	}
+
+	size_t total_px = size_t(img.width) * img.height * img.depth;
+	size_t bufSize  = num_ele * element_size * total_px;
+	void *rawData  = malloc(bufSize);
+
+	downloadImage(renderer,
+	              img,
+	              rawData,
+	              glm::ivec2(0),
+	              glm::ivec2(img.width, img.height));
+
+	auto outfile = fopen(out, "wb");
+	fwrite(rawData, element_size, num_ele * total_px, outfile);
+	fclose(outfile);
+	free(rawData);
+}
+
 uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
@@ -303,9 +253,11 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
-		if (StringView(filename.begin() + filename.size() - 6)
-		        .contains(".holo")) {
+		if (StringView(filename.begin() + filename.size() - 6) .contains(".holo")) {
 			exportHoloFile(renderer, img, filename.begin());
+		}
+		else if (StringView(filename.begin() + filename.size() - 5).contains(".raw")){
+			exportRawFile(renderer, img, filename.begin());
 		} else {
 			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
                 Array<float> buffer;
@@ -388,193 +340,12 @@ void common_properties_gui(App &               app,
 	            total_time * 1000.f,
 	            total_time * 1000.f / (app.commonGPUState.s + 1));
 
-	if (ImGui::CollapsingHeader("Object")) {
-		if (app.commonGPUState.current_selection < ~0u) {
-			auto objIdx = app.commonGPUState.current_selection;
-			auto &obj   = scene.objects[objIdx];
-			const char *name = scene.names[obj.nameIdx].begin();
-
-			PointLight *lights         = nullptr;
-			glm::mat4 * meshTransforms = nullptr;
-			if (graph.bufferNodeMap.contains("lights") &&
-			    !graph.getBufferNode("lights").buffers.empty()) {
-				lights = (PointLight *)graph.getBufferNode("lights")
-				             .buffers[0]
-				             .map();
-			}
-			String str = String().format("%s/transformations", scene.modulePath.begin());
-			uint32_t transNodeIdx = ~0u;
-
-			if (graph.bufferNodeMap.contains(str)) {
-				transNodeIdx = graph.bufferNodeMap[str];
-				auto &bufferNode = graph.bufferNodes[transNodeIdx];
-				if (!bufferNode.buffers.empty()) {
-					meshTransforms = (glm::mat4*)bufferNode.buffers[0].map();
-				}
-			}
-			ImGui::Text("%s", name);
-			bool  changed = false;
-			auto &trans   = scene.transformations[obj.transformationIdx];
-			changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
-			glm::vec3 scale(glm::length(trans[0]),
-			                glm::length(trans[1]),
-			                glm::length(trans[2]));
-			if (ImGui::DragFloat3("Scale", (float *)&scale)) {
-				trans[0] =
-				    scale.x > 0 ? glm::normalize(trans[0]) * scale.x : trans[0];
-				trans[1] =
-				    scale.y > 0 ? glm::normalize(trans[1]) * scale.y : trans[1];
-				trans[2] =
-				    scale.z > 0 ? glm::normalize(trans[2]) * scale.z : trans[2];
-				changed = true;
-			}
-			if (changed) {
-				apply_transforms_to_leafs(app,
-				                          graph,
-				                          renderer,
-				                          objIdx,
-				                          meshTransforms,
-				                          lights,
-				                          glm::mat4(1));
-			}
-
-			switch (obj.type) {
-			case SceneObjectType::POINTLIGHT: {
-				app.reset |= ImGui::ColorEdit3(
-				    name,
-				    (float *)&lights[obj.dataIdx].color,
-				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR |
-				        ImGuiColorEditFlags_InputHSV);
-				break;
-			}
-			case SceneObjectType::CAMERA: {
-				auto &cam = app.cameras[obj.dataIdx];
-				app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
-				app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
-				app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
-				app.reset |= ImGui::DragFloat("Speed", &cam.speed);
-				break;
-			}
-			default: break;
-			}
-			if (lights) {
-				graph.getBufferNode("lights").buffers[0].unmap();
-			}
-			if (meshTransforms) {
-				graph.bufferNodes[transNodeIdx].buffers[0].unmap();
-			}
-		}
-	}
+	// draw_object_gui moved to object_loading module
 }
 
-//@EXERCISE_FN 03
-void apply_transforms_to_leafs(App &               app,
-                               RenderGraph::Graph &graph,
-                               Renderer &          renderer,
-                               uint32_t            objIdx,
-                               glm::mat4 *         meshTransformations,
-                               PointLight *        pointLights,
-                               glm::mat4           trans)
-{
-	Scene &scene = app.scenes.sub(app.active_scene);
-	auto &object = scene.objects[objIdx];
-	auto &objectTrans = scene.transformations[object.transformationIdx];
-
-	//TODO update passed through transformation to gather all
-	//transformations of the chain
-	//@EXERCISE delete this ==>
-	trans = trans * objectTrans;
-	// until here <==
-
-	//TODO if this is a leaf node, update the object.dataIdx'th gpu
-	//transformation.
-	//@EXERCISE delete this ==>
-	if (object.dataIdx != ~0u) {
-		switch(object.type) {
-		case SceneObjectType::MESH:
-		{
-			meshTransformations[object.dataIdx] = trans;
-			break;
-		}
-		case SceneObjectType::POINTLIGHT:
-		{
-			pointLights[object.dataIdx].pos = trans[3];
-			break;
-		}
-		case SceneObjectType::CAMERA:
-		{
-			updateCameraBuffer(app,
-			                   graph,
-			                   renderer,
-			                   app.cameras[object.dataIdx],
-			                   renderer.currentFrame);
-			break;
-		}
-		default:
-			//not a leaf or simply has no geometry
-			break;
-		}
-	}
-	// until here <==
-
-	//TODO recursively pass updated transformation to all children
-	//@EXERCISE delete this ==>
-	for (uint32_t childIdx : object.children) {
-		apply_transforms_to_leafs(app,
-		                          graph,
-		                          renderer,
-		                          childIdx,
-		                          meshTransformations,
-		                          pointLights,
-		                          trans);
-	}
-	// until here <==
-}
-
-bool picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
-{
-	Vec2f px                 = ImGui::GetMousePos();
-	Vec2f cursor             = px - app.viewport_origin;
-	auto  objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
-	auto &objectIdxImg       = graph.imageStore[objectIdxImageNode.idx[0]];
-	auto &scene              = app.scenes.sub(app.active_scene);
-
-	cursor *= 1.f/app.viewport_image_scale;
-	if (cursor.x < 0 || cursor.y < 0 || cursor.x >= objectIdxImg.width ||
-	    cursor.y >= objectIdxImg.height) {
-		app.commonGPUState.object_under_mouse = ~0u;
-		return false;
-	}
-	Array<uint16_t> objectIdx;
-	objectIdx.resize(1);
-	downloadImage(renderer,
-	              objectIdxImg,
-	              objectIdx.begin(),
-	              glm::ivec2(cursor.x, cursor.y),
-	              glm::ivec2(1));
-	uint32_t idx = objectIdx[0] - 1;
-
-	ImGuiIO &io = ImGui::GetIO();
-	if (io.KeyCtrl && objectIdx[0]) {
-		idx = scene.drawIdxMap[idx];
-		const auto &object = scene.objects[idx];
-		const char *name = scene.names[object.nameIdx].begin();
-		auto *      drawList = ImGui::GetWindowDrawList();
-		auto        color    = IM_COL32(170, 170, 255, 255);
-		drawList->AddText(px + Vec2f(0, -20), color, name);
-		app.commonGPUState.object_under_mouse = objectIdx[0];
-		if (ImGui::IsItemClicked()) {
-			app.commonGPUState.current_selection = idx;
-			return true;
-		}
-	} else {
-		app.commonGPUState.object_under_mouse = ~0u;
-	}
-	return false;
-}
 
 //@EXERCISE_FN 04
-bool common_viewport_gui(App &               app,
+void common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)
 {
@@ -613,17 +384,14 @@ bool common_viewport_gui(App &               app,
 
 	if (!ImGui::IsItemVisible()) {
 		// pause_rendering(app, graph, renderer, true);
-		return false;
+		return;
 	}
 
-	ImRect rect(ImGui::GetItemRectMin(),
-	            glm::vec2(ImGui::GetItemRectMin()) + glm::vec2(width, height));
-	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
-	ImGuizmo::SetDrawlist();
-
 	auto *drawList = ImGui::GetWindowDrawList();
+
 	String str;
 	app.viewport_origin = ImGui::GetItemRectMin();
+	app.viewport_size   = Vec2i{int32_t(width), int32_t(height)};
 	auto cursor = ImGui::GetMousePos();
 	auto scaled_cursor = cursor / app.viewport_image_scale;
 	str.format(
@@ -636,302 +404,7 @@ bool common_viewport_gui(App &               app,
 	    app.viewport_image_scale,
 	    cursor.x, cursor.y,
 	    scaled_cursor.x, scaled_cursor.y);
-	drawList->AddText(rect.Min, IM_COL32_WHITE, str.begin());
-
-	bool clicked_something{false};
-	app.selection_idx = 0;
-
-	if (!graph.imageNodeMap.contains("gbuffer/objectidx") ||
-	    app.scenes.list.empty()) {
-		return ImGui::IsItemClicked(0);
-	}
-	auto &      scene  = app.scenes.sub(app.active_scene);
-	uint32_t    camIdx = scene.camIdx;
-	const auto &cam    = app.cameras[camIdx];
-
-	float     aspect = cam.res.x / float(cam.res.y);
-	glm::mat4 proj =
-	    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
-
-	auto view = glm::inverse(
-	    scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
-
-	bool point_hovered = false;
-	{
-		String str;
-		str.format("%s/transformations", scene.modulePath.begin());
-		if(!graph.bufferNodeMap.contains(str)) {
-			return false;
-		}
-		auto &transNode = graph.getBufferNode(str.begin());
-
-		//TODO use the BufferMapper struct to map transNode.buffers[0]
-		//into host memory.
-		//@EXERCISE
-
-		glm::mat4 * data        = nullptr;
-		PointLight *pointLights = nullptr;
-
-		if (!transNode.buffers.empty()) {
-			data = (glm::mat4 *)transNode.buffers[0].map();
-		}
-
-		if (graph.bufferNodeMap.contains("lights") &&
-			!graph.getBufferNode("lights").buffers.empty()) {
-			auto &lightsBufferNode = graph.getBufferNode("lights");
-			pointLights = (PointLight*) lightsBufferNode.buffers[0].map();
-		}
-
-		// <==
-		//Data now contains the gpu transformations
-
-		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-			auto &      object = scene.objects[i];
-			auto        trans  = scene.transformations[object.transformationIdx];
-
-			auto localToWorld = compute_local_to_world_space_trans(app, i);
-			trans = localToWorld * trans;
-			const char *name = scene.names[object.nameIdx].begin();
-
-			glm::mat4 deltaTrans = trans;
-			bool      show_handle =
-			    object.dataIdx == ~0u ||
-			    app.commonGPUState.current_selection == app.selection_idx ||
-			    object.type != SceneObjectType::MESH;
-			if (show_handle &&
-			    transform_3d(
-			        app,
-			        name,
-					cam,
-			        view,
-			        proj,
-			        rect,
-			        &trans,
-			        app.commonGPUState.current_selection == app.selection_idx,
-			        &point_hovered)) {
-				app.commonGPUState.current_selection = app.selection_idx;
-				clicked_something     = true;
-			}
-			if (ImGuizmo::IsUsing() && i == app.commonGPUState.current_selection) {
-				deltaTrans = glm::inverse(deltaTrans) * trans;
-				scene.transformations[object.transformationIdx] *= deltaTrans;
-				apply_transforms_to_leafs(
-				    app, graph, renderer, i, data, pointLights, localToWorld);
-			}
-
-			++app.selection_idx;
-		}
-
-		if (data) {
-			transNode.buffers[0].unmap();
-		}
-
-		if (pointLights) {
-			auto &lightsBufferNode = graph.getBufferNode("lights");
-			lightsBufferNode.buffers[0].unmap();
-		}
-
-	}
-	if (!point_hovered) {
-		clicked_something = picking(app, graph, renderer);
-	}
-
-	app.reset |= ImGuizmo::IsUsing();
-
-	return ImGui::IsItemClicked(0) &&
-	       !(clicked_something || ImGuizmo::IsUsing());
-}
-
-namespace
-{
-ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
-                               ImGuiTreeNodeFlags_NoTreePushOnOpen |
-                               ImGuiTreeNodeFlags_Bullet;
-ImGuiTreeNodeFlags innerFlags =
-    ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
-}  // namespace
-
-void draw_outliner_nodes(App &                  app,
-                         RenderGraph::Graph &   graph,
-                         const Array<uint32_t> &nodes,
-                         const String &         filter)
-{
-	auto &scene = app.scenes.sub(app.active_scene);
-	for (uint32_t i : nodes) {
-		const auto &object = scene.objects[i];
-		StringView  name   = scene.names[object.nameIdx];
-
-		ImGuiTreeNodeFlags flags  = innerFlags;
-		if (object.dataIdx < ~0u) {
-			flags = leafFlags;
-		}
-		if (!filter.empty() && !name.contains(filter)) {
-			continue;
-		}
-		if (i == app.commonGPUState.current_selection) {
-			flags |= ImGuiTreeNodeFlags_Selected;
-		}
-
-		ImGui::PushID(i);
-		if (object.type == SceneObjectType::POINTLIGHT) {
-			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 0, 255));
-		}
-		bool node_open =
-		    ImGui::TreeNodeEx(name.begin(), flags) && object.dataIdx == ~0u;
-
-		if (object.type == SceneObjectType::POINTLIGHT) {
-			ImGui::PopStyleColor();
-		}
-
-		if (ImGui::IsItemClicked()) { app.commonGPUState.current_selection = i; }
-		ImGui::PopID();
-
-		if (node_open) {
-			draw_outliner_nodes(app, graph, object.children, filter);
-			ImGui::TreePop();
-		}
-	}
-}
-
-void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
-{
-	String scene_path = (app.scenes.sub(app.active_scene).modulePath + "/scene").build();
-	static Array<const char *> scenes;
-	if (scenes.empty()) {
-		for (const Scene &scene : app.scenes.list) {
-			scenes.add(scene.modulePath.begin());
-		}
-	}
-
-	ImGui::Begin("Outliner");
-	ImGui::Combo("Active Scene", (int*)&app.active_scene, scenes.begin(), scenes.size());
-
-	auto &scene = app.scenes.sub(app.active_scene);
-	if (ImGui::Button("Add Empty")) {
-		add_object(scene, "Empty");
-	}
-
-
-	auto meshCnt = 0;
-	if (graph.assetNodeMap.contains(scene_path)) {
-		auto &sceneAssetNode = graph.getAssetNode(scene_path.begin());
-		auto &meshData = sceneAssetNode.objects.meshData;
-		meshCnt = meshData.perMesh.names.size();
-	}
-
-	ImGui::SameLine();
-	if (ImGui::Button("Remove Empty")) {
-		if (app.commonGPUState.current_selection >= meshCnt)
-			remove_object(scene, scene.names[app.commonGPUState.current_selection]);
-	}
-
-
-	bool noValidItemSelected =
-	    app.commonGPUState.current_selection == ~0u ||
-	    scene.objects[app.commonGPUState.current_selection].dataIdx < ~0u;
-
-	if (noValidItemSelected) {
-		ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
-		ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
-		                    ImGui::GetStyle().Alpha * 0.5f);
-	}
-
-	ImGui::SameLine();
-	if (ImGui::Button("Add Child(ren)")) {
-		ImGui::OpenPopup("add_child_list_popup");
-	}
-	if (noValidItemSelected) {
-		ImGui::PopItemFlag();
-		ImGui::PopStyleVar();
-	}
-
-	static hashset<uint32_t> popup_selection;
-	static uint32_t popup_hovered_item{~0u};
-	if (ImGui::BeginPopup("add_child_list_popup")) {
-		static String filter;
-		ImGui::PushID(filter.begin());
-		ImGui::InputText("Filter", filter.begin(), filter.capacity());
-		ImGui::PopID();
-		filter.updateSize();
-
-		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-			ImGuiTreeNodeFlags flags = leafFlags;
-			const auto &object = scene.objects[i];
-			StringView name = scene.names[object.nameIdx];
-			if (popup_selection.contains(i)) flags |= ImGuiTreeNodeFlags_Selected;
-
-			if ((!filter.empty() && !name.contains(filter))) { continue; }
-			ImGui::TreeNodeEx(name.begin(), flags);
-			if (!ImGui::IsMouseDown(0)) popup_hovered_item = ~0u;
-			if (ImGui::IsMouseDown(0) && ImGui::IsItemHovered() &&
-			    i != popup_hovered_item) {
-				popup_hovered_item = i;
-
-				ImGuiIO &io = ImGui::GetIO();
-				if (io.KeyCtrl) {
-					if (popup_selection.contains(i))
-						popup_selection.remove(i);
-					else
-						popup_selection.insert(i);
-				}
-			} else if (ImGui::IsKeyReleased(GLFW_KEY_ENTER)) {
-				filter.zero();
-				ImGui::CloseCurrentPopup();
-				break;
-			} else if (ImGui::IsKeyReleased(GLFW_KEY_ESCAPE)) {
-				popup_selection.clear();
-				filter.zero();
-				ImGui::CloseCurrentPopup();
-				break;
-			}
-		}
-		ImGui::EndPopup();
-	}
-	if (popup_selection.size() > 0 && ImGui::IsKeyReleased(GLFW_KEY_ENTER)) {
-		String str;
-		str.format("%s/transformations", scene.modulePath.begin());
-		glm::mat4 * transformationData = nullptr;
-		PointLight *pointLightData     = nullptr;
-		if (graph.bufferNodeMap.contains(str)) {
-			auto &       transNode = graph.getBufferNode(str.begin());
-			transformationData = (glm::mat4*)transNode.buffers[0].map();
-		}
-		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
-
-		for (uint32_t item : popup_selection) {
-			set_parent(app, item, app.commonGPUState.current_selection);
-			apply_transforms_to_leafs(
-			    app,
-			    graph,
-			    renderer,
-			    app.commonGPUState.current_selection,
-			    transformationData,
-			    (PointLight *)pointLightMapper.data);
-		}
-		popup_selection.clear();
-		if (transformationData) {
-			auto &       transNode = graph.getBufferNode(str.begin());
-			transNode.buffers[0].unmap();
-		}
-	}
-
-	static String filter;
-	ImGui::InputText("Filter", filter.begin(), filter.capacity());
-	filter.updateSize();
-
-	ImGui::BeginChild("Outliner/List");
-	static Array<uint32_t> objects;
-	if (objects.capacity() != scene.objects.capacity()) {
-		objects.reserve(scene.objects.capacity());
-		objects.freeze_storage(true);
-	}
-	objects.clear();
-	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-		if (scene.objects[i].parentIdx == ~0u) { objects.add(i); }
-	}
-	draw_outliner_nodes(app, graph, objects, filter);
-	ImGui::EndChild();
-	ImGui::End();
+	drawList->AddText(ImGui::GetItemRectMin(), IM_COL32_WHITE, str.begin());
 }
 
 struct Plot
@@ -1024,20 +497,21 @@ void plot_graph(const Array<float> &values, const Array<float> &nominal_values)
 void draw_viewport(App &               app,
                    RenderGraph::Graph &graph,
                    Renderer &          renderer,
-                   GLFWwindow *        window,
                    float               delta)
 {
 	if (!app.windows.set.contains("Viewport")) return;
 	ImGuizmo::Enable(true);
-	ImGui::Begin("Viewport");
-	bool viewport_clicked = common_viewport_gui(app, graph, renderer);
 
-	auto &scene = app.scenes.sub(app.active_scene);
-	if (viewport_clicked) {
-		if (app.commonGPUState.current_selection < ~0u)
-			app.commonGPUState.current_selection = ~0u;
-		else
-			captureMouse(app, window);
+	if (ImGui::Begin("Viewport")) {
+		common_viewport_gui(app, graph, renderer);
+
+		ImGuiIO io = ImGui::GetIO();
+		if (io.KeyAlt && ImGui::IsItemClicked()) {
+			if (app.commonGPUState.current_selection < ~0u)
+				app.commonGPUState.current_selection = ~0u;
+			else
+				captureMouse(app, app.pWindow);
+		}
 	}
 	ImGui::End();
 }
@@ -1045,28 +519,31 @@ void draw_viewport(App &               app,
 void drawGUI(App &               app,
              RenderGraph::Graph &graph,
              Renderer &          renderer,
-             GLFWwindow *        window,
              float               delta)
 {
 	draw_node_graph(app, graph, renderer);
-	draw_viewport(app, graph, renderer, window, delta);
-	draw_outliner(app, graph, renderer);
 
-	ImGui::Begin("Properties");
-	common_properties_gui(app, graph, renderer, delta);
-	for (auto cb : app.gui_callbacks) {
-		if(cb.type == GuiCallbackType::PROPERTIES) cb.cb();
+	if (ImGui::Begin("Properties")) {
+		common_properties_gui(app, graph, renderer, delta);
+		for (auto cb : app.gui_callbacks) {
+			if (cb.type == GuiCallbackType::PROPERTIES) cb.cb();
+		}
 	}
 	ImGui::End();
 }
 
 extern "C" {
-void gui_begin(App &app)
+void gui_begin(App &               app,
+               RenderGraph::Graph &graph,
+               Renderer &          renderer,
+               float               delta)
 {
 	newFrame();
 	ImGui::NewFrame();
 	drawMainWindow(app);
 	ImGuizmo::BeginFrame();
+
+	draw_viewport(app, graph, renderer, delta);
 }
 
 void gui_end(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
@@ -1076,14 +553,13 @@ void gui_end(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 }
 
 void gui_update(App &               app,
-                GLFWwindow *        window,
                 RenderGraph::Graph &graph,
                 Renderer &          renderer,
                 float               delta,
                 uint32_t            idx)
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(app, graph, renderer, window, delta);
+		drawGUI(app, graph, renderer, delta);
 	}
 }
 
@@ -1130,7 +606,7 @@ void gui_init(GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer)
 	colors[ImGuiCol_WindowBg]           = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
 }
 
-void captureMouse(App &app, GLFWwindow *window)
+void captureMouse(App &app, GLFWwindow* window)
 {
 	app.state.mouse.pressed              = false;
 	app.state.mouse.captured             = true;

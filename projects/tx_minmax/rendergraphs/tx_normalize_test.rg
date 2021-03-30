@@ -1,19 +1,30 @@
 [Image:random_tex]
 	size = 2048 2048;
 	format = r32;
-	levels = full;
+	transfer_source = true;
+	transfer_destination = true;
+
+[Image:evaluation_buffer]
+    size = 2048 2048;
+    format = rgba32;
+    levels = full;
+    transfer_destination = true;
+    sampled = true;
 
 [Module:normalize] path = tx_normalize.rg;
 	image_in = random_tex;
-	image_out = normalized_tex;
+    buffer_image = evaluation_buffer;
+	image_out = normalized_result;
 
-[Image:normalized_tex]
+[Image:normalized_result]
 	size = 2048 2048;
-	format = r32;
-	per_swapchain_image = true;
+	format = rgba32;
 
-[DescriptorSet:output_result]
-	textures = normalized_tex:allgraphics;
+[DescriptorSet:output_normalized]
+    textures = normalized_result:allgraphics;
+
+[DescriptorSet:output_evaluation_buffer]
+    textures = evaluation_buffer:allgraphics;
 
 [Module:imgui] path = modules/imgui.rg;
     final_pass = normalize/normalize/rp;

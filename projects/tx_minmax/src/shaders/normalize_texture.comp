@@ -1,17 +1,11 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_EXT_nonuniform_qualifier : enable
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0)		uniform sampler2D input_image;
+layout (binding = 0)   		uniform sampler2D evaluation_results;
 layout (binding = 1, rgba32f)	uniform image2D output_image;
-
-layout (binding = 2) buffer lower_bound {
-	float bound;
-} lower;
-layout (binding = 3) buffer upper_bound {
-	float bound;
-} upper;
 
 void main() {
 	uint  idx         = gl_GlobalInvocationID.x;
@@ -22,12 +16,17 @@ void main() {
 	ivec2 output_coord = ivec2(idx % output_size.x, idx / output_size.x);
 	vec2 uv 		   = vec2(output_coord) / vec2(output_size);
 
-	ivec2 input_size   = textureSize(input_image, 0).xy;
+
+	ivec2 input_size   = textureSize(evaluation_results, 0).xy;
 	float aspect       = float(output_size.x) / float(output_size.y);
 	// uv.x 			   = min(1, uv.x * aspect);
 	ivec2 input_coord  = ivec2(uv * input_size);
-		
-	float sampleVal = texture(input_image, uv).r;
-	float adjusted = clamp((sampleVal - lower.bound) / (upper.bound - lower.bound), 0, 1);
+	int resultLevel  = textureQueryLevels(evaluation_results) - 1;
+
+	vec4 bound = //imageLoad(evaluation_results[resultLevel], ivec2(0,0)).rgba;
+				 texelFetch(evaluation_results, ivec2(0,0), resultLevel);
+
+	float sampleVal = texelFetch(evaluation_results, input_coord, 0).r;
+	float adjusted = clamp((sampleVal - bound[1]) / (bound[2] - bound[1]), 0.f, 1.f);
 	imageStore(output_image, output_coord, vec4(adjusted));
 }
