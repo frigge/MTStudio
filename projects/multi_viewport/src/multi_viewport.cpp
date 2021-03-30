@@ -61,7 +61,13 @@ void init_viewports_and_scissors(RenderGraph::Graph &graph,
 	viewports.resize(numViewports);
 	scissors.resize(numViewports);
 
-    // Generate viewports
+	for (auto &node : graph.pipelineNodes) {
+		if (node.name.endsWith("viewport_generation/pipe")) {
+			node.compute_threads = numViewports + 64;
+		}
+	}
+
+	// Generate viewports
 	glm::uvec2 viewportExtent{pass.width / settings.viewportCount.x,
 	                          pass.height / settings.viewportCount.y};
 	uint32_t viewportIdx = 0;

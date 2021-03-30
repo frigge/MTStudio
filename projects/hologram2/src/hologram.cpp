@@ -38,6 +38,7 @@ void init_hologram(App &               app,
 	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
 	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
 	graph.getPipelineNode("tonemapping/pipe").compute_threads = w * h;
+	graph.getPipelineNode("hologram/compute_pdf/pipe").compute_threads = w * h;
 }
 
 extern "C" {
