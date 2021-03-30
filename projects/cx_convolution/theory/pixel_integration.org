@@ -3,7 +3,7 @@
 
 * Setup
   Load sympy
-#+begin_src ipython :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   import numpy as np
 
   import sympy
@@ -18,10 +18,10 @@
 #+end_src
 
 #+RESULTS:
-: # Out[110]:
+: # Out[5]:
 
 Default symbols:
-#+begin_src ipython :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   x, y, z = symbols("x y z")
   n, m, k = symbols("n m k", integer=True)
   lambd = symbols("\lambda")
@@ -33,7 +33,7 @@ Default symbols:
 : # Out[2]:
 
 Some functions
-#+begin_src ipython :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   def symdot(a, b):
 	  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
@@ -54,7 +54,7 @@ Some functions
 : # Out[505]:
 
 * Formular for single point on pixel
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   def fk(x, lambd):
 	  return exp(I * pi * x) / lambd
 
@@ -68,7 +68,7 @@ Some functions
 :end:
 * Simple integral
 
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   ret = integrate(exp(I * pi * x / lambd), (x, 0, 1))
   output(ret)
 #+end_src
@@ -79,7 +79,7 @@ Some functions
 :end:
 
 * how does distance change?
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   #3 points
   A = np.array([3., 0.])
   B = np.array([2., 5.])
@@ -97,7 +97,7 @@ Some functions
 
 length of AB and AC
 
-#+begin_src ipython :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   distance(A, B), distance(A, C)
 #+end_src
 
@@ -105,7 +105,7 @@ length of AB and AC
 : # Out[318]:
 : : (5.09901951359278, 8.06225774829855)
 
-#+begin_src ipython :results raw filename drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   from matplotlib.patches import Polygon
   p = Polygon(np.array([A, B, C]))
   ax = plt.gca()
@@ -125,7 +125,7 @@ length of AB and AC
 
 now plot how distance changes with changing t
 
-#+begin_src ipython :results raw filename drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   n = 10.
   tvalues = [t / n for t in range(int(n))]
   yvalues = [distance(A, (1. - t) * B + t * C) for t in tvalues]
@@ -141,7 +141,7 @@ now plot how distance changes with changing t
   
 * More complicated
 
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   proj = 1
   d = x + proj
   dtl, dtr, dbl, dbr = symbols("d_{tl}, d_{tr}, d_{bl}, d_{br}")
@@ -159,7 +159,7 @@ now plot how distance changes with changing t
 
 * Lets ramp it a up a notch
   Define 3d points on hemisphere and the 3 corners of the pixel
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   point_on_hemisphere = Matrix(symarray("p", (3)))
   tl = Matrix(symarray("tl", (3)))
   tr = Matrix(symarray("tr", (3)))
@@ -171,7 +171,7 @@ now plot how distance changes with changing t
 :results:
 :end:
 
-#+begin_src ipython :results output raw drawer :session
+#+begin_src ipython :results output raw drawer :session :tangle yes :comments both
   tltr = tr - tl
 
   def mix(a, b, alpha):
