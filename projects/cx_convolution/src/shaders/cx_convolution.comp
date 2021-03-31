@@ -98,7 +98,8 @@ vec3 hemisphere_subdiv(in vec2  uv,
 
 vec3 plane_subdiv(in vec2 uv, in ivec2 size, in ivec2 tiling, in vec2 scale)
 {
-	return vec3(uv, filter_settings.receiver_scale) * scale.x;
+	float s = scale.x * filter_settings.receiver_scale;
+	return vec3(uv, 1) * s;
 }
 
 vec4 sample_input(ivec2 coord,
