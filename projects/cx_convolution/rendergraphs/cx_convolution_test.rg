@@ -13,7 +13,7 @@
 [Module:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
 		size            = 2048 2048;
-		format          = rgba8;
+		format          = r32;
 		transfer_source = true;
 
 [Module:aperture_to_cx] path = modules/compute.rg;

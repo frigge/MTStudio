@@ -138,23 +138,23 @@ void init(App &               app,
 		auto &rpNode = graph.renderPassNodes[i];
 		if (rpNode.name.endsWith("zero_pad")) { rpNode.customDraw = true; }
 	}
-	app.gui_callbacks.push_back(
-	    {[&app]() {
-		     if (ImGui::CollapsingHeader("Zero Padding")) {
-			     ImGui::PushID("zero_padding");
-			     auto &experiment =
-			         app.experiments[app.experimentMap["zero_padding"]];
-			     auto &settings = cast<Settings>(experiment.settings.last());
-			     if (ImGui::DragInt(
-			             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
-				     app.reset            = true;
-				     settings.initialized = false;
-			     }
-			     ImGui::PopID();
-		     }
-		     return false;
-	     },
-	     GuiCallbackType::PROPERTIES});
+	// app.gui_callbacks.push_back(
+	//     {[&app]() {
+	// 	     if (ImGui::CollapsingHeader("Zero Padding")) {
+	// 		     ImGui::PushID("zero_padding");
+	// 		     auto &experiment =
+	// 		         app.experiments[app.experimentMap["zero_padding"]];
+	// 		     auto &settings = cast<Settings>(experiment.settings.last());
+	// 		     if (ImGui::DragInt(
+	// 		             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
+	// 			     app.reset            = true;
+	// 			     settings.initialized = false;
+	// 		     }
+	// 		     ImGui::PopID();
+	// 	     }
+	// 	     return false;
+	//      },
+	//      GuiCallbackType::PROPERTIES});
 	graph_ = &graph;
 }
 

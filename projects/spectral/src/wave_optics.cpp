@@ -130,13 +130,13 @@ void init(App &               app,
 			SpectralLight *data = (SpectralLight *)mapper.data;
 			for (int i = 0; i < MAX_LIGHTS; ++i) { data[i] = SpectralLight(); }
 		}
-		app.gui_callbacks.push_back(
-		    {[&renderer, &graph, &app, &lightBufferNode]() {
-			     spectral_gui(
-			         app, renderer, lightBufferNode, settings.gpu);
-			     return false;
-		     },
-		     GuiCallbackType::PROPERTIES});
+	// 	app.gui_callbacks.push_back(
+	// 	    {[&renderer, &graph, &app, &lightBufferNode]() {
+	// 		     spectral_gui(
+	// 		         app, renderer, lightBufferNode, settings.gpu);
+	// 		     return false;
+	// 	     },
+	// 	     GuiCallbackType::PROPERTIES});
 	}
 }
 

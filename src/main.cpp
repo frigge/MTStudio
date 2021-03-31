@@ -46,7 +46,7 @@ void update(App &               app,
 		}
 	}
 
-	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
+	// for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		gui_begin(app, graph, renderer, delta);
@@ -286,7 +286,6 @@ int main(int argc, char **argv)
 			graph.configureRenderer(&renderer);
 			mainLoop(app, graph, renderer);
 			renderer.ctx.dev.waitIdle();
-			app.gui_callbacks.clear();
 			app.experiments.clear();
 		}
 	}

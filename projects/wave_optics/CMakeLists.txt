@@ -12,6 +12,3 @@ add_experiment(surface_diffraction
   src/wave_optics.cpp
   src/surface_diffraction_experiment.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/surface_diffraction_deferred.comp)
-
-add_experiment(gabor_kernel_test
-  src/gabor_kernel_test_experiment.cpp)

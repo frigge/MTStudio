@@ -21,7 +21,7 @@ layout (binding = 1) uniform FilterSettings {
 	int   mipmap_level;
 	float subsampling;
 	float sampling_radius;
-	float hemisphere_radius_scale;
+	float receiver_scale;
 	float jitter_radius;
 }
 filter_settings;
@@ -92,8 +92,13 @@ vec3 hemisphere_subdiv(in vec2  uv,
 	vec3 dir = lf_hemisphere_subdiv(tuv, tile_idx, size, tiling);
 	vec2 tileSize = scale / vec2(tiling);
 	vec2 tile_center = (vec2(tile_idx) + vec2(0.5)) * tileSize;
-	float radius = 0.5f * length(tileSize) * filter_settings.hemisphere_radius_scale;
+	float radius = 0.5f * length(tileSize) * filter_settings.receiver_scale;
 	return vec3(tile_center, 0) + dir * radius;
+}
+
+vec3 plane_subdiv(in vec2 uv, in ivec2 size, in ivec2 tiling, in vec2 scale)
+{
+	return vec3(uv, filter_settings.receiver_scale) * scale.x;
 }
 
 vec4 sample_input(ivec2 coord,
@@ -101,7 +106,7 @@ vec4 sample_input(ivec2 coord,
                   uint  seed,
                   ivec2 size,
                   ivec2 tiling,
-                  vec3  pos_on_hemisphere,
+                  vec3  pos_on_receiver,
                   float wavelength,
                   vec2  aperture_scale,
                   float sampling_radius,
@@ -143,7 +148,7 @@ vec4 sample_input(ivec2 coord,
 	dbgOut      = mix(dbgOut, subsamplingDbg, 0.5);
 	dbgOut      = mix(dbgOut, filterRectDbg, 0.5);
 
-	imageStore(debug, dbg_coord, vec4(dbgOut, 1));
+	// imageStore(debug, dbg_coord, vec4(dbgOut, 1));
 
 	PointLight point_light = lights[0];
 	vec4 cx = vec4(0);
@@ -155,9 +160,9 @@ vec4 sample_input(ivec2 coord,
 			vec2 global_sampling_pos =
 			    (vec2(tile_idx) + sampling_pos) / vec2(tiling);
 
-			imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
+			// imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
 
-			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos * aperture_scale, 0);
+			vec3 holo_to_hemi = pos_on_receiver - vec3(global_sampling_pos * aperture_scale, 0);
 			float d = length(holo_to_hemi);
 			// ? why is this complex? Isn't it just an amplitude hologram?
 			// this is not sampling the hologram, but the wavefront at the hologram plane
@@ -248,9 +253,11 @@ void main()
 
 	vec3 destination_point = vec3(0);
 	if (output_format == OUTPUT_FORMAT_HEMISPHERE) {
-	destination_point = hemisphere_subdiv(
-	    uv, output_size, filter_settings.tiling, aperture_scale);
+		destination_point = hemisphere_subdiv(
+		    uv, output_size, filter_settings.tiling, aperture_scale);
 	} else if (output_format == OUTPUT_FORMAT_PLANE) {
+		destination_point = plane_subdiv(
+		    uv, output_size, filter_settings.tiling, aperture_scale);
 	}
 
 	// imageStore(debug, coord, vec4(destination_point, 1));

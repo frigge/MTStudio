@@ -525,9 +525,9 @@ void drawGUI(App &               app,
 
 	if (ImGui::Begin("Properties")) {
 		common_properties_gui(app, graph, renderer, delta);
-		for (auto cb : app.gui_callbacks) {
-			if (cb.type == GuiCallbackType::PROPERTIES) cb.cb();
-		}
+		// for (auto cb : app.gui_callbacks) {
+		// 	if (cb.type == GuiCallbackType::PROPERTIES) cb.cb();
+		// }
 	}
 	ImGui::End();
 }

@@ -122,8 +122,6 @@ set(imgui_files
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp
-
-#  src/simple_raytracer_experiment.cpp
   )
 
 add_subdirectory(lib/vkrenderer)
@@ -209,23 +207,12 @@ target_include_directories(mtstudio PUBLIC
   lib/imgui
   lib/ImGuizmo/)
 
-#EXPERIMENTS GO HERE
 #=============================================================================
 file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
   add_subdirectory(${project})
 endforeach()
-
-add_experiment(rt_deferred_shadows
-  src/rt_deferred_shadows_experiment.cpp)
-
-add_experiment(simple_raymarcher
-  src/simple_raymarcher_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)
-
-add_experiment(simple_raytracer
-  src/simple_raytracer_experiment.cpp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)

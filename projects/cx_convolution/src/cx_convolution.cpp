@@ -260,9 +260,15 @@ void update(App &               app,
 		if (old_format != host_settings.output_format) {
 			app.reset = true;
 			//recreate pipeline
+			printf("SWITCH\n");
 			auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 			renderer.ctx.dev.waitIdle();
 			pNode.create(&graph, &renderer);
+
+			auto &rpNode = graph.getRenderPassNode("cx_convolution/kernel/rp");
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				rpNode.fillCommandBuffer(&graph, &renderer, i);
+			}
 		}
 	}
 
