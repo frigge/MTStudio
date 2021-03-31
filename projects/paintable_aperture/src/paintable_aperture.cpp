@@ -117,7 +117,7 @@ void init(App &               app,
 	if (aperture_image_name) {
 		auto &imageNode = graph.getImageNode(aperture_image_name);
 		aperture_tx =
-		    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT};
+		    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32_SFLOAT};
 
 	}
 }
