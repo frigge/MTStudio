@@ -5,8 +5,13 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0) uniform CommonState
-{
+layout (binding = 0) uniform sampler2D input_image;
+
+layout (binding = 1) buffer Lights {
+	PointLight lights[];
+};
+
+layout(binding = 2) uniform CommonState {
 	ivec2 size;
 	uint  s;
 	uint  numLights;
@@ -14,27 +19,40 @@ layout(binding = 0) uniform CommonState
 	uint  object_under_mouse;
 } commonState;
 
-layout (binding = 1) uniform sampler2D input_image;
+layout (binding = 3) uniform ReconParameters{
+	vec3  image_plane_center; // m 
+	float aperture_size;	// micron
+	float image_plane_size; // micron
+	float wavelength;		// nm
+	float max_holo_val; 	// TODO: replace by tx_min
+	float sub_holo;
+} params;
 
-layout (binding = 2) buffer Lights {
-	PointLight lights[];
-};
+layout (binding = 4, rgba32f) uniform image2D output_image;
 
-layout (binding = 3, rg32f) uniform image2D output_image;
-
-// TODO parameters for image plane distance and physical size of aperture
-
-void main()
-{
+void main() {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 output_size = imageSize(output_image).xy;
 	if (idx >= output_size.x * output_size.y) return;
 
 	ivec2 output_coord = ivec2(idx % output_size.x, idx / output_size.x);
-	vec2 uv = output_coord / vec2(output_size);
+	dvec2 uv = output_coord / dvec2(output_size);
+	dvec3 point_on_image_plane = dvec3((uv - 0.5) * params.image_plane_size * 1e-6, 0) + params.image_plane_center;
 
-	// TODO: compute seed as in hologram generation
-	// TODO: accumulate complex values as in hologram generation
+	vec2 sample_pos = params.sub_holo * (vec2(haltonFloat(0, commonState.s), haltonFloat(1, commonState.s)) - 0.5) + 0.5;
+	dvec3 point_on_holo = dvec3((dvec2(sample_pos) - 0.5) * params.aperture_size * 1e-6, 0);
 
-	imageStore(output_image, output_coord, texture(input_image, uv));
+	dvec3 n = dvec3(0, 0, 1);
+	float tx_val = texture(input_image, sample_pos).r;
+	float holo = 1. - min(1, (tx_val * tx_val) / (params.max_holo_val * params.max_holo_val));
+
+	// negative obj to light vector to have correct sign in fk term
+	vec2 cx = holo * vec2(obj_wavefront_fk(point_on_holo - lights[0].pos.xyz, 
+					 	  point_on_image_plane - point_on_holo, 
+						  n, 
+						  params.wavelength * 1e-9));
+
+	vec2 old_cx = imageLoad(output_image, output_coord).rg;
+	cx = (old_cx * commonState.s + cx) / (commonState.s + 1);
+	imageStore(output_image, output_coord, vec4(cx, 0, 1));
 }

@@ -24,18 +24,41 @@
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
 
-[Module:cx_to_radiance] path = modules/compute.rg;
-	shaderpath = shaders/cx_to_radiance.comp.spv;
+[Module:hologram_reference_wave_scaling] path = modules/compute.rg;
+	shaderpath = shaders/hologram_reference_wave_scaling.comp.spv;
 	dependency = hologram/speckle/rp;
 
+	[Image:interference_pattern]
+		inherit_swapchain_resolution = false;
+		per_swapchain_image			 = false;
+		format						 = rgba32;
+		transfer_source				 = true;
+		size						 = 4096 4096;
+
+	[DescriptorSet:output_interference_pattern]
+		textures = interference_pattern:allgraphics;
+
+	[DescriptorSet:hologram_reference_wave_scaling/desc]
+		ubos 		   = scene_geometry/vp:compute
+			   			 common_state:compute
+			   			 spectral_settings/waveoptic_settings:compute;
+		storagebuffers = lights:compute
+						 spectral_settings/spectral_lights:compute
+						 spectral_settings/aperture_settings:compute;
+		textures	   = speckle_accumulation:compute;
+		storageimages  = interference_pattern:compute;
+
+
+[Module:cx_to_radiance] path = modules/compute.rg;
+	shaderpath = shaders/cx_to_radiance.comp.spv;
+	dependency = hologram_reference_wave_scaling/rp;
+
 	[DescriptorSet:cx_to_radiance/desc]
-		textures      = speckle_accumulation:compute;
+		textures      = interference_pattern:compute;
 		storageimages = radiance:compute;
-		# storageimages = imgui/output:compute;
 
 	[Image:radiance] 
 		format 						 = rgba32;
-		levels						 = full;
 		inherit_swapchain_resolution = false;
 		per_swapchain_image          = false;
 		transfer_source         	 = true;
@@ -45,16 +68,24 @@
 		textures = radiance:allgraphics;
 
 [Module:normalize_radiance] path = modules/tx_normalize.rg;
-	dependencies = cx_to_radiance/rp;
-	image_in = radiance;
-	image_out = imgui/output;
+	dependency   = cx_to_radiance/rp;
+	image_in     = radiance;
+	buffer_image = evaluation_buffer;
+	image_out    = imgui/output;
+
+	[Image:evaluation_buffer]
+		format 				 = rgba32;
+		size				 = 4096 4096;
+		transfer_destination = true;
+		sampled				 = true;
+		levels				 = full;
 
 [Module:cx_to_phase_amplitude] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_phase_amplitude.comp.spv;
 	dependency = hologram/speckle/rp;
 
 	[DescriptorSet:cx_to_phase_amplitude/desc]
-		textures = speckle_accumulation:compute;
+		textures = interference_pattern:compute;
 		storageimages = phase:compute amplitude:compute;
 
 	[DescriptorSet:output_phase]

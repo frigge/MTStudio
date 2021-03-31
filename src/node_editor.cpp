@@ -198,12 +198,14 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		}
 		case NodeType::Pipeline: {
 			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
-			ImGui::Text("Compute Threads: %i", pipelineNode.compute_threads);
+			if (pipelineNode.type == RenderGraph::PipelineType::Compute)
+				ImGui::Text("Compute Threads: %i", pipelineNode.compute_threads);
 			break;
 		}
 		case NodeType::Image: {
 			auto &imageNode = graph.getImageNode(node.name.begin());
 			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
+			ImGui::Text("Format: %s", vk::to_string(imageNode.format).c_str());
 			break;
 		}
 		case NodeType::DescriptorSet: {
@@ -422,9 +424,9 @@ void layout_nodes(const RenderGraph::Graph &graph)
 					if (renderGraphView.descriptorSetNodeMap.contains(
 					        descriptorSetNode.name))
 						continue;
-					Vec2f offset(!dIdx ? renderGraphView.outerNodeSize.x + 50 : 0,
+					Vec2f offset(!dIdx ? -1.f * (renderGraphView.outerNodeSize.x + 50) : 0,
 								(renderGraphView.outerNodeSize.y + 20) * dIdx);
-					nodeRect -= offset;
+					nodeRect += offset;
 					renderGraphView.bounding_rect |= nodeRect;
 					queueRect |= nodeRect;
 

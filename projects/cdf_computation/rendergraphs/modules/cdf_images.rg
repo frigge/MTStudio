@@ -11,6 +11,9 @@
 	format               = r32;
 	transfer_destination = true;
 
+[DescriptorSet:cdf_images]
+	textures = pdf:compute cdf:compute;
+
 [DescriptorSet:output_pdf]
 	textures = pdf:allgraphics;
 

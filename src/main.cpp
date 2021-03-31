@@ -24,7 +24,6 @@
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
-            GLFWwindow *        window,
             uint32_t            idx,
             float               delta)
 {
@@ -47,17 +46,17 @@ void update(App &               app,
 		}
 	}
 
-	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
+	// for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
 
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		gui_begin(app);
+		gui_begin(app, graph, renderer, delta);
 	}
 	for (auto &experiment : app.experiments) {
 		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
 	}
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+		gui_update(app, graph, renderer, delta, renderer.currentFrame);
 		gui_end(graph, renderer, idx);
 	}
 }
@@ -101,107 +100,6 @@ void keyboardCallback(
 	}
 }
 
-glm::mat3 yawCamera(float value)
-{
-	auto axis = glm::vec3(0, 1, 0);
-
-	glm::mat3 rotation =
-	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -2.f, axis));
-
-	return rotation;
-}
-
-glm::mat3 pitchCamera(float value)
-{
-	auto &scene  = app.scenes.sub(app.active_scene);
-	auto &cam    = app.cameras[scene.camIdx];
-	auto &camobj = scene.objects[cam.objIdx];
-	auto &model  = scene.transformations[camobj.transformationIdx];
-	auto  axis   = glm::vec3(model[0]);
-
-	glm::mat3 rotation =
-	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
-
-	return rotation;
-}
-
-void updateCamera(GLFWwindow *        window,
-                  RenderGraph::Graph &graph,
-                  Renderer &          renderer,
-                  float               delta,
-                  float               sensitivity = 0.2f)
-{
-	glm::dvec2 pos;
-	glfwGetCursorPos(window, &pos.x, &pos.y);
-	glm::vec2 newpos(pos);
-
-	auto &scene  = app.scenes.sub(app.active_scene);
-	auto &cam    = app.cameras[scene.camIdx];
-	auto &camobj = scene.objects[cam.objIdx];
-	auto &model  = scene.transformations[camobj.transformationIdx];
-	glm::mat3 rotation(model);
-	glm::vec4 translation = model[3];
-
-	app.state.mouse.moved = false;
-	if (app.state.mouse.captured) {
-		glm::ivec2 size;
-		glfwGetWindowSize(window, &size.x, &size.y);
-
-		glm::vec2 dist        = newpos - app.state.mouse.pos;
-		app.state.mouse.moved = glm::dot(dist, dist) > 0.1f;
-
-		dist /= glm::vec2(size);
-		dist *= sensitivity;
-
-		auto yaw   = yawCamera(dist.x);
-		auto pitch = pitchCamera(dist.y);
-		model      = yaw * pitch * rotation;
-	}
-
-	glm::vec3 x = rotation[0];
-	glm::vec3 y = rotation[1];
-	glm::vec3 z = rotation[2];
-	x *= cam.speed * delta;
-	y *= cam.speed * delta;
-	z *= cam.speed * delta;
-
-	bool key_pressed = false;
-	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
-		cam.vel -= z;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_S]) {
-		cam.vel += z;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_A]) {
-		cam.vel -= x;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_D]) {
-		cam.vel += x;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
-		cam.vel -= y;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_E]) {
-		cam.vel += y;
-		key_pressed = true;
-	}
-
-	if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
-
-	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
-
-	translation += glm::vec4(cam.vel * delta, 0);
-	model[3] = translation;
-
-	updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
-
-	app.state.mouse.pos = newpos;
-}
 
 void initKeyState()
 {
@@ -258,8 +156,20 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	return window;
 }
 
+void resize(RenderGraph::Graph &graph, Renderer &renderer)
+{
+	//TODO recreate all images that inherit_swapchain_resolution
+	//and the corresponding descriptor sets
+	for (auto &rpNode : graph.renderPassNodes) {
+		for (auto &outputIdx : rpNode.outputs) {
+			if (graph.imageNodes[outputIdx].name == "swapchain") {
+				rpNode.init(&graph, &renderer);
+			}
+		}
+	}
+}
+
 void mainLoop(App &               app,
-              GLFWwindow *        window,
               RenderGraph::Graph &graph,
               Renderer &          renderer)
 {
@@ -274,17 +184,16 @@ void mainLoop(App &               app,
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
-		update(app, graph, renderer, window, renderer.currentFrame, delta);
-		renderer.draw(graph.queues[0]);
-		renderer.present(idx);
+		update(app, graph, renderer, renderer.currentFrame, delta);
+		if (!renderer.draw(graph.queues[0])) resize(graph, renderer);
+		if (!renderer.present(idx)) resize(graph, renderer);
 		if (!app.paused)
 			++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
 		start = end;
-		app.finished = glfwWindowShouldClose(window);
+		app.finished = glfwWindowShouldClose(app.pWindow);
 	}
 }
 
@@ -354,8 +263,8 @@ int main(int argc, char **argv)
 		}
 
 		Renderer renderer(extensions.begin(), extensions.size());
-		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
-		glfwSetKeyCallback(window, keyboardCallback);
+		app.pWindow = createWindow(renderer.ctx, sceneConfig.name.begin());
+		glfwSetKeyCallback(app.pWindow, keyboardCallback);
 		renderer.ctx.swapchain.setup(renderer.ctx);
 		renderer.init();
 
@@ -365,19 +274,18 @@ int main(int argc, char **argv)
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
-				gui_init(window, graph, renderer);
+				gui_init(app.pWindow, graph, renderer);
 			} else {
 				graph.createRenderQueue(graph.renderPassNodes.last().name);
-				glfwSetMouseButtonCallback(window, mousePressCallback);
+				glfwSetMouseButtonCallback(app.pWindow, mousePressCallback);
 			}
 
 			init_common(graph, renderer);
-			init_experiments(app, window, graph, renderer, sceneConfig);
+			init_experiments(app, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
-			mainLoop(app, window, graph, renderer);
+			mainLoop(app, graph, renderer);
 			renderer.ctx.dev.waitIdle();
-			app.gui_callbacks.clear();
 			app.experiments.clear();
 		}
 	}

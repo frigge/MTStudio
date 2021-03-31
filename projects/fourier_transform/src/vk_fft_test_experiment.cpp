@@ -269,28 +269,28 @@ void init_fft_test(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT};
 	auto *data = (float *)aperture_tx.data();
 	std::memset(data, 0, aperture_tx.size());
-	app.gui_callbacks.push_back(
-	    {[&app, &graph, &renderer]() {
-			 if (ImGui::CollapsingHeader("settings")) {
-				 app.reset |= ImGui::DragFloat("distance", &gpuSettings.dist, 0.01f);
-				 app.reset |= ImGui::DragFloat("aperture_size", &gpuSettings.aperture_size, 0.01f);
-				 app.reset |= ImGui::DragFloat("lambda", &gpuSettings.lambda, 0.01f, 0.2f, .8f);
-			     app.reset |= ImGui::DragFloat(
-			         "range_start", &radianceSettings.range_start, 0.1f, 0.f);
-			     app.reset |= ImGui::DragFloat("range_end",
-			                                   &radianceSettings.range_end,
-			                                   0.1f,
-			                                   radianceSettings.range_start);
-			     app.reset |= ImGui::SliderInt(
-			         "maxSteps", &settings.max_steps, 0, 16);
-				 app.reset |= ImGui::DragFloat("lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
-		     }
-		     if (ImGui::CollapsingHeader("aperture")) {
-			     aperture_image_gui(app, graph, renderer, "aperture");
-		     }
-		     return false;
-	     },
-	     GuiCallbackType::PROPERTIES});
+	// app.gui_callbacks.push_back(
+	//     {[&app, &graph, &renderer]() {
+	// 		 if (ImGui::CollapsingHeader("settings")) {
+	// 			 app.reset |= ImGui::DragFloat("distance", &gpuSettings.dist, 0.01f);
+	// 			 app.reset |= ImGui::DragFloat("aperture_size", &gpuSettings.aperture_size, 0.01f);
+	// 			 app.reset |= ImGui::DragFloat("lambda", &gpuSettings.lambda, 0.01f, 0.2f, .8f);
+	// 		     app.reset |= ImGui::DragFloat(
+	// 		         "range_start", &radianceSettings.range_start, 0.1f, 0.f);
+	// 		     app.reset |= ImGui::DragFloat("range_end",
+	// 		                                   &radianceSettings.range_end,
+	// 		                                   0.1f,
+	// 		                                   radianceSettings.range_start);
+	// 		     app.reset |= ImGui::SliderInt(
+	// 		         "maxSteps", &settings.max_steps, 0, 16);
+	// 			 app.reset |= ImGui::DragFloat("lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
+	// 	     }
+	// 	     if (ImGui::CollapsingHeader("aperture")) {
+	// 		     aperture_image_gui(app, graph, renderer, "aperture");
+	// 	     }
+	// 	     return false;
+	//      },
+	//      GuiCallbackType::PROPERTIES});
 }
 
 void update(App &               app,

@@ -35,14 +35,14 @@ void init(App &               app,
 	auto &perlinSettingsNode = graph.getBufferNode("perlin_settings");
 	perlinSettingsNode.size = sizeof(perlin_settings);
 
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app]() {
-			 if (ImGui::CollapsingHeader("perlin noise settings")) {
-				 app.reset |= ImGui::DragInt2("perlin repeat", (int*)&perlin_settings.n, 1);
-				 app.reset |= ImGui::DragInt("Octaves", (int*)&perlin_settings.octaves, 1, 1, 10);
-			 }
-			 return true;
-		 }, GuiCallbackType::PROPERTIES});
+	// app.gui_callbacks.push_back(
+	//     {[&renderer, &graph, &app]() {
+	// 		 if (ImGui::CollapsingHeader("perlin noise settings")) {
+	// 			 app.reset |= ImGui::DragInt2("perlin repeat", (int*)&perlin_settings.n, 1);
+	// 			 app.reset |= ImGui::DragInt("Octaves", (int*)&perlin_settings.octaves, 1, 1, 10);
+	// 		 }
+	// 		 return true;
+	// 	 }, GuiCallbackType::PROPERTIES});
 }
 
 void update(App &               app,

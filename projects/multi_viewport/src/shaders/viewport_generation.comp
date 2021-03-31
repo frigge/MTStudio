@@ -11,7 +11,7 @@ struct Viewport {
 };
 
 layout(set = 1, binding = 0) buffer Viewports {
-	ivec2 numSplits;
+	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
@@ -24,12 +24,12 @@ layout(set = 1, binding = 1) buffer ViewportGeneration {
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 coord = ivec2(int(idx % numSplits.x), int(idx / numSplits.x));
-	if(idx > numSplits.x * numSplits.y) return;
+	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
+	if(idx > viewportCount.x * viewportCount.y) return;
 	viewports[idx].view = vp.view;
 	viewports[idx].view[3] += vec4(
-								2*gridSize.x * (0.5 - float(coord.x) / float(max(numSplits.x-1, 1))),
-								2*gridSize.y * (-0.5 + float(coord.y) / float(max(numSplits.y-1, 1))),
+								2*gridSize.x * (0.5 - float(coord.x) / float(max(viewportCount.x-1, 1))),
+								2*gridSize.y * (-0.5 + float(coord.y) / float(max(viewportCount.y-1, 1))),
 								0, 0);
 	float aspectRatio = float(viewportSize.x) / viewportSize.y;
 	float f = -vp.proj[1][1];

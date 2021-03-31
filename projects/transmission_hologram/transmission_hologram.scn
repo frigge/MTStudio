@@ -18,7 +18,8 @@
 	recenter = true;
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	# image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	image = hologram_10micron.hdr;
 	          
 #the hologram computation
 [Project]

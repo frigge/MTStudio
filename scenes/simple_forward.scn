@@ -1,3 +1,0 @@
- [Project:forward_rendering_experiment]
-	geometry    = ../resources/bistro/Bistro_Research_Exterior.fbx;
-	rendergraph = ../rendergraphs/simple_forward.rg;

@@ -1,5 +1,6 @@
 [Project]
 	modules = cdf_computation
+	          mipmaps
 	          # style_editor
 			  object_loading #for PointLight
 	          shader_watcher
@@ -18,4 +19,5 @@
 [Scene]
 
 [Hologram]
-	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	# image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	# image = hologram_100micron.png;

@@ -50,7 +50,7 @@ struct MT_DLL_EXPORT Experiment
 	template<typename F>
 	F get_proc_addr(String str)
 	{
-#ifdef linux
+#if defined(linux) || defined(__APPLE__)
 		return (F)dlsym(handle, str.begin());
 #elif defined(WIN32)
 		return (F)GetProcAddress((HMODULE)handle, str.begin());
@@ -73,7 +73,6 @@ struct MT_DLL_EXPORT Experiment
 
 extern "C" {
 void MT_DLL_EXPORT init_experiments(App &               app,
-                                    GLFWwindow *        window,
                                     RenderGraph::Graph &graph,
                                     Renderer &          renderer,
                                     const SceneConfig & cfg);
