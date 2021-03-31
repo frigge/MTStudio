@@ -6,7 +6,6 @@
 [Module:sd_rays] path = modules/sd_rays.rg;
 
 [Buffer:lights] hostvisible = true;
-[Buffer:settings] hostvisible = true;
 
 [Image:throughput]
 	format                       = rgba32;
@@ -47,7 +46,6 @@
 	dependency     = raytracing/rp;
 	scene_geometry = scene_geometry;
 	lights         = lights;
-	settings       = settings;
 	common_state   = common_state;
 	throughput     = throughput;
 	accumulation   = accumulation;
@@ -71,74 +69,14 @@
 #	sd_hits        = sd_hits;
 #	sd_rays        = sd_rays;
 
-# repeat from here
-#[Module:shadow_rays_1] path = modules/compute.rg;
-#	shaderpath = shaders/shadow_rays.comp.spv;
-#	dependency = raytracing/rp;
-#
-#	[DescriptorSet:shadow_rays_1/desc]
-#		storageimages = lighting_color:compute;
-#		ubos = settings:compute;
-#		storagebuffers = lights:compute;
-#
-#	[Pipeline:shadow_rays_1/pipe]
-#		descriptorsets = shadow_rays_1/desc
-#		                 rt_hits/rt_hits
-#		                 rt_rays/rt_rays
-#		                 sd_rays/sd_rays
-#		                 scene_geometry/common_state;
-#
-#
-#[Module:shadow_trace_1] path = modules/shadow.rg;
-#	dependency   = shadow_rays_1/rp;
-#	scene_module = scene_geometry;
-#	hits         = sd_hits;
-#	rays         = sd_rays;
-#
-#[Module:lighting_1] path = modules/compute.rg;
-#	shaderpath = shaders/lighting.comp.spv;
-#	dependency = shadow_trace_1/rp;
-#
-#	[DescriptorSet:lighting_1/desc]
-#	storageimages = lighting_color:compute
-#	                accumulation:compute;
-#
-#	[Pipeline:lighting_1/pipe]
-#		descriptorsets = lighting_1/desc
-#		                 sd_hits/sd_hits;
-#
-#
-#[Module:extension_rays_1] path = modules/compute.rg;
-#	shaderpath = shaders/extension_rays.comp.spv;
-#	dependency = lighting_1/rp;
-#
-#	[DescriptorSet:extension_rays_1/desc]
-#		storageimages = throughput:compute;
-#		ubos = settings:compute;
-#
-#	[Pipeline:extension_rays_1/pipe]
-#		descriptorsets = extension_rays_1/desc
-#		                 rt_hits/rt_hits
-#		                 rt_rays/rt_rays
-#		                 scene_geometry/common_state;
-#
-#[Module:raytracing_1] path = modules/raytracing.rg;
-#	dependency   = extension_rays_1/rp;
-#	scene_module = scene_geometry;
-#	hits         = rt_hits;
-#	rays         = rt_rays;
-# to here
-
 
 [Module:shadow_rays] path = modules/compute.rg;
 	shaderpath = shaders/shadow_rays.comp.spv;
-#	dependency = raytracing_1/rp;
 	dependency = extension1/raytracing/rp;
 #	dependency = extension2/raytracing/rp;
 
 	[DescriptorSet:shadow_rays/desc]
 		storageimages = lighting_color:compute;
-		ubos = settings:compute;
 		storagebuffers = lights:compute;
 
 	[Pipeline:shadow_rays/pipe]

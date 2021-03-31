@@ -21,14 +21,7 @@ layout (local_size_x = 64) in;
 
 layout(binding = 0, rgba32f) uniform image2D lighting_color_image;
 
-layout(binding = 1) uniform Settings {
-	vec4 light1_pos;
-	vec4 light1_color;
-	vec4 light2_pos;
-	vec4 light2_color;
-} settings;
-
-layout(binding = 2) buffer Lights {
+layout(binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
@@ -49,19 +42,10 @@ void main()
 
 	vec3 hitPoint = origin + direction * depth + normal * bias;
 
-	vec4 light_pos;
-	vec4 light_color;
-//	if (bool(randInt(computeSeed(commonState.s, 1, size), 0, 2))) {
-//		light_pos = settings.light1_pos;
-//		light_color = settings.light1_color;
-//	} else {
-//		light_pos = settings.light2_pos;
-//		light_color = settings.light2_color;
-//	}
 	uint random = randInt(computeSeed(commonState.s, 1, size), 0, int(commonState.numLights));
 	PointLight light = lights[random];
-	light_pos = light.pos;
-	light_color = light.color;
+	vec4 light_pos = light.pos;
+	vec4 light_color = light.color;
 
 	vec3 light_directon = light_pos.xyz - hitPoint;
 	float light_distance = length(light_directon);

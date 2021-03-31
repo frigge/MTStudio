@@ -18,13 +18,6 @@ layout (local_size_x = 64) in;
 
 layout(binding = 0, rgba32f) uniform image2D throughput_image;
 
-layout(binding = 1) uniform Settings {
-	vec4 light1_pos;
-	vec4 light1_color;
-	vec4 light2_pos;
-	vec4 light2_color;
-} settings;
-
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;

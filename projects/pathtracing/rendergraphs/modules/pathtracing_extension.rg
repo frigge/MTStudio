@@ -4,7 +4,6 @@
 
 	[DescriptorSet:shadow_rays/desc]
 		storageimages = lighting_color:compute;
-		ubos = settings:compute;
 		storagebuffers = lights:compute;
 
 	[Pipeline:shadow_rays/pipe]
@@ -40,7 +39,6 @@
 
 	[DescriptorSet:extension_rays/desc]
 		storageimages = throughput:compute;
-		ubos = settings:compute;
 
 	[Pipeline:extension_rays/pipe]
 		descriptorsets = extension_rays/desc
