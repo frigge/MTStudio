@@ -1,0 +1,177 @@
+# Setup
+#   Load sympy
+
+# [[file:pixel_integration.org::*Setup][Setup:1]]
+import numpy as np
+
+import sympy
+from sympy import *
+
+import matplotlib
+from matplotlib import pyplot as plt
+
+def output(*args):
+	for a in args:
+		print(latex(a, mode="equation*", mat_delim=""))
+# Setup:1 ends here
+
+
+
+# #+RESULTS:
+# : # Out[5]:
+
+# Default symbols:
+
+# [[file:pixel_integration.org::*Setup][Setup:2]]
+x, y, z = symbols("x y z")
+n, m, k = symbols("n m k", integer=True)
+lambd = symbols("\lambda")
+# Setup:2 ends here
+
+
+
+
+
+# #+RESULTS:
+# : # Out[2]:
+
+# Some functions
+
+# [[file:pixel_integration.org::*Setup][Setup:3]]
+def symdot(a, b):
+	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+def length(a):
+	return sqrt(np.dot(a, a))
+
+def distance(a, b):
+	return length(a - b)
+
+def symlength(a):
+	return sqrt(symdot(a, a))
+
+def symdistance(a, b):
+	return symlength(a - b)
+# Setup:3 ends here
+
+# Formular for single point on pixel
+
+# [[file:pixel_integration.org::*Formular for single point on pixel][Formular for single point on pixel:1]]
+def fk(x, lambd):
+	return exp(I * pi * x) / lambd
+
+output(fk(x, lambd))
+# Formular for single point on pixel:1 ends here
+
+# Simple integral
+
+
+# [[file:pixel_integration.org::*Simple integral][Simple integral:1]]
+ret = integrate(exp(I * pi * x / lambd), (x, 0, 1))
+output(ret)
+# Simple integral:1 ends here
+
+# how does distance change?
+
+# [[file:pixel_integration.org::*how does distance change?][how does distance change?:1]]
+#3 points
+A = np.array([3., 0.])
+B = np.array([2., 5.])
+C = np.array([4., 12.])
+
+t = 0.5
+tBC = (1. - t) * B + t * C
+print(tBC)
+# how does distance change?:1 ends here
+
+
+
+# #+RESULTS:
+# :results:
+# [3.  8.5]
+# :end:
+
+# length of AB and AC
+
+
+# [[file:pixel_integration.org::*how does distance change?][how does distance change?:2]]
+distance(A, B), distance(A, C)
+# how does distance change?:2 ends here
+
+
+
+# #+RESULTS:
+# : # Out[318]:
+# : : (5.09901951359278, 8.06225774829855)
+
+
+# [[file:pixel_integration.org::*how does distance change?][how does distance change?:3]]
+from matplotlib.patches import Polygon
+p = Polygon(np.array([A, B, C]))
+ax = plt.gca()
+ax.add_patch(p)
+ax.add_line(plt.Line2D((A[0], tBC[0]), (A[1], tBC[1]), lw=1.5, c='black', ls='--'))
+
+ax.set_xlim(min(A[0], B[0], C[0]) - 1, max(A[0], B[0], C[0]) + 1)
+ax.set_ylim(min(A[1], B[1], C[1]) - 1, max(A[1], B[1], C[1]) + 1)
+# how does distance change?:3 ends here
+
+
+
+# #+RESULTS:
+# :results:
+# # Out[458]:
+# : (-1.0, 13.0)
+# [[file:./obipy-resources/DwC9qd.png]]
+# :end:
+
+# now plot how distance changes with changing t
+
+
+# [[file:pixel_integration.org::*how does distance change?][how does distance change?:4]]
+n = 10.
+tvalues = [t / n for t in range(int(n))]
+yvalues = [distance(A, (1. - t) * B + t * C) for t in tvalues]
+plt.plot(tvalues, yvalues)
+# how does distance change?:4 ends here
+
+# More complicated
+
+
+# [[file:pixel_integration.org::*More complicated][More complicated:1]]
+proj = 1
+d = x + proj
+dtl, dtr, dbl, dbr = symbols("d_{tl}, d_{tr}, d_{bl}, d_{br}")
+res1 = Integral(Integral(fk(x+y, lambd), (x, y, y + dtl)), (y, dtl, dbl))
+res2 = integrate(integrate(fk(x+y, lambd), (x, y, y + dtl)), (y, dtl, dbl))
+output(res1)
+output(res2)
+# More complicated:1 ends here
+
+# Lets ramp it a up a notch
+#   Define 3d points on hemisphere and the 3 corners of the pixel
+
+# [[file:pixel_integration.org::*Lets ramp it a up a notch][Lets ramp it a up a notch:1]]
+point_on_hemisphere = Matrix(symarray("p", (3)))
+tl = Matrix(symarray("tl", (3)))
+tr = Matrix(symarray("tr", (3)))
+bl = Matrix(symarray("bl", (3)))
+br = Matrix(symarray("br", (3)))
+# Lets ramp it a up a notch:1 ends here
+
+
+
+# #+RESULTS:
+# :results:
+# :end:
+
+
+# [[file:pixel_integration.org::*Lets ramp it a up a notch][Lets ramp it a up a notch:2]]
+tltr = tr - tl
+
+def mix(a, b, alpha):
+	return a * (1. - alpha) + b * alpha
+
+# output(Integral(symdistance(point_on_hemisphere, mix(tl, tr, x)), (x, 0, 1)))
+output(integrate(symdistance(point_on_hemisphere, mix(tl, tr, x)), (x, 0, 1)))
+# Lets ramp it a up a notch:2 ends here
