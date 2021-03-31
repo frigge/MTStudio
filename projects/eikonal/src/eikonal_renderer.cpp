@@ -1,13 +1,11 @@
-#include "renderer.h"
-#include "rendergraph_parser.h"
-#include "scene_config.h"
+#include "glm_include.h"
+#include "rendergraph.h"
 
-#include <GLFW/glfw3.h>
+#include "scene_config.h"
+#include "scene_config_parser.h"
 
 #include "imgui.h"
 #include "imgui_internal.h"
-
-#include "eikonal_renderer.h"
 
 struct Light
 {
@@ -128,19 +126,38 @@ void parse_settings(SceneConfig cfg)
 }
 }  // namespace
 
-void init_eikonal_renderer(App &               app,
-                           GLFWwindow *        window,
-                           RenderGraph::Graph &graph,
-                           Renderer &          renderer,
-                           const SceneConfig & cfg)
+extern "C" {
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg);
+
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg)
+
 {
 	init_eikonal_wavefront_buffers(graph, renderer);
 	parse_settings(cfg);
+}
 
-	app.update_callbacks.push_back([](RenderGraph::Graph &graph,
-	                                  Renderer &          renderer,
-	                                  uint32_t            idx,
-	                                  float               delta) {
+
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
+
 		if (idx == 0 && !eikonal_initialized) {
 			OneShotCommandBuffer cmd{renderer.ctx.dev,
 			                         renderer.ctx.commandPool,
@@ -207,15 +224,15 @@ void init_eikonal_renderer(App &               app,
 
 			if (step_eikonal) step_eikonal = false;
 		}
-	});
-	app.gui_callbacks.push_back(
-	    {[]() {
-		     if (ImGui::Button("reset wavefront")) {
-			     eikonal_initialized = false;
-		     }
-		     if (ImGui::Button("step wavefront")) { step_eikonal = true; }
-		     ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
-			 return true;
-	     },
-	     GuiCallbackType::PROPERTIES});
+
+	    ImGui::Begin("Properties");
+	    if (ImGui::CollapsingHeader("Eikonal Rendering")) {
+		    if (ImGui::Button("reset wavefront")) {
+			    eikonal_initialized = false;
+		    }
+		    if (ImGui::Button("step wavefront")) { step_eikonal = true; }
+		    ImGui::Checkbox("animate wavefront", &animate_eikonal_wavefront);
+	    }
+	    ImGui::End();
+}
 }

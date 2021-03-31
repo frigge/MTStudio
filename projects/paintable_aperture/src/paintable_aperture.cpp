@@ -6,6 +6,7 @@
 
 namespace {
 Texture aperture_tx;
+const char *aperture_image_name = nullptr;
 
 void aperture_image_gui(App &               app,
                         RenderGraph::Graph &graph,
@@ -104,7 +105,6 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	const char *aperture_image_name = nullptr;
 	for (auto &imgNode : graph.imageNodes) {
 		if (imgNode.name.endsWith("aperture")) {
 			aperture_image_name = imgNode.name.begin();
@@ -119,12 +119,6 @@ void init(App &               app,
 		aperture_tx =
 		    Texture{imageNode.width, imageNode.height, VK_FORMAT_R32G32_SFLOAT};
 
-		app.gui_callbacks.push_back(
-		    {[&app, &graph, &renderer, aperture_image_name]() {
-			     aperture_image_gui(app, graph, renderer, aperture_image_name);
-			     return false;
-		     },
-		     GuiCallbackType::PROPERTIES});
 	}
 }
 
@@ -134,5 +128,8 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	ImGui::Begin("Properties");
+	aperture_image_gui(app, graph, renderer, aperture_image_name);
+	ImGui::End();
 }
 }

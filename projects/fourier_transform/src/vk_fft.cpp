@@ -36,40 +36,6 @@ void init_fft_computation(App &               app,
 		}
 	}
 
-	app.gui_callbacks.push_back(
-	    {[&app, &graph, &renderer]() {
-		     bool reset_fft = false;
-		     auto &experiment =
-		         app.experiments[app.experimentMap["fourier_transform"]];
-		     experiment.settings.add(FFTSettings{});
-		     auto &settings = cast<FFTSettings>(experiment.settings[0]);
-		     if (ImGui::CollapsingHeader("TileSize")) {
-			     static int tile_size_exp = 10;
-			     if (ImGui::RadioButton("256", settings.tile_size == 256)) {
-				     settings.tile_size = 256;
-					 reset_fft = true;
-			     }
-			     if (ImGui::RadioButton("512", settings.tile_size == 512)) {
-				     settings.tile_size = 512;
-					 reset_fft = true;
-			     }
-			     if (ImGui::RadioButton("1024", settings.tile_size == 1024)) {
-				     settings.tile_size = 1024;
-					 reset_fft = true;
-			     }
-				 bool zero_padding = settings.zero_padding;
-				 reset_fft |= ImGui::Checkbox("Zero Padding", &zero_padding);
-				 settings.zero_padding = zero_padding;
-		     }
-
-			 if (reset_fft) {
-			     app.reset             = true;
-			     fft_state.initialized = false;
-		     }
-		     return false;
-	     },
-	     GuiCallbackType::PROPERTIES});
-
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		const auto &passNode = graph.renderPassNodes[i];
 		if (passNode.name.endsWith("fft_in/rp") ||
@@ -254,6 +220,37 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	bool  reset_fft  = false;
+	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	experiment.settings.add(FFTSettings{});
+	auto &settings = cast<FFTSettings>(experiment.settings[0]);
+
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("TileSize")) {
+		static int tile_size_exp = 10;
+		if (ImGui::RadioButton("256", settings.tile_size == 256)) {
+			settings.tile_size = 256;
+			reset_fft          = true;
+		}
+		if (ImGui::RadioButton("512", settings.tile_size == 512)) {
+			settings.tile_size = 512;
+			reset_fft          = true;
+		}
+		if (ImGui::RadioButton("1024", settings.tile_size == 1024)) {
+			settings.tile_size = 1024;
+			reset_fft          = true;
+		}
+		bool zero_padding = settings.zero_padding;
+		reset_fft |= ImGui::Checkbox("Zero Padding", &zero_padding);
+		settings.zero_padding = zero_padding;
+	}
+	ImGui::End();
+
+	if (reset_fft) {
+		app.reset             = true;
+		fft_state.initialized = false;
+	}
+
 	if (!fft_state.initialized) {
 		fft_state.initialized = true;
 

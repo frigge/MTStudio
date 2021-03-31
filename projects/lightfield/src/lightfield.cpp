@@ -39,7 +39,6 @@ void init(App &               app,
 
 {
 	graph.getBufferNode("lf_settings").size = sizeof(settings);
-	app.gui_callbacks.push_back({[]() {return false;}, GuiCallbackType::PROPERTIES});
 
 #ifdef WIN32
 	namespace fs = std::filesystem;
