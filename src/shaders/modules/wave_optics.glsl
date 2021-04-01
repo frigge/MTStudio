@@ -95,11 +95,12 @@ float compute_rectangular_aperture_interference(vec3 dir, vec3 n, vec2 slit_size
 	float a = slit_size.x * 0.5f;
 	float b = slit_size.y * 0.5f;
 	float k = 2.f * PI / lambda;
-	float theta = acos(dot(normalize(vec3(dir.x, 0, dir.z)), n));
-	float phi   = acos(dot(normalize(vec3(0, dir.y, dir.z)), n));
-	float sinc_value1 = sinc(theta * k * a);
-	float sinc_value2 = sinc(phi * k * b);
-	return 16 * a * a * b * b * sinc_value1 * sinc_value1 * sinc_value2 * sinc_value2;
+	float theta_x = acos(dot(normalize(vec3(dir.x, 0, dir.z)), n));
+	float theta_y   = acos(dot(normalize(vec3(0, dir.y, dir.z)), n));
+	float sinc_value1 = sinc(theta_x * k * a);
+	float sinc_value2 = sinc(theta_y * k * b);
+	float ret = 4 * a * b * sinc_value1 * sinc_value2;
+	return ret * ret;
 }
 
 float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float lambda)

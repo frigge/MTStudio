@@ -23,7 +23,6 @@
 	size                         = 256 256;
 	transfer_destination         = true;
 
-	
 [DescriptorSet:output_diffraction]
 	textures = diffraction_out:allgraphics;
 
@@ -33,14 +32,16 @@
 	size = 524288;
 	transfer_destination = true;
 
+[Module:spectral_settings] path = modules/spectral_settings.rg;
+
 [Module:aperture_partitioning] path = modules/compute.rg;
 	shaderpath = shaders/aperture_partitioning.comp.spv;
 
 	[DescriptorSet:aperture_partitioning/desc]
-		storageimages = aperture:compute;
-		storageimages = aperture_partition_tmp<0,8>:compute;
-		storagebuffers = quad_locations:compute;
-		storagebuffers = aperture_settings:compute;
+		storageimages  = aperture:compute
+		                 aperture_partition_tmp<0,8>:compute;
+		storagebuffers = quad_locations:compute
+		                 spectral_settings/aperture_settings:compute;
 
 	[Pipeline:aperture_partitioning/pipe]
 		pushconstants = 4:compute;
@@ -51,20 +52,15 @@
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[Buffer:waveoptic_settings] hostvisible = true;
 [Buffer:lights]             hostvisible = true;
-[Buffer:spectral_lights]    hostvisible = true;
-
-[Buffer:aperture_settings] hostvisible = true;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
 shaderpath = shaders/aperture_evaluation.comp.spv;
 	[DescriptorSet:aperture_diffraction/desc]
-		storageimages = diffraction_out:compute;
-		storagebuffers = quad_locations:compute;
-		storagebuffers = spectral_lights:compute;
-		storagebuffers = aperture_settings:compute;
-		storageimages = aperture_partition_tmp:compute;
+		storageimages  = diffraction_out:compute;
+		storagebuffers = quad_locations:compute
+		                 spectral_settings/spectral_lights:compute
+		                 spectral_settings/aperture_settings:compute;
 
 	[RenderPass:aperture_diffraction/rp]
 		dependencies = aperture_partitioning/rp;

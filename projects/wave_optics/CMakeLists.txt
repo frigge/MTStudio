@@ -1,7 +1,6 @@
 add_experiment(double_slit
   src/wave_optics.cpp
   src/double_slit_experiment.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_partitioning.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/aperture_diffraction.comp
   # ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffraction_spheremap.comp
   # ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/frauenhofer_diffraction.comp

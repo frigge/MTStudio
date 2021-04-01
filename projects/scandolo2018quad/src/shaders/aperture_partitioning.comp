@@ -21,7 +21,7 @@ struct Quad {
 
 // Output data.
 layout(binding = 2) buffer QuadBuffer {
-	uint size;
+	uint numQuads;
 	Quad quad_data[];
 };
 
@@ -50,7 +50,8 @@ struct Operation {
 	Quad quad_data[2];
 };
 
-void decideOperation(inout Operation op, ivec2 pos, uint mip_lvl, int data[4]) {
+Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
+	Operation op = Operation(0, 0, {Quad(vec2(0), vec2(0), 0), Quad(vec2(0), vec2(0), 0)});
 	int sum = data[0] + data[1] + data[2] + data[3];
 	if(sum == 0) {
 		// Empty area
@@ -162,13 +163,12 @@ void main() {
 		}
 	}
 
-	Operation operation;
-	decideOperation(operation, coord, mipLevel, samples);
+	Operation operation = decideOperation(coord, mipLevel, samples);
 	// If max mip level was reached with output value of 1,
 	// generate a full quad instead.
 	if(mipLevel+1 == MAX_MIP_LEVELS) {
 		if(operation.value == 1) {
-			uint quadIdx = atomicAdd(size, 1);
+			uint quadIdx = atomicAdd(numQuads, 1);
 			quad_data[quadIdx].size		= vec2(aperture_settings.width, aperture_settings.height);
 			quad_data[quadIdx].pos		= vec2(0);
 			quad_data[quadIdx].weight	= 1;
