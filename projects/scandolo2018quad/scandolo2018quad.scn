@@ -1,0 +1,6 @@
+[Project]
+	modules = spectral
+	          paintable_aperture
+	          aperture;
+	rendergraph = rendergraphs/scandolo2018quad.rg;
+
