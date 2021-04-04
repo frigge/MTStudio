@@ -24,12 +24,16 @@ layout(binding = 1) buffer QuadBuffer {
 	QuadAperture quad_data[];
 };
 
-layout (binding = 2) buffer SpectralLights {
+layout (binding = 2) buffer Lights {
+	PointLight lights[];
+};
+
+layout (binding = 3) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
 // Physical Aperture information.
-layout (binding = 3) buffer Apertures {
+layout (binding = 4) buffer Apertures {
 	Aperture aperture_settings;
 };
 
@@ -37,12 +41,20 @@ vec2 h(float u) {
 	return cx_exp(-2 * PI * u);
 }
 
-vec2 gamma(inout QuadAperture q, vec2 u, int dim) {
-	return q.size[dim] * sinc(PI * u[dim] * q.size[dim]) * h(q.center[dim]);
+vec2 gamma(QuadAperture q, vec2 uv, int dim) {
+	return q.size[dim] * sinc(uv[dim] * q.size[dim]) * h(q.center[dim]);
+	// return sinc(PI * u[dim] * q.size[dim]) * h(q.center[dim]);
+	// return vec2(sinc(PI * uv[dim] * q.size[dim]));
 }
 
-vec2 W_k(vec2 u, inout QuadAperture q) {
-	return q.intensity * gamma(q, u, 0) * gamma(q, u, 1);
+vec2 W_k(vec2 uv, QuadAperture q) {
+	return q.intensity * cx_mul(gamma(q, uv, 0), gamma(q, uv, 1));
+}
+
+vec2 my_ft_test(vec2 uv, QuadAperture q)
+{
+	return cx_mul(q.size.x * sinc(q.center.x) * h(uv.x),
+	              q.size.y * sinc(q.center.y) * h(uv.y));
 }
 
 void main() {
@@ -61,16 +73,26 @@ void main() {
 
 	// Approximate observation plane position (x', y') via uv coords in output image,
 	// assume that sensor size is the same as aperture size
-	vec2 q = vec2(aperture_settings.width, aperture_settings.height) * (uv - 0.5);
-	q /= (z*wavelength);
+	vec2 aperture_size = vec2(aperture_settings.width / 2, aperture_settings.height);
+	vec2 phase = aperture_size * (uv - 0.5) * PI / (z*wavelength);
 
 	vec2 F_of_q = vec2(0);
-	float I_k = 15;
-	
-	for(int i = 0; i < num_quads; i++) {
-		F_of_q += I_k * W_k(q, quad_data[i]);
-	}
+	QuadAperture test = QuadAperture(phase - vec2(2.0, 0), aperture_size, 1);
+	QuadAperture test2 = QuadAperture(phase + vec2(2.0, 0), aperture_size, 1);
+
+	F_of_q = my_ft_test(phase, test) + my_ft_test(phase, test2);
+	// F_of_q = my_ft_test(phase, test2);
+
+	// for(int i = 0; i < num_quads; i++) {
+	// 	F_of_q += I_k * W_k(q, quad_data[i]);
+	// }
+
+	// F_of_q = W_k(phase, test);
+
 	// FFD = F(uv) / (z * lambda)
-	F_of_q /= (z * wavelength);
-	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q), 0,0, 1));
+	// F_of_q /= (z * wavelength);
+	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q) * 0.01, 0,0, 1));
+	// float val = frauenhofer_diffraction(normalize(vec3(uv - vec2(0.5), 1)),
+	//                                     aperture_size,
+	//                                     wavelength);
 }

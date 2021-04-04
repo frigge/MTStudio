@@ -1,6 +1,12 @@
 [Project]
-	modules = spectral
+	modules = scandolo2018quad
+			  object_loading
+	          shader_watcher
+	          spectral
 	          paintable_aperture
 	          aperture;
 	rendergraph = rendergraphs/scandolo2018quad.rg;
 
+
+[Scene]
+[PointLight]
