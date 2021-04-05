@@ -610,9 +610,9 @@ void parse_options(App &               app,
 
 		if (!objects.empty()) {
 			auto &assetNode = graph.getAssetNode(
-			    String().format("%s/scene", scene.modulePath).begin());
-			auto &transformationNode = graph.getBufferNode(
-			    String().format("%s/transformations", scene.modulePath));
+			    String().format("%s/scene", scene.modulePath.begin()).begin());
+			auto &transformationNode = graph.getBufferNode(String().format(
+			    "%s/transformations", scene.modulePath.begin()));
 			BufferMapper mapper(transformationNode.buffers[0]);
 			auto *       data = (glm::mat4 *)mapper.data;
 
