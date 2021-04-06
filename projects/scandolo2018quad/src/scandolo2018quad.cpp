@@ -14,6 +14,8 @@ struct QuadData
 };
 struct
 {
+	glm::vec2 offset0;
+	glm::vec2 offset1;
 } settings;
 }  // namespace
 
@@ -52,6 +54,8 @@ void init(App &               app,
 		*((uint32_t *)mapper.data) = 0;
 	}
 	
+	auto &settingsBuffer = graph.getBufferNode("settings");
+	settingsBuffer.size = sizeof(settings);
 	const char *name = "aperture_partitioning/rp";
 	auto &rpNode      = graph.getRenderPassNode(name);
 	rpNode.customDraw = false;
@@ -69,9 +73,18 @@ void update(App &               app,
 	static bool initialized = false;
 
 	if (ImGui::Begin("Properties")) {
-		ImGui::Text("");
+		if (ImGui::CollapsingHeader("Scandolo-Settings")) {
+			app.reset |= ImGui::DragFloat2("Offset0", (float*)&settings.offset0);
+			app.reset |= ImGui::DragFloat2("Offset1", (float*)&settings.offset0);
+		}
 	}
 	ImGui::End();
+
+	{
+		auto &bufferNode = graph.getBufferNode("settings");
+		BufferMapper mapper(bufferNode.buffers[0]);
+		std::memcpy(mapper.data, &settings, sizeof(settings));
+	}
 			  
 
 	if (!initialized) {
