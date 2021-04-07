@@ -15,7 +15,7 @@
 	inherit_swapchain_resolution = true;
 
 
-[DescriptorSet:rt_hits]
+[DescriptorSet:desc]
 	storageimages = depth:all
 	                normal:all
 	                tangent:all

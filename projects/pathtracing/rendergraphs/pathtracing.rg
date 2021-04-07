@@ -81,9 +81,9 @@
 
 	[Pipeline:shadow_rays/pipe]
 		descriptorsets = shadow_rays/desc
-		                 rt_hits/rt_hits
-		                 rt_rays/rt_rays
-		                 sd_rays/sd_rays
+		                 rt_hits/desc
+		                 rt_rays/desc
+		                 sd_rays/desc
 		                 scene_geometry/common_state;
 
 [Module:shadow] path = modules/shadow.rg;
@@ -102,7 +102,7 @@
 
 	[Pipeline:lighting/pipe]
 		descriptorsets = lighting/desc
-		                 sd_hits/sd_hits;
+		                 sd_hits/desc;
 
 
 #[Module:pbr_materials] path = modules/materials.rg;

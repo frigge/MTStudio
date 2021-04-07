@@ -1,10 +1,10 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(binding = 7) buffer Normal { float normal[]; };
-layout(binding = 8) buffer Tangent { float tangent[]; };
-layout(binding = 9) buffer Coordinates { vec2 coords[]; };
-layout(binding = 10) buffer Index { uint indices[]; };
+layout(binding = 1) buffer Normal { float normal[]; };
+layout(binding = 2) buffer Tangent { float tangent[]; };
+layout(binding = 3) buffer Coordinates { vec2 coords[]; };
+layout(binding = 4) buffer Index { uint indices[]; };
 
 #include "modules/geometry.glsl"
 

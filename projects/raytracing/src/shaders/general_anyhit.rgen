@@ -5,11 +5,11 @@
 
 layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 
-layout(binding = 1, r32f) uniform image2D miss;
+#define SD_HITS_BINDING_SET 1
+#include "modules/sd_hits.glsl"
 
-layout(binding = 2, rgba32f) uniform image2D ray_origin;
-layout(binding = 3, rgba32f) uniform image2D ray_direction;
-layout(binding = 4, r32f) uniform image2D tmax;
+#define SD_RAYS_BINDING_SET 2
+#include "modules/sd_rays.glsl"
 
 struct HitValue {
 	float miss;
@@ -20,7 +20,7 @@ layout(location = 0) rayPayloadNV HitValue hitValue;
 void main()
 {
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
-	const Ray r = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+	const Ray r = Ray(imageLoad(shadow_origin, coord).xyz, imageLoad(shadow_direction, coord).xyz);
 
 	const uint rayFlags = gl_RayFlagsOpaqueNV;
 	const uint cullMask = 0xff;
@@ -29,5 +29,5 @@ void main()
 	hitValue = HitValue(0);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, imageLoad(tmax, coord).r, 0);
 
-	imageStore(miss, coord, vec4(hitValue.miss));
+	imageStore(miss_image, coord, vec4(hitValue.miss));
 }

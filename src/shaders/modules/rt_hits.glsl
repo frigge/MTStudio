@@ -7,7 +7,7 @@
 
 layout(set = RT_HITS_BINDING_SET, binding = 0, r32f) uniform image2D depth_image;
 layout(set = RT_HITS_BINDING_SET, binding = 1, rgba16f) uniform image2D normal_image;
-layout(set = RT_HITS_BINDING_SET, binding = 2, rgba16f) uniform image2D tangent;
-layout(set = RT_HITS_BINDING_SET, binding = 3, rg16f) uniform image2D uv;
+layout(set = RT_HITS_BINDING_SET, binding = 2, rgba16f) uniform image2D tangent_image;
+layout(set = RT_HITS_BINDING_SET, binding = 3, rg16f) uniform image2D uv_image;
 
 #endif

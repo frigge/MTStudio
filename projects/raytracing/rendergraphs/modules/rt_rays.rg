@@ -7,7 +7,7 @@
 	inherit_swapchain_resolution = true;
 
 
-[DescriptorSet:rt_rays]
+[DescriptorSet:desc]
 	storageimages = origin:all
 	                direction:all;
 

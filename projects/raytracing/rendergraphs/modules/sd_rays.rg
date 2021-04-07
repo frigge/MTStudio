@@ -11,7 +11,7 @@
 	format = r32;
 
 
-[DescriptorSet:sd_rays]
+[DescriptorSet:desc]
 	storageimages = origin:all
 	                direction:all
 	                tmax:all;

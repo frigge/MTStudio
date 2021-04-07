@@ -3,7 +3,7 @@
 	format = r32;
 
 
-[DescriptorSet:sd_hits]
+[DescriptorSet:desc]
 	storageimages = miss:all;
 
 

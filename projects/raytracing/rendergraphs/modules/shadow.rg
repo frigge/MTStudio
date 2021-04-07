@@ -17,15 +17,13 @@
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
-	storageimages          = $hits/miss:raygen
-	                         $rays/origin:raygen
-	                         $rays/direction:raygen
-	                         $rays/tmax:raygen;
 
 [Pipeline:pipe]
 	type              = raytracing;
 	assets            = $scene_module/scene;
-	descriptorsets    = desc;
+	descriptorsets    = desc
+	                    $hits/desc
+	                    $rays/desc;
 	shaders           = raygen_shader:raygen:main
 	                    anyhit_shader:anyhit:main
 	                    miss_shader:miss:main;
