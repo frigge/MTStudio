@@ -1,11 +1,7 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(binding = 1) buffer Normal { float normal[]; };
-layout(binding = 2) buffer Tangent { float tangent[]; };
-layout(binding = 3) buffer Coordinates { vec2 coords[]; };
-layout(binding = 4) buffer Index { uint indices[]; };
-
+#define GEOMETRY_BINDING_SET 3
 #include "modules/geometry.glsl"
 
 struct HitValue {

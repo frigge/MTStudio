@@ -1,3 +1,15 @@
+#ifndef GEOMETRY
+#define GEOMETRY
+
+#ifndef GEOMETRY_BINDING_SET
+#define GEOMETRY_BINDING_SET 0
+#endif
+
+layout(set = GEOMETRY_BINDING_SET, binding = 0) buffer Normal { float normal[]; };
+layout(set = GEOMETRY_BINDING_SET, binding = 1) buffer Tangent { float tangent[]; };
+layout(set = GEOMETRY_BINDING_SET, binding = 2) buffer Coordinates { vec2 coords[]; };
+layout(set = GEOMETRY_BINDING_SET, binding = 3) buffer Index { uint indices[]; };
+
 struct Triangle {
 	vec3 n0;
 	vec3 n1;
@@ -39,3 +51,5 @@ Triangle get_triangle(ivec3 index)
 
 	return ret;
 }
+
+#endif

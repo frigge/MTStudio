@@ -17,17 +17,14 @@
 
 [DescriptorSet:desc]
 	accelerationstructures = accel:raygen;
-	storagebuffers = $scene_module/normal:closesthit
-	                 $scene_module/tangent:closesthit
-	                 $scene_module/uv:closesthit
-	                 $scene_module/indices:closesthit;
 
 [Pipeline:pipe]
 	type              = raytracing;
 	assets            = $scene_module/scene;
 	descriptorsets    = desc
 	                    $hits/desc
-	                    $rays/desc;
+	                    $rays/desc
+	                    $scene_module/desc;
 	shaders           = raygen_shader:raygen:main
 	                    closesthit_shader:closesthit:main
 	                    miss_shader:miss:main;
