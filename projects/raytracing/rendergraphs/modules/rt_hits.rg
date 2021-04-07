@@ -1,6 +1,6 @@
-[Image:depth]
+[Image:position]
+	format = rgba16;
 	inherit_swapchain_resolution = true;
-	format = r32;
 
 [Image:normal]
 	format = rgba16;
@@ -14,12 +14,21 @@
 	format = rg16;
 	inherit_swapchain_resolution = true;
 
+[Image:objectidx]
+	format = r16u;
+	inherit_swapchain_resolution = true;
+
+[Image:depth]
+	inherit_swapchain_resolution = true;
+	format = r32;
 
 [DescriptorSet:desc]
-	storageimages = depth:all
+	storageimages = position:all
 	                normal:all
 	                tangent:all
-	                uv:all;
+	                uv:all
+	                objectidx:all
+	                depth:all;
 
 
 [DescriptorSet:output_rt_normal]

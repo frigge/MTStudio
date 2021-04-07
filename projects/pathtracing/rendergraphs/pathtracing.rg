@@ -105,48 +105,13 @@
 		                 sd_hits/desc;
 
 
-#[Module:pbr_materials] path = modules/materials.rg;
-#[Module:gbuffer] path = modules/gbuffer.rg;
-#	asset = scene_geometry/scene;
-#
-#	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
-#
-#	[Pipeline:gbuffer/pipeline]
-#	    descriptorsets = scene_geometry/common_state
-#		                 pbr_materials/materials
-#						 gbuffer/desc;
-#
-#	[DescriptorSet:gbuffer/desc]
-#		storagebuffers = scene_geometry/transformations:allgraphics;
-#
-#[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
-#	render_after   = lighting/rp gbuffer/gbuffer;
-#	input_radiance = accumulation;
-#	output         = imgui/output;
-#	common_state   = scene_geometry/common_state;
-#	gbuffer        = gbuffer;
-#	scene_module   = scene_geometry;
-
-[Image:accumulator]
-	inherit_swapchain_resolution = true;
-	per_swapchain_image          = false;
-	format                       = rgba32;
-	transfer_source              = true;
-
-[Module:accumulation] path = modules/xma.rg;
-	dependency = lighting/rp;
-
-	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/common_state:compute;
-		storageimages = accumulation:compute accumulator:compute;
-
-[Module:tonemapping] path = modules/tonemapping.rg;
-	dependency = accumulation/compute/rp;
-
-	[DescriptorSet:tonemapping/compute/desc]
-		textures = accumulator:compute;
-		storageimages = imgui/output:compute;
+[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
+	render_after   = lighting/rp;
+	input_radiance = accumulation;
+	output         = imgui/output;
+	common_state   = scene_geometry/common_state;
+	gbuffer        = rt_hits;
+	scene_module   = scene_geometry;
 
 [Module:imgui] path = modules/imgui.rg;
-#	final_pass = accumulation_tonemapping/overlay/rp;
-	final_pass = tonemapping/compute/rp;
+	final_pass = accumulation_tonemapping/overlay/rp;

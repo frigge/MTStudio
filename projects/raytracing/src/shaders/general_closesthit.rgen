@@ -34,8 +34,10 @@ void main()
 	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
 
+	imageStore(position_image, coord, vec4(hitValue.depth * r.o, 1));
 	imageStore(normal_image, coord, vec4(hitValue.normal, 1));
 	imageStore(tangent_image, coord, vec4(hitValue.tangent, 1));
 	imageStore(uv_image, coord, vec4(hitValue.uv, 0, 1));
+	imageStore(objectIdx, coord, uvec4(2));
 	imageStore(depth_image, coord, vec4(hitValue.depth));
 }
