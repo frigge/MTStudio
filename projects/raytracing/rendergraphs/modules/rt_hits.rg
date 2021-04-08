@@ -31,14 +31,20 @@
 	                depth:all;
 
 
+[DescriptorSet:output_rt_position]
+	textures = position:allgraphics;
+
 [DescriptorSet:output_rt_normal]
 	textures = normal:allgraphics;
 
 [DescriptorSet:output_rt_tangent]
 	textures = tangent:allgraphics;
 
+[DescriptorSet:output_rt_uv]
+	textures = uv:allgraphics;
+
+[DescriptorSet:output_rt_objectidx]
+	textures = objectidx:allgraphics;
+
 [DescriptorSet:output_rt_depth]
 	textures = depth:allgraphics;
-
-[DescriptorSet:output_uv]
-	textures = uv:allgraphics;

@@ -17,6 +17,7 @@ struct HitValue {
 	vec3 bitangent;
 	vec2 uv;
 	float depth;
+	int id;
 };
 
 layout(location = 0) rayPayloadNV HitValue hitValue;
@@ -31,13 +32,13 @@ void main()
 	float tmin = 0.001;
 	float tmax = 10000.0;
 
-	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
+	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX, 0);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
 
-	imageStore(position_image, coord, vec4(hitValue.depth * r.o, 1));
+	imageStore(position_image, coord, vec4(hitValue.depth * r.dir + r.o, 1));
 	imageStore(normal_image, coord, vec4(hitValue.normal, 1));
 	imageStore(tangent_image, coord, vec4(hitValue.tangent, 1));
 	imageStore(uv_image, coord, vec4(hitValue.uv, 0, 1));
-	imageStore(objectIdx, coord, uvec4(2));
+	imageStore(objectIdx, coord, uvec4(hitValue.id));
 	imageStore(depth_image, coord, vec4(hitValue.depth));
 }

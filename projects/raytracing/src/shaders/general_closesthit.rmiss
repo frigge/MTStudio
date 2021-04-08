@@ -7,6 +7,7 @@ struct HitValue {
 	vec3 bitangent;
 	vec2 uv;
 	float depth;
+	int id;
 };
 
 layout(location = 0) rayPayloadInNV HitValue hitValue;
@@ -18,4 +19,5 @@ void main()
 	hitValue.tangent   = vec3(0);
 	hitValue.bitangent = vec3(0);
 	hitValue.uv        = vec2(0);
+	hitValue.id        = 0;
 }
