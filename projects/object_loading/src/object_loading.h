@@ -15,14 +15,6 @@ void MT_DLL_EXPORT apply_transforms_to_leaves(App &               app,
                                               glm::mat4   trans = glm::mat4(1));
 
 
-typedef void(* apply_transforms_to_leaves_fn_t)(App &               app,
-                                              RenderGraph::Graph &graph,
-                                              Renderer &          renderer,
-                                              uint32_t            objIdx,
-                                              glm::mat4 * meshTransformations,
-                                              PointLight *pointLights,
-                                              glm::mat4   trans);
-
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
                         RenderGraph::Graph &graph,

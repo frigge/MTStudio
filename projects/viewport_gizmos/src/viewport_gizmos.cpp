@@ -4,7 +4,6 @@
 #include "scene_config.h"
 #include "ImGuizmo.h"
 #include "scene_config_parser.h"
-#include "../object_loading/object_loading.h"
 
 
 namespace
@@ -155,6 +154,13 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
     }
 }
 
+typedef void(* apply_transforms_to_leaves_fn_t)(App &               app,
+                                                RenderGraph::Graph &graph,
+                                                Renderer &          renderer,
+                                                uint32_t            objIdx,
+                                                glm::mat4 * meshTransformations,
+                                                PointLight *pointLights,
+                                                glm::mat4   trans);
 
 apply_transforms_to_leaves_fn_t apply_transforms_to_leaves = nullptr;
 
@@ -286,7 +292,7 @@ void init(App &               app,
 {
     requireExperiment(app, "viewport_ui", "object_loading");
     auto &experiment = app.experiments[app.experimentMap["object_loading"]];
-    apply_transforms_to_leaves = experiment.get_proc_addr<apply_transforms_to_leaves_fn>("apply_transforms_to_leaves");
+    apply_transforms_to_leaves = experiment.get_proc_addr<apply_transforms_to_leaves_fn_t>("apply_transforms_to_leaves");
 }
 
 void update(App &               app,
