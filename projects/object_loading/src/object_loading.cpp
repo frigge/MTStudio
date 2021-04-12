@@ -354,9 +354,10 @@ void init(App &               app,
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
-	std::deque<PointLight> lights;
-	bool       has_cam   = false;
-	bool       has_scene = false;
+	PointLight lights[MAX_LIGHTS];
+	uint num_lights = 0;
+	bool has_cam    = false;
+	bool has_scene  = false;
 
 	for (auto const& node : cfg.nodes) {
 		String geometryFile;
@@ -413,7 +414,8 @@ void init(App &               app,
 					}
 				}
 			}
-			lights.push_back({glm::vec4(pos, 1), glm::vec4(color, 1)});
+			lights[num_lights] = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+			++num_lights;
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -481,8 +483,8 @@ void init(App &               app,
 
 	if (has_scene) {
 		auto &scene = app.scenes.sub(sceneIdx);
-		for (auto & light: lights) {
-			add_point_light(app, scene, graph, renderer, light);
+		for (uint light = 0; light < num_lights; ++light) {
+			add_point_light(app, scene, graph, renderer, lights[light]);
 		}
 		if (has_cam) {
 			scene.camIdx = app.cameras.size();
