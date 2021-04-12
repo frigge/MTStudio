@@ -1,3 +1,4 @@
+#include <deque>
 #include "glm_include.h"
 #include "rendergraph.h"
 
@@ -353,8 +354,7 @@ void init(App &               app,
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
-	PointLight light;
-	bool       has_light = false;
+	std::deque<PointLight> lights;
 	bool       has_cam   = false;
 	bool       has_scene = false;
 
@@ -391,7 +391,6 @@ void init(App &               app,
 				           scale);
 		}
 		else if (node.type_string == "PointLight") {
-			has_light = true;
 			glm::vec3 pos{0};
 			glm::vec3 color{0};
 			for (auto kv : node.settings){
@@ -414,7 +413,7 @@ void init(App &               app,
 					}
 				}
 			}
-			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+			lights.push_back({glm::vec4(pos, 1), glm::vec4(color, 1)});
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -482,7 +481,9 @@ void init(App &               app,
 
 	if (has_scene) {
 		auto &scene = app.scenes.sub(sceneIdx);
-		if (has_light) add_point_light(app, scene, graph, renderer, light);
+		for (auto & light: lights) {
+			add_point_light(app, scene, graph, renderer, light);
+		}
 		if (has_cam) {
 			scene.camIdx = app.cameras.size();
 			add_camera(app, scene, cam, camTrans);

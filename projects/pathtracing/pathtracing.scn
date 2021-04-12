@@ -3,6 +3,7 @@
 	              raytracing
 #	              viewport_picker
 #	              shader_watcher
+	              light_ui
 	              pathtracing;
 	rendergraph = rendergraphs/pathtracing.rg;
 
@@ -10,13 +11,13 @@
 	position = 1.5 5 15;
 	center   = 2 4 0;
 
-#[PointLight]
-#	position = 0 1 0;
-#	color    = 1 0 0;
-#
-#[PointLight]
-#	position = 1 3 1;
-#	color    = 0 1 0;
+[PointLight:Light1]
+	position = 0 1 0;
+	color    = 1 0 0;
+
+[PointLight:Light2]
+	position = 1 3 1;
+	color    = 0 1 0;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
