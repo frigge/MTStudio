@@ -17,6 +17,7 @@
 [Module:shadow_trace] path = modules/shadow.rg;
 	dependency   = shadow_rays/rp;
 	scene_module = scene_geometry;
+	accel        = $accel;
 	hits         = sd_hits;
 	rays         = sd_rays;
 
@@ -49,5 +50,6 @@
 [Module:raytracing] path = modules/raytracing.rg;
 	dependency   = extension_rays/rp;
 	scene_module = scene_geometry;
+	accel        = $accel;
 	hits         = rt_hits;
 	rays         = rt_rays;

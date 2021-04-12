@@ -7,16 +7,8 @@
 [Shader:miss_shader]
 	path = shaders/general_anyhit.rmiss.spv;
 
-[Buffer:instancedata]
-	transfer_destination = true;
-
-[AccelerationStructure:accel]
-	asset           = $scene_module/scene;
-	instancedata    = instancedata;
-	transformations = $scene_module/transformations;
-
 [DescriptorSet:desc]
-	accelerationstructures = accel:raygen;
+	accelerationstructures = $accel:raygen;
 
 [Pipeline:pipe]
 	type              = raytracing;

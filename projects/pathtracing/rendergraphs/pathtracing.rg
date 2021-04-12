@@ -5,6 +5,14 @@
 [Module:sd_hits] path = modules/sd_hits.rg;
 [Module:sd_rays] path = modules/sd_rays.rg;
 
+[Buffer:instancedata]
+	transfer_destination = true;
+
+[AccelerationStructure:accel]
+	asset           = scene_geometry/scene;
+	instancedata    = instancedata;
+	transformations = scene_geometry/transformations;
+
 [Buffer:lights] hostvisible = true;
 
 [Image:throughput]
@@ -38,6 +46,7 @@
 [Module:raytracing] path = modules/raytracing.rg;
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
+	accel        = accel;
 	hits         = rt_hits;
 	rays         = rt_rays;
 
@@ -46,7 +55,7 @@
 	dependency     = raytracing/rp;
 	scene_geometry = scene_geometry;
 	lights         = lights;
-	common_state   = common_state;
+	accel          = accel;
 	throughput     = throughput;
 	accumulation   = accumulation;
 	lighting_color = lighting_color;
@@ -59,8 +68,7 @@
 #	dependency     = extension1/raytracing/rp;
 #	scene_geometry = scene_geometry;
 #	lights         = lights;
-#	settings       = settings;
-#	common_state   = common_state;
+#	accel          = accel;
 #	throughput     = throughput;
 #	accumulation   = accumulation;
 #	lighting_color = lighting_color;
@@ -72,6 +80,7 @@
 
 [Module:shadow_rays] path = modules/compute.rg;
 	shaderpath = shaders/shadow_rays.comp.spv;
+#	dependency = raytracing/rp;
 	dependency = extension1/raytracing/rp;
 #	dependency = extension2/raytracing/rp;
 
@@ -89,6 +98,7 @@
 [Module:shadow] path = modules/shadow.rg;
 	dependency   = shadow_rays/rp;
 	scene_module = scene_geometry;
+	accel        = accel;
 	hits         = sd_hits;
 	rays         = sd_rays;
 
