@@ -104,8 +104,6 @@
 	input_image  = tmp;
 	output_image = fft_images/out;
 
-[Buffer:radiance_settings]
-
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
 	dependency = upscale/upscale;
@@ -113,7 +111,6 @@
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
 		storageimages = imgui/output:compute;
-		ubos          = radiance_settings:compute;
 
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;

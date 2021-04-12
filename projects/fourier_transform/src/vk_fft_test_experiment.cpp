@@ -4,11 +4,7 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 #include <fstream>
-#ifdef WIN32
 #include <filesystem>
-#else
-#include <experimental/filesystem>
-#endif
 
 #include "cdf_computation.h"
 
@@ -76,11 +72,7 @@ void load_from_file(RenderGraph::Graph &graph,
 
 void fileDialog(bool *open, String *filepath)
 {
-#ifdef WIN32
 	namespace fs = std::filesystem;
-#else
-	namespace fs = std::experimental::filesystem;
-#endif
 	ImGui::Begin("Open");
 	ImGui::ListBoxHeader("Files", ImGui::GetWindowSize() - Vec2f(0, 40));
 	static fs::path current_path = ".";
