@@ -249,7 +249,8 @@ void aperture_image_gui(App &               app,
 		    inverse;
 
 		RenderGraph::create_layout_transitions(graph, graph.queues[0]);
-		graph.fillCommandBuffers(&renderer);
+        // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+        //graph.fillCommandBuffers(&renderer);
 
 		app.reset = true;
 	}
@@ -332,9 +333,11 @@ void update(App &               app,
 		// record, so just re record everything. For each image that is
 		// used in this renderpass the set of transitions in the previous
 		// and next renderpass have potentially changed
-		for (auto &node : graph.renderPassNodes) {
-			node.fillCommandBuffer(&graph, &renderer, idx);
-		}
+
+		// TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+        //for (auto &node : graph.renderPassNodes) {
+		//	node.fillCommandBuffer(&graph, &renderer, idx);
+		//}
 	}
 }
 }

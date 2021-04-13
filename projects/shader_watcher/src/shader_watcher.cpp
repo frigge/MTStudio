@@ -75,9 +75,10 @@ void update(App &               app,
 					shaderNode.init(&renderer);
 					pNode.create(&graph, &renderer);
 
-					for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-						rpNode.fillCommandBuffer(&graph, &renderer, i);
-					}
+                    // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+                    //for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+					//	rpNode.fillCommandBuffer(&graph, &renderer, i);
+					//}
 				}
 			}
 		}

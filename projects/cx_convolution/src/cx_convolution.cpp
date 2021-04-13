@@ -265,10 +265,11 @@ void update(App &               app,
 			renderer.ctx.dev.waitIdle();
 			pNode.create(&graph, &renderer);
 
-			auto &rpNode = graph.getRenderPassNode("cx_convolution/kernel/rp");
-			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-				rpNode.fillCommandBuffer(&graph, &renderer, i);
-			}
+            // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+            //auto &rpNode = graph.getRenderPassNode("cx_convolution/kernel/rp");
+			//for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+			//	rpNode.fillCommandBuffer(&graph, &renderer, i);
+			//}
 		}
 	}
 
