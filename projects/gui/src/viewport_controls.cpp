@@ -4,14 +4,7 @@
 #include "scene_config.h"
 #include "ImGuizmo.h"
 #include "scene_config_parser.h"
-
-
-namespace
-{
-struct
-{
-} settings;
-}  // namespace
+#include "object_manipulation.h"
 
 //@EXERCISE_FN 04
 bool draw_3d_pos(const char *  label,
@@ -154,18 +147,7 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
     }
 }
 
-typedef void(* apply_transforms_to_leaves_fn_t)(App &               app,
-                                                RenderGraph::Graph &graph,
-                                                Renderer &          renderer,
-                                                uint32_t            objIdx,
-                                                glm::mat4 * meshTransformations,
-                                                PointLight *pointLights,
-                                                glm::mat4   trans);
-
-apply_transforms_to_leaves_fn_t apply_transforms_to_leaves = nullptr;
-
-void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer)
-{
+void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
     // reset selection index for picking update
     app.selection_idx = 0;
 
@@ -262,54 +244,97 @@ void draw_viewport(App& app, RenderGraph::Graph& graph, Renderer &renderer)
     app.reset |= ImGuizmo::IsUsing();
 }
 
-
-extern "C" {
-void MT_DLL_EXPORT init(App &               app,
-                        GLFWwindow *        window,
-                        RenderGraph::Graph &graph,
-                        Renderer &          renderer,
-                        const SceneConfig & cfg);
-
-void MT_DLL_EXPORT update(App &               app,
-                          RenderGraph::Graph &graph,
-                          Renderer &          renderer,
-                          uint32_t            idx,
-                          float               delta);
-
-void requireExperiment(App const& app, const char* id, const char* dependency) {
-    if(!app.experimentMap.contains(dependency)) {
-        printf("Error initializing '%s': Required experiment '%s' could not be detected!\nMake sure it is registered in your scene file.\n", id, dependency);
-        exit(-1);
-    }
-}
-
-void init(App &               app,
-          GLFWwindow *        window,
-          RenderGraph::Graph &graph,
-          Renderer &          renderer,
-          const SceneConfig & cfg)
-
+glm::mat3 yawCamera(float value)
 {
-    requireExperiment(app, "viewport_ui", "object_loading");
-    auto &experiment = app.experiments[app.experimentMap["object_loading"]];
-    apply_transforms_to_leaves = experiment.get_proc_addr<apply_transforms_to_leaves_fn_t>("apply_transforms_to_leaves");
+    auto axis = glm::vec3(0, 1, 0);
+
+    glm::mat3 rotation =
+            glm::mat3(glm::rotate(glm::mat4(1), value * PI * -2.f, axis));
+
+    return rotation;
 }
 
-void update(App &               app,
-            RenderGraph::Graph &graph,
-            Renderer &          renderer,
-            uint32_t            idx,
-            float               delta)
+glm::mat3 pitchCamera(glm::mat4 const &camModel, float value)
 {
-    if (!app.windows.set.contains("Viewport")) return;
-    ImGuizmo::Enable(true);
+    auto      axis = glm::vec3(camModel[0]);
+    glm::mat3 rotation =
+            glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
 
-    auto &scene = app.scenes.sub(app.active_scene);
-
-    if (ImGui::Begin("Viewport")) {
-        // extends common_viewport_gui functionality
-        draw_viewport(app, graph, renderer);
-    }
-    ImGui::End();
+    return rotation;
 }
+
+
+
+void updateCamera(App &app, GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer, float delta,
+                  float sensitivity) {
+    glm::dvec2 pos;
+    glfwGetCursorPos(window, &pos.x, &pos.y);
+    glm::vec2 newpos(pos);
+
+    auto &    scene  = app.scenes.sub(app.active_scene);
+    auto &    cam    = app.cameras[scene.camIdx];
+    auto &    camobj = scene.objects[cam.objIdx];
+    auto &    model  = scene.transformations[camobj.transformationIdx];
+    glm::mat3 rotation(model);
+    glm::vec4 translation = model[3];
+
+    app.state.mouse.moved = false;
+    if (app.state.mouse.captured) {
+        glm::ivec2 size;
+        glfwGetWindowSize(window, &size.x, &size.y);
+
+        glm::vec2 dist        = newpos - app.state.mouse.pos;
+        app.state.mouse.moved = glm::dot(dist, dist) > 0.1f;
+
+        dist /= glm::vec2(size);
+        dist *= sensitivity;
+
+        auto yaw   = yawCamera(dist.x);
+        auto pitch = pitchCamera(model, dist.y);
+        model      = yaw * pitch * rotation;
+    }
+
+    glm::vec3 x = rotation[0];
+    glm::vec3 y = rotation[1];
+    glm::vec3 z = rotation[2];
+    x *= cam.speed * delta;
+    y *= cam.speed * delta;
+    z *= cam.speed * delta;
+
+    bool key_pressed = false;
+    if (app.state.keyboard.pressed[GLFW_KEY_W]) {
+        cam.vel -= z;
+        key_pressed = true;
+    }
+    if (app.state.keyboard.pressed[GLFW_KEY_S]) {
+        cam.vel += z;
+        key_pressed = true;
+    }
+    if (app.state.keyboard.pressed[GLFW_KEY_A]) {
+        cam.vel -= x;
+        key_pressed = true;
+    }
+    if (app.state.keyboard.pressed[GLFW_KEY_D]) {
+        cam.vel += x;
+        key_pressed = true;
+    }
+    if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
+        cam.vel -= y;
+        key_pressed = true;
+    }
+    if (app.state.keyboard.pressed[GLFW_KEY_E]) {
+        cam.vel += y;
+        key_pressed = true;
+    }
+
+    if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
+
+    if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
+
+    translation += glm::vec4(cam.vel * delta, 0);
+    model[3] = translation;
+
+    updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
+
+    app.state.mouse.pos = newpos;
 }
