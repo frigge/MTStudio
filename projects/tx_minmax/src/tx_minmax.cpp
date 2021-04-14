@@ -87,8 +87,6 @@ void init_operation_rp(RenderGraph::RenderPassNode& rpNode,
                        App &               app,
                        RenderGraph::Graph &graph,
                        Renderer &          renderer) {
-  rpNode.customDraw   = true;
-
 	uint32_t rpIdx = graph.renderPassNodeMap[rpNode.name];
 	auto &   pass  = renderer.passes[rpIdx];
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
@@ -168,10 +166,15 @@ void update(App &               app,
 	static bool initialized = false;
 	if (!initialized) {
 		initialized = true;
-		for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+
+        auto &experiment = app.experiments[app.experimentMap["pipelines"]];
+        auto &rpInitialized = cast<Array<bool>>(experiment.settings[0]);
+
+        for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
             auto &rpNode = graph.renderPassNodes[rpIdx];
             if (rpNode.name.endsWith("texture_eval/rp")) {
                 init_operation_rp(rpNode, app, graph, renderer);
+                rpInitialized[rpIdx] = true;
             }
         }
 		if (graph.imageNodeMap.contains("random_tex")) {

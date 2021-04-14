@@ -78,7 +78,11 @@ void init_fft(App &               app,
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
-	rpNode.customDraw = true;//[] (RenderGraph::Graph *, Renderer *, uint32_t) {};
+    {
+        auto &pipelines = app.experiments[app.experimentMap["pipelines"]];
+        auto &initialized = cast<Array<bool>>(pipelines.settings[0]);
+        initialized[rpNodeIdx] = true;
+    }
 	const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
 

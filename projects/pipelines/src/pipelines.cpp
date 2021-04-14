@@ -109,7 +109,6 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
                     renderer->ctx.dldi);
 
 }
-// namespace
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -123,6 +122,9 @@ void MT_DLL_EXPORT update(App &               app,
                           Renderer &          renderer,
                           uint32_t            idx,
                           float               delta);
+
+void MT_DLL_EXPORT destruct();
+
 
 void executePipeline(
         RenderGraph::PipelineNode & pNode,
@@ -195,6 +197,8 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     cmd.end();
 }
 
+Experiment* pipelinesExperiment = nullptr;
+
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
@@ -202,6 +206,33 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+    auto expIdx = app.experimentMap["pipelines"];
+    if (expIdx != app.experiments.size() - 1) {
+        // Sanity check - we want to be last to ensure that if a commandbuffer is to be replaced, it happens before the next frame.
+        fprintf(stderr,
+                "WARNING: The 'pipelines' module is not the final one of this project! If this warning confuses you, that's probably wrong.\n");
+    }
+
+    auto &experiment = app.experiments[expIdx];
+    pipelinesExperiment = &app.experiments[expIdx];
+
+    if (experiment.settings.empty()) {
+        experiment.settings.add(Array<bool>());
+        auto &initialized = cast<Array<bool>>(experiment.settings[0]);
+        initialized.resize(graph.renderPassNodes.size());
+        for (int i = 0; i < initialized.size(); ++i) {
+            initialized[i] = graph.renderPassNodes[i].name == "imgui/imgui";
+        }
+    }
+}
+
+void destruct() {
+    if (pipelinesExperiment) {
+        auto &initialized = cast<Array<bool>>(pipelinesExperiment->settings[0]);
+
+        initialized.clear();
+        pipelinesExperiment->settings.clear();
+    }
 }
 
 void update(App &               app,
@@ -210,17 +241,21 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    static bool initialized = false;
-    if(!initialized) {
-        initialized = true;
-        for(auto & rpNode : graph.renderPassNodes) {
-            if(!rpNode.customDraw) {
-                for (uint32_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-                    recordCommandBuffer(rpNode, &graph, &renderer, i);
-                }
+    auto &experiment = app.experiments[app.experimentMap["pipelines"]];
+    auto &initialized = cast<Array<bool>>(experiment.settings[0]);
+
+    for (uint32_t rpIdx = 0; rpIdx < initialized.size(); ++rpIdx) {
+        if (!initialized[rpIdx]) {
+            initialized[rpIdx] = true;
+            auto &rpNode = graph.renderPassNodes[rpIdx];
+            //printf("[pipelines] Initializing '%s' using default method.\n", rpNode.name.begin());
+            renderer.ctx.dev.waitIdle();
+            for (uint32_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                recordCommandBuffer(rpNode, &graph, &renderer, i);
             }
         }
     }
 }
+
 }
 

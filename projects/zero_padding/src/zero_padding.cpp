@@ -134,10 +134,6 @@ void init(App &               app,
 	experiment.settings.add(Settings{});
 	auto &settings = cast<Settings>(experiment.settings.last());
 
-	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("zero_pad")) { rpNode.customDraw = true; }
-	}
 	// app.gui_callbacks.push_back(
 	//     {[&app]() {
 	// 	     if (ImGui::CollapsingHeader("Zero Padding")) {
@@ -170,10 +166,15 @@ void update(App &               app,
 
 	if (!settings.initialized) {
 		settings.initialized = true;
+
+        auto &pipelines = app.experiments[app.experimentMap["pipelines"]];
+        auto &initialized = cast<Array<bool>>(pipelines.settings[0]);
+
 		for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 			const auto &rpNode = graph.renderPassNodes[i];
 			if (rpNode.name.endsWith("zero_pad")) {
 				init_zero_padding_rp(app, graph, renderer, i);
+			    initialized[i] = true;
 			}
 		}
 	}
