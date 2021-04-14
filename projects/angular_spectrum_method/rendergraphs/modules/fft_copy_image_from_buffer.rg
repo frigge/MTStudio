@@ -4,4 +4,5 @@
 
 	[DescriptorSet:fft_out/desc]
 		storageimages  = $fft_output:compute;
-		storagebuffers = fft_io:compute;
+		storagebuffers = $io_buffer:compute;
+		ubos           = $settings:compute;
