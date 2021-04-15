@@ -57,15 +57,10 @@ void update(App &               app,
 	static bool initialized = false;
 	if (!initialized) {
 		initialized = true;
-
-        auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-        auto &initialized = cast<Array<bool>>(experiment.settings[0]);
-
 		for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 			const auto &rpNode = graph.renderPassNodes[i];
 			if (rpNode.name.endsWith("mipmap")) {
 				init_mipmapping_rp(graph, renderer, i);
-				initialized[i] = true;
 			}
 		}
 	}

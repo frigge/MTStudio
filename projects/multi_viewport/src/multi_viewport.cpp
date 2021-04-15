@@ -375,6 +375,7 @@ void update(App &               app,
 					recreateViewportBuffer(
 					    settingsBufferNode, graph, &renderer, requiredSize);
 				}
+				auto & pass = renderer.passes[graph.renderPassNodeMap[(host_settings.gbuffer_path + "/viewport_generation/rp").build()]];
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					fillCommandBuffer(rpNode, &graph, &renderer, i);
 					// TODO should these remain hardcoded?
@@ -384,11 +385,7 @@ void update(App &               app,
 					// graph.getRenderPassNode("deferred_compute/rp")
 					//     .fillCommandBuffer(&graph, &renderer, i);
 
-                    { // Mark the RenderPass as uninitialized.
-                        auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
-                        auto &rpInitialized = cast<Array<bool>>(pipelinesModule.settings[0]);
-                        rpInitialized[graph.renderPassNodeMap[(host_settings.gbuffer_path + "/viewport_generation/rp").build()]] = false;
-                    }
+                    pass.commandBuffers[i].reset();
 				}
 			}
 		}

@@ -252,11 +252,11 @@ void aperture_image_gui(App &               app,
         // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks
         //graph.fillCommandBuffers(&renderer);
         // TODO This might not be safe to use!!
-        { // Mark the RenderPass as uninitialized.
-            auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
-            auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
-            for(bool & i : initialized) {
-                i = false;
+        { // Mark all RenderPasses as uninitialized.
+            for(uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+                for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                    renderer.passes[rpIdx].commandBuffers[i].reset();
+                }
             }
         }
 		app.reset = true;
@@ -346,11 +346,11 @@ void update(App &               app,
 		//	node.fillCommandBuffer(&graph, &renderer, idx);
 		//}
         // TODO This might not be safe to use!!
-        { // Mark the RenderPass as uninitialized.
-            auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
-            auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
-            for(bool & i : initialized) {
-                i = false;
+        { // Mark all RenderPasses as uninitialized.
+            for(uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+                for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                    renderer.passes[rpIdx].commandBuffers[i].reset();
+                }
             }
         }
 	}

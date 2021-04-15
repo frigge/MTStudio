@@ -42,20 +42,6 @@ void update(App &               app,
 	static bool initialized[] = {false, false};
 
 	if (!initialized[idx]) {
-	    if(idx == 0) {
-            auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-            auto &rpInitialized = cast<Array<bool>>(experiment.settings[0]);
-            for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
-                auto &rpNode = graph.renderPassNodes[rpIdx];
-                for (auto &pipelineIdx : rpNode.pipelines) {
-                    auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
-                    if (pipelineNode.type == RenderGraph::PipelineType::Graphics) {
-                        rpInitialized[rpIdx] = true;
-                        break;
-                    }
-                }
-            }
-	    }
 		initialized[idx] = true;
 
 		for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {

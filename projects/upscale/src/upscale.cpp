@@ -114,21 +114,6 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    static bool initialized = false;
-    if(!initialized) {
-        initialized = true;
-
-        auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-        auto &rpInitialized = cast<Array<bool>>(experiment.settings[0]);
-        for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
-            auto &rpNode = graph.renderPassNodes[i];
-            if (rpNode.name.endsWith("upscale")) {
-                rpInitialized[i] = true;
-                break;
-            }
-        }
-    }
-
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Upscale")) {
 		if (app.experimentMap.contains("zero_padding")) {

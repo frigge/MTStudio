@@ -167,14 +167,10 @@ void update(App &               app,
 	if (!initialized) {
 		initialized = true;
 
-        auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-        auto &rpInitialized = cast<Array<bool>>(experiment.settings[0]);
-
         for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
             auto &rpNode = graph.renderPassNodes[rpIdx];
             if (rpNode.name.endsWith("texture_eval/rp")) {
                 init_operation_rp(rpNode, app, graph, renderer);
-                rpInitialized[rpIdx] = true;
             }
         }
 		if (graph.imageNodeMap.contains("random_tex")) {

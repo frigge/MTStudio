@@ -183,6 +183,11 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
+    // Don't overwrite valid command buffers!
+    if(pass.commandBuffers[i].initialized) return;
+
+    printf("[pipelines] Initializing '%s' using default method.\n", rpNode.name.begin());
+
     auto cmd = pass.beginSubCommandBuffer(i);
 
     rpNode.preTransitions(graph, renderer, i);
@@ -197,8 +202,6 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     cmd.end();
 }
 
-Experiment* pipelinesExperiment = nullptr;
-
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
@@ -212,27 +215,9 @@ void init(App &               app,
         fprintf(stderr,
                 "WARNING: The 'pipelines' module is not the final one of this project! If this warning confuses you, that's probably wrong.\n");
     }
-
-    auto &experiment = app.experiments[expIdx];
-    pipelinesExperiment = &app.experiments[expIdx];
-
-    if (experiment.settings.empty()) {
-        experiment.settings.add(Array<bool>());
-        auto &initialized = cast<Array<bool>>(experiment.settings[0]);
-        initialized.resize(graph.renderPassNodes.size());
-        for (int i = 0; i < initialized.size(); ++i) {
-            initialized[i] = (graph.renderPassNodes[i].name == "imgui/imgui");
-        }
-    }
 }
 
 void destruct() {
-    if (pipelinesExperiment) {
-        auto &initialized = cast<Array<bool>>(pipelinesExperiment->settings[0]);
-
-        initialized.clear();
-        pipelinesExperiment->settings.clear();
-    }
 }
 
 void update(App &               app,
@@ -241,21 +226,11 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-    auto &initialized = cast<Array<bool>>(experiment.settings[0]);
 
-    for (uint32_t rpIdx = 0; rpIdx < initialized.size(); ++rpIdx) {
-        if (!initialized[rpIdx]) {
-            initialized[rpIdx] = true;
-            // Sanity check to prevent
-            if(graph.renderPassNodes[rpIdx].name == "imgui/imgui") continue;
-
-            auto &rpNode = graph.renderPassNodes[rpIdx];
-            //printf("[pipelines] Initializing '%s' using default method.\n", rpNode.name.begin());
-            renderer.ctx.dev.waitIdle();
-            for (uint32_t i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-                recordCommandBuffer(rpNode, &graph, &renderer, i);
-            }
+    for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+        auto &rpNode = graph.renderPassNodes[rpIdx];
+        if(rpNode.name != "imgui/imgui") {
+            recordCommandBuffer(rpNode, &graph, &renderer, idx);
         }
     }
 }

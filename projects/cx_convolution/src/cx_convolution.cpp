@@ -264,11 +264,8 @@ void update(App &               app,
 			auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 			renderer.ctx.dev.waitIdle();
 			pNode.create(&graph, &renderer);
-
-            { // Mark the RenderPass as uninitialized.
-                auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
-                auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
-                initialized[graph.renderPassNodeMap["cx_convolution/kernel/rp"]] = false;
+            for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                renderer.passes[pNode.renderPassIdx].commandBuffers[i].reset();
             }
 		}
 	}

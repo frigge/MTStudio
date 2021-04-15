@@ -313,8 +313,9 @@ void update(App &               app,
     auto &scene = app.scenes.sub(app.active_scene);
 
     if (ImGui::Begin("Viewport")) {
-        // extends common_viewport_gui functionality
-        draw_viewport(app, graph, renderer);
+        if (!app.scenes.list.empty()) {
+            draw_viewport(app, graph, renderer);
+        }
     }
     ImGui::End();
 

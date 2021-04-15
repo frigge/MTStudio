@@ -96,13 +96,9 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 
 void init_cdf_computation_commandbuffers(App &app, Graph &graph, Renderer &renderer)
 {
-    auto &experiment = app.experiments[app.experimentMap["pipelines"]];
-    auto &initialized = cast<Array<bool>>(experiment.settings[0]);
 
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		if (graph.renderPassNodes[i].name.contains("cdf_v/rp")) {
-		    initialized[i] = true;
-		    initialized[graph.renderPassNodes[i].dependencies[0]] = true;
 			compute_cdf_2d(graph, renderer, i);
 		}
 	}

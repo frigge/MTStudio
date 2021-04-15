@@ -78,11 +78,6 @@ void init_fft(App &               app,
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
-    {
-        auto &pipelines = app.experiments[app.experimentMap["pipelines"]];
-        auto &initialized = cast<Array<bool>>(pipelines.settings[0]);
-        initialized[rpNodeIdx] = true;
-    }
 	const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
 
@@ -103,10 +98,13 @@ void init_fft(App &               app,
 		if (size != ioBufferNode.size) {
 			ioBufferNode.size = size;
 			ioBufferNode.recreate(graph, renderer);
-            { // Mark the RenderPass as uninitialized.
-                auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
-                auto &initialized = cast<Array<bool>>(experiment.settings[0]);
-                initialized[ioBufferIdx] = false;
+
+            for (const auto &usage : graph.bufferUsages[ioBufferIdx]) {
+                if (usage.usage == vk::DescriptorType::eStorageBuffer) {
+                    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                        renderer.passes[graph.pipelineNodes[usage.pipelineNodeIdx].renderPassIdx].commandBuffers[i].reset();
+                    }
+                }
             }
 		}
 	} else {
