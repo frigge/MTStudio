@@ -82,31 +82,6 @@ vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
 }
 
-float sinc(float x)
-{
-	float value = sin(x) / x;
-	if (isnan(value)) return 1.f;
-	return value;
-}
-
-// http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
-float compute_rectangular_aperture_interference(vec3 dir, vec3 n, vec2 slit_size, float lambda)
-{
-	float a = slit_size.x * 0.5f;
-	float b = slit_size.y * 0.5f;
-	float k = 2.f * PI / lambda;
-	float theta = acos(dot(normalize(vec3(dir.x, 0, dir.z)), n));
-	float phi   = acos(dot(normalize(vec3(0, dir.y, dir.z)), n));
-	float sinc_value1 = sinc(theta * k * a);
-	float sinc_value2 = sinc(phi * k * b);
-	return 16 * a * a * b * b * sinc_value1 * sinc_value1 * sinc_value2 * sinc_value2;
-}
-
-float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float lambda)
-{
-	return compute_rectangular_aperture_interference(dir, n, slit_size, lambda);
-}
-
 float gaussian(float x, float alpha, float mu, float sigma1, float sigma2)
 {
   float squareRoot = (x - mu)/(x < mu ? sigma1 : sigma2);
@@ -318,6 +293,36 @@ dvec2 obj_wavefront_rs2(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double la
 	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
 	       dot(normal, normalize(obj_holo)) / 
 		   (l1 * l2);
+}
+
+float sinc(float x)
+{
+	float value = sin(x) / x;
+	if (isnan(value)) return 1.f;
+	return value;
+}
+
+float sinc(vec2 v)
+{
+	return sinc(v.x) * sinc(v.y);
+}
+
+// http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
+// assumes holo plane is z plane
+float frauenhofer_diffraction(vec3 dir, vec2 slit_size, float lambda)
+{
+	slit_size *= 0.5f;
+	float k = 2.f * PI / lambda;
+	vec2 theta     = vec2(acos(dir.x), acos(dir.y));
+	float sinc_value = sinc(theta * k * slit_size);
+	float ret = 4 * slit_size.x * slit_size.y * sinc_value;
+	return ret * ret;
+}
+
+vec2 cx_frauenhofer(vec3 dir, vec2 uv, vec2 slit_size, float lambda)
+{
+	return cx_mul(cx_exp(2.f * PI * uv.x), cx_exp(2.f * PI * uv.y)) *
+	       frauenhofer_diffraction(dir, slit_size, lambda);
 }
 
 #endif // WAVE_OPTICS_MODULE

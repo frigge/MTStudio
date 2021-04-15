@@ -373,7 +373,7 @@ void parse_options(App &               app,
 		} else if (node.type_string == "PointLight") {
 			has_light = true;
 			glm::vec3 pos{0};
-			glm::vec3 color{0};
+			glm::vec3 color{1};
 			for (auto kv : node.settings) {
 				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
@@ -472,8 +472,8 @@ void parse_options(App &               app,
 		if (!objects.empty()) {
 			auto &assetNode = graph.getAssetNode(
 			    String().format("%s/scene", scene.modulePath.begin()).begin());
-			auto &transformationNode = graph.getBufferNode(
-			    String().format("%s/transformations", scene.modulePath.begin()));
+			auto &transformationNode = graph.getBufferNode(String().format(
+			    "%s/transformations", scene.modulePath.begin()));
 			BufferMapper mapper(transformationNode.buffers[0]);
 			auto *       data = (glm::mat4 *)mapper.data;
 

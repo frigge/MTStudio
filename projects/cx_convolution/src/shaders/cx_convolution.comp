@@ -54,7 +54,13 @@ layout (set = 1, binding = 0, rgba32f) uniform image2D debug;
 #define OUTPUT_FORMAT_HEMISPHERE 0
 #define OUTPUT_FORMAT_PLANE 1
 
+#define MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD 0
+#define MODEL_FRESNEL_KIRCHHOF 1
+#define MODEL_RAYLEIGH_SOMMERFELD 2
+#define MODEL_FRAUENHOFER 3
+
 layout(constant_id = 0) const int output_format = 0;
+layout(constant_id = 1) const int model = 0;
 
 float intersect_plane(Ray r, Plane p)
 {
@@ -98,7 +104,8 @@ vec3 hemisphere_subdiv(in vec2  uv,
 
 vec3 plane_subdiv(in vec2 uv, in ivec2 size, in ivec2 tiling, in vec2 scale)
 {
-	return vec3(uv, filter_settings.receiver_scale) * scale.x;
+	float s = scale.x * filter_settings.receiver_scale;
+	return vec3(uv, 1) * s;
 }
 
 vec4 sample_input(ivec2 coord,
@@ -162,7 +169,9 @@ vec4 sample_input(ivec2 coord,
 
 			// imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
 
-			vec3 holo_to_hemi = pos_on_receiver - vec3(global_sampling_pos * aperture_scale, 0);
+			//is this correct?
+			vec3 point_on_holo = vec3(global_sampling_pos * aperture_scale, 0);
+			vec3 holo_to_hemi = pos_on_receiver - point_on_holo;
 			float d = length(holo_to_hemi);
 			// ? why is this complex? Isn't it just an amplitude hologram?
 			// this is not sampling the hologram, but the wavefront at the hologram plane
@@ -178,17 +187,23 @@ vec4 sample_input(ivec2 coord,
 			    gaussian(float(y) / float(filter_settings.kernel_size) - 0.5f,
 			             0.5f);
 
-			// cx += vec4(cx_mul(initialCx.rg,
-			//                   obj_wavefront_fk(vec3(0, 1, 0),
-			//                                    holo_to_hemi,
-			//                                    vec3(0, 1, 0),
-			//                                    wavelength)),
-			//            0,
-			//            1);
-			cx += vec4(cx_mul(initialCx.rg,
-			                  compute_complex_intensity(wavelength, 0, vec3(0, 0, 1), holo_to_hemi)),
-			           0,
-			           1) * weight;
+			vec2 newCx = vec2(0);
+			if (model == MODEL_FRESNEL_KIRCHHOF) {
+				newCx = vec2(obj_wavefront_fk(
+				    vec3(0, 1, 0), holo_to_hemi, vec3(0, 0, 1), wavelength));
+			} else if (model == MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD) {
+				newCx = compute_complex_intensity(
+				    wavelength, 0, vec3(0, 0, 1), holo_to_hemi);
+			} else if (model == MODEL_RAYLEIGH_SOMMERFELD) {
+				newCx = vec2(obj_wavefront_rs1(
+				    vec3(0, 1, 0), holo_to_hemi, vec3(0, 0, 1), wavelength));
+			} else if (model == MODEL_FRAUENHOFER) {
+				//assumes holo plane is z plane
+				newCx = cx_frauenhofer(
+				    holo_to_hemi, point_on_holo.xy, aperture_scale, wavelength);
+			}
+
+			cx += vec4(cx_mul(initialCx.rg, newCx.rg), 0, 1) * weight;
 		}
 	}
 

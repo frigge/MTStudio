@@ -10,15 +10,13 @@ function(add_glsl_shader filepath)
   if (${CMAKE_GENERATOR} STREQUAL "Ninja")
 	add_custom_command(
 	  OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	  DEPENDS "${filepath}"
+	  DEPENDS ${filepath}
 	  COMMAND 
 	  glslc
-		-MD -MF ${CMAKE_BINARY_DIR}/shaders/${filename}.d
 		-I "${CMAKE_SOURCE_DIR}/src/shaders" 
 		--target-env=${glsl_target_env} 
 		${filepath} 
-		-o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	  DEPFILE "${CMAKE_BINARY_DIR}/shaders/${filename}.d")
+		-o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv)
   else()
 	execute_process(COMMAND glslc ${filepath} -M -I ${CMAKE_SOURCE_DIR}/src/shaders/
 					OUTPUT_VARIABLE dependencies)

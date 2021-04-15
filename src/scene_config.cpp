@@ -190,7 +190,7 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 	auto &child  = scene.objects[childIdx];
 
 	if (child.parentIdx < ~0u) {
-		auto &parent       = scene.objects[child.parentIdx];o
+		auto &parent       = scene.objects[child.parentIdx];
 		auto  localToWorld =
 		    compute_local_to_world_space_trans(app, child.parentIdx) *
 		    scene.transformations[parent.transformationIdx];

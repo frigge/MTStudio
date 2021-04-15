@@ -1,0 +1,14 @@
+[Project]
+	modules = scandolo2018quad
+			  object_loading
+	          shader_watcher
+	          spectral
+	          paintable_aperture
+	          aperture
+	          gui
+	          pipelines;
+	rendergraph = rendergraphs/scandolo2018quad.rg;
+
+
+[Scene]
+[PointLight]
