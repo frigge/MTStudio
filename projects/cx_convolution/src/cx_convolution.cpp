@@ -26,12 +26,22 @@ struct Info
 	glm::ivec2 output_res;
 };
 
+enum OutputFormat {
+	OUTPUT_FORMAT_HEMISPHERE = 0,
+	OUTPUT_FORMAT_PLANE
+};
+
+enum Model {
+	MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD = 0,
+	MODEL_FRESNEL_KIRCHHOF,
+	MODEL_RAYLEIGH_SOMMERFELD,
+	MODEL_FRAUENHOFER
+};
+
 struct HostSettings
 {
-	enum OutputFormat {
-		HEMISPHERE = 0,
-		PLANE
-	} output_format;
+	OutputFormat output_format;
+	Model        model;
 } host_settings;
 
 }  // namespace
@@ -254,13 +264,15 @@ void update(App &               app,
 		ImGui::Unindent();
 
 		auto old_format = host_settings.output_format;
-		ImGui::RadioButton("Output Hemisphere", (int*)&host_settings.output_format, HostSettings::HEMISPHERE);
-		ImGui::RadioButton("Output Plane", (int*)&host_settings.output_format, HostSettings::PLANE);
+		ImGui::RadioButton("Output Hemisphere", (int*)&host_settings.output_format, OUTPUT_FORMAT_HEMISPHERE);
+		ImGui::RadioButton("Output Plane", (int*)&host_settings.output_format, OUTPUT_FORMAT_PLANE);
+
+		ImGui::RadioButton("Fresnel-Kirchhof", (int*)&host_settings.model, MODEL_FRESNEL_KIRCHHOF);
+		ImGui::RadioButton("Rayleigh-Sommerfeld", (int*)&host_settings.model, MODEL_RAYLEIGH_SOMMERFELD);
+		ImGui::RadioButton("Frauenhofer", (int*)&host_settings.model, MODEL_FRAUENHOFER);
 
 		if (old_format != host_settings.output_format) {
 			app.reset = true;
-			//recreate pipeline
-			printf("SWITCH\n");
 			auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
 			renderer.ctx.dev.waitIdle();
 			pNode.create(&graph, &renderer);

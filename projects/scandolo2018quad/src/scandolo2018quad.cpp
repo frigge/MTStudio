@@ -6,8 +6,16 @@
 
 namespace
 {
+struct QuadData
+{
+	glm::vec2 pos;
+	glm::vec2 size;
+	float weight;
+};
 struct
 {
+	glm::vec2 offset0;
+	glm::vec2 offset1;
 } settings;
 }  // namespace
 
@@ -31,6 +39,26 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &apertureImageNode = graph.getImageNode("aperture");
+	uint32_t compute_threads = apertureImageNode.width * apertureImageNode.height;
+	graph.getPipelineNode("aperture_diffraction/pipe").compute_threads =
+	    compute_threads + 64;
+	graph.getPipelineNode("aperture_partitioning/pipe").compute_threads =
+	    compute_threads + 64;
+
+	auto &bufferNode = graph.getBufferNode("quad_locations");
+	bufferNode.size  = compute_threads * sizeof(QuadData) + sizeof(uint32_t);
+	bufferNode.create(&graph, &renderer);
+	{
+		BufferMapper mapper(bufferNode.buffers[0]);
+		*((uint32_t *)mapper.data) = 0;
+	}
+	
+	auto &settingsBuffer = graph.getBufferNode("settings");
+	settingsBuffer.size = sizeof(settings);
+	const char *name = "aperture_partitioning/rp";
+	auto &rpNode      = graph.getRenderPassNode(name);
+	rpNode.customDraw = false;
 }
 
 void update(App &               app,
@@ -39,5 +67,51 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	const char *name = "aperture_partitioning/rp";
+	auto &rpNode      = graph.getRenderPassNode(name);
+	rpNode.enable(graph, renderer, app.commonGPUState.s == 0);
+	static bool initialized = false;
+
+	if (ImGui::Begin("Properties")) {
+		if (ImGui::CollapsingHeader("Scandolo-Settings")) {
+			app.reset |= ImGui::DragFloat2("Offset0", (float*)&settings.offset0);
+			app.reset |= ImGui::DragFloat2("Offset1", (float*)&settings.offset0);
+		}
+	}
+	ImGui::End();
+
+	{
+		auto &bufferNode = graph.getBufferNode("settings");
+		BufferMapper mapper(bufferNode.buffers[0]);
+		std::memcpy(mapper.data, &settings, sizeof(settings));
+	}
+			  
+
+	if (!initialized) {
+		initialized = true;
+		const char *name   = "aperture_partitioning/rp";
+		auto &      rpNode = graph.getRenderPassNode(name);
+		rpNode.customDraw  = false;
+		auto &pass         = renderer.passes[graph.renderPassNodeMap[name]];
+		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+			auto cmd = pass.beginSubCommandBuffer(i);
+			rpNode.preTransitions(&graph, &renderer, i);
+			for (uint32_t pipelineIdx : rpNode.pipelines) {
+				auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
+				auto &pipeline = renderer.computePipelines[pipelineNode.idx];
+				for (uint32_t lvl = 0; lvl < 8; lvl++) {
+					cmd.pushConstants(*pipeline.pipelineLayout,
+					                  vk::ShaderStageFlagBits::eCompute,
+					                  0,
+					                  sizeof(uint32_t),
+					                  &lvl);
+					pipelineNode.execute(
+					    &graph, &renderer, i, cmd, rpNode.width, rpNode.height);
+				}
+			}
+			rpNode.postTransitions(&graph, &renderer, i);
+			cmd.end();
+		}
+	}
 }
 }

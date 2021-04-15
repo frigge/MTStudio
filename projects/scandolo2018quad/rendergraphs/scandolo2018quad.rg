@@ -1,14 +1,10 @@
 
 [Image:aperture]
-	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
 	size                         = 256 256;
-	transfer_destination         = true;
-	transfer_source              = true;
 
 [Image:aperture_partition_tmp]
-	per_swapchain_image          = true;
 	inherit_swapchain_resolution = false;
 	format                       = r32;
 	size                         = 256 256;
@@ -17,20 +13,18 @@
 	levels                       = full;
 
 [Image:diffraction_out]
-	per_swapchain_image          = true;
 	inherit_swapchain_resolution = false;
 	format                       = rgba16;
 	size                         = 256 256;
-	transfer_destination         = true;
 
 [DescriptorSet:output_diffraction]
 	textures = diffraction_out:allgraphics;
 
 [Buffer:quad_locations]
-	per_swapchain_image          = true;
 	hostvisible = true;
-	size = 524288;
-	transfer_destination = true;
+
+[Buffer:settings]
+	hostvisible = true;
 
 [Module:spectral_settings] path = modules/spectral_settings.rg;
 
@@ -38,8 +32,8 @@
 	shaderpath = shaders/aperture_partitioning.comp.spv;
 
 	[DescriptorSet:aperture_partitioning/desc]
-		storageimages  = aperture:compute
-		                 aperture_partition_tmp<0,8>:compute;
+		textures       = aperture:compute;
+		storageimages  = aperture_partition_tmp<0,8>:compute;
 		storagebuffers = quad_locations:compute
 		                 spectral_settings/aperture_settings:compute;
 
@@ -52,23 +46,29 @@
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[Buffer:lights]             hostvisible = true;
+[Buffer:lights] hostvisible = true;
+
+[Image:debug] format = rgba32;
+	size = 256 256;
+
+[DescriptorSet:output_debug]
+	textures = debug:allgraphics;
 
 [Module:aperture_diffraction] path = modules/compute.rg;
-shaderpath = shaders/aperture_evaluation.comp.spv;
+	shaderpath = shaders/aperture_evaluation.comp.spv;
+	dependency = aperture_partitioning/rp;
+
 	[DescriptorSet:aperture_diffraction/desc]
-		storageimages  = diffraction_out:compute;
 		storagebuffers = quad_locations:compute
+		                 lights:compute
 		                 spectral_settings/spectral_lights:compute
 		                 spectral_settings/aperture_settings:compute;
 
-	[RenderPass:aperture_diffraction/rp]
-		dependencies = aperture_partitioning/rp;
+		ubos = settings:compute;
+
+		storageimages  = diffraction_out:compute
+		                 debug:compute;
 
 ######## Imgui output
 [Module:imgui] path = modules/imgui.rg;
-	[RenderPass:imgui/imgui]
-		dependencies = aperture_diffraction/rp;
-
-	[Image:imgui/output]
-		transfer_source = true;
+	final_pass = aperture_diffraction/rp;

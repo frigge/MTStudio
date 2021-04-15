@@ -8,7 +8,7 @@
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0, rgba16f) uniform image2D kinoform;
+layout(binding = 0) uniform sampler2D aperture;
 layout(binding = 1, r32f) uniform image2D partition_levels[MAX_MIP_LEVELS];
 
 
@@ -37,7 +37,7 @@ layout(push_constant) uniform MipTarget {
 };
 
 vec2 toBaseLevel(ivec2 coords, uint mip_lvl) {
-	return vec2(coords * pow(2, mip_lvl));
+	return vec2(coords * (1 << mip_lvl));
 }
 
 // Represents a single operation
@@ -51,13 +51,13 @@ struct Operation {
 };
 
 Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
-	Operation op = Operation(0, 0, {Quad(vec2(0), vec2(0), 0), Quad(vec2(0), vec2(0), 0)});
+	Operation op;
 	int sum = data[0] + data[1] + data[2] + data[3];
 	if(sum == 0) {
 		// Empty area
 		op.value = 0;
 		op.num_quads = 0;
-		return;
+		return op;
 	}
 	else if(sum == 1) {
 		// Single Quad
@@ -67,9 +67,9 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 				op.value = 0;
 				op.num_quads = 1;
 				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
-				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
+				op.quad_data[0].size	= vec2(2 << mip_lvl);
 				op.quad_data[0].weight	= 1;
-				return;
+				return op;
 			}
 		}
 	}
@@ -80,9 +80,9 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 			op.num_quads = 1;
 			// 
 			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(data[0] == 1 ? 0 : 1, 0), mip_lvl);
-			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(1, 2);
+			op.quad_data[0].size	= (2 << mip_lvl) * vec2(1, 2);
 			op.quad_data[0].weight	= 1;
-			return;
+			return op;
 		}
 		// Horizontal split
 		else if(data[0] == data[2]) {
@@ -90,9 +90,9 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 			op.num_quads = 1;
 			// 
 			op.quad_data[0].pos		= toBaseLevel(pos + ivec2(0, data[0] == 1 ? 0 : 1), mip_lvl);
-			op.quad_data[0].size	= vec2(pow(2, mip_lvl)) * vec2(2, 1);
+			op.quad_data[0].size	= (2 << mip_lvl) * vec2(2, 1);
 			op.quad_data[0].weight	= 1;
-			return;
+			return op;
 		}
 		// Diagonal split
 		else /* if(data[0] == data[2]) */ {
@@ -103,7 +103,7 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 					ivec2 delta = ivec2(i / 2, i % 2);
 					op.value = 0;
 					op.quad_data[op.num_quads].pos		= toBaseLevel(pos + delta, mip_lvl);
-					op.quad_data[op.num_quads].size		= vec2(pow(2, mip_lvl));
+					op.quad_data[op.num_quads].size		= vec2(2 << mip_lvl);
 					op.quad_data[op.num_quads].weight	= 1;
 					op.num_quads++;
 				}
@@ -111,7 +111,7 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 		}
 		op.value = 0;
 		op.num_quads = 0;
-		return;
+		return op;
 	}
 	else if(sum == 3) {
 		// Single quad 'missing' - output 1 and spawn a negative quad.
@@ -121,9 +121,9 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 				op.value = 1;
 				op.num_quads = 1;
 				op.quad_data[0].pos		= toBaseLevel(pos + delta, mip_lvl);
-				op.quad_data[0].size	= vec2(pow(2, mip_lvl));
+				op.quad_data[0].size	= vec2(2 << mip_lvl);
 				op.quad_data[0].weight	= -1;
-				return;
+				return op;
 			}
 		}
 	}
@@ -131,7 +131,7 @@ Operation decideOperation(ivec2 pos, uint mip_lvl, int data[4]) {
 		// Filled area - push to next level.
 		op.value = 1;
 		op.num_quads = 0;
-		return;
+		return op;
 	}
 }
 
@@ -156,7 +156,7 @@ void main() {
 	for(int i = 0; i < 4; i++) {
 		ivec2 delta = ivec2(i / 2, i % 2);
 		if(mipLevel == 0)  {
-			samples[i] = imageLoad(kinoform, coord + delta).r <= THRESHOLD ? 1 : 0;
+			samples[i] = texelFetch(aperture, coord + delta, 0).r <= THRESHOLD ? 1 : 0;
 		}
 		else {
 			samples[i] = imageLoad(partition_levels[mipLevel], coord + delta).r >= THRESHOLD ? 1 : 0;
@@ -180,13 +180,16 @@ void main() {
 	}
 
 	if(operation.num_quads > 0) {
-		ivec2 kinoformRes = imageSize(kinoform).xy;
-		uint quadIdx = atomicAdd(size, operation.num_quads);
+		ivec2 res = textureSize(aperture, 0).xy;
+		uint quadIdx = atomicAdd(numQuads, operation.num_quads);
 		for(int i = 0; i < operation.num_quads; i++) {
 			// Transform from pixel coords to physical properties.
-			quad_data[quadIdx + i].size		= (operation.quad_data[i].size / kinoformRes) * vec2(aperture_settings.width, aperture_settings.height);
-			quad_data[quadIdx + i].pos		= (operation.quad_data[i].pos / kinoformRes) + quad_data[quadIdx + i].size * 0.5;
-			quad_data[quadIdx + i].weight	= operation.quad_data[i].weight;
+			quad_data[quadIdx + i].size =
+			    (operation.quad_data[i].size / res) *
+			    vec2(aperture_settings.width, aperture_settings.height);
+			quad_data[quadIdx + i].pos = (operation.quad_data[i].pos / res) +
+			                             quad_data[quadIdx + i].size * 0.5;
+			quad_data[quadIdx + i].weight = operation.quad_data[i].weight;
 		}
 	}
 }
