@@ -1,10 +1,6 @@
 [Project]
 	rendergraph = rendergraphs/vk_fft.rg;
 	modules     = zero_padding
-	              aperture
-	              spectral
-	              paintable_aperture
-	              upscale
 	              fourier_transform
 	              fft_copy_image
 	              fourier_transform_test;

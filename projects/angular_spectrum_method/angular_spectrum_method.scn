@@ -1,5 +1,5 @@
 [Project]
-	rendergraph = rendergraphs/vk_fft.rg;
+	rendergraph = rendergraphs/asm.rg;
 	modules     = zero_padding
 	              aperture
 	              spectral
@@ -7,7 +7,7 @@
 	              upscale
 	              fourier_transform
 	              fft_copy_image
-	              fourier_transform_test;
+	              angular_spectrum_method;
 
 [FourierTransform]
 	tilesize = 1024 1024;

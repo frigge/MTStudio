@@ -77,7 +77,7 @@
 
 [Module:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
-	dependency = upscale/upscale;
+	dependency = copy_out/fft_out/rp;
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
