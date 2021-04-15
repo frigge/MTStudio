@@ -1,5 +1,5 @@
 ######## Common resources
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
@@ -15,7 +15,7 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Module:aperture] path = modules/paintable_aperture.rg;
+[Include:aperture] path = modules/paintable_aperture.rg;
 
 [Image:aperture_cx]
 	size = 512 512;
@@ -32,16 +32,16 @@
 [DescriptorSet:output_aperture_cx_filtered]
 	textures = aperture_cx_filtered:allgraphics;
 
-[Module:init] path = modules/compute.rg;
+[Include:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:init/desc]
 		textures      = aperture/aperture:compute;
 		storageimages = aperture_cx:compute;
 
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Include:spectral_settings] path = modules/spectral_settings.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
     asset = scene_geometry/scene;
 
 	[Pipeline:gbuffer/pipeline]
@@ -52,7 +52,7 @@
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-# [Module:hologram_recording] path = modules/hologram_recording.rg;
+# [Include:hologram_recording] path = modules/hologram_recording.rg;
 # 	scene_module      = scene_geometry;
 # 	common_state      = common_state;
 # 	settings          = waveoptic_settings;
@@ -64,7 +64,7 @@
 # [RenderPass:gbuffer/gbuffer]
 	# pipelines = hologram_recording/gbuffer_wire/pipeline;
 
-[Module:cx_convolution] path = modules/cx_convolution.rg;
+[Include:cx_convolution] path = modules/cx_convolution.rg;
 	size               = 512;
 	cx                 = aperture_cx:compute;
 	cx_filtered        = aperture_cx_filtered<1>;
@@ -74,16 +74,16 @@
 	lights             = lights;
 	common_state       = scene_geometry/common_state;
 
-[Module:aperture_cdf_images] path = modules/cdf_images.rg;
+[Include:aperture_cdf_images] path = modules/cdf_images.rg;
 
-[Module:aperture_pdf] path = modules/compute.rg;
+[Include:aperture_pdf] path = modules/compute.rg;
 	shaderpath  = shaders/sobel.comp.spv;
 
 	[DescriptorSet:aperture_pdf/desc]
 		storageimages = aperture/aperture:compute
 		                aperture_cdf_images/pdf:compute;
 
-[Module:aperture_cdf] path = modules/compute_cdf.rg;
+[Include:aperture_cdf] path = modules/compute_cdf.rg;
 	pdf_image     = aperture_cdf_images/pdf;
 	cdf_image     = aperture_cdf_images/cdf;
 	tmp_cdf_image = aperture_cdf_images/cdf_tmp;
@@ -91,7 +91,7 @@
 	[RenderPass:aperture_cdf/cdf_u/rp]
 		dependencies = aperture_pdf/rp;
 
-[Module:aperture_diffraction] path = modules/compute.rg;
+[Include:aperture_diffraction] path = modules/compute.rg;
 	shaderpath = shaders/aperture_diffraction.comp.spv;
 
 	[RenderPass:aperture_diffraction/rp]
@@ -118,7 +118,7 @@
 		                 aperture_cx_filtered:compute;
 
 ######### Output
-[Module:output] path = modules/accumulation_tonemapping.rg;
+[Include:output] path = modules/accumulation_tonemapping.rg;
     render_after   = aperture_diffraction/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
@@ -127,5 +127,5 @@
 	scene_module   = scene_geometry;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = output/overlay/rp;

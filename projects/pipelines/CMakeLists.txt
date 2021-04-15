@@ -1,3 +1,3 @@
-add_experiment(pipelines
+add_module(pipelines
  src/pipelines.cpp
 )

@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Shader:volume_vert]
 	path = shaders/volume_vert.vert.spv;
@@ -10,7 +10,7 @@
 	format = r8;
 	size = 64 64 64;
 
-[Module:sphere_volume] path = modules/sphere_volume.rg;
+[Include:sphere_volume] path = modules/sphere_volume.rg;
 	[DescriptorSet:sphere_volume/sphere]
 		storageimages = volume:compute;
 	
@@ -33,7 +33,7 @@
 	cleardepth = 1;
 	clearcolor = 0 0 0 0;
 
-[Module:raymarcher] path = modules/raymarcher.rg;
+[Include:raymarcher] path = modules/raymarcher.rg;
 	[DescriptorSet:raymarcher/raymarcher]
 		ubos          = scene_geometry/vp:compute;
 		textures      = volume_visualization:compute;
@@ -42,6 +42,6 @@
 	[RenderPass:raymarcher/raymarcher]
 		dependencies = volume_visualization;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = raymarcher/raymarcher;

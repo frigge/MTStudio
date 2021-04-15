@@ -1,3 +1,3 @@
-add_experiment(viewport_picker
+add_module(viewport_picker
  src/viewport_picker.cpp
 )

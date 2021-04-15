@@ -9,7 +9,7 @@
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
 
-[Module:hologram_reconstruction] path = modules/compute.rg;
+[Include:hologram_reconstruction] path = modules/compute.rg;
 	shaderpath = shaders/hologram_reconstruction.comp.spv;
 
 	[Image:reconstruction_accumulation]
@@ -33,7 +33,7 @@
 						 recon_parameters:compute;
 		storageimages  = reconstruction_accumulation:compute;
 
-[Module:hologram_reconstruction_scaling] path = modules/compute.rg;
+[Include:hologram_reconstruction_scaling] path = modules/compute.rg;
 	shaderpath = shaders/hologram_reconstruction_scaling.comp.spv;
 	dependency = hologram_reconstruction/rp;
 
@@ -54,7 +54,7 @@
 						 recon_parameters:compute;
 		storageimages  = reconstruction:compute;
 
-[Module:cx_to_radiance] path = modules/compute.rg;
+[Include:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
 	dependency = hologram_reconstruction_scaling/rp;
 
@@ -71,7 +71,7 @@
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
 
-[Module:normalize_radiance] path = modules/tx_normalize.rg;
+[Include:normalize_radiance] path = modules/tx_normalize.rg;
 	dependency	 = cx_to_radiance/rp;
 	image_in 	 = radiance;
 	buffer_image = evaluation_buffer;
@@ -89,7 +89,7 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = normalize_radiance/normalize/rp;
 	# final_pass = cx_to_radiance/rp;
 

@@ -1,4 +1,4 @@
-add_experiment(forward_rendering
+add_module(forward_rendering
   src/forward_rendering.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffuse_forward.frag
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/diffuse_forward.vert

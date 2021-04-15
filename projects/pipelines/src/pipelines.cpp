@@ -221,7 +221,7 @@ void init(App &               app,
         auto &initialized = cast<Array<bool>>(experiment.settings[0]);
         initialized.resize(graph.renderPassNodes.size());
         for (int i = 0; i < initialized.size(); ++i) {
-            initialized[i] = graph.renderPassNodes[i].name == "imgui/imgui";
+            initialized[i] = (graph.renderPassNodes[i].name == "imgui/imgui");
         }
     }
 }

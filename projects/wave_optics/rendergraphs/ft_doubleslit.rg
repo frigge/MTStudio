@@ -33,7 +33,7 @@
 	size = 524288;
 	transfer_destination = true;
 
-[Module:aperture_partitioning] path = modules/compute.rg;
+[Include:aperture_partitioning] path = modules/compute.rg;
 	shaderpath = shaders/aperture_partitioning.comp.spv;
 
 	[DescriptorSet:aperture_partitioning/desc]
@@ -57,7 +57,7 @@
 
 [Buffer:aperture_settings] hostvisible = true;
 
-[Module:aperture_diffraction] path = modules/compute.rg;
+[Include:aperture_diffraction] path = modules/compute.rg;
 shaderpath = shaders/aperture_evaluation.comp.spv;
 	[DescriptorSet:aperture_diffraction/desc]
 		storageimages = diffraction_out:compute;
@@ -70,7 +70,7 @@ shaderpath = shaders/aperture_evaluation.comp.spv;
 		dependencies = aperture_partitioning/rp;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = aperture_diffraction/rp;
 

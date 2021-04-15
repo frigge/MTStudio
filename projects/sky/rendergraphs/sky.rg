@@ -1,6 +1,6 @@
-[Module:sky_cdf_images] path = modules/cdf_images.rg;
+[Include:sky_cdf_images] path = modules/cdf_images.rg;
 
-[Module:sky_pdf] path = modules/compute.rg;
+[Include:sky_pdf] path = modules/compute.rg;
 	shaderpath = shaders/compute_pdf.hlsl.spv;
 
 	[Pipeline:sky_pdf/pipe]
@@ -10,7 +10,7 @@
 		storageimages = sky:compute
 		                sky_cdf_images/pdf:compute;
 
-[Module:sky_cdf] path = modules/compute_cdf.rg;
+[Include:sky_cdf] path = modules/compute_cdf.rg;
 	pdf_image     = sky_cdf_images/pdf;
 	cdf_image     = sky_cdf_images/cdf;
 	tmp_cdf_image = sky_cdf_images/cdf_tmp;
@@ -21,7 +21,7 @@
 ######### Output
 ## averages input_radiance in a separate image ,applies a local
 ## tonemapping to it and adds an overlay (for selection highlighting).
-[Module:output] path = modules/accumulation_tonemapping.rg;
+[Include:output] path = modules/accumulation_tonemapping.rg;
     render_after   = aperture_diffraction/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
@@ -31,5 +31,5 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = output/overlay/rp;

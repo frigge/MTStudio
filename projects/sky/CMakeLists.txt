@@ -1,3 +1,3 @@
-add_experiment(sky
+add_module(sky
  src/sky.cpp
 )

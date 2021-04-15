@@ -1,3 +1,3 @@
-add_experiment(hello_world
+add_module(hello_world
  src/hello_world.cpp
 )
