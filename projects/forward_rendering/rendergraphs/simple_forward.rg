@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Shader:vert] path = shaders/forward.vert.spv;
 [Shader:frag] path = shaders/forward.frag.spv;
@@ -25,6 +25,6 @@
 	cleardepth = 1;
 	outputs    = imgui/output;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = forward;

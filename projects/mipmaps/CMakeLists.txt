@@ -1,1 +1,1 @@
-add_experiment(mipmaps src/mipmaps.cpp)
+add_module(mipmaps src/mipmaps.cpp)

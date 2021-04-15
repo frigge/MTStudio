@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Shader:vert] path = shaders/forward.vert.spv;
 [Shader:frag] path = shaders/forward.frag.spv;
@@ -27,5 +27,5 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = forward;

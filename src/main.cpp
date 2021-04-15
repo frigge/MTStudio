@@ -271,6 +271,8 @@ int main(int argc, char **argv)
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(
 			    sceneConfig.rendergraph_file, rendergraph_searchpaths);
+            resizeHandlerTmp.renderer = &renderer;
+            resizeHandlerTmp.graph = &graph;
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");

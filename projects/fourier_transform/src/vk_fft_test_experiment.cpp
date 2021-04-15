@@ -249,8 +249,16 @@ void aperture_image_gui(App &               app,
 		    inverse;
 
 		RenderGraph::create_layout_transitions(graph, graph.queues[0]);
-		graph.fillCommandBuffers(&renderer);
-
+        // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks
+        //graph.fillCommandBuffers(&renderer);
+        // TODO This might not be safe to use!!
+        { // Mark all RenderPasses as uninitialized.
+            for(uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+                for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                    renderer.passes[rpIdx].commandBuffers[i].reset();
+                }
+            }
+        }
 		app.reset = true;
 	}
 }
@@ -332,9 +340,19 @@ void update(App &               app,
 		// record, so just re record everything. For each image that is
 		// used in this renderpass the set of transitions in the previous
 		// and next renderpass have potentially changed
-		for (auto &node : graph.renderPassNodes) {
-			node.fillCommandBuffer(&graph, &renderer, idx);
-		}
+
+		// TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+        //for (auto &node : graph.renderPassNodes) {
+		//	node.fillCommandBuffer(&graph, &renderer, idx);
+		//}
+        // TODO This might not be safe to use!!
+        { // Mark all RenderPasses as uninitialized.
+            for(uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+                for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                    renderer.passes[rpIdx].commandBuffers[i].reset();
+                }
+            }
+        }
 	}
 }
 }

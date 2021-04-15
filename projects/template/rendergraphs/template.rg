@@ -1,7 +1,7 @@
 ######### Output
 ## averages input_radiance in a separate image ,applies a local
 ## tonemapping to it and adds an overlay (for selection highlighting).
-[Module:output] path = modules/accumulation_tonemapping.rg;
+[Include:output] path = modules/accumulation_tonemapping.rg;
     render_after   = aperture_diffraction/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
@@ -11,5 +11,5 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = output/overlay/rp;

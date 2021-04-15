@@ -3,8 +3,10 @@
 	modules     = object_loading
 	              deferred_rendering
 				  light_ui
+				  gui
 	              raytracing #no actual raytracing, just for the search paths to the rt_rays image module, so that we can reuse the normal deferred_rendering
-				  multi_viewport;
+				  multi_viewport
+				  pipelines;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;

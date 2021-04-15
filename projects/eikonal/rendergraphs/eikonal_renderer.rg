@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Shader:volume_vert]
 	path = shaders/volume_vert.vert.spv;
@@ -27,13 +27,13 @@
 	format = r32;
 	size = 128 128 128;
 
-[Module:sphere_volume] path = modules/compute.rg;
+[Include:sphere_volume] path = modules/compute.rg;
 	shaderpath = shaders/sphere_volume.comp.spv;
 
 	[DescriptorSet:sphere_volume/desc]
 		storageimages = volume:compute;
 
-[Module:wavefront_vis] path = modules/wavefront_vis.rg;
+[Include:wavefront_vis] path = modules/wavefront_vis.rg;
 	[DescriptorSet:wavefront_vis/init]
 		ubos = imgui/settings:compute light_view:compute;
 
@@ -80,7 +80,7 @@
 [Shader:eikonal_camera]
 	path = shaders/eikonal_camera.comp.spv;
 
-[Module:raymarcher] path = modules/raymarcher.rg;
+[Include:raymarcher] path = modules/raymarcher.rg;
 	[DescriptorSet:raymarcher/raymarcher]
 		ubos          = scene_geometry/vp:compute;
 		textures      = volume_visualization:compute
@@ -96,7 +96,7 @@
 
 [Buffer:light_view]
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	[RenderPass:imgui/imgui]
 		dependencies = raymarcher/raymarcher;
 		# dependencies = volume_visualization;

@@ -344,7 +344,6 @@ void common_properties_gui(App &               app,
 }
 
 
-//@EXERCISE_FN 04
 void common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
                          Renderer &          renderer)

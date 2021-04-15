@@ -1,4 +1,4 @@
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Include:spectral_settings] path = modules/spectral_settings.rg;
 
 [Image:aperture_cx]
 	size   = 2048 2048;
@@ -10,13 +10,13 @@
 	levels = 2;
 	format = rg16;
 
-[Module:aperture] path = modules/paintable_aperture.rg;
+[Include:aperture] path = modules/paintable_aperture.rg;
 	[Image:aperture/aperture]
 		size            = 2048 2048;
 		format          = r32;
 		transfer_source = true;
 
-[Module:aperture_to_cx] path = modules/compute.rg;
+[Include:aperture_to_cx] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:aperture_to_cx/desc]
@@ -36,7 +36,7 @@
 
 [Buffer:common_state] hostvisible = true;
 
-[Module:cx_convolution] path = modules/cx_convolution.rg;
+[Include:cx_convolution] path = modules/cx_convolution.rg;
 	dependency         = aperture_to_cx/rp;
 	size               = 2048;
 	cx                 = aperture_cx;
@@ -67,7 +67,7 @@
 [DescriptorSet:output_radiance]
 	textures = radiance:allgraphics;
 
-[Module:cx_to_radiance] path = modules/cx_to_radiance.rg;
+[Include:cx_to_radiance] path = modules/cx_to_radiance.rg;
 	# dependency = cx_convolution/upsample/rp;
 	dependency = cx_convolution/kernel/rp;
 	cx         = aperture_cx_filtered:compute;
@@ -79,14 +79,14 @@
 	format                       = rgba32;
 	transfer_source              = true;
 
-[Module:accumulation] path = modules/xma.rg;
+[Include:accumulation] path = modules/xma.rg;
 	dependency = cx_to_radiance/compute_module/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = common_state:compute;
 		storageimages = radiance:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
@@ -94,7 +94,7 @@
 		storageimages = imgui/output:compute;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = tonemapping/compute/rp;
 
 	[Image:imgui/output]

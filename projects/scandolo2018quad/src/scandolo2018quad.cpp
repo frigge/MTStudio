@@ -58,7 +58,6 @@ void init(App &               app,
 	settingsBuffer.size = sizeof(settings);
 	const char *name = "aperture_partitioning/rp";
 	auto &rpNode      = graph.getRenderPassNode(name);
-	rpNode.customDraw = false;
 }
 
 void update(App &               app,
@@ -91,7 +90,6 @@ void update(App &               app,
 		initialized = true;
 		const char *name   = "aperture_partitioning/rp";
 		auto &      rpNode = graph.getRenderPassNode(name);
-		rpNode.customDraw  = false;
 		auto &pass         = renderer.passes[graph.renderPassNodeMap[name]];
 		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 			auto cmd = pass.beginSubCommandBuffer(i);
@@ -105,8 +103,32 @@ void update(App &               app,
 					                  0,
 					                  sizeof(uint32_t),
 					                  &lvl);
-					pipelineNode.execute(
-					    &graph, &renderer, i, cmd, rpNode.width, rpNode.height);
+                    pipeline.bind(cmd);
+
+                    // Bind the descriptor sets
+                    pipelineNode.bindDescriptorSets(&graph, &renderer, i, cmd);
+
+                    // Dispatch the determined number of threads
+                    cmd.dispatch(pipelineNode.compute_threads / 64, 1, 1);
+
+                    for (uint32_t descriptorIdx : pipelineNode.descriptorSets) {
+                        auto &descNode = graph.descriptorSetNodes[descriptorIdx];
+                        for (const auto &descriptor : descNode.descriptors) {
+                            if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
+                                auto &bufferNode = graph.bufferNodes[descriptor.idx];
+                                assert(!bufferNode.buffers.empty());
+                                cmd.pipelineBarrier(
+                                        vk::PipelineStageFlagBits::eBottomOfPipe,
+                                        vk::PipelineStageFlagBits::eTopOfPipe,
+                                        {},
+                                        {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+                                                           vk::AccessFlagBits::eMemoryRead |
+                                                           vk::AccessFlagBits::eMemoryWrite)},
+                                        {},
+                                        {});
+                            }
+                        }
+                    }
 				}
 			}
 			rpNode.postTransitions(&graph, &renderer, i);

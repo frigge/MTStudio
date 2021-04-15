@@ -1,2 +1,2 @@
-add_experiment(paintable_aperture
+add_module(paintable_aperture
   src/paintable_aperture.cpp)

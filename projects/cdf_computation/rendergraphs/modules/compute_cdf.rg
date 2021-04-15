@@ -1,4 +1,4 @@
-[Module:cdf_u] path = compute.rg;
+[Include:cdf_u] path = compute.rg;
 	shaderpath = shaders/compute_cdf_u.comp.spv;
 	dependency = $dependency;
 
@@ -10,7 +10,7 @@
 		pushconstants = 4:compute; #invocation 32bit int
 		shaders       = cdf_u/shader:compute:main;
 
-[Module:cdf_v] path = compute.rg;
+[Include:cdf_v] path = compute.rg;
 	shaderpath = shaders/compute_cdf_v.comp.spv;
 	dependency = cdf_u/rp;
 

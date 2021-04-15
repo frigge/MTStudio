@@ -1,6 +1,6 @@
- [Project]
+[Project]
 	rendergraph = rendergraphs/simple_deferred.rg;
-	modules     = object_loading deferred_rendering light_ui;
+	modules     = object_loading deferred_rendering light_ui gui pipelines;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;

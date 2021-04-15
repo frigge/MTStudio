@@ -1,3 +1,3 @@
-add_experiment(imgui_plot
+add_module(imgui_plot
   src/imgui_plot.cpp
 )
