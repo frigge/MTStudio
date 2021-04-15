@@ -249,9 +249,16 @@ void aperture_image_gui(App &               app,
 		    inverse;
 
 		RenderGraph::create_layout_transitions(graph, graph.queues[0]);
-        // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
+        // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks
         //graph.fillCommandBuffers(&renderer);
-
+        // TODO This might not be safe to use!!
+        { // Mark the RenderPass as uninitialized.
+            auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
+            auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
+            for(bool & i : initialized) {
+                i = false;
+            }
+        }
 		app.reset = true;
 	}
 }
@@ -338,6 +345,14 @@ void update(App &               app,
         //for (auto &node : graph.renderPassNodes) {
 		//	node.fillCommandBuffer(&graph, &renderer, idx);
 		//}
+        // TODO This might not be safe to use!!
+        { // Mark the RenderPass as uninitialized.
+            auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
+            auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
+            for(bool & i : initialized) {
+                i = false;
+            }
+        }
 	}
 }
 }

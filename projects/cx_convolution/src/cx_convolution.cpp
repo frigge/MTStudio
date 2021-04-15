@@ -265,11 +265,11 @@ void update(App &               app,
 			renderer.ctx.dev.waitIdle();
 			pNode.create(&graph, &renderer);
 
-            // TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
-            //auto &rpNode = graph.getRenderPassNode("cx_convolution/kernel/rp");
-			//for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			//	rpNode.fillCommandBuffer(&graph, &renderer, i);
-			//}
+            { // Mark the RenderPass as uninitialized.
+                auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
+                auto &initialized = cast<Array<bool>>(pipelinesModule.settings[0]);
+                initialized[graph.renderPassNodeMap["cx_convolution/kernel/rp"]] = false;
+            }
 		}
 	}
 

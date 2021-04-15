@@ -247,6 +247,9 @@ void update(App &               app,
     for (uint32_t rpIdx = 0; rpIdx < initialized.size(); ++rpIdx) {
         if (!initialized[rpIdx]) {
             initialized[rpIdx] = true;
+            // Sanity check to prevent
+            if(graph.renderPassNodes[rpIdx].name == "imgui/imgui") continue;
+
             auto &rpNode = graph.renderPassNodes[rpIdx];
             //printf("[pipelines] Initializing '%s' using default method.\n", rpNode.name.begin());
             renderer.ctx.dev.waitIdle();

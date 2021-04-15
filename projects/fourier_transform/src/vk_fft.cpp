@@ -103,6 +103,11 @@ void init_fft(App &               app,
 		if (size != ioBufferNode.size) {
 			ioBufferNode.size = size;
 			ioBufferNode.recreate(graph, renderer);
+            { // Mark the RenderPass as uninitialized.
+                auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
+                auto &initialized = cast<Array<bool>>(experiment.settings[0]);
+                initialized[ioBufferIdx] = false;
+            }
 		}
 	} else {
 		appIdx = fft_applications.size();

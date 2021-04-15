@@ -384,12 +384,11 @@ void update(App &               app,
 					// graph.getRenderPassNode("deferred_compute/rp")
 					//     .fillCommandBuffer(&graph, &renderer, i);
 
-					// TODO With the removal of RenderPassNode::defaultDraw, this vanishes/breaks.
-                    //graph
-					//    .getRenderPassNode((host_settings.gbuffer_path +
-					//                        "/viewport_generation/rp")
-					//                           .build())
-					//    .fillCommandBuffer(&graph, &renderer, i);
+                    { // Mark the RenderPass as uninitialized.
+                        auto &pipelinesModule = app.experiments[app.experimentMap["pipelines"]];
+                        auto &rpInitialized = cast<Array<bool>>(pipelinesModule.settings[0]);
+                        rpInitialized[graph.renderPassNodeMap[(host_settings.gbuffer_path + "/viewport_generation/rp").build()]] = false;
+                    }
 				}
 			}
 		}
