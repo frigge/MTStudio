@@ -130,7 +130,7 @@ void add_point_light(App &               app,
 			BufferMapper mapper(
 			                    lightBufferNode.buffers[0]);
 			PointLight * data = (PointLight *)mapper.data;
-			trans             = glm::translate(glm::mat4(1), data->pos.xyz());
+			trans             = glm::translate(glm::mat4(1), light.pos.xyz());
 			data[app.commonGPUState.numLights] = light;
 
 			add_object(scene,
