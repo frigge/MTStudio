@@ -32,7 +32,7 @@
 
 
 # Generates a set of viewports from the one in common_state
-[Module:viewport_generation] path = modules/compute.rg;
+[Include:viewport_generation] path = modules/compute.rg;
     shaderpath = shaders/viewport_generation.comp.spv;
 
 	[Pipeline:viewport_generation/pipe]

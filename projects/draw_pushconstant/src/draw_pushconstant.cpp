@@ -31,15 +31,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	for (auto &rpNode : graph.renderPassNodes) {
-		for (auto &pipelineIdx : rpNode.pipelines) {
-			auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
-			if (pipelineNode.type == RenderGraph::PipelineType::Graphics) {
-				rpNode.customDraw = true;
-				break;
-			}
-		}
-	}
 }
 
 void update(App &               app,

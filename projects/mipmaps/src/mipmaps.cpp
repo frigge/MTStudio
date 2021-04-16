@@ -45,12 +45,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("mipmap")) {
-			rpNode.customDraw = true;
-		}
-	}
 	graph_ = &graph;
 }
 

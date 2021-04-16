@@ -1,4 +1,4 @@
-[Module:update] path = compute.rg;
+[Include:update] path = compute.rg;
 	dependency = $dependency;
 	shaderpath = shaders/ias_update.comp.spv;
 
@@ -9,16 +9,16 @@
 	[RenderPass:update/rp]
 		enabled = false;
 
-[Module:cdf_images] path = cdf_images.rg;
+[Include:cdf_images] path = cdf_images.rg;
 	[Image:cdf_images/pdf]
 		size = $size $size;
 
-# [Module:wavefront_pdf] path = cx_to_radiance.rg;
+# [Include:wavefront_pdf] path = cx_to_radiance.rg;
 # 	dependency = init/rp update/rp;
 # 	cx         = $cx;
 # 	radiance   = cdf_images/pdf:compute;
 
-[Module:sobel] path = compute.rg;
+[Include:sobel] path = compute.rg;
 	# dependency = $dependency update/rp;
 	shaderpath  = shaders/sobel.comp.spv;
 
@@ -29,7 +29,7 @@
 		storageimages = aperture/aperture:compute
 		                cx_convolution/cdf_images/pdf:compute;
 
-[Module:cdf_computation] path = compute_cdf.rg;
+[Include:cdf_computation] path = compute_cdf.rg;
 	# dependency     = wavefront_pdf/compute_module/rp;
 	dependency     = sobel/rp;
 	pdf_image      = cdf_images/pdf;
@@ -38,11 +38,11 @@
 
 [Buffer:kernel_settings]
 
-[Module:mipmaps] path = modules/mipmaps.rg;
+[Include:mipmaps] path = modules/mipmaps.rg;
 	dependency = $dependency;
 	image      = $cx;
 
-[Module:kernel] path = compute.rg;
+[Include:kernel] path = compute.rg;
 	shaderpath = shaders/cx_convolution.comp.spv;
 	# dependency = cdf_computation/cdf_v/rp;
 	# dependency = $dependency;
@@ -62,7 +62,7 @@
 		                 $spectral_lights:compute
 		                 $settings:compute;
 
-# [Module:upsample] path = compute.rg;
+# [Include:upsample] path = compute.rg;
 # 	dependency = kernel/rp;
 # 	shaderpath = shaders/upsample.comp.spv;
 

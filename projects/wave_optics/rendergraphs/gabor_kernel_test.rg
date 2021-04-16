@@ -10,7 +10,7 @@
 	format = rg32;
 
 [Buffer:perlin_settings]
-[Module:heightfield_generator] path = modules/compute.rg;
+[Include:heightfield_generator] path = modules/compute.rg;
 	shaderpath = shaders/perlin_noise.comp.spv;
 
 	[DescriptorSet:heightfield_generator/desc]
@@ -19,7 +19,7 @@
 
 [Buffer:gabor_settings]
 
-[Module:gabor_kernel_test] path = modules/compute.rg;
+[Include:gabor_kernel_test] path = modules/compute.rg;
 	shaderpath = shaders/gabor_kernel_test.comp.spv;
 	dependency = heightfield_generator/rp;
 
@@ -28,5 +28,5 @@
 		storageimages = heightfield:compute heightfield_cx:compute imgui/output:compute;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = gabor_kernel_test/rp;

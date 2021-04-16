@@ -1,1 +1,1 @@
-add_experiment(upscale src/upscale.cpp)
+add_module(upscale src/upscale.cpp)

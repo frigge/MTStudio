@@ -35,9 +35,9 @@ Experiment::Experiment(const String &name_) :
 	#endif
 
 	#ifdef DEBUG
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
 	#else
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
 	#endif
 #else
 	const char *lib_pref = "lib";
@@ -54,14 +54,13 @@ Experiment::Experiment(const String &name_) :
 	builder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
 	builder.add(lib_pref);
 	builder.add(name);
-	if (!name.contains("_experiment")) builder.add("_experiment");
 	builder.add(lib_ext);
 
 	filename = builder.build();
 
 	try_load();
 	if (!handle) {
-		fprintf(stderr, "ERROR: could not load experiment\n");
+		fprintf(stderr, "ERROR: could not load module\n");
  		assert(false);
 		exit(EXIT_FAILURE);
 	}

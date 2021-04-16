@@ -3,7 +3,7 @@
 	format               = r32;
 	transfer_destination = true;
 
-[Module:fft_images] path = modules/fft_images.rg;
+[Include:fft_images] path = modules/fft_images.rg;
 	width  = 1024;
 	height = 1024;
 
@@ -20,14 +20,14 @@
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[Module:init] path = modules/compute.rg;
+[Include:init] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:init/desc]
 		textures      = aperture:compute;
 		storageimages = fft_images/in<0>:compute;
 
-[Module:update] path = modules/compute.rg;
+[Include:update] path = modules/compute.rg;
 	shaderpath = shaders/ias_update.comp.spv;
 
 	[DescriptorSet:update/desc]
@@ -46,12 +46,12 @@
 
 [DescriptorSet:output_tmp] textures = tmp:allgraphics;
 
-[Module:zero_padding] path = modules/zero_padding.rg;
+[Include:zero_padding] path = modules/zero_padding.rg;
 	dependency = init/rp update/rp;
 	in_image   = fft_images/in;
 	out_image  = tmp;
 
-[Module:copy_in] path = modules/fft_copy_image_to_buffer.rg;
+[Include:copy_in] path = modules/fft_copy_image_to_buffer.rg;
 	fft_input  = tmp;
 	io_buffer  = io_buffer;
 	dependency = zero_padding/zero_pad;
@@ -59,23 +59,23 @@
 	# dependency = init/rp update/rp;
 	settings   = fft_copy_settings;
 
-[Module:fft_test] path = modules/fft_computation.rg;
+[Include:fft_test] path = modules/fft_computation.rg;
 	dependency = copy_in/fft_in/rp;
 	io_buffer  = io_buffer;
 	image      = fft_images/in;
 
-[Module:ifft_test] path = modules/ifft_computation.rg;
+[Include:ifft_test] path = modules/ifft_computation.rg;
 	io_buffer  = io_buffer;
 	image      = tmp;
 	dependency = fft_test/fft_pass;
 
-[Module:copy_out] path = modules/fft_copy_image_from_buffer.rg;
+[Include:copy_out] path = modules/fft_copy_image_from_buffer.rg;
 	fft_output = tmp;
 	io_buffer  = io_buffer;
 	dependency = ifft_test/fft_pass;
 	settings   = fft_copy_settings;
 
-[Module:cx_to_radiance] path = modules/compute.rg;
+[Include:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
 	dependency = copy_out/fft_out/rp;
 
@@ -86,6 +86,6 @@
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = cx_to_radiance/rp;
 

@@ -1,12 +1,12 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Image:raw_image] format = rgba32;
 
 [Image:accumulation] format = rgba32;
 
-[Module:rays] path = modules/rt_rays.rg;
+[Include:rays] path = modules/rt_rays.rg;
 
-[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
+[Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
     asset = scene_geometry/scene;
 	rays  = rays;
 
@@ -18,9 +18,9 @@
       	                 scene_geometry/transformations:allgraphics;
 
 [Buffer:lights] hostvisible = true;
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -38,14 +38,14 @@
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 
-[Module:accumulation] path = modules/xma.rg;
+[Include:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
@@ -58,7 +58,7 @@
 [DescriptorSet:output_lf]
 	textures = lf_output:allgraphics;
 
-[Module:to_lightfield] path = modules/compute.rg;
+[Include:to_lightfield] path = modules/compute.rg;
 	shaderpath = shaders/to_lightfield.comp.spv;
 	dependency = tonemapping/compute/rp;
 
@@ -70,7 +70,7 @@
 		storageimages  = lf_output:compute;
 		storagebuffers = gbuffer/viewports:compute;
 
-[Module:overlay] path = modules/compute.rg;
+[Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	# dependency = tonemapping/compute/rp;
 	dependency = to_lightfield/rp;
@@ -83,7 +83,7 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = overlay/rp;
 
 	[Image:imgui/output]

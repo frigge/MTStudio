@@ -1,8 +1,8 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Module:hologram] path = modules/hologram2.rg;
+[Include:hologram] path = modules/hologram2.rg;
 	scene_geometry       = scene_geometry;
 	common_state         = common_state;
 	spectral_settings    = spectral_settings;
@@ -12,7 +12,7 @@
 	[Buffer:lights]       hostvisible = true;
 	[Buffer:common_state] hostvisible = true;
 
-	[Module:spectral_settings] path = modules/spectral_settings.rg;
+	[Include:spectral_settings] path = modules/spectral_settings.rg;
 
 	[Image:speckle_accumulation]
 		per_swapchain_image          = false;
@@ -24,7 +24,7 @@
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
 
-[Module:cx_to_radiance] path = modules/compute.rg;
+[Include:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
 	dependency = hologram/speckle/rp;
 
@@ -43,7 +43,7 @@
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
 
-[Module:tonemapping] path = compute.rg;
+[Include:tonemapping] path = compute.rg;
 	shaderpath = shaders/tonemapping.comp.spv;
 	dependency = cx_to_radiance/rp;
 
@@ -54,7 +54,7 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = tonemapping/rp;
 
 	[Image:imgui/output]

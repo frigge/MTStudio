@@ -1,4 +1,4 @@
-add_experiment(multi_viewport
+add_module(multi_viewport
  src/multi_viewport.cpp
 
         ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/multi_viewport_gbuffer.frag

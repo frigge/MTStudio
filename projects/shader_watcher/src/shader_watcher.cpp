@@ -58,7 +58,9 @@ void update(App &               app,
 		}
 	}
 
-	for (auto &rpNode : graph.renderPassNodes) {
+	for (uint32_t rpNodeIdx = 0; rpNodeIdx < graph.renderPassNodes.size(); ++rpNodeIdx) {
+        auto &rpNode = graph.renderPassNodes[rpNodeIdx];
+        auto &pass = renderer.passes[rpNodeIdx];
 		for (auto pNodeIdx : rpNode.pipelines) {
 			auto &pNode = graph.pipelineNodes[pNodeIdx];
 			for (auto &shaderInfo : pNode.shaders) {
@@ -75,9 +77,9 @@ void update(App &               app,
 					shaderNode.init(&renderer);
 					pNode.create(&graph, &renderer);
 
-					for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-						rpNode.fillCommandBuffer(&graph, &renderer, i);
-					}
+                    for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                        pass.commandBuffers[i].reset();
+                    }
 				}
 			}
 		}

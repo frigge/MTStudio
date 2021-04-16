@@ -1,6 +1,6 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 	[Pipeline:gbuffer/pipe]
         descriptorsets = scene_geometry/common_state gbuffer/desc;
@@ -11,7 +11,7 @@
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:heights] hostvisible = true;
 
@@ -44,11 +44,11 @@
 [DescriptorSet:aperture]
 	textures = aperture:allgraphics;
 
-[Module:compute_turbulence] path = modules/compute.rg;
+[Include:compute_turbulence] path = modules/compute.rg;
 	shaderpath = shaders/sine.comp.spv;
 	[DescriptorSet:compute_turbulence/desc] storageimages = aperture:compute;
 
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/surface_diffraction_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -69,18 +69,18 @@
 		                 lights:compute
 						 spectral_lights:compute;
 
-[Module:accumulation] path = modules/accumulation.rg;
+[Include:accumulation] path = modules/accumulation.rg;
 	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = tonemapping/compute/rp;

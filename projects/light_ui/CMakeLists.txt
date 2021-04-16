@@ -1,3 +1,3 @@
-add_experiment(light_ui
+add_module(light_ui
  src/light_ui.cpp
 )

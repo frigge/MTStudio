@@ -1,7 +1,7 @@
 include(add_glsl_shader)
 
-function(add_experiment name)
-  set(target_name ${name}_experiment)
+function(add_module name)
+  set(target_name ${name})
   foreach(source_file ${ARGN})
 	get_filename_component(ext ${source_file} EXT)
 	if (${ext} STREQUAL ".cpp")

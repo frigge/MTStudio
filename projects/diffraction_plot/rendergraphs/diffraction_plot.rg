@@ -1,4 +1,4 @@
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Include:spectral_settings] path = modules/spectral_settings.rg;
 
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;

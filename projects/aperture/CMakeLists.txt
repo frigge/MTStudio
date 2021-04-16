@@ -1,1 +1,1 @@
-add_experiment(aperture src/aperture.cpp)
+add_module(aperture src/aperture.cpp)

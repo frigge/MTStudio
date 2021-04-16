@@ -21,7 +21,6 @@ layout (set = 1, binding = 1) buffer Transformation {
 	mat4 trans[];
 };
 
-//@EXERCISE_FN 04
 void main()
 {
 	outDrawID   = gl_DrawIDARB;

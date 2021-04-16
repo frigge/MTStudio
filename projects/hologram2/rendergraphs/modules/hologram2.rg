@@ -1,5 +1,5 @@
-[Module:rays]    path = modules/rt_rays.rg;
-[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
+[Include:rays]    path = modules/rt_rays.rg;
+[Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
 	rays  = rays;
 
@@ -14,11 +14,11 @@
 	[Image:gbuffer/normal]    format = rgba32;
 	[Image:gbuffer/position]  format = rgba32;
 
-[Module:cdf_images] path = modules/cdf_images.rg;
+[Include:cdf_images] path = modules/cdf_images.rg;
 	[Image:cdf_images/pdf]
 		size = 1024 1024;
 
-[Module:compute_pdf] path = modules/compute.rg;
+[Include:compute_pdf] path = modules/compute.rg;
 	shaderpath = shaders/pdf_from_visible_geometry.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -26,7 +26,7 @@
 		storageimages = gbuffer/normal:compute
 		                cdf_images/pdf:compute;
 
-[Module:cdf_computation] path = modules/compute_cdf.rg;
+[Include:cdf_computation] path = modules/compute_cdf.rg;
 	dependency    = compute_pdf/rp;
 	pdf_image     = cdf_images/pdf;
 	tmp_cdf_image = cdf_images/cdf_tmp;
@@ -38,7 +38,7 @@
 [DescriptorSet:output_debug]
 	textures = debug:allgraphics;
 
-[Module:speckle] path = modules/compute.rg;
+[Include:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation2.comp.spv;
 	dependency = cdf_computation/cdf_v/rp;
 

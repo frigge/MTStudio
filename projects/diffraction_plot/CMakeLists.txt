@@ -1,2 +1,2 @@
-add_experiment(diffraction_plot
+add_module(diffraction_plot
  src/diffraction_plot.cpp)
