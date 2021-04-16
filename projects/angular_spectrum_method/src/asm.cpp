@@ -71,8 +71,9 @@ void update(App &               app,
 		// record, so just re record everything. For each image that is
 		// used in this renderpass the set of transitions in the previous
 		// and next renderpass have potentially changed
-		for (auto &node : graph.renderPassNodes) {
-			node.fillCommandBuffer(&graph, &renderer, idx);
+		for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+			auto &pass = renderer.passes[i];
+			pass.commandBuffers[idx].reset();
 		}
 	}
 }
