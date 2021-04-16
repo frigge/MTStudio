@@ -1,0 +1,13 @@
+[Project]
+	rendergraph = rendergraphs/asm.rg;
+	modules     = zero_padding
+	              aperture
+	              spectral
+	              paintable_aperture
+	              upscale
+	              fourier_transform
+	              fft_copy_image
+	              angular_spectrum_method;
+
+[FourierTransform]
+	tilesize = 1024 1024;

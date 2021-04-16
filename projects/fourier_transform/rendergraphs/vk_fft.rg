@@ -8,7 +8,6 @@
 	height = 1024;
 
 	[Image:fft_images/in]
-		# levels               = all;
 		transfer_destination = true;
 		transfer_source      = true;
 
@@ -40,10 +39,6 @@
 
 [Buffer:fft_copy_settings]
 
-# [Include:mip] path = modules/mipmaps.rg;
-# 	image      = fft_images/in;
-# 	dependency = init/rp update/rp;
-
 [Image:tmp]
 	size                 = 1024 1024;
 	format               = rg32;
@@ -69,51 +64,24 @@
 	io_buffer  = io_buffer;
 	image      = fft_images/in;
 
-[Include:lowpass] path = modules/compute.rg;
-	shaderpath = shaders/f_lowpass.comp.spv;
-	dependency = fft_test/fft_pass;
-
-	[DescriptorSet:lowpass/desc]
-		storagebuffers = io_buffer:compute;
-		ubos           = settings:compute;
-
-[Include:propagation] path = modules/compute.rg;
-	shaderpath = shaders/f_propagation.comp.spv;
-	dependency = lowpass/rp;
-
-	[DescriptorSet:propagation/desc]
-		storagebuffers = io_buffer:compute;
-		ubos           = settings:compute;
-
 [Include:ifft_test] path = modules/ifft_computation.rg;
 	io_buffer  = io_buffer;
 	image      = tmp;
-	# dependency = lowpass/rp;
-	dependency = propagation/rp;
-	# dependency = fft_test/fft_pass;
+	dependency = fft_test/fft_pass;
 
 [Include:copy_out] path = modules/fft_copy_image_from_buffer.rg;
 	fft_output = tmp;
 	io_buffer  = io_buffer;
 	dependency = ifft_test/fft_pass;
-	# dependency = copy_in/fft_in/rp;
 	settings   = fft_copy_settings;
-
-[Include:upscale] path = modules/upscale.rg;
-	dependency   = copy_out/fft_out/rp;
-	input_image  = tmp;
-	output_image = fft_images/out;
-
-[Buffer:radiance_settings]
 
 [Include:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
-	dependency = upscale/upscale;
+	dependency = copy_out/fft_out/rp;
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = fft_images/out:compute;
 		storageimages = imgui/output:compute;
-		ubos          = radiance_settings:compute;
 
 [DescriptorSet:output_fft_out]
 	textures = fft_images/out:allgraphics;

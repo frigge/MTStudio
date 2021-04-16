@@ -41,14 +41,17 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Lights")) {
-	    ImGui::LabelText("Max Lights", "%i", MAX_LIGHTS);
-	    ImGui::LabelText("Active Lights", "%i", app.commonGPUState.numLights);
-	    ImGuiButtonFlags_ allowAdding = app.commonGPUState.numLights < MAX_LIGHTS ? ImGuiButtonFlags_None : ImGuiButtonFlags_Disabled;
-        if (ImGui::ButtonEx("Add Light", ImVec2(0), allowAdding)) {
-            add_point_light(
+	    ImGui::Text("Max Lights: %i", MAX_LIGHTS);
+	    ImGui::Text("Active Lights: %i", app.commonGPUState.numLights);
+		ImGuiButtonFlags_ allowAdding =
+		    app.commonGPUState.numLights < MAX_LIGHTS
+		        ? ImGuiButtonFlags_None
+		        : ImGuiButtonFlags_Disabled;
+		if (ImGui::ButtonEx("Add Light", ImVec2(0), allowAdding)) {
+			add_point_light(
                 app, app.scenes.sub(app.active_scene), graph, renderer, {});
-        }
-        ImGui::SameLine();
+		}
+		ImGui::SameLine();
         if (ImGui::ButtonEx("Add Light @Cam", ImVec2(0), allowAdding)) {
             auto &scene = app.scenes.sub(app.active_scene);
             auto &camobj = scene.objects[app.cameras[scene.camIdx].objIdx];
