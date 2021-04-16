@@ -182,7 +182,7 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
         if (app.commonGPUState.current_selection >= meshCnt) {
 
             if(scene.objects[app.commonGPUState.current_selection].type == SceneObjectType::POINTLIGHT) {
-                remove_light(app, graph, scene, app.commonGPUState.current_selection);
+                remove_light(app, graph, scene, scene.objects[app.commonGPUState.current_selection].dataIdx);
             }
 
             remove_object(scene,
