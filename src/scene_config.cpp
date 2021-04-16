@@ -152,6 +152,29 @@ void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model)
 	app.cameras.add(cam);
 }
 
+void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx) {
+    if (graph.bufferNodeMap.contains("lights")) {
+        auto &lightBufferNode = graph.bufferNodes[graph.bufferNodeMap["lights"]];
+        if (!lightBufferNode.buffers.empty()) {
+
+            // Update lights of higher indices.
+            for(auto &obj : scene.objects) {
+                if(obj.type == SceneObjectType::POINTLIGHT) {
+                    if (obj.dataIdx > lightIdx) --obj.dataIdx;
+                    else if(obj.dataIdx == lightIdx) obj.dataIdx = ~0;
+                }
+            }
+            BufferMapper mapper(
+                    lightBufferNode.buffers[0]);
+            PointLight * data = (PointLight *)mapper.data;
+            for(uint32_t i = lightIdx+1; i < app.commonGPUState.numLights; ++i) {
+                data[i-1] = data[i];
+            }
+        }
+        --app.commonGPUState.numLights;
+    }
+}
+
 void remove_object(Scene &scene, const String &name)
 {
 	uint32_t objIdx = scene.objectMap[name];
