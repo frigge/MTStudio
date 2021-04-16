@@ -2,8 +2,7 @@
 	rendergraph = rendergraphs/vk_fft.rg;
 	modules     = zero_padding
 	              fourier_transform
-	              fft_copy_image
-	              fourier_transform_test;
+	              fft_copy_image;
 
 [FourierTransform]
 	tilesize = 1024 1024;
