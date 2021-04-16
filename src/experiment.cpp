@@ -35,9 +35,9 @@ Experiment::Experiment(const String &name_) :
 	#endif
 
 	#ifdef DEBUG
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
 	#else
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
+	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
 	#endif
 #else
 	const char *lib_pref = "lib";
