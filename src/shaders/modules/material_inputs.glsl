@@ -5,16 +5,18 @@
 #define MATERIAL_INPUTS_BINDING_SET 0
 #endif
 
+#include "modules/shading.glsl"
+
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
 	vec4 albedo[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Roughness {
-	float roughness[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Specular {
+	float specular[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
-	float specular[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Roughness {
+	float roughness[];
 };
 
 struct TextureIdx
@@ -22,7 +24,7 @@ struct TextureIdx
 	uint albedo;
 	uint specular;
 };
-	
+
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
@@ -72,6 +74,25 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 	}
 
 	return pbr_mat;
+}
+
+vec3 compute_shading(PBRMaterial mat, vec3 light, vec3 eye, vec3 n)
+{
+	vec3 h = normalize(-eye + -light);
+
+	//	vec3 reflection = reflect(eye, n);
+
+	float specular = cook_torrance(light, n, eye, mat.roughness).r;
+
+	float diffuse = lambert(light, n);
+
+	vec3 dielectric_fres = fresnel(h, -eye, vec3(mat.specular));
+	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * mat.albedo + specular * dielectric_fres;
+	vec3 electric_fres = fresnel(h, -eye, mat.albedo);
+	vec3 electric_shading = specular * electric_fres;
+
+	vec3 shading = mix(dielectric_shading, electric_shading, mat.metalness);
+	return shading;
 }
 
 #endif //MATERIAL_INPUTS_MODULE

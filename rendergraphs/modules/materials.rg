@@ -10,8 +10,8 @@
 [DescriptorSet:materials]
 	storagebuffers = albedo:all
 	                 specularity:all
-					 roughness:all
-					 texture_indices:all;	
+	                 roughness:all
+	                 texture_indices:all;
 
 	textures = albedo_textures:all
 	           specular_textures:all;

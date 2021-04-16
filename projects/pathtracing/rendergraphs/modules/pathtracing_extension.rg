@@ -11,7 +11,8 @@
 		                 rt_hits/desc
 		                 rt_rays/desc
 		                 sd_rays/desc
-		                 scene_geometry/common_state;
+		                 scene_geometry/common_state
+		                 $materials/materials;
 
 
 [Module:shadow_trace] path = modules/shadow.rg;
@@ -26,8 +27,9 @@
 	dependency = shadow_trace/rp;
 
 	[DescriptorSet:lighting/desc]
-	storageimages = lighting_color:compute
-	                accumulation:compute;
+	storageimages = throughput:compute
+	                accumulation:compute
+	                lighting_color:compute;
 
 	[Pipeline:lighting/pipe]
 		descriptorsets = lighting/desc
@@ -45,7 +47,8 @@
 		descriptorsets = extension_rays/desc
 		                 rt_hits/desc
 		                 rt_rays/desc
-		                 scene_geometry/common_state;
+		                 scene_geometry/common_state
+		                 $materials/materials;
 
 [Module:raytracing] path = modules/raytracing.rg;
 	dependency   = extension_rays/rp;

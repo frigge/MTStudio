@@ -6,8 +6,9 @@ layout (local_size_x = 64) in;
 #define SD_HITS_BINDING_SET 1
 #include "modules/sd_hits.glsl"
 
-layout(binding = 0, rgba32f) uniform image2D lighting_color_image;
+layout(binding = 0, rgba32f) uniform image2D throughput_image;
 layout(binding = 1, rgba32f) uniform image2D accumulation_image;
+layout(binding = 2, rgba32f) uniform image2D lighting_color_image;
 
 void main()
 {
@@ -17,11 +18,12 @@ void main()
 
 	if (idx > size.x * size.y) return;
 
+	vec4 throughput = imageLoad(throughput_image, ivec2(coord)).rgba;
 	vec4 lighting_color = imageLoad(lighting_color_image, ivec2(coord)).rgba;
 	vec4 accumulation = imageLoad(accumulation_image, ivec2(coord)).rgba;
 	float miss = imageLoad(miss_image, ivec2(coord)).r;
 
-	accumulation += lighting_color * miss;
+	accumulation += throughput * lighting_color * miss;
 
 	imageStore(accumulation_image, ivec2(coord), accumulation);
 }

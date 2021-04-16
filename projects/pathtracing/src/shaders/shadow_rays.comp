@@ -19,6 +19,9 @@ layout (local_size_x = 64) in;
 #define COMMON_INPUTS_BINDING_SET 4
 #include "modules/common_inputs.glsl"
 
+#define MATERIAL_INPUTS_BINDING_SET 5
+#include "modules/material_inputs.glsl"
+
 layout(binding = 0, rgba32f) uniform image2D lighting_color_image;
 
 layout(binding = 1) buffer Lights {
@@ -29,32 +32,33 @@ void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(ray_origin).xy;
-	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 
-	vec3 normal = imageLoad(normal_image, ivec2(coord)).rgb;
-	float depth = imageLoad(depth_image, ivec2(coord)).r;
-	vec3 origin = imageLoad(ray_origin, ivec2(coord)).rgb;
-	vec3 direction = imageLoad(ray_direction, ivec2(coord)).rgb;
-	vec4 lighting_color = imageLoad(lighting_color_image, ivec2(coord));
-	float bias = 0.001;
+	vec3 position = imageLoad(position_image, coord).rgb;
+	vec3 normal = imageLoad(normal_image, coord).rgb;
+	vec3 direction = imageLoad(ray_direction, coord).rgb;
+	float bias = 0.01;
 
-	vec3 hitPoint = origin + direction * depth + normal * bias;
+	vec3 hitPoint = position + normal * bias;
+
+	vec2 txUV = imageLoad(uv_image, coord).xy;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
 
 	uint random = randInt(computeSeed(commonState.s, 1, size), 0, int(commonState.numLights));
 	PointLight light = lights[random];
-	vec4 light_pos = light.pos;
-	vec4 light_color = light.color;
 
-	vec3 light_directon = light_pos.xyz - hitPoint;
+	vec3 light_directon = hitPoint - light.pos.xyz;
 	float light_distance = length(light_directon);
-	float light_angle = dot(normalize(light_directon), normal);
+	light_directon = normalize(light_directon);
 
-	lighting_color = 1 / pow(light_distance, 2) * max(light_angle, 0) * light_color * vec4(length(normal));
+	vec4 shading = vec4(compute_shading(mat, light_directon, direction, normal), 1);
+	vec4 lighting_color = 1 / pow(light_distance, 2) * shading * light.color;
 
-	imageStore(lighting_color_image, ivec2(coord), lighting_color);
-	imageStore(shadow_origin, ivec2(coord), vec4(hitPoint, 1));
-	imageStore(shadow_direction, ivec2(coord), vec4(normalize(light_directon), 1));
-	imageStore(tmax, ivec2(coord), vec4(light_distance - bias));
+	imageStore(lighting_color_image, coord, lighting_color);
+	imageStore(shadow_origin, coord, vec4(hitPoint, 1));
+	imageStore(shadow_direction, coord, vec4(-light_directon, 1));
+	imageStore(tmax, coord, vec4(light_distance - bias));
 }

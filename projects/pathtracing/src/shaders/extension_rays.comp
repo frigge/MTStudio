@@ -16,33 +16,41 @@ layout (local_size_x = 64) in;
 #define COMMON_INPUTS_BINDING_SET 3
 #include "modules/common_inputs.glsl"
 
+#define MATERIAL_INPUTS_BINDING_SET 4
+#include "modules/material_inputs.glsl"
+
 layout(binding = 0, rgba32f) uniform image2D throughput_image;
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(ray_origin).xy;
-	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 
-	vec3 normal = imageLoad(normal_image, ivec2(coord)).rgb;
-	float depth = imageLoad(depth_image, ivec2(coord)).r;
-	vec3 origin = imageLoad(ray_origin, ivec2(coord)).rgb;
-	vec3 in_direction = imageLoad(ray_direction, ivec2(coord)).rgb;
-	vec4 throughput = imageLoad(throughput_image, ivec2(coord));
-	float bias = 0.001;
+	vec3 position = imageLoad(position_image, coord).rgb;
+	vec3 normal = imageLoad(normal_image, coord).rgb;
+	float depth = imageLoad(depth_image, coord).r;
+	vec3 origin = imageLoad(ray_origin, coord).rgb;
+	vec3 in_direction = imageLoad(ray_direction, coord).rgb;
+	vec4 throughput = imageLoad(throughput_image, coord);
+	float bias = 0.01;
 
-	vec3 hitPoint = origin + in_direction * depth + normal * bias;
+	vec3 hitPoint = position + normal * bias;
+
+	vec2 txUV = imageLoad(uv_image, coord).xy;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
 
 	vec2 xi = randFloat2(uvec2(computeSeed(commonState.s, 1, size), computeSeed(commonState.s, 2, size)));
 
 	vec3 out_directon = cosineHemisphere(normal, -normalize(in_direction), xi);
 	float out_angle = dot(normalize(out_directon), normal);
 
-	throughput *= 1;
+	throughput *= vec4(compute_shading(mat, -out_directon, in_direction, normal), 1) / max(0, dot(out_directon, normal));
 
-	imageStore(throughput_image, ivec2(coord), throughput);
-	imageStore(ray_origin, ivec2(coord), vec4(hitPoint, 1));
-	imageStore(ray_direction, ivec2(coord), vec4(normalize(out_directon), 1));
+	imageStore(throughput_image, coord, throughput);
+	imageStore(ray_origin, coord, vec4(hitPoint, 1));
+	imageStore(ray_direction, coord, vec4(normalize(out_directon), 1));
 }
