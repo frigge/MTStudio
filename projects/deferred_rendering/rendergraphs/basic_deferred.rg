@@ -7,7 +7,7 @@
 [Image:gbuffer_specular]
 	format = rgba16;
 
-[Module:gbuffer]
+[Include:gbuffer]
 	path = modules/basic_gbuffer_module.rg;
 
 	[DescriptorSet:gbuffer]
@@ -21,13 +21,13 @@
 		fragment = shaders/gbuffer_pbr_textures.frag.spv;
 
 
-[Module:deferred]
+[Include:deferred]
 	path = ../rendergraphs/basic_deferred_module.rg;
 	[DescriptorSet:deferred]
 		ubos     = mvp:allgraphics;
 		textures = gbuffer_albedo gbuffer_specular;
 
-[Module:imgui]
+[Include:imgui]
 	path = ../rendergraphs/imgui_module.rg;
 
 [RenderPass:imgui]

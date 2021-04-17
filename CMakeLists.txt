@@ -18,7 +18,7 @@ endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(add_glsl_shader)
-include(add_experiment)
+include(add_module)
 include(add_hlsl_shader_module)
 
 # TODO: export targets: https://pabloariasal.github.io/2018/02/19/its-time-to-do-cmake-right/

@@ -8,8 +8,6 @@
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-layout(binding = 0, rgba16f) uniform image2D diffractionOutput;
-
 // Represents a quad-shaped 'sub'-aperture in its true dimensions
 struct QuadAperture {
 	vec2 center;
@@ -18,24 +16,33 @@ struct QuadAperture {
 };
 
 // Kinoform quads
-layout(binding = 1) buffer QuadBuffer {
+layout(binding = 0) buffer QuadBuffer {
 	uint num_quads;
 	//here is very likely 16 bytes of padding
 	QuadAperture quad_data[];
 };
 
-layout (binding = 2) buffer Lights {
+layout (binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 3) buffer SpectralLights {
+layout (binding = 2) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
 // Physical Aperture information.
-layout (binding = 4) buffer Apertures {
+layout (binding = 3) buffer Apertures {
 	Aperture aperture_settings;
 };
+
+layout (binding = 4) uniform Settings {
+	vec2 offset0;
+	vec2 offset1;
+} settings;
+
+layout(binding = 5, rgba16f) uniform image2D diffractionOutput;
+layout(binding = 6, rgba32f) uniform image2D debug;
+
 
 vec2 h(float u) {
 	return cx_exp(-2 * PI * u);
@@ -53,19 +60,19 @@ vec2 W_k(vec2 uv, QuadAperture q) {
 
 vec2 my_ft_test(vec2 uv, QuadAperture q)
 {
-	return cx_mul(q.size.x * sinc(q.center.x) * h(uv.x),
-	              q.size.y * sinc(q.center.y) * h(uv.y));
+	return cx_mul(q.size.x * sinc(uv.x) * h(q.center.x),
+	              q.size.y * sinc(uv.y) * h(q.center.y));
 }
 
 void main() {
 	int idx = int(gl_GlobalInvocationID.x);
-	ivec2 outputSize = imageSize(diffractionOutput).xy;
+	ivec2 size = imageSize(diffractionOutput).xy;
 
-	if(idx >= outputSize.x * outputSize.y) {
+	if(idx >= size.x * size.y) {
 		return;
 	}
-	ivec2 refCoord = ivec2(int(idx % outputSize.x), int(idx / outputSize.x));
-	vec2 uv = vec2(refCoord) / outputSize;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2 uv = vec2(coord) / vec2(size);
 
 	float wavelength = spectral_lights[0].wavelength_mean;
 	
@@ -77,8 +84,8 @@ void main() {
 	vec2 phase = aperture_size * (uv - 0.5) * PI / (z*wavelength);
 
 	vec2 F_of_q = vec2(0);
-	QuadAperture test = QuadAperture(phase - vec2(2.0, 0), aperture_size, 1);
-	QuadAperture test2 = QuadAperture(phase + vec2(2.0, 0), aperture_size, 1);
+	QuadAperture test = QuadAperture(settings.offset0, aperture_size, 1);
+	QuadAperture test2 = QuadAperture(settings.offset1, aperture_size, 1);
 
 	F_of_q = my_ft_test(phase, test) + my_ft_test(phase, test2);
 	// F_of_q = my_ft_test(phase, test2);
@@ -91,7 +98,11 @@ void main() {
 
 	// FFD = F(uv) / (z * lambda)
 	// F_of_q /= (z * wavelength);
-	imageStore(diffractionOutput, ivec2(refCoord), vec4	(dot(F_of_q, F_of_q) * 0.01, 0,0, 1));
+
+	// imageStore(debug, coord, vec4(F_of_q, 0, 1));
+	imageStore(debug, coord, vec4(cx_mul(h(phase.x), h(phase.y)), 0, 1));
+	imageStore(
+	    diffractionOutput, coord, vec4(dot(F_of_q, F_of_q) * 0.01, 0, 0, 1));
 	// float val = frauenhofer_diffraction(normalize(vec3(uv - vec2(0.5), 1)),
 	//                                     aperture_size,
 	//                                     wavelength);

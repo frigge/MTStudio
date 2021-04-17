@@ -78,7 +78,6 @@ void init_fft(App &               app,
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
-	rpNode.customDraw = true;//[] (RenderGraph::Graph *, Renderer *, uint32_t) {};
 	const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[0]];
 	const auto &descNode = graph.descriptorSetNodes[pipeNode.descriptorSets[0]];
 
@@ -99,6 +98,14 @@ void init_fft(App &               app,
 		if (size != ioBufferNode.size) {
 			ioBufferNode.size = size;
 			ioBufferNode.recreate(graph, renderer);
+
+            for (const auto &usage : graph.bufferUsages[ioBufferIdx]) {
+                if (usage.usage == vk::DescriptorType::eStorageBuffer) {
+                    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                        renderer.passes[graph.pipelineNodes[usage.pipelineNodeIdx].renderPassIdx].commandBuffers[i].reset();
+                    }
+                }
+            }
 		}
 	} else {
 		appIdx = fft_applications.size();

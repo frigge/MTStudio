@@ -9,5 +9,5 @@
 [DescriptorSet:output_aperture]
 	textures = aperture:allgraphics;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 

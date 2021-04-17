@@ -1,6 +1,6 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
@@ -13,7 +13,7 @@
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
 [Image:raw_image]
@@ -24,7 +24,7 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 	
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -38,20 +38,20 @@
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 
-[Module:accumulation] path = modules/xma.rg;
+[Include:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		storageimages = accumulation:compute imgui/output:compute;
 
-[Module:overlay] path = modules/compute.rg;
+[Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 
@@ -60,5 +60,5 @@
 		textures      = gbuffer/position:compute gbuffer/normal:compute;
 		storageimages = imgui/output:compute gbuffer/objectidx:compute;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = overlay/rp;

@@ -1,6 +1,6 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
 	[Pipeline:gbuffer/pipeline]
 	    descriptorsets = scene_geometry/common_state gbuffer/desc;
 	[DescriptorSet:gbuffer/desc]
@@ -15,7 +15,7 @@
 		outputs = gbuffer/normal swapchain;
 
 
-#[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+#[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 #	[RenderPass:imgui/imgui]
 #		dependencies = gbuffer/gbuffer;
 #		# dependencies = deferred_compute/rp;

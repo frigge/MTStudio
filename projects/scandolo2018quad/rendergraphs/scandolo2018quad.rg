@@ -23,9 +23,12 @@
 [Buffer:quad_locations]
 	hostvisible = true;
 
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Buffer:settings]
+	hostvisible = true;
 
-[Module:aperture_partitioning] path = modules/compute.rg;
+[Include:spectral_settings] path = modules/spectral_settings.rg;
+
+[Include:aperture_partitioning] path = modules/compute.rg;
 	shaderpath = shaders/aperture_partitioning.comp.spv;
 
 	[DescriptorSet:aperture_partitioning/desc]
@@ -45,18 +48,27 @@
 
 [Buffer:lights] hostvisible = true;
 
-[Module:aperture_diffraction] path = modules/compute.rg;
+[Image:debug] format = rgba32;
+	size = 256 256;
+
+[DescriptorSet:output_debug]
+	textures = debug:allgraphics;
+
+[Include:aperture_diffraction] path = modules/compute.rg;
 	shaderpath = shaders/aperture_evaluation.comp.spv;
 	dependency = aperture_partitioning/rp;
 
 	[DescriptorSet:aperture_diffraction/desc]
-		storageimages  = diffraction_out:compute;
 		storagebuffers = quad_locations:compute
-						 lights:compute
+		                 lights:compute
 		                 spectral_settings/spectral_lights:compute
 		                 spectral_settings/aperture_settings:compute;
 
+		ubos = settings:compute;
+
+		storageimages  = diffraction_out:compute
+		                 debug:compute;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = aperture_diffraction/rp;

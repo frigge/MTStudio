@@ -1,3 +1,3 @@
-add_experiment(raymarcher
+add_module(raymarcher
  src/raymarcher.cpp
 )

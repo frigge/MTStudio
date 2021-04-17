@@ -1,8 +1,8 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Module:hologram] path = modules/hologram.rg;
+[Include:hologram] path = modules/hologram.rg;
 	scene_geometry       = scene_geometry;
 	common_state         = common_state;
 	spectral_settings    = spectral_settings;
@@ -12,7 +12,7 @@
 	[Buffer:lights]       hostvisible = true;
 	[Buffer:common_state] hostvisible = true;
 
-	[Module:spectral_settings] path = modules/spectral_settings.rg;
+	[Include:spectral_settings] path = modules/spectral_settings.rg;
 
 	[Image:speckle_accumulation]
 		per_swapchain_image          = false;
@@ -24,7 +24,7 @@
 	[DescriptorSet:output_speckle_accumulation]
 		textures = speckle_accumulation:allgraphics;
 
-[Module:hologram_reference_wave_scaling] path = modules/compute.rg;
+[Include:hologram_reference_wave_scaling] path = modules/compute.rg;
 	shaderpath = shaders/hologram_reference_wave_scaling.comp.spv;
 	dependency = hologram/speckle/rp;
 
@@ -49,7 +49,7 @@
 		storageimages  = interference_pattern:compute;
 
 
-[Module:cx_to_radiance] path = modules/compute.rg;
+[Include:cx_to_radiance] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_radiance.comp.spv;
 	dependency = hologram_reference_wave_scaling/rp;
 
@@ -67,7 +67,7 @@
 	[DescriptorSet:output_radiance]
 		textures = radiance:allgraphics;
 
-[Module:normalize_radiance] path = modules/tx_normalize.rg;
+[Include:normalize_radiance] path = modules/tx_normalize.rg;
 	dependency   = cx_to_radiance/rp;
 	image_in     = radiance;
 	buffer_image = evaluation_buffer;
@@ -80,7 +80,7 @@
 		sampled				 = true;
 		levels				 = full;
 
-[Module:cx_to_phase_amplitude] path = modules/compute.rg;
+[Include:cx_to_phase_amplitude] path = modules/compute.rg;
 	shaderpath = shaders/cx_to_phase_amplitude.comp.spv;
 	dependency = hologram/speckle/rp;
 
@@ -110,7 +110,7 @@
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = normalize_radiance/normalize/rp cx_to_phase_amplitude/rp;
 
 	[Image:imgui/output]

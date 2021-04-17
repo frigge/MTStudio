@@ -1,6 +1,6 @@
-[Module:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
+[Include:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
-[Module:rt_gbuffer] path = modules/raytraced_gbuffer.rg;
+[Include:rt_gbuffer] path = modules/raytraced_gbuffer.rg;
     asset = scene_geometry/scene;
     transformations = scene_geometry/transformations;
     vp = scene_geometry/vp;
@@ -13,7 +13,7 @@
 	[Pipeline:rt_gbuffer/rt_gbuffer]
 		assets = scene_geometry/scene;
 
-# [Module:deferred_compute] path = modules/compute.rg;
+# [Include:deferred_compute] path = modules/compute.rg;
 # 	shaderpath = shaders/basic_deferred.comp.spv;
 # 	dependency = rt_gbuffer/rt_gbuffer;
 #
@@ -22,5 +22,5 @@
 # 		textures      = rt_gbuffer/normal:compute;
 # 		storageimages = imgui/output:compute;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = rt_gbuffer/rt_gbuffer;

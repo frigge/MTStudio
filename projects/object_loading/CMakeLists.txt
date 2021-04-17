@@ -31,9 +31,9 @@ if (UNIX OR NOT ${assimp_FOUND})
   link_directories(${ASSIMP_LIBRARY_DIRS})
 endif()
 
-add_experiment(object_loading
+add_module(object_loading
   src/object_loading.cpp
   ../../lib/vkrenderer/src/img_io.cpp
   ../../lib/vkrenderer/src/assimploader.cpp)
 
-target_link_libraries(object_loading_experiment PUBLIC ${ASSIMP_LIBRARIES})
+target_link_libraries(object_loading PUBLIC ${ASSIMP_LIBRARIES})

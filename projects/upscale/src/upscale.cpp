@@ -104,13 +104,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("upscale")) {
-			rpNode.customDraw = true;
-			break;
-		}
-	}
 }
 
 App *app_ = nullptr;

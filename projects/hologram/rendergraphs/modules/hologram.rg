@@ -1,5 +1,5 @@
-[Module:rays]    path = modules/rt_rays.rg;
-[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
+[Include:rays]    path = modules/rt_rays.rg;
+[Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
 	rays  = rays;
 
@@ -14,7 +14,7 @@
 	[Image:gbuffer/normal]    format = rgba32;
 	[Image:gbuffer/position]  format = rgba32;
 
-[Module:speckle] path = modules/compute.rg;
+[Include:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation.comp.spv;
 	dependency = gbuffer/gbuffer;
 

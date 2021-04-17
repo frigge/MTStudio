@@ -16,4 +16,4 @@
 	storagebuffers = spectral_lights:compute aperture_settings:compute;
 	storageimages  = phase_accumbuffer:compute;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;

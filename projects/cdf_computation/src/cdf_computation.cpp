@@ -37,7 +37,6 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 			auto &cdfPipelineNode =
 			    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
 			auto &cdfRenderPass = renderer.passes[cdfUIdx];
-			cdfuRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
@@ -69,7 +68,6 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 			uint32_t threadCnt = dstImage.width + 64;
 			cdfPipelineNode.compute_threads = threadCnt;
 			auto &cdfRenderPass = renderer.passes[cdfVIdx];
-			cdfvRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
@@ -96,8 +94,9 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 	}
 }
 
-void init_cdf_computation_commandbuffers(Graph &graph, Renderer &renderer)
+void init_cdf_computation_commandbuffers(App &app, Graph &graph, Renderer &renderer)
 {
+
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		if (graph.renderPassNodes[i].name.contains("cdf_v/rp")) {
 			compute_cdf_2d(graph, renderer, i);
@@ -168,7 +167,7 @@ void update(App &               app,
 	static bool initialized = false;
 	if (!initialized) {
 		initialized = true;
-		init_cdf_computation_commandbuffers(graph, renderer);
+		init_cdf_computation_commandbuffers(app, graph, renderer);
 	}
 }
 }

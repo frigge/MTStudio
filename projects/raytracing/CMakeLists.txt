@@ -1,4 +1,4 @@
-add_experiment(raytracing
+add_module(raytracing
  src/raytracing.cpp
  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/general_closesthit.rgen
  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/general_closesthit.rchit
