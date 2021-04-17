@@ -179,9 +179,15 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
     ImGui::SameLine();
     if (ImGui::Button("Remove Empty")) {
-        if (app.commonGPUState.current_selection >= meshCnt)
+        if (app.commonGPUState.current_selection >= meshCnt) {
+
+            if(scene.objects[app.commonGPUState.current_selection].type == SceneObjectType::POINTLIGHT) {
+                remove_light(app, graph, scene, scene.objects[app.commonGPUState.current_selection].dataIdx);
+            }
+
             remove_object(scene,
                           scene.names[app.commonGPUState.current_selection]);
+        }
     }
 
     bool noValidItemSelected =

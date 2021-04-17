@@ -203,6 +203,8 @@ MT_DLL_EXPORT void add_camera(App &     app,
                              glm::mat4 model);
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
+MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);
+
 MT_DLL_EXPORT void set_parent(App &    app,
                               uint32_t childIdx,
                               uint32_t parentIdx = ~0u);

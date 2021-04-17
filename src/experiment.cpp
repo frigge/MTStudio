@@ -32,13 +32,15 @@ Experiment::Experiment(const String &name_) :
 	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
 	#ifndef MT_MODULE_DIR
 	#define MT_MODULE_DIR "modules\\"
-	#endif
+    #endif
 
-	#ifdef DEBUG
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
-	#else
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
-	#endif
+    #ifndef MT_DLL_PATH_DEBUG_OR_RELEASE
+        #ifdef DEBUG
+        #define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+        #else
+        #define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+        #endif
+    #endif
 #else
 	const char *lib_pref = "lib";
 	const char *lib_ext = ".so";
