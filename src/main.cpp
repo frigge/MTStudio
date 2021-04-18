@@ -108,36 +108,10 @@ void initKeyState()
 	}
 }
 
-struct ResizeHandler
-{
-	Renderer *          renderer;
-	Device *            ctx;
-	RenderGraph::Graph *graph;
-	void                resize(GLFWwindow *win, int width, int height)
-	{
-		ctx->resize();
-
-		for (auto &rpNode : graph->renderPassNodes) {
-			rpNode.init(graph, renderer);
-		}
-	}
-};
-
-ResizeHandler resizeHandlerTmp;
-
-
 GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
-	{  // Temporary resize handler struct
-		resizeHandlerTmp.ctx = &ctx;
-		// glfwSetWindowSizeCallback(
-		//     window, [](GLFWwindow *window, int width, int height) {
-		// 	    resizeHandlerTmp.resize(window, width, height);
-		//     });
-	}
-
 	if (!window) {
 		throw std::runtime_error("ERROR: Could not create GLFW Window");
 	}
@@ -158,13 +132,42 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 
 void resize(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	//TODO recreate all images that inherit_swapchain_resolution
-	//and the corresponding descriptor sets
+	renderer.ctx.dev.waitIdle();
 	for (auto &rpNode : graph.renderPassNodes) {
 		for (auto &outputIdx : rpNode.outputs) {
 			if (graph.imageNodes[outputIdx].name == "swapchain") {
 				rpNode.init(&graph, &renderer);
 			}
+		}
+	}
+
+	for (auto &imgNode : graph.imageNodes) {
+		if (imgNode.inherit_swapchain_resolution ==
+		    RenderGraph::ImageNode::SWAPCHAIN) {
+			imgNode.width  = renderer.ctx.swapchain.width;
+			imgNode.height = renderer.ctx.swapchain.height;
+		}
+	}
+
+	//some of the descriptorsets are now outdated
+	for (auto &descNode : graph.descriptorSetNodes) {
+		bool needToUpdate = false;
+		for (auto &desc : descNode.descriptors) {
+			if (desc.type == vk::DescriptorType::eStorageImage
+				|| desc.type == vk::DescriptorType::eCombinedImageSampler) {
+				auto &imageNode =
+				    graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx];
+				needToUpdate = imageNode.inherit_swapchain_resolution ==
+				                   RenderGraph::ImageNode::SWAPCHAIN ||
+				               imageNode.name == "swapchain";
+			}
+		}
+		if (needToUpdate) {
+			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
+			descriptorSet.images.clear();
+			descriptorSet.buffers.clear();
+			descNode.init(&graph, &renderer);
+			descriptorSet.updateDescriptorSets(renderer.ctx);
 		}
 	}
 }
@@ -185,10 +188,17 @@ void mainLoop(App &               app,
 
 		auto idx = renderer.prepareDraw();
 		update(app, graph, renderer, renderer.currentFrame, delta);
-		if (!renderer.draw(graph.queues[0])) resize(graph, renderer);
-		if (!renderer.present(idx)) resize(graph, renderer);
-		if (!app.paused)
-			++app.commonGPUState.s;
+		if (!renderer.draw(graph.queues[0])) {
+			resize(graph, renderer);
+			continue;
+		}
+
+		if (!renderer.present(idx)) {
+			resize(graph, renderer);
+			continue;
+		}
+
+		if (!app.paused) ++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
@@ -271,8 +281,6 @@ int main(int argc, char **argv)
 		{
 			RenderGraph::Graph graph = cfg::load_render_graph(
 			    sceneConfig.rendergraph_file, rendergraph_searchpaths);
-            resizeHandlerTmp.renderer = &renderer;
-            resizeHandlerTmp.graph = &graph;
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
