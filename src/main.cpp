@@ -139,6 +139,11 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 				rpNode.init(&graph, &renderer);
 			}
 		}
+
+		for (auto pIdx : rpNode.pipelines) {
+			auto &pNode = graph.pipelineNodes[pIdx];
+			pNode.create(&graph, &renderer);
+		}
 	}
 
 	for (auto &imgNode : graph.imageNodes) {
