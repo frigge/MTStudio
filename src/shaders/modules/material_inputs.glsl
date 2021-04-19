@@ -19,18 +19,26 @@ layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Roughness {
 	float roughness[];
 };
 
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Metalness {
+	float metalness[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Occlusion {
+	float occlusion[];
+};
+
 struct TextureIdx
 {
 	uint albedo;
 	uint specular;
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 4)  uniform sampler2D albedoTx[256];
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 5) uniform sampler2D specularTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 6)  uniform sampler2D albedoTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 7) uniform sampler2D specularTx[256];
 
 struct Material
 {
@@ -62,10 +70,10 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 	if (txIdx.albedo < ~0u)
 		pbr_mat.albedo = pow(texture(albedoTx[txIdx.albedo], txUV).rgb, vec3(2.2));
 
-	pbr_mat.specular  = pow(0.4, 2.2);
+	pbr_mat.specular  = specular[materialIdx];
 	pbr_mat.roughness = mat.roughness;
-	pbr_mat.metalness = 0;
-	pbr_mat.occlusion = 0.f;
+	pbr_mat.metalness = metalness[materialIdx];
+	pbr_mat.occlusion = occlusion[materialIdx];
 	if (txIdx.specular < ~0) {
 		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
 		pbr_mat.occlusion = pbr.r;
@@ -79,8 +87,6 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 vec3 compute_shading(PBRMaterial mat, vec3 light, vec3 eye, vec3 n)
 {
 	vec3 h = normalize(-eye + -light);
-
-	//	vec3 reflection = reflect(eye, n);
 
 	float specular = cook_torrance(light, n, eye, mat.roughness).r;
 

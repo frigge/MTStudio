@@ -15,38 +15,55 @@ void create_and_init_materials(RenderGraph::Graph &graph,
 	str.format("%s/albedo", material_module_path);
 	if (!graph.bufferNodeMap.contains(str.begin())) return;
 	auto &albedoBufferNode = graph.getBufferNode(str.begin());
-	str.format("%s/specularity", material_module_path);
+	str.format("%s/specular", material_module_path);
 	auto &specularBufferNode = graph.getBufferNode(str.begin());
 	str.format("%s/roughness", material_module_path);
 	auto &roughnessBufferNode = graph.getBufferNode(str.begin());
+	str.format("%s/metalness", material_module_path);
+	auto &metalnessBufferNode = graph.getBufferNode(str.begin());
+	str.format("%s/occlusion", material_module_path);
+	auto &occlusionBufferNode = graph.getBufferNode(str.begin());
 	
 	uint32_t objectCnt = assetNode.objects.meshData.perMesh.firstVertex.size();
 	albedoBufferNode.size    = sizeof(glm::vec4) * objectCnt;
-	specularBufferNode.size  = sizeof(glm::vec4) * objectCnt;
+	specularBufferNode.size  = sizeof(float) * objectCnt;
 	roughnessBufferNode.size = sizeof(float) * objectCnt;
-	albedoBufferNode.create(&graph, &renderer);
-	roughnessBufferNode.create(&graph, &renderer);
-	specularBufferNode.create(&graph, &renderer);
+	metalnessBufferNode.size = sizeof(float) * objectCnt;
+	occlusionBufferNode.size = sizeof(float) * objectCnt;
 	
-	{
-		BufferMapper albedoMapper(albedoBufferNode.buffers[0]);
-		BufferMapper roughnessMapper(roughnessBufferNode.buffers[0]);
-		BufferMapper specularMapper(specularBufferNode.buffers[0]);
-		auto *       albedoData    = (glm::vec4 *)albedoMapper.data;
-		auto *       specularData  = (glm::vec4 *)specularMapper.data;
-		auto *       roughnessData = (float *)roughnessMapper.data;
-		for (uint32_t i = 0; i < objectCnt; ++i) {
-			uint32_t firstTriangle =
-				assetNode.objects.meshData.perMesh.firstIndex[i] / 3;
-			uint32_t matIdx =
-				assetNode.objects.meshData.perTriangle.materials[firstTriangle];
-			albedoData[i] =
-				glm::vec4(assetNode.objects.materials[matIdx].albedo.value, 1);
-			specularData[i] =
-				glm::vec4(assetNode.objects.materials[matIdx].specular.value, 1);
-			roughnessData[i] =
-				assetNode.objects.materials[matIdx].roughness.value;
-		}
+	albedoBufferNode.create(&graph, &renderer);
+	specularBufferNode.create(&graph, &renderer);
+	roughnessBufferNode.create(&graph, &renderer);
+	metalnessBufferNode.create(&graph, &renderer);
+	occlusionBufferNode.create(&graph, &renderer);
+	
+	BufferMapper albedoMapper(albedoBufferNode.buffers[0]);
+	BufferMapper specularMapper(specularBufferNode.buffers[0]);
+	BufferMapper roughnessMapper(roughnessBufferNode.buffers[0]);
+	BufferMapper metalnessMapper(metalnessBufferNode.buffers[0]);
+	BufferMapper occlusionMapper(occlusionBufferNode.buffers[0]);
+	
+	auto *albedoData    = (glm::vec4 *)albedoMapper.data;
+	auto *specularData  = (float *)specularMapper.data;
+	auto *roughnessData = (float *)roughnessMapper.data;
+	auto *metalnessData = (float *)metalnessMapper.data;
+	auto *occlusionData = (float *)occlusionMapper.data;
+	
+	for (uint32_t i = 0; i < objectCnt; ++i) {
+		uint32_t firstTriangle =
+			assetNode.objects.meshData.perMesh.firstIndex[i] / 3;
+		uint32_t matIdx =
+			assetNode.objects.meshData.perTriangle.materials[firstTriangle];
+		albedoData[i] =
+			glm::vec4(assetNode.objects.materials[matIdx].albedo.value, 1);
+		specularData[i] =
+			pow(0.4, 2.2); //assetNode.objects.materials[matIdx].specular.value.r;
+		roughnessData[i] =
+			assetNode.objects.materials[matIdx].roughness.value;
+		metalnessData[i] =
+			0.0f;
+		occlusionData[i] =
+			0.0f;
 	}
 }
 
@@ -64,32 +81,35 @@ void material_gui(App &               app,
 	auto &assetNode = graph.getAssetNode(str.begin());
 	auto &object    = scene.objects[idx];
 	if (object.dataIdx != ~0u) {
-		str.zero();
 		str.format("%s/albedo", material_module_path);
 		auto &albedoBufferNode = graph.getBufferNode(str.begin());
-		str.zero();
-		str.format("%s/specularity", material_module_path);
+		str.format("%s/specular", material_module_path);
 		auto &specularBufferNode = graph.getBufferNode(str.begin());
-		str.zero();
 		str.format("%s/roughness", material_module_path);
 		auto &roughnessBufferNode = graph.getBufferNode(str.begin());
+		str.format("%s/metalness", material_module_path);
+		auto &metalnessBufferNode = graph.getBufferNode(str.begin());
+		str.format("%s/occlusion", material_module_path);
+		auto &occlusionBufferNode = graph.getBufferNode(str.begin());
 		
 		BufferMapper albedoMapper(albedoBufferNode.buffers[0]);
 		BufferMapper specularMapper(specularBufferNode.buffers[0]);
 		BufferMapper roughnessMapper(roughnessBufferNode.buffers[0]);
+		BufferMapper metalnessMapper(metalnessBufferNode.buffers[0]);
+		BufferMapper occlusionMapper(occlusionBufferNode.buffers[0]);
 		
 		auto *albedoData    = (glm::vec4 *)albedoMapper.data;
-		auto *specularData  = (glm::vec4 *)specularMapper.data;
+		auto *specularData  = (float *)specularMapper.data;
 		auto *roughnessData = (float *)roughnessMapper.data;
+		auto *metalnessData = (float *)metalnessMapper.data;
+		auto *occlusionData = (float *)occlusionMapper.data;
 		
 		ImGui::Text("%s", scene.names[object.nameIdx].begin());
-		app.reset |= ImGui::ColorEdit3(
-			"Albedo", (float *)&albedoData[idx], ImGuiColorEditFlags_Float);
-		app.reset |= ImGui::ColorEdit3(
-			"Specular", (float *)&specularData[idx], ImGuiColorEditFlags_Float);
-		
-		app.reset |=
-			ImGui::SliderFloat("Roughness", &roughnessData[idx], 0.f, 1.f);
+		app.reset |= ImGui::ColorEdit3("Albedo", (float *)&albedoData[idx], ImGuiColorEditFlags_Float);
+		app.reset |= ImGui::SliderFloat("Specular", &specularData[idx], 0.f, 1.f);
+		app.reset |= ImGui::SliderFloat("Roughness", &roughnessData[idx], 0.f, 1.f);
+		app.reset |= ImGui::SliderFloat("Metalness", &metalnessData[idx], 0.f, 1.f);
+		app.reset |= ImGui::SliderFloat("Occlusion", &occlusionData[idx], 0.f, 1.f);
 	}
 }
 
