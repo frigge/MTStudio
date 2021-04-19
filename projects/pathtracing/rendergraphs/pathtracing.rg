@@ -134,12 +134,13 @@
 	format                       = rgba32;
 	transfer_source              = true;
 
-[Module:accumulation] path = modules/xma.rg;
+[Module:accumulation] path = modules/accumulation.rg;
 	dependency = lighting/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = accumulation:compute accumulator:compute;
+		storageimages = accumulation:compute
+		                accumulator:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
