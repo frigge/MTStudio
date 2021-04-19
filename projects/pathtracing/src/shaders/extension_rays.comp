@@ -48,7 +48,7 @@ void main()
 	vec3 out_directon = cosineHemisphere(normal, -normalize(in_direction), xi);
 	float out_angle = dot(normalize(out_directon), normal);
 
-	throughput *= vec4(compute_shading(mat, -out_directon, in_direction, normal), 1) / max(0, dot(out_directon, normal));
+	throughput *= vec4(compute_shading(mat, -out_directon, in_direction, normal), 1) / max(FLT_EPS, out_angle);
 
 	imageStore(throughput_image, coord, throughput);
 	imageStore(ray_origin, coord, vec4(hitPoint, 1));
