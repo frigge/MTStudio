@@ -58,9 +58,9 @@ void init_fft_computation(App &               app,
 			graph.bufferNodes[descNode.descriptors[1].idx].size =
 			    sizeof(float) * 2 * imgNode.width * imgNode.height *
 			    imgNode.depth;
-			// if (settings.zero_padding) {
+			if (settings.zero_padding) {
 				graph.bufferNodes[descNode.descriptors[1].idx].size *= 4;
-			// }
+			}
 		}
 	}
 }
@@ -94,17 +94,23 @@ void init_fft(App &               app,
 		size_t size = sizeof(float) * 2 * inputImageNode.width *
 		              inputImageNode.height * inputImageNode.depth;
 		// size = settings.zero_padding ? size * 4 : size;
-		size *= 4;
+		// size *= 4;
 		if (size != ioBufferNode.size) {
 			ioBufferNode.size = size;
 			ioBufferNode.recreate(graph, renderer);
 
+			//TODO descriptorset is not updated. This crashes
+
             for (const auto &usage : graph.bufferUsages[ioBufferIdx]) {
                 if (usage.usage == vk::DescriptorType::eStorageBuffer) {
                     for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-                        renderer.passes[graph.pipelineNodes[usage.pipelineNodeIdx].renderPassIdx].commandBuffers[i].reset();
-                    }
-                }
+						renderer
+						    .passes[graph.pipelineNodes[usage.pipelineNodeIdx]
+						                .renderPassIdx]
+						    .commandBuffers[i]
+						    .reset();
+					}
+				}
             }
 		}
 	} else {
@@ -123,7 +129,7 @@ void init_fft(App &               app,
 	uint32_t imageSize   = settings.tile_size;
 	size_t   bufferSize  = ioBufferNode.size;
 	if (!settings.zero_padding) {
-		bufferSize /= 4;
+		// bufferSize /= 4;
 	} else {
 		// imageSize *= 2;
 	}

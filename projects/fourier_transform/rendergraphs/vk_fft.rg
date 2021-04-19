@@ -3,6 +3,9 @@
 	format               = r32;
 	transfer_destination = true;
 
+[DescriptorSet:output_aperture]
+	textures = aperture:allgraphics;
+
 [Include:fft_images] path = modules/fft_images.rg;
 	width  = 1024;
 	height = 1024;
@@ -39,24 +42,12 @@
 
 [Buffer:fft_copy_settings]
 
-[Image:tmp]
-	size                 = 1024 1024;
-	format               = rg32;
-	transfer_destination = true;
-
-[DescriptorSet:output_tmp] textures = tmp:allgraphics;
-
-[Include:zero_padding] path = modules/zero_padding.rg;
-	dependency = init/rp update/rp;
-	in_image   = fft_images/in;
-	out_image  = tmp;
-
 [Include:copy_in] path = modules/fft_copy_image_to_buffer.rg;
-	fft_input  = tmp;
+	fft_input  = fft_images/in;
 	io_buffer  = io_buffer;
-	dependency = zero_padding/zero_pad;
+	# dependency = zero_padding/zero_pad;
 	# dependency = mip/mipmap;
-	# dependency = init/rp update/rp;
+	dependency = init/rp update/rp;
 	settings   = fft_copy_settings;
 
 [Include:fft_test] path = modules/fft_computation.rg;
@@ -66,13 +57,14 @@
 
 [Include:ifft_test] path = modules/ifft_computation.rg;
 	io_buffer  = io_buffer;
-	image      = tmp;
+	image      = fft_images/out;
 	dependency = fft_test/fft_pass;
 
 [Include:copy_out] path = modules/fft_copy_image_from_buffer.rg;
-	fft_output = tmp;
+	fft_output = fft_images/out;
 	io_buffer  = io_buffer;
-	dependency = ifft_test/fft_pass;
+	# dependency = ifft_test/fft_pass;
+	dependency = fft_test/fft_pass;
 	settings   = fft_copy_settings;
 
 [Include:cx_to_radiance] path = modules/compute.rg;
@@ -89,3 +81,6 @@
 [Include:imgui] path = modules/imgui.rg;
 	final_pass = cx_to_radiance/rp;
 
+	[Image:imgui/output]
+		inherit_swapchain_resolution = false;
+		size = 1024 1024;
