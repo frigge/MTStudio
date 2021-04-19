@@ -50,15 +50,15 @@ void main()
 	uint random = randInt(computeSeed(commonState.s, 1, size), 0, int(commonState.numLights));
 	PointLight light = lights[random];
 
-	vec3 light_directon = hitPoint - light.pos.xyz;
-	float light_distance = length(light_directon);
-	light_directon = normalize(light_directon);
+	vec3 light_diff = hitPoint - light.pos.xyz;
+	float light_distance_square = dot(light_diff, light_diff);
+	vec3 light_directon = normalize(light_diff);
 
 	vec4 shading = vec4(compute_shading(mat, light_directon, direction, normal), 1);
-	vec4 lighting_color = 1 / pow(light_distance, 2) * shading * light.color;
+	vec4 lighting_color = 1 / light_distance_square * shading * light.color;
 
 	imageStore(lighting_color_image, coord, lighting_color);
 	imageStore(shadow_origin, coord, vec4(hitPoint, 1));
 	imageStore(shadow_direction, coord, vec4(-light_directon, 1));
-	imageStore(tmax, coord, vec4(light_distance - bias));
+	imageStore(tmax, coord, vec4(sqrt(light_distance_square) - bias));
 }
