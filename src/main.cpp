@@ -133,9 +133,20 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 void resize(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	renderer.ctx.dev.waitIdle();
+	for (auto &imgNode : graph.imageNodes) {
+		if (imgNode.inherit_swapchain_resolution ==
+		    RenderGraph::ImageNode::SWAPCHAIN) {
+			imgNode.width  = renderer.ctx.swapchain.width;
+			imgNode.height = renderer.ctx.swapchain.height;
+		}
+	}
+
 	for (auto &rpNode : graph.renderPassNodes) {
 		for (auto &outputIdx : rpNode.outputs) {
-			if (graph.imageNodes[outputIdx].name == "swapchain") {
+			auto &imgNode = graph.imageNodes[outputIdx];
+			if (imgNode.name == "swapchain" ||
+			    imgNode.inherit_swapchain_resolution ==
+			        RenderGraph::ImageNode::SWAPCHAIN) {
 				rpNode.init(&graph, &renderer);
 			}
 		}
@@ -143,14 +154,6 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 		for (auto pIdx : rpNode.pipelines) {
 			auto &pNode = graph.pipelineNodes[pIdx];
 			pNode.create(&graph, &renderer);
-		}
-	}
-
-	for (auto &imgNode : graph.imageNodes) {
-		if (imgNode.inherit_swapchain_resolution ==
-		    RenderGraph::ImageNode::SWAPCHAIN) {
-			imgNode.width  = renderer.ctx.swapchain.width;
-			imgNode.height = renderer.ctx.swapchain.height;
 		}
 	}
 

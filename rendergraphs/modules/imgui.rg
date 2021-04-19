@@ -6,7 +6,7 @@
 
 [Buffer:vertex_buffer]
 [Buffer:index_buffer]
-[Buffer:indirect_buffer]
+# [Buffer:indirect_buffer]
 
 [VertexAttribute:vertex_attribute]
 	buffer = vertex_buffer;
@@ -15,7 +15,7 @@
 [Asset:asset]
 	attributes      = vertex_attribute;
 	index_buffer    = index_buffer;
-	indirect_buffer = indirect_buffer;
+	# indirect_buffer = indirect_buffer;
 	indextype       = uint16;
 
 [Image:fonts]

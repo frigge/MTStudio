@@ -15,7 +15,6 @@
 		transfer_source      = true;
 
 [Buffer:io_buffer]
-[Buffer:settings]
 
 [DescriptorSet:output_fft_in]
 	textures = fft_images/in:allgraphics;
@@ -64,7 +63,8 @@
 	fft_output = fft_images/out;
 	io_buffer  = io_buffer;
 	# dependency = ifft_test/fft_pass;
-	dependency = fft_test/fft_pass;
+	# dependency = fft_test/fft_pass;
+	dependency = copy_in/fft_in/rp;
 	settings   = fft_copy_settings;
 
 [Include:cx_to_radiance] path = modules/compute.rg;

@@ -182,7 +182,7 @@ void init_fft(App &               app,
 	// Initialize each app.
 	initializeVulkanFFT(&fftApp, config);
 
-	auto &pass = renderer.passes[rpNodeIdx];
+	auto &pass = renderer.passes[rpNode.idx];
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto cmd = pass.beginSubCommandBuffer(i);
 		VkFFTAppend(&fftApp, cmd);

@@ -37,5 +37,7 @@ void main() {
 	ivec2 co = tile_local_to_global(
 	    coord.tile, coord.tile_local, ivec2(settings.tile_size));
 
-	imageStore(out_image, co, vec4(f, vec2(0)));
+	// imageStore(out_image, co, vec4(f, vec2(0)));
+	// imageStore(out_image, co, vec4(0, 1, vec2(0)));
+	imageStore(out_image, co, vec4(vec2(coord.idx) / vec2(size.x * size.y), vec2(0)));
 }
