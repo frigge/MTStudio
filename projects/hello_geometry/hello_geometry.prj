@@ -1,0 +1,3 @@
+[Project]
+	rendergraph = rendergraphs/hello_geometry.rg;
+	modules = hello_geometry pipelines;
