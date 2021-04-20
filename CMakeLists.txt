@@ -160,6 +160,11 @@ if(WIN32)
   to_define_win_path(${mt_modules} mt_modules)
   message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
   target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
+
+  set(MT_PATH_DEBUG_RELEASE_OVERRIDE "ignored" CACHE STRING "Relative to the working directory, where are module files? Default: Debug/Release")
+  if(NOT "${MT_PATH_DEBUG_RELEASE_OVERRIDE}" STREQUAL "ignored")
+      target_compile_definitions(mtstudio_core PRIVATE "MT_DLL_PATH_DEBUG_OR_RELEASE=${MT_PATH_DEBUG_RELEASE_OVERRIDE}")
+  endif()
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
