@@ -673,7 +673,7 @@ void center_view()
 void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 {
 	if (!app.windows.set.contains("RenderGraph")) return;
-	ImGui::Begin("RenderGraph");
+	ImGui::Begin("RenderGraph", nullptr, ImGuiWindowFlags_NoFocusOnAppearing);
 	if (ImGui::Button("Recenter View")) {
 		center_view();
 	}
@@ -693,6 +693,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 		renderGraphView.initialized = true;
 		renderGraphView.view        = {ImGui::GetWindowPos(),
                                 ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+		center_view();
 	}
 
 	Vec2f window_size = ImGui::GetWindowSize();
