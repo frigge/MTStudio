@@ -26,9 +26,9 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
         auto & indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
         auto &indexBuffer = indexBufferNode.buffers[0];
 
-        auto &indirectBuffer = graph->bufferNodes[assetNode.indirectBufferIdx];
 
-        if (indirectBuffer.bufferRefs[i].vkbuffer) {
+        if (assetNode.indirectBufferIdx != ~0u) {
+            auto &indirectBuffer = graph->bufferNodes[assetNode.indirectBufferIdx];
             cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
                                     0,
                                     assetNode.objectCount,
@@ -186,7 +186,7 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     // Don't overwrite valid command buffers!
     if(pass.commandBuffers[i].initialized) return;
 
-    printf("[pipelines] Initializing '%s' using default method.\n", rpNode.name.begin());
+    printf("[pipelines] Initializing %s[%u] using default method.\n", rpNode.name.begin(), i);
 
     auto cmd = pass.beginSubCommandBuffer(i);
 
