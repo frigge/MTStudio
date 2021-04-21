@@ -5,6 +5,7 @@
 				  paintable_aperture
 	              fft_copy_image
 				  shader_watcher
+				  viewport_picker
 				  pipelines;
 
 [FourierTransform]

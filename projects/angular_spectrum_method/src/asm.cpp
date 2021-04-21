@@ -40,6 +40,7 @@ void update(App &               app,
 			    "lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
 		}
 	}
+	ImGui::End();
 
 	{
 		auto &settingsBuffer = graph.getBufferNode("settings");
@@ -55,10 +56,10 @@ void update(App &               app,
 	for (const char *name : {"propagation/rp",
 	                         "copy_in/fft_in/rp",
 	                         "copy_out/fft_out/rp",
-	                         "upscale/upscale",
-	                         "zero_padding/zero_pad",
+	                         // "upscale/upscale",
+	                         // "zero_padding/zero_pad",
 	                         "ifft_test/fft_pass",
-	                         "lowpass/rp",
+	                         // "lowpass/rp",
 	                         "fft_test/fft_pass"}) {
 		enabled_changed |= RenderGraph::enable_renderpass(
 		    graph, renderer, name, s < settings.max_steps);
