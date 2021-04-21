@@ -6,5 +6,5 @@ layout (location = 0) out vec4 outdiffuse;
 layout (location = 0) in vec3 inPosition;
 
 void main() {
-    outdiffuse = vec4(1,0,1,1);
+    outdiffuse = vec4(0, 0.6, 0, 1);
 }
