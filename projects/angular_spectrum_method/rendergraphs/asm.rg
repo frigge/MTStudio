@@ -47,6 +47,7 @@
 # [Image:tmp]
 # 	size                 = 1024 1024;
 # 	format               = rg32;
+
 # 	transfer_destination = true;
 
 # [DescriptorSet:output_tmp] textures = tmp:allgraphics;
@@ -62,7 +63,8 @@
 	io_buffer  = io_buffer;
 	# dependency = zero_padding/zero_pad;
 	# dependency = mip/mipmap;
-	dependency = init/rp update/rp;
+	# dependency = init/rp update/rp;
+	dependency = init/rp;
 	settings   = fft_copy_settings;
 
 [Include:fft_test] path = modules/fft_computation.rg;
@@ -118,3 +120,6 @@
 
 [Include:imgui] path = modules/imgui.rg;
 	final_pass = cx_to_radiance/rp;
+	[Image:imgui/output]
+		size                         = 1024 1024;
+		inherit_swapchain_resolution = false;

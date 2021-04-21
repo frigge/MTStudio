@@ -14,7 +14,6 @@ struct GPUSettings
 	float dist          = 0.f;
 	float aperture_size = 1.f;
 	float lambda        = .65f;
-	float lowpass       = 1024;
 } gpuSettings;
 
 struct Settings
@@ -36,8 +35,6 @@ void update(App &               app,
 			    "lambda", &gpuSettings.lambda, 0.01f, 0.2f, .8f);
 			app.reset |=
 			    ImGui::SliderInt("maxSteps", &settings.max_steps, 0, 16);
-			app.reset |= ImGui::DragFloat(
-			    "lowpass", &gpuSettings.lowpass, 1.f, 1.0f, 1024.f);
 		}
 	}
 	ImGui::End();
@@ -48,35 +45,34 @@ void update(App &               app,
 		std::memcpy(mapper.data, &gpuSettings, sizeof(gpuSettings));
 	}
 	auto s = app.commonGPUState.s;
-	bool enabled_changed =
-	    RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
-	enabled_changed |= RenderGraph::enable_renderpass(
-	    graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
+	// bool enabled_changed =
+	//     RenderGraph::enable_renderpass(graph, renderer, "init/rp", s == 0);
+	// enabled_changed |= RenderGraph::enable_renderpass(
+	//     graph, renderer, "update/rp", s > 0 && s < settings.max_steps);
 
-	for (const char *name : {"propagation/rp",
-	                         "copy_in/fft_in/rp",
-	                         "copy_out/fft_out/rp",
-	                         // "upscale/upscale",
-	                         // "zero_padding/zero_pad",
-	                         "ifft_test/fft_pass",
-	                         // "lowpass/rp",
-	                         "fft_test/fft_pass"}) {
-		enabled_changed |= RenderGraph::enable_renderpass(
-		    graph, renderer, name, s < settings.max_steps);
-	}
-
+	// for (const char *name : {"propagation/rp",
+	//                          "copy_in/fft_in/rp",
+	//                          "copy_out/fft_out/rp",
+	//                          // "upscale/upscale",
+	//                          // "zero_padding/zero_pad",
+	//                          "ifft_test/fft_pass",
+	//                          "fft_test/fft_pass"}) {
+	// 	enabled_changed |= RenderGraph::enable_renderpass(
+	// 	    graph, renderer, name, s < settings.max_steps);
+	// }
 
 
-	if (enabled_changed) {
-		// TODO too lazy to find the renderpasses i actually need to re
-		// record, so just re record everything. For each image that is
-		// used in this renderpass the set of transitions in the previous
-		// and next renderpass have potentially changed
-		for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
-			auto &pass = renderer.passes[i];
-			pass.commandBuffers[idx].reset();
-		}
-	}
+
+	// if (enabled_changed) {
+	// 	// TODO too lazy to find the renderpasses i actually need to re
+	// 	// record, so just re record everything. For each image that is
+	// 	// used in this renderpass the set of transitions in the previous
+	// 	// and next renderpass have potentially changed
+	// 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
+	// 		auto &pass = renderer.passes[i];
+	// 		pass.commandBuffers[idx].reset();
+	// 	}
+	// }
 }
 }
 
