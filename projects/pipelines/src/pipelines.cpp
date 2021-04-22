@@ -11,14 +11,11 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
                              uint32_t i,
                              vk::CommandBuffer cmd,
                              uint32_t width, uint32_t height) {
-    // Bind the corresponding graphics pipeline
     auto & graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
     graphicsPipeline.bind(cmd, width, height);
 
-    // Bind the descriptor sets
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
-    // Bind and draw the geometry data
     for (auto assetIdx : pipeline.assets) {
         auto &assetNode = graph->assetNodes[assetIdx];
         pipeline.bindData(graph, renderer, assetNode, i, cmd);
@@ -45,14 +42,17 @@ void executeComputePipeline(RenderGraph::PipelineNode & pipeline,
                              Renderer *renderer,
                              uint32_t i,
                              vk::CommandBuffer cmd) {
-    // Bind the corresponding compute pipeline
     auto & computePipeline = renderer->computePipelines[pipeline.idx];
     computePipeline.bind(cmd);
 
-    // Bind the descriptor sets
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
-    // Determine the necessary number of compute threads
+    // Since compute shaders are often used for per pixel post
+    // processing effect, we assume, by default, that we want to
+    // execute it once for each pixel of the output image, which we
+    // assume has the size of the swapchain image.  Change
+    // "compute_threads" to something >0 on the PipelineNode to
+    // override this.
     auto width  = renderer->ctx.swapchain.width;
     auto height = renderer->ctx.swapchain.height;
 
@@ -60,7 +60,6 @@ void executeComputePipeline(RenderGraph::PipelineNode & pipeline,
     if (pipeline.compute_threads > 0)
         threadCnt = pipeline.compute_threads;
 
-    // Dispatch the determined number of threads
     cmd.dispatch(threadCnt / 64, 1, 1);
 
 }
@@ -70,7 +69,6 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
                           Renderer* renderer,
                           uint32_t i,
                           vk::CommandBuffer cmd) {
-    // Bind the corresponding raytracing pipeline
     auto & rtPipeline = renderer->raytracingPipelines[pipeline.idx];
     rtPipeline.bind(cmd);
 
@@ -100,7 +98,7 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
                     hitShader,
                     pipeline.hitShaderOffset,
                     stride,
-                    nullptr, //intersection shader stuff
+                    nullptr,
                     0,
                     0,
                     width,
@@ -122,9 +120,6 @@ void MT_DLL_EXPORT update(App &               app,
                           Renderer &          renderer,
                           uint32_t            idx,
                           float               delta);
-
-void MT_DLL_EXPORT destruct();
-
 
 void executePipeline(
         RenderGraph::PipelineNode & pNode,
@@ -183,21 +178,18 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
-    // Don't overwrite valid command buffers!
+    // Don't override valid command buffers!
     if(pass.commandBuffers[i].initialized) return;
-
-    printf("[pipelines] Initializing %s[%u] using default method.\n", rpNode.name.begin(), i);
-
     auto cmd = pass.beginSubCommandBuffer(i);
-
     rpNode.preTransitions(graph, renderer, i);
 
-    for (uint32_t pipelineIdx : rpNode.pipelines) {
-        auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
-        executePipeline(pipelineNode, graph, renderer, i, cmd, rpNode.width, rpNode.height);
-    }
+	for (uint32_t pipelineIdx : rpNode.pipelines) {
+		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
+		executePipeline(
+		    pipelineNode, graph, renderer, i, cmd, rpNode.width, rpNode.height);
+	}
 
-    rpNode.postTransitions(graph, renderer, i);
+	rpNode.postTransitions(graph, renderer, i);
 
     cmd.end();
 }
@@ -211,13 +203,13 @@ void init(App &               app,
 {
     auto expIdx = app.experimentMap["pipelines"];
     if (expIdx != app.experiments.size() - 1) {
-        // Sanity check - we want to be last to ensure that if a commandbuffer is to be replaced, it happens before the next frame.
-        fprintf(stderr,
-                "WARNING: The 'pipelines' module is not the final one of this project! If this warning confuses you, that's probably wrong.\n");
-    }
-}
-
-void destruct() {
+		// Sanity check - we want to be last to ensure that if a commandbuffer
+		// is to be replaced, it happens before the next frame.
+		fprintf(
+		    stderr,
+		    "WARNING: The 'pipelines' module is not the final one of this "
+		    "project! If this warning confuses you, that's probably wrong.\n");
+	}
 }
 
 void update(App &               app,
@@ -229,10 +221,12 @@ void update(App &               app,
 
     for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
         auto &rpNode = graph.renderPassNodes[rpIdx];
-        if(rpNode.name != "imgui/imgui") {
-            recordCommandBuffer(rpNode, &graph, &renderer, idx);
-        }
-    }
+		// TODO since this is called before the imgui update/rendering stuff, we
+		// have to hardcode this here for now.
+		if (rpNode.name != "imgui/imgui") {
+			recordCommandBuffer(rpNode, &graph, &renderer, idx);
+		}
+	}
 }
 
 }
