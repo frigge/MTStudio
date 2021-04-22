@@ -2,7 +2,7 @@
 	rendergraph = rendergraphs/vk_fft.rg;
 	modules     = zero_padding
 	              fourier_transform
-				  paintable_aperture
+				  paintable
 	              fft_copy_image
 				  shader_watcher
 				  viewport_picker

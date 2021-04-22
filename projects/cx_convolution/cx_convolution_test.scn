@@ -6,7 +6,7 @@
 	          shader_watcher
 			  viewport_picker
 	          spectral
-	          paintable_aperture
+	          paintable
 	          aperture
 	          cx_convolution;
 

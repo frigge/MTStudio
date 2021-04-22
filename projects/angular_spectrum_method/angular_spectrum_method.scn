@@ -5,7 +5,7 @@
 [Project]
 	modules = zero_padding
 	          fourier_transform
-	          paintable_aperture
+	          paintable
 	          fft_copy_image
 	          angular_spectrum_method;
 

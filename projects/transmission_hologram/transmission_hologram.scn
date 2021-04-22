@@ -23,7 +23,7 @@
 	          
 #the hologram computation
 [Project]
-	modules = paintable_aperture
+	modules = paintable
 	          deferred_rendering
 			  shader_watcher
 			  light_ui

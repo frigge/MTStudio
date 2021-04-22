@@ -3,7 +3,7 @@
 			  object_loading
 	          shader_watcher
 	          spectral
-	          paintable_aperture
+	          paintable
 	          aperture
 	          gui
 	          pipelines;

@@ -10,7 +10,7 @@
 	levels = 2;
 	format = rg16;
 
-[Include:aperture] path = modules/paintable_aperture.rg;
+[Include:aperture] path = modules/paintable.rg;
 	[Image:aperture/aperture]
 		size            = 2048 2048;
 		format          = r32;

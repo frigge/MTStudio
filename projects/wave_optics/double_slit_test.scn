@@ -1,7 +1,7 @@
 [Project]
 	rendergraph = rendergraphs/rt_doubleslit.rg;
 	modules     = object_loading
-	              paintable_aperture
+	              paintable
 	              deferred_rendering
 	              spectral
 				  aperture

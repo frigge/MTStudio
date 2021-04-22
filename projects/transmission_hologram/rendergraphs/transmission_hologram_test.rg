@@ -14,7 +14,7 @@
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:aperture_to_cx/desc]
-		textures      = aperture/aperture:compute;
+		textures      = aperture/img:compute;
 		storageimages = aperture_cx:compute;
 
 [Include:spectral_settings] path = modules/spectral_settings.rg;
@@ -69,8 +69,8 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Include:aperture] path = modules/paintable_aperture.rg;
-	[Image:aperture/aperture]
+[Include:aperture] path = modules/paintable.rg;
+	[Image:aperture/img]
 		size            = 4096 4096;
 		transfer_source = true;
 

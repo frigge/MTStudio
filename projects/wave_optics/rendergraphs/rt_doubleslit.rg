@@ -15,7 +15,7 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Include:aperture] path = modules/paintable_aperture.rg;
+[Include:aperture] path = modules/paintable.rg;
 
 [Image:aperture_cx]
 	size = 512 512;
@@ -36,7 +36,7 @@
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:init/desc]
-		textures      = aperture/aperture:compute;
+		textures      = aperture/img:compute;
 		storageimages = aperture_cx:compute;
 
 [Include:spectral_settings] path = modules/spectral_settings.rg;
@@ -80,7 +80,7 @@
 	shaderpath  = shaders/sobel.comp.spv;
 
 	[DescriptorSet:aperture_pdf/desc]
-		storageimages = aperture/aperture:compute
+		storageimages = aperture/img:compute
 		                aperture_cdf_images/pdf:compute;
 
 [Include:aperture_cdf] path = modules/compute_cdf.rg;
