@@ -10,10 +10,10 @@ void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(throughput).xy;
-	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 
-	imageStore(throughput, ivec2(coord), vec4(1));
-	imageStore(accumulation, ivec2(coord), vec4(0));
+	imageStore(throughput, coord, vec4(1));
+	imageStore(accumulation, coord, vec4(0));
 }

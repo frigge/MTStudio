@@ -52,7 +52,8 @@ void main()
 
 	vec3 light_diff = hitPoint - light.pos.xyz;
 	float light_distance_square = dot(light_diff, light_diff);
-	vec3 light_directon = normalize(light_diff);
+	float light_distance = sqrt(light_distance_square);
+	vec3 light_directon = light_diff / light_distance;
 
 	vec4 shading = vec4(compute_shading(mat, light_directon, direction, normal), 1);
 	vec4 lighting_color = 1 / light_distance_square * shading * light.color;
@@ -60,5 +61,5 @@ void main()
 	imageStore(lighting_color_image, coord, lighting_color);
 	imageStore(shadow_origin, coord, vec4(hitPoint, 1));
 	imageStore(shadow_direction, coord, vec4(-light_directon, 1));
-	imageStore(tmax, coord, vec4(sqrt(light_distance_square) - bias));
+	imageStore(tmax, coord, vec4(light_distance - bias));
 }

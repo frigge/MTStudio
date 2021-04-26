@@ -1,0 +1,62 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/shading.glsl"
+
+#define RT_HITS_BINDING_SET 1
+#include "modules/rt_hits.glsl"
+
+#define RT_RAYS_BINDING_SET 2
+#include "modules/rt_rays.glsl"
+
+#define SD_RAYS_BINDING_SET 3
+#include "modules/sd_rays.glsl"
+
+#define COMMON_INPUTS_BINDING_SET 4
+#include "modules/common_inputs.glsl"
+
+#define MATERIAL_INPUTS_BINDING_SET 5
+#include "modules/material_inputs.glsl"
+
+layout(binding = 0, rgba32f) uniform image2D throughput_image;
+layout(binding = 1, rgba32f) uniform image2D throughput_light_image;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(position_image).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	if (idx > size.x * size.y) return;
+
+
+	vec3 position = imageLoad(position_image, coord).rgb;
+	vec3 normal = imageLoad(normal_image, coord).rgb;
+	vec3 out_direction = imageLoad(ray_direction, coord).rgb;
+	vec3 light_direction = -imageLoad(shadow_direction, coord).rgb;
+	vec4 throughput = imageLoad(throughput_image, coord);
+	vec4 throughput_light = imageLoad(throughput_light_image, coord);
+
+	vec2 txUV = imageLoad(uv_image, coord).xy;
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
+
+
+	vec2 xi = randFloat2(uvec2(computeSeed(commonState.s, 2, size), computeSeed(commonState.s, 3, size)));
+	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
+	float in_angle = dot(in_direction, normal);
+
+	throughput *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1) / max(FLT_EPS, in_angle);
+
+
+	throughput_light *= vec4(compute_shading(mat, light_direction, out_direction, normal), 1);
+
+
+	imageStore(ray_direction, coord, vec4(in_direction, 1));
+	imageStore(throughput_image, ivec2(coord), throughput);
+	imageStore(throughput_light_image, ivec2(coord), throughput_light);
+}

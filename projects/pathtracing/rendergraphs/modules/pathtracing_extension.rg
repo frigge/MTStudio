@@ -1,58 +1,80 @@
-[Module:shadow_rays] path = modules/compute.rg;
-	shaderpath = shaders/shadow_rays.comp.spv;
+[Module:logic] path = modules/compute.rg;
+	shaderpath = shaders/pathtracing_logic.comp.spv;
 	dependency = $dependency;
 
-	[DescriptorSet:shadow_rays/desc]
-		storageimages = lighting_color:compute;
-		storagebuffers = lights:compute;
+	[DescriptorSet:logic/desc]
+		storageimages = $throughput:compute
+		                $throughput_light:compute;
+		storagebuffers = $lights:compute;
 
-	[Pipeline:shadow_rays/pipe]
-		descriptorsets = shadow_rays/desc
-		                 rt_hits/desc
-		                 rt_rays/desc
-		                 sd_rays/desc
-		                 scene_geometry/common_state
-		                 $materials/materials;
+	[Pipeline:logic/pipe]
+		descriptorsets = logic/desc
+		                 $rt_hits/desc
+		                 $rt_rays/desc
+		                 $sd_rays/desc
+		                 $scene_geometry/common_state;
 
 
-[Module:shadow_trace] path = modules/shadow.rg;
-	dependency   = shadow_rays/rp;
+[Module:eval_diffuse] path = modules/compute.rg;
+	shaderpath = shaders/eval_diffuse.comp.spv;
+	dependency = logic/rp;
+
+	[DescriptorSet:eval_diffuse/desc]
+		storageimages = $throughput:compute
+		                $throughput_light:compute;
+
+	[Pipeline:eval_diffuse/pipe]
+		descriptorsets = eval_diffuse/desc
+		                 $rt_hits/desc
+		                 $rt_rays/desc
+		                 $sd_rays/desc
+		                 $scene_geometry/common_state;
+
+#[Module:eval_pbr_material] path = modules/compute.rg;
+#	shaderpath = shaders/eval_pbr_material.comp.spv;
+#	dependency = logic/rp;
+#
+#	[DescriptorSet:eval_pbr_material/desc]
+#		storageimages = $throughput:compute
+#		                $throughput_light:compute;
+#
+#	[Pipeline:eval_pbr_material/pipe]
+#		descriptorsets = eval_pbr_material/desc
+#		                 $rt_hits/desc
+#		                 $rt_rays/desc
+#		                 $sd_rays/desc
+#		                 $scene_geometry/common_state
+#		                 $materials/materials;
+
+
+[Module:raytracing] path = modules/raytracing.rg;
+	dependency   = eval_diffuse/rp;
+#	dependency   = eval_pbr_material/rp;
 	scene_module = scene_geometry;
-	accel        = $accel;
+	accel        = accel;
+	hits         = rt_hits;
+	rays         = rt_rays;
+
+[Module:shadow] path = modules/shadow.rg;
+	dependency   = eval_diffuse/rp;
+#	dependency   = eval_pbr_material/rp;
+	scene_module = scene_geometry;
+	accel        = accel;
 	hits         = sd_hits;
 	rays         = sd_rays;
 
-[Module:lighting] path = modules/compute.rg;
-	shaderpath = shaders/lighting.comp.spv;
-	dependency = shadow_trace/rp;
 
-	[DescriptorSet:lighting/desc]
-	storageimages = throughput:compute
-	                accumulation:compute
-	                lighting_color:compute;
+[Module:light] path = modules/compute.rg;
+	shaderpath = shaders/pathtracing_light.comp.spv;
+	dependency = raytracing/rp
+	             shadow/rp;
 
-	[Pipeline:lighting/pipe]
-		descriptorsets = lighting/desc
-		                 sd_hits/desc;
+	[DescriptorSet:light/desc]
+		storageimages = $throughput:compute
+		                $throughput_light:compute
+		                $accumulation:compute;
 
-
-[Module:extension_rays] path = modules/compute.rg;
-	shaderpath = shaders/extension_rays.comp.spv;
-	dependency = lighting/rp;
-
-	[DescriptorSet:extension_rays/desc]
-		storageimages = throughput:compute;
-
-	[Pipeline:extension_rays/pipe]
-		descriptorsets = extension_rays/desc
-		                 rt_hits/desc
-		                 rt_rays/desc
-		                 scene_geometry/common_state
-		                 $materials/materials;
-
-[Module:raytracing] path = modules/raytracing.rg;
-	dependency   = extension_rays/rp;
-	scene_module = scene_geometry;
-	accel        = $accel;
-	hits         = rt_hits;
-	rays         = rt_rays;
+	[Pipeline:light/pipe]
+		descriptorsets = light/desc
+		                 $rt_hits/desc
+		                 $sd_hits/desc;

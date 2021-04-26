@@ -22,6 +22,8 @@ void main()
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
 	const Ray r = Ray(imageLoad(shadow_origin, coord).xyz, imageLoad(shadow_direction, coord).xyz);
 
+	if (r.dir == vec3(0)) return;
+
 	const uint rayFlags = gl_RayFlagsOpaqueNV;
 	const uint cullMask = 0xff;
 	const float tmin = 0.001;

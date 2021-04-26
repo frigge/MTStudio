@@ -1,13 +1,13 @@
 [Image:position]
-	format = rgba16;
+	format = rgba32;
 	inherit_swapchain_resolution = true;
 
 [Image:normal]
-	format = rgba16;
+	format = rgba32;
 	inherit_swapchain_resolution = true;
 
 [Image:tangent]
-	format = rgba16;
+	format = rgba32;
 	inherit_swapchain_resolution = true;
 
 [Image:uv]
