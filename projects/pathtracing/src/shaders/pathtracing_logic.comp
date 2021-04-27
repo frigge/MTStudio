@@ -4,7 +4,6 @@
 layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
-#include "modules/random.glsl"
 #include "modules/shading.glsl"
 
 #define RT_HITS_BINDING_SET 1
@@ -17,12 +16,12 @@ layout (local_size_x = 64) in;
 #include "modules/sd_rays.glsl"
 
 #define COMMON_INPUTS_BINDING_SET 4
-#include "modules/common_inputs.glsl"
+#include "pt_common.glsl"
 
-layout(binding = 0, rgba32f) uniform image2D throughput_image;
-layout(binding = 1, rgba32f) uniform image2D throughput_light_image;
+layout(binding = 1, rgba32f) uniform image2D throughput_image;
+layout(binding = 2, rgba32f) uniform image2D throughput_light_image;
 
-layout(binding = 2) buffer Lights {
+layout(binding = 3) buffer Lights {
 	PointLight lights[];
 };
 
@@ -42,7 +41,7 @@ void main()
 	vec3 hitPoint = position + normal * bias;
 
 
-	uint random = randInt(computeSeed(commonState.s, 1, size), 0, int(commonState.numLights));
+	uint random = randInt(ptSeed(size, 0), 0, int(commonState.numLights));
 	PointLight light = lights[random];
 
 	vec3 light_diff = hitPoint - light.pos.xyz;

@@ -3,6 +3,7 @@
 	dependency = $dependency;
 
 	[DescriptorSet:logic/desc]
+		storagebuffers = settings:compute;
 		storageimages = $throughput:compute
 		                $throughput_light:compute;
 		storagebuffers = $lights:compute;
@@ -20,6 +21,7 @@
 	dependency = logic/rp;
 
 	[DescriptorSet:eval_diffuse/desc]
+		storagebuffers = settings:compute;
 		storageimages = $throughput:compute
 		                $throughput_light:compute;
 
@@ -35,6 +37,7 @@
 #	dependency = logic/rp;
 #
 #	[DescriptorSet:eval_pbr_material/desc]
+#		storagebuffers = settings:compute;
 #		storageimages = $throughput:compute
 #		                $throughput_light:compute;
 #
@@ -70,6 +73,7 @@
 	             shadow/rp;
 
 	[DescriptorSet:light/desc]
+		storagebuffers = settings:compute;
 		storageimages = $throughput:compute
 		                $throughput_light:compute
 		                $accumulation:compute;

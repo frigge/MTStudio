@@ -3,8 +3,10 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0, rgba32f) uniform image2D throughput;
-layout(binding = 1, rgba32f) uniform image2D accumulation;
+#include "pt_common.glsl"
+
+layout(binding = 1, rgba32f) uniform image2D throughput;
+layout(binding = 2, rgba32f) uniform image2D accumulation;
 
 void main()
 {
@@ -16,4 +18,7 @@ void main()
 
 	imageStore(throughput, coord, vec4(1));
 	imageStore(accumulation, coord, vec4(0));
+
+	path_length = 0;
+	max_length = 2;
 }

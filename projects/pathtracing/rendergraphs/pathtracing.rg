@@ -14,6 +14,7 @@
 	instancedata    = instancedata;
 	transformations = scene_geometry/transformations;
 
+[Buffer:settings] hostvisible = true;
 [Buffer:lights] hostvisible = true;
 
 [Image:throughput]
@@ -31,6 +32,7 @@
 	shaderpath = shaders/pathtracing_init.comp.spv;
 
 	[DescriptorSet:init/desc]
+		storagebuffers = settings:compute;
 		storageimages = throughput:compute
 		                accumulation:compute;
 
@@ -58,6 +60,7 @@
 	dependency       = raytracing/rp;
 	scene_geometry   = scene_geometry;
 	materials        = pbr_materials;
+	settings         = settings;
 	lights           = lights;
 	accel            = accel;
 	throughput       = throughput;
@@ -72,6 +75,7 @@
 	dependency       = extension1/raytracing/rp;
 	scene_geometry   = scene_geometry;
 	materials        = pbr_materials;
+	settings         = settings;
 	lights           = lights;
 	accel            = accel;
 	throughput       = throughput;

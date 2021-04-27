@@ -9,12 +9,16 @@ layout (local_size_x = 64) in;
 #define SD_HITS_BINDING_SET 2
 #include "modules/sd_hits.glsl"
 
-layout(binding = 0, rgba32f) uniform image2D throughput_image;
-layout(binding = 1, rgba32f) uniform image2D throughput_light_image;
-layout(binding = 2, rgba32f) uniform image2D accumulation_image;
+#include "pt_common.glsl"
+
+layout(binding = 1, rgba32f) uniform image2D throughput_image;
+layout(binding = 2, rgba32f) uniform image2D throughput_light_image;
+layout(binding = 3, rgba32f) uniform image2D accumulation_image;
 
 void main()
 {
+	if (path_length >= max_length) return;
+
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(throughput_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -31,4 +35,6 @@ void main()
 
 	imageStore(throughput_image, coord, vec4(1));
 	imageStore(accumulation_image, coord, accumulation);
+
+	if (coord == size) path_length += 1;
 }

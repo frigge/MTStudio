@@ -4,6 +4,13 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+namespace {
+	struct Settings {
+		uint path_length;
+		uint max_length;
+	} settings;
+}  // namespace
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -23,6 +30,9 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
+	auto& settingsNode = graph.getBufferNode("settings");
+	settingsNode.size = sizeof(Settings);
+	settingsNode.create(&graph, &renderer);
 }
 
 void update(App &               app,
@@ -31,5 +41,14 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	auto& settingsNode = graph.getBufferNode("settings");
+	BufferMapper mapper(settingsNode.buffers[0]);
+	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Settings")) {
+		app.reset |= ImGui::InputInt("max_length", (int *)&settings.max_length);
+	}
+	ImGui::End();
 }
 }
