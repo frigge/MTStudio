@@ -33,6 +33,9 @@ void init(App &               app,
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
 	settingsNode.create(&graph, &renderer);
+	BufferMapper mapper(settingsNode.buffers[0]);
+	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	settings.max_length = 2;
 }
 
 void update(App &               app,
