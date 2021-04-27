@@ -1,9 +1,7 @@
 add_experiment(pathtracing
         src/pathtracing.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pathtracing_init.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pathtracing_logic.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/eval_pbr_material.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/eval_diffuse.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/shadow_rays.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/extension_rays.comp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pathtracing_light.comp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pt_init.comp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pt_pre.comp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pt_post.comp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pt_diffuse.comp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pt_pbr_material.comp)

@@ -29,7 +29,7 @@
 
 
 [Module:init] path = modules/compute.rg;
-	shaderpath = shaders/pathtracing_init.comp.spv;
+	shaderpath = shaders/pt_init.comp.spv;
 
 	[DescriptorSet:init/desc]
 		storagebuffers = settings:compute;
@@ -56,7 +56,7 @@
 	rays         = rt_rays;
 
 
-[Module:extension1] path = modules/pathtracing_extension.rg;
+[Module:extension1] path = modules/pt_extension.rg;
 	dependency       = raytracing/rp;
 	scene_geometry   = scene_geometry;
 	materials        = pbr_materials;
@@ -71,7 +71,7 @@
 	sd_hits          = sd_hits;
 	sd_rays          = sd_rays;
 
-[Module:extension2] path = modules/pathtracing_extension.rg;
+[Module:extension2] path = modules/pt_extension.rg;
 	dependency       = extension1/raytracing/rp;
 	scene_geometry   = scene_geometry;
 	materials        = pbr_materials;
@@ -141,9 +141,9 @@
 	transfer_source              = true;
 
 [Module:accumulation] path = modules/accumulation.rg;
-#	dependency = light/rp;
-#	dependency = extension1/light/rp;
-	dependency = extension2/light/rp;
+#	dependency = post/rp;
+#	dependency = extension1/post/rp;
+	dependency = extension2/post/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
