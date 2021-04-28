@@ -3,15 +3,15 @@
 	dependency = $dependency;
 
 	[DescriptorSet:pre/desc]
-		storagebuffers = $lights:compute;
+		storagebuffers = lights:compute;
 
 	[Pipeline:pre/pipe]
 		descriptorsets = pre/desc
 		                 pt_common
-		                 $scene_geometry/common_state
-		                 $rt_hits/desc
-		                 $rt_rays/desc
-		                 $sd_rays/desc;
+		                 scene_geometry/common_state
+		                 rt_hits/desc
+		                 rt_rays/desc
+		                 sd_rays/desc;
 
 
 [Module:pt_diffuse] path = modules/compute.rg;
@@ -20,10 +20,10 @@
 
 	[Pipeline:pt_diffuse/pipe]
 		descriptorsets = pt_common
-		                 $scene_geometry/common_state
-		                 $rt_hits/desc
-		                 $rt_rays/desc
-		                 $sd_rays/desc;
+		                 scene_geometry/common_state
+		                 rt_hits/desc
+		                 rt_rays/desc
+		                 sd_rays/desc;
 
 #[Module:pt_pbr_material] path = modules/compute.rg;
 #	shaderpath = shaders/pt_pbr_material.comp.spv;
@@ -31,11 +31,11 @@
 #
 #	[Pipeline:pt_pbr_material/pipe]
 #		descriptorsets = pt_common
-#		                 $scene_geometry/common_state
-#		                 $rt_hits/desc
-#		                 $rt_rays/desc
-#		                 $sd_rays/desc
-#		                 $materials/materials;
+#		                 scene_geometry/common_state
+#		                 rt_hits/desc
+#		                 rt_rays/desc
+#		                 sd_rays/desc
+#		                 materials/materials;
 
 
 [Module:raytracing] path = modules/raytracing.rg;
@@ -61,11 +61,11 @@
 	             shadow/rp;
 
 	[DescriptorSet:post/desc]
-		storageimages = $accumulation:compute;
+		storageimages = accumulation:compute;
 
 	[Pipeline:post/pipe]
 		descriptorsets = post/desc
 		                 pt_common
-		                 $scene_geometry/common_state
-		                 $rt_hits/desc
-		                 $sd_hits/desc;
+		                 scene_geometry/common_state
+		                 rt_hits/desc
+		                 sd_hits/desc;

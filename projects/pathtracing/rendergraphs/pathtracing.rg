@@ -71,37 +71,9 @@
 
 [Module:extension1] path = modules/pt_extension.rg;
 	dependency        = raytracing/rp;
-	scene_geometry    = scene_geometry;
-	materials         = pbr_materials;
-	settings          = settings;
-	lights            = lights;
-	accel             = accel;
-	throughput_brdf   = throughput_brdf;
-	probability_brdf  = probability_brdf;
-	throughput_light  = throughput_light;
-	probability_light = probability_light;
-	accumulation      = accumulation;
-	rt_hits           = rt_hits;
-	rt_rays           = rt_rays;
-	sd_hits           = sd_hits;
-	sd_rays           = sd_rays;
 
 [Module:extension2] path = modules/pt_extension.rg;
 	dependency        = extension1/raytracing/rp;
-	scene_geometry    = scene_geometry;
-	materials         = pbr_materials;
-	settings          = settings;
-	lights            = lights;
-	accel             = accel;
-	throughput_brdf   = throughput_brdf;
-	probability_brdf  = probability_brdf;
-	throughput_light  = throughput_light;
-	probability_light = probability_light;
-	accumulation      = accumulation;
-	rt_hits           = rt_hits;
-	rt_rays           = rt_rays;
-	sd_hits           = sd_hits;
-	sd_rays           = sd_rays;
 
 
 #[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
