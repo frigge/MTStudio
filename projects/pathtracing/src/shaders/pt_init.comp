@@ -3,8 +3,10 @@
 
 layout (local_size_x = 64) in;
 
-#include "pt_common.glsl"
-
+layout(binding = 0) buffer Settings {
+	uint path_length;
+	uint max_length;
+};
 layout(binding = 1, rgba32f) uniform image2D throughput;
 layout(binding = 2, rgba32f) uniform image2D accumulation;
 

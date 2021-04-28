@@ -6,23 +6,22 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
 
-#define RT_HITS_BINDING_SET 1
+#define PT_COMMON_BINDING_SET 0
+#define COMMON_INPUTS_BINDING_SET 1
+#include "pt_common.glsl"
+
+#define RT_HITS_BINDING_SET 2
 #include "modules/rt_hits.glsl"
 
-#define RT_RAYS_BINDING_SET 2
+#define RT_RAYS_BINDING_SET 3
 #include "modules/rt_rays.glsl"
 
-#define SD_RAYS_BINDING_SET 3
+#define SD_RAYS_BINDING_SET 4
 #include "modules/sd_rays.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 5
 #include "modules/material_inputs.glsl"
 
-#define COMMON_INPUTS_BINDING_SET 4
-#include "pt_common.glsl"
-
-layout(binding = 1, rgba32f) uniform image2D throughput_image;
-layout(binding = 2, rgba32f) uniform image2D throughput_light_image;
 
 void main()
 {
@@ -37,7 +36,7 @@ void main()
 	vec3 normal = imageLoad(normal_image, coord).rgb;
 	vec3 out_direction = imageLoad(ray_direction, coord).rgb;
 	vec3 light_direction = -imageLoad(shadow_direction, coord).rgb;
-	vec4 throughput = imageLoad(throughput_image, coord);
+	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 
 	vec2 txUV = imageLoad(uv_image, coord).xy;
@@ -49,13 +48,13 @@ void main()
 	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
 	float in_angle = dot(in_direction, normal);
 
-	throughput *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1) / max(FLT_EPS, in_angle);
+	throughput_brdf *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1) / max(FLT_EPS, in_angle);
 
 
 	throughput_light *= vec4(compute_shading(mat, light_direction, out_direction, normal), 1);
 
 
 	imageStore(ray_direction, coord, vec4(in_direction, 1));
-	imageStore(throughput_image, ivec2(coord), throughput);
+	imageStore(throughput_brdf_image, ivec2(coord), throughput_brdf);
 	imageStore(throughput_light_image, ivec2(coord), throughput_light);
 }

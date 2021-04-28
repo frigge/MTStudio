@@ -6,34 +6,30 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
 
-#define RT_HITS_BINDING_SET 1
-#include "modules/rt_hits.glsl"
-
-#define RT_RAYS_BINDING_SET 2
-#include "modules/rt_rays.glsl"
-
-#define SD_RAYS_BINDING_SET 3
-#include "modules/sd_rays.glsl"
-
-#define COMMON_INPUTS_BINDING_SET 4
-#include "pt_common.glsl"
-
-layout(binding = 1, rgba32f) uniform image2D throughput_image;
-layout(binding = 2, rgba32f) uniform image2D throughput_light_image;
-
-layout(binding = 3) buffer Lights {
+layout(binding = 0) buffer Lights {
 	PointLight lights[];
 };
+
+#include "pt_common.glsl"
+
+#define RT_HITS_BINDING_SET 3
+#include "modules/rt_hits.glsl"
+
+#define RT_RAYS_BINDING_SET 4
+#include "modules/rt_rays.glsl"
+
+#define SD_RAYS_BINDING_SET 5
+#include "modules/sd_rays.glsl"
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(throughput_image).xy;
+	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 
-	vec4 throughput = imageLoad(throughput_image, coord);
+	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec3 position = imageLoad(position_image, coord).rgb;
 	vec3 normal = imageLoad(normal_image, coord).rgb;
 	float bias = 0.01;
@@ -49,7 +45,7 @@ void main()
 	float light_distance = sqrt(light_distance_square);
 	vec3 light_directon = light_diff / light_distance;
 
-	vec4 throughput_light = throughput * light.color / light_distance_square;
+	vec4 throughput_light = throughput_brdf * light.color / light_distance_square;
 
 
 	imageStore(throughput_light_image, coord, throughput_light);

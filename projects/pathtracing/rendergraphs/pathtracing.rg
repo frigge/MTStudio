@@ -17,15 +17,28 @@
 [Buffer:settings] hostvisible = true;
 [Buffer:lights] hostvisible = true;
 
-[Image:throughput]
+[Image:throughput_brdf]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 [Image:throughput_light]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
+[Image:probability_brdf]
+	format                       = r32;
+	inherit_swapchain_resolution = true;
+[Image:probability_light]
+	format                       = r32;
+	inherit_swapchain_resolution = true;
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
+
+[DescriptorSet:pt_common]
+	storageimages = throughput_brdf:compute
+	                throughput_light:compute
+	                probability_brdf:compute
+	                probability_light:compute;
+	storagebuffers = settings:compute;
 
 
 [Module:init] path = modules/compute.rg;
@@ -33,7 +46,7 @@
 
 	[DescriptorSet:init/desc]
 		storagebuffers = settings:compute;
-		storageimages = throughput:compute
+		storageimages = throughput_brdf:compute
 		                accumulation:compute;
 
 
@@ -57,73 +70,38 @@
 
 
 [Module:extension1] path = modules/pt_extension.rg;
-	dependency       = raytracing/rp;
-	scene_geometry   = scene_geometry;
-	materials        = pbr_materials;
-	settings         = settings;
-	lights           = lights;
-	accel            = accel;
-	throughput       = throughput;
-	throughput_light = throughput_light;
-	accumulation     = accumulation;
-	rt_hits          = rt_hits;
-	rt_rays          = rt_rays;
-	sd_hits          = sd_hits;
-	sd_rays          = sd_rays;
+	dependency        = raytracing/rp;
+	scene_geometry    = scene_geometry;
+	materials         = pbr_materials;
+	settings          = settings;
+	lights            = lights;
+	accel             = accel;
+	throughput_brdf   = throughput_brdf;
+	probability_brdf  = probability_brdf;
+	throughput_light  = throughput_light;
+	probability_light = probability_light;
+	accumulation      = accumulation;
+	rt_hits           = rt_hits;
+	rt_rays           = rt_rays;
+	sd_hits           = sd_hits;
+	sd_rays           = sd_rays;
 
 [Module:extension2] path = modules/pt_extension.rg;
-	dependency       = extension1/raytracing/rp;
-	scene_geometry   = scene_geometry;
-	materials        = pbr_materials;
-	settings         = settings;
-	lights           = lights;
-	accel            = accel;
-	throughput       = throughput;
-	throughput_light = throughput_light;
-	accumulation     = accumulation;
-	rt_hits          = rt_hits;
-	rt_rays          = rt_rays;
-	sd_hits          = sd_hits;
-	sd_rays          = sd_rays;
-
-
-#[Module:shadow_rays] path = modules/compute.rg;
-#	shaderpath = shaders/shadow_rays.comp.spv;
-##	dependency = raytracing/rp;
-#	dependency = extension1/raytracing/rp;
-##	dependency = extension2/raytracing/rp;
-#
-#	[DescriptorSet:shadow_rays/desc]
-#		storageimages = throughput_light:compute;
-#		storagebuffers = lights:compute;
-#
-#	[Pipeline:shadow_rays/pipe]
-#		descriptorsets = shadow_rays/desc
-#		                 rt_hits/desc
-#		                 rt_rays/desc
-#		                 sd_rays/desc
-#		                 scene_geometry/common_state
-#		                 pbr_materials/materials;
-#
-#[Module:shadow] path = modules/shadow.rg;
-#	dependency   = shadow_rays/rp;
-#	scene_module = scene_geometry;
-#	accel        = accel;
-#	hits         = sd_hits;
-#	rays         = sd_rays;
-#
-#[Module:light] path = modules/compute.rg;
-#	shaderpath = shaders/pathtracing_light.comp.spv;
-#	dependency = shadow/rp;
-#
-#	[DescriptorSet:light/desc]
-#	storageimages = throughput:compute
-#	                accumulation:compute
-#	                throughput_light:compute;
-#
-#	[Pipeline:light/pipe]
-#		descriptorsets = light/desc
-#		                 sd_hits/desc;
+	dependency        = extension1/raytracing/rp;
+	scene_geometry    = scene_geometry;
+	materials         = pbr_materials;
+	settings          = settings;
+	lights            = lights;
+	accel             = accel;
+	throughput_brdf   = throughput_brdf;
+	probability_brdf  = probability_brdf;
+	throughput_light  = throughput_light;
+	probability_light = probability_light;
+	accumulation      = accumulation;
+	rt_hits           = rt_hits;
+	rt_rays           = rt_rays;
+	sd_hits           = sd_hits;
+	sd_rays           = sd_rays;
 
 
 #[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;

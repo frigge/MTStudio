@@ -3,36 +3,33 @@
 
 layout (local_size_x = 64) in;
 
-#define RT_HITS_BINDING_SET 1
-#include "modules/rt_hits.glsl"
-
-#define SD_HITS_BINDING_SET 2
-#include "modules/sd_hits.glsl"
+layout(binding = 0, rgba32f) uniform image2D accumulation_image;
 
 #include "pt_common.glsl"
 
-layout(binding = 1, rgba32f) uniform image2D throughput_image;
-layout(binding = 2, rgba32f) uniform image2D throughput_light_image;
-layout(binding = 3, rgba32f) uniform image2D accumulation_image;
+#define RT_HITS_BINDING_SET 3
+#include "modules/rt_hits.glsl"
+
+#define SD_HITS_BINDING_SET 4
+#include "modules/sd_hits.glsl"
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(throughput_image).xy;
+	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	if (idx > size.x * size.y) return;
 	if (gl_GlobalInvocationID.x == 0) path_length += 1;
 	if (path_length > max_length) return;
 
-	vec4 throughput = imageLoad(throughput_image, coord);
+	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	vec4 accumulation = imageLoad(accumulation_image, coord);
 	float miss = imageLoad(miss_image, coord).r;
 
-	//	throughput /= 1;
 	accumulation += throughput_light * miss;
 
-	imageStore(throughput_image, coord, vec4(1));
+	imageStore(throughput_brdf_image, coord, vec4(1));
 	imageStore(accumulation_image, coord, accumulation);
 }
