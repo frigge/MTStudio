@@ -116,9 +116,9 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Upscale")) {
-		if (app.experimentMap.contains("zero_padding")) {
+		if (app.experiments.contains("zero_padding")) {
 			auto &experiment =
-			    app.experiments[app.experimentMap["zero_padding"]];
+			    app.experiments.get("zero_padding");
 			auto &zp_settings = cast<Settings>(experiment.settings[0]);
 			ImGui::Text("Scale Power: %i", settings.scaleExp);
 		} else {
@@ -131,8 +131,8 @@ void update(App &               app,
 	}
 	ImGui::End();
 
-	if (app.experimentMap.contains("zero_padding")) {
-		auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	if (app.experiments.contains("zero_padding")) {
+		auto &experiment = app.experiments.get("zero_padding");
 		auto &zp_settings = cast<Settings>(experiment.settings[0]);
 		settings.initialized = settings.scaleExp == zp_settings.scaleExp;
 		settings.scaleExp    = zp_settings.scaleExp;

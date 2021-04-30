@@ -31,6 +31,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &experiment = app.experiments.get("wavelet");
 }
 
 void update(App &               app,

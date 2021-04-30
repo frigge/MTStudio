@@ -89,7 +89,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &experiment = app.experiments[app.experimentMap["imgui_plot"]];
+	auto &experiment = app.experiments.get("imgui_plot");
     plot_curves = experiment.get_proc_addr<plot_curves_fn>("plot_curves");
     recalc();
 }

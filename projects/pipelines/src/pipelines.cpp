@@ -201,7 +201,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-    auto expIdx = app.experimentMap["pipelines"];
+    auto expIdx = app.experiments.map["pipelines"];
     if (expIdx != app.experiments.size() - 1) {
 		// Sanity check - we want to be last to ensure that if a commandbuffer
 		// is to be replaced, it happens before the next frame.

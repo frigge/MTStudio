@@ -51,7 +51,7 @@ void update(App &               app,
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		gui_begin(app, graph, renderer, delta);
 	}
-	for (auto &experiment : app.experiments) {
+	for (auto &experiment : app.experiments.list) {
 		experiment.checkAndReload();
 		experiment.update(app, graph, renderer, idx, delta);
 	}
