@@ -36,7 +36,7 @@ void main()
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 
 
-	vec2 xi = randFloat2(uvec2(ptSeed(size, 1), ptSeed(size, 2)));
+	vec2 xi = randFloat2(uvec2(ptSeed(size, 3), ptSeed(size, 4)));
 	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
 	throughput_brdf *= 1; // lambert(-in_directon, normal) / max(FLT_EPS, dot(in_directon, normal)) // cancels out
 

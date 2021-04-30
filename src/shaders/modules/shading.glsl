@@ -33,6 +33,14 @@ struct DoublePointLight
 	vec3 color;
 };
 
+struct RectLight
+{
+	vec4 pos;
+	vec4 u;
+	vec4 v;
+	vec4 color;
+};
+
 DoubleLight standard_double_light(DoublePointLight p, dvec3 hitp)
 {
 	DoubleLight l =

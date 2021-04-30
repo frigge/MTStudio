@@ -16,6 +16,7 @@ layout(set = COMMON_INPUTS_BINDING_SET, binding = 1) uniform CommonState
 	ivec2 size;
 	uint  s;
 	uint  numLights;
+	uint  numRectLights;
 	uint  current_selection;
 	uint  object_under_mouse;
 }

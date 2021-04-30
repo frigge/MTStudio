@@ -84,6 +84,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	glm::ivec2 size;
 	uint32_t   s{0};
 	uint32_t   numLights{0};
+	uint32_t   numRectLights{0};
 	uint32_t   current_selection{~0u};
 	uint32_t   object_under_mouse{~0u};
 };
@@ -95,6 +96,7 @@ enum class SceneObjectType : uint8_t
 	OBJECT,
 	MESH,
 	POINTLIGHT,
+	RECTLIGHT,
 	CAMERA
 };
 
@@ -112,6 +114,14 @@ struct MT_DLL_EXPORT Camera
 struct MT_DLL_EXPORT PointLight
 {
 	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
+};
+
+struct MT_DLL_EXPORT RectLight
+{
+	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 u{1, 0, 0, 0};
+	glm::vec4 v{0, 1, 0, 0};
 	glm::vec4 color{1};
 };
 
@@ -199,6 +209,12 @@ MT_DLL_EXPORT void add_point_light(App &               app,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
                                    PointLight          light);
+
+MT_DLL_EXPORT void add_rect_light(App &               app,
+                                  Scene &             scene,
+                                  RenderGraph::Graph &graph,
+                                  Renderer &          renderer,
+                                  RectLight           light);
 
 MT_DLL_EXPORT void add_camera(App &     app,
                              Scene &   scene,

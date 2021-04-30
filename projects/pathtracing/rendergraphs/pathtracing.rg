@@ -16,6 +16,7 @@
 
 [Buffer:settings] hostvisible = true;
 [Buffer:lights] hostvisible = true;
+[Buffer:area_lights] hostvisible = true;
 
 [Image:throughput_brdf]
 	format                       = rgba32;

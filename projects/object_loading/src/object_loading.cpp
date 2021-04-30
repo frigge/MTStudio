@@ -355,7 +355,9 @@ void init(App &               app,
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
 	PointLight lights[MAX_LIGHTS];
+	RectLight  rect_lights[MAX_LIGHTS];
 	uint num_lights = 0;
+	uint num_rect_lights = 0;
 	bool has_cam    = false;
 	bool has_scene  = false;
 
@@ -416,6 +418,53 @@ void init(App &               app,
 			}
 			lights[num_lights] = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
 			++num_lights;
+		}
+		else if (node.type_string == "RectLight") {
+			glm::vec3 pos{0};
+			glm::vec3 u{0};
+			glm::vec3 v{0};
+			glm::vec3 color{0};
+			for (auto kv : node.settings){
+				if(kv.key == "position"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						pos[i] = cfg::parse_float(token.str);
+					}
+				}
+				else if(kv.key == "u"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						u[i] = cfg::parse_float(token.str);
+					}
+				}
+				else if(kv.key == "v"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						v[i] = cfg::parse_float(token.str);
+					}
+				}
+				else if(kv.key == "color"){
+					kv.value_parser.str = kv.value;
+					for (int i = 0; i < 3; i++) {
+						auto token = parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+							kv.value_parser, token, cfg::Token::Type::Number);
+						color[i] = cfg::parse_float(token.str);
+					}
+				}
+			}
+			rect_lights[num_rect_lights] = RectLight{
+			    glm::vec4(pos, 1), glm::vec4(u, 0), glm::vec4(v, 0), glm::vec4(color, 1)};
+			++num_rect_lights;
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -485,6 +534,9 @@ void init(App &               app,
 		auto &scene = app.scenes.sub(sceneIdx);
 		for (uint light = 0; light < num_lights; ++light) {
 			add_point_light(app, scene, graph, renderer, lights[light]);
+		}
+		for (uint light = 0; light < num_rect_lights; ++light) {
+			add_rect_light(app, scene, graph, renderer, rect_lights[light]);
 		}
 		if (has_cam) {
 			scene.camIdx = app.cameras.size();

@@ -10,6 +10,10 @@ layout(binding = 0) buffer Lights {
 	PointLight lights[];
 };
 
+layout(binding = 1) buffer AreaLights {
+	RectLight rect_lights[];
+};
+
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 3
@@ -37,15 +41,28 @@ void main()
 	vec3 hitPoint = position + normal * bias;
 
 
-	uint random = randInt(ptSeed(size, 0), 0, int(commonState.numLights));
-	PointLight light = lights[random];
+	vec3 light_position;
+	vec4 light_color;
+	vec4 light_probability;
+	uint random_light = randInt(ptSeed(size, 0), 0, int(commonState.numLights + commonState.numRectLights));
 
-	vec3 light_diff = hitPoint - light.pos.xyz;
+	if (random_light < commonState.numLights) {
+		PointLight light = lights[random_light];
+		light_position = light.pos.xyz;
+		light_color = light.color;
+	} else {
+		RectLight light = rect_lights[random_light - commonState.numLights];
+		vec2 random_spot = randFloat2(uvec2(ptSeed(size, 1), ptSeed(size, 2)));
+		light_position = light.pos.xyz + random_spot.x * light.u.xyz + random_spot.y * light.v.xyz;
+		light_color = light.color;
+	}
+
+	vec3 light_diff = hitPoint - light_position;
 	float light_distance_square = dot(light_diff, light_diff);
 	float light_distance = sqrt(light_distance_square);
 	vec3 light_directon = light_diff / light_distance;
 
-	vec4 throughput_light = throughput_brdf * light.color / light_distance_square;
+	vec4 throughput_light = throughput_brdf * light_color / light_distance_square;
 
 
 	imageStore(throughput_light_image, coord, throughput_light);
