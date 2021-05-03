@@ -1,12 +1,13 @@
 [Include:paintable] path = modules/paintable_aperture.rg;
 
 [Image:paintable/img]
+	format          = r32;
 	levels          = all;
 	transfer_source = true;
 
 [Image:img_wavelet]
 	size   = 1024 1024;
-	format = rgba8;
+	format = rgba32;
 	levels = all;
 
 [DescriptorSet:output_img_wavelet]

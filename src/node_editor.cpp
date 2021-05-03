@@ -212,6 +212,7 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 			auto &imageNode = graph.getImageNode(node.name.begin());
 			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
 			ImGui::Text("Format: %s", vk::to_string(imageNode.format).c_str());
+			ImGui::Text("Double Buffered: %s", imageNode.per_swapchain_image ? "ON" : "OFF");
 			break;
 		}
 		case NodeType::DescriptorSet: {
