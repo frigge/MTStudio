@@ -1,5 +1,5 @@
 [Project]
-	rendergraph = rendergraphs/rt_doubleslit.rg;
+	rendergraph = rendergraphs/mc_aperture_integration.rg;
 	modules     = object_loading
 	              paintable
 	              deferred_rendering
