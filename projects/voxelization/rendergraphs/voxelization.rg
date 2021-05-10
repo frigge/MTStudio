@@ -1,7 +1,7 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 
-[Shader:vert] path = shaders/forward.vert.spv;
-[Shader:frag] path = shaders/forward.frag.spv;
+[Shader:vert] path = shaders/voxelization.vert.spv;
+[Shader:frag] path = shaders/voxelization.frag.spv;
 
 [Buffer:lights] hostvisible = true;
 [Buffer:common_state] hostvisible = true;
