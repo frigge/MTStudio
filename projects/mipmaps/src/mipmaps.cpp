@@ -4,6 +4,13 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+namespace {
+struct Settings
+{
+	vk::Filter mipmap_filter{vk::Filter::eLinear};
+} settings;
+}  // namespace
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -31,12 +38,17 @@ void init_mipmapping_rp(RenderGraph::Graph &graph, Renderer &renderer, uint32_t 
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		auto &img = graph.imageStore[imgNode.idx[i]];
 		auto cmd = pass.beginSubCommandBuffer(i);
-		img.createMipmaps(cmd, vk::Filter::eLinear, img.levels);
+		img.createMipmaps(cmd, settings.mipmap_filter, img.levels);
 		cmd.end();
 	}
 }
 
-RenderGraph::Graph *graph_ = nullptr;
+	vk::Filter parse_filter_type(StringView str)
+	{
+		if (str == "linear") return vk::Filter::eLinear;
+		if (str == "nearest") return vk::Filter::eNearest;
+		return vk::Filter::eNearest;
+	}
 
 void init(App &               app,
           GLFWwindow *        window,
@@ -45,7 +57,19 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	graph_ = &graph;
+	for (const auto &node : cfg.nodes) {
+		if (node.type_string != "Mipmapping") {
+			continue;
+		}
+
+		for (auto kv : node.settings) {
+			kv.value_parser.str = kv.value;
+
+			if (kv.key == "filter") {
+				settings.mipmap_filter = parse_filter_type(kv.value);
+			}
+		}
+	}
 }
 
 void update(App &               app,
