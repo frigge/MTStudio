@@ -1,7 +1,8 @@
 [Project]
-	modules     = object_loading draw_pushconstant light_ui;
+	modules     = object_loading light_ui gui draw_pushconstant;
 	rendergraph = rendergraphs/forward_rendering_pc.rg;
 
 [Scene]
-	geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/cornell/cornell_box.obj;
+	geometry = ../resources/bunny.obj;
 	recenter = true;
