@@ -52,7 +52,7 @@ void init_cx_convolution(App &               app,
                          Renderer &          renderer,
                          const SceneConfig & cfg)
 {
-	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	auto &experiment = app.experiments.get("cx_convolution");
 	if (experiment.settings.empty()) {
 		experiment.settings.add(Info{});
 	}
@@ -167,7 +167,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	auto &experiment = app.experiments.get("cx_convolution");
 	auto &info = cast<Info>(experiment.settings[0]);
 
 	ImGui::Begin("Properties");

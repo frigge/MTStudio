@@ -26,7 +26,7 @@ void MT_DLL_EXPORT update(App &               app,
 
 void zero_pad(App &app, vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	auto &settings = cast<Settings>(experiment.settings[0]);
 	auto outputBarrier          = Image::getMemoryBarrier(outImg.image, 1);
 	outputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
@@ -130,7 +130,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	experiment.settings.add(Settings{});
 	auto &settings = cast<Settings>(experiment.settings.last());
 
@@ -139,7 +139,7 @@ void init(App &               app,
 	// 	     if (ImGui::CollapsingHeader("Zero Padding")) {
 	// 		     ImGui::PushID("zero_padding");
 	// 		     auto &experiment =
-	// 		         app.experiments[app.experimentMap["zero_padding"]];
+	// 		         app.experiments.get("zero_padding");
 	// 		     auto &settings = cast<Settings>(experiment.settings.last());
 	// 		     if (ImGui::DragInt(
 	// 		             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
@@ -161,7 +161,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	auto &settings = cast<Settings>(experiment.settings.last());
 
 	if (!settings.initialized) {

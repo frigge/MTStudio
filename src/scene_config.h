@@ -139,9 +139,8 @@ struct Scene
 
 struct App
 {
-	CommonGPUState            commonGPUState;
-	Array<Experiment>         experiments;
-	hashmap<String, uint32_t> experimentMap;
+	CommonGPUState                      commonGPUState;
+	ordered_hashmap<String, Experiment> experiments;
 
 	ordered_hashset<String> windows;
 

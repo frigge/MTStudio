@@ -165,8 +165,7 @@ void init_indirect_buffer(RenderGraph::Graph &    graph,
                           Renderer &              renderer,
                           RenderGraph::AssetNode &assetNode)
 {
-	if (assetNode.objects.meshData.perMesh.firstIndex.size() <= 1 ||
-	    assetNode.indirectBufferIdx == ~0u)
+	if (assetNode.indirectBufferIdx == ~0u)
 		return;
 	assetNode.objectCount =
 	    assetNode.objects.meshData.perMesh.firstIndex.size();

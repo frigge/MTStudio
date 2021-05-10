@@ -109,7 +109,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &experiment = app.experiments[app.experimentMap["cx_vis"]];
+	auto &experiment = app.experiments.get("cx_vis");
 	if (experiment.settings.empty()) {
 		experiment.settings.add(Settings{});
 	}

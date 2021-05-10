@@ -20,7 +20,7 @@ void init_fft_computation(App &               app,
                           Renderer &          renderer,
                           const SceneConfig & cfg)
 {
-	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	auto &experiment = app.experiments.get("fourier_transform");
 	experiment.settings.add(FFTSettings{});
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
@@ -74,7 +74,7 @@ void init_fft(App &               app,
               uint32_t            rpNodeIdx,
               bool                inverse)
 {
-	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	auto &experiment = app.experiments.get("fourier_transform");
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 
 	auto &      rpNode   = graph.renderPassNodes[rpNodeIdx];
@@ -234,7 +234,7 @@ void update(App &               app,
             float               delta)
 {
 	bool  reset_fft  = false;
-	auto &experiment = app.experiments[app.experimentMap["fourier_transform"]];
+	auto &experiment = app.experiments.get("fourier_transform");
 	experiment.settings.add(FFTSettings{});
 	auto &settings = cast<FFTSettings>(experiment.settings[0]);
 

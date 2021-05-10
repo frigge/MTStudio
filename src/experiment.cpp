@@ -270,8 +270,7 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		searchpaths.add(builder.build());
 
 		if (!name.empty()) {
-			app.experimentMap.insert(name, app.experiments.size());
-			app.experiments.add(name);
+			app.experiments.insert(name, {name});
 		} else {
 			fprintf(stderr, "ERROR: could not find module: %s\n", name.begin());
 			exit(EXIT_FAILURE);
@@ -296,7 +295,7 @@ void init_experiments(App &               app,
 	}
 
 
-	for (auto &experiment : app.experiments) {
+	for (auto &experiment : app.experiments.list) {
 		experiment.init(app, app.pWindow, graph, renderer, cfg);
 	}
 	printf("\nDone Initializing Experiments\n\n");

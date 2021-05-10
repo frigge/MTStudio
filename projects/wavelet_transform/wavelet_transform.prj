@@ -3,6 +3,7 @@
 	              mipmaps
 				  wavelet_transform
 				  shader_watcher
+				  viewport_picker
 				  pipelines;
 	rendergraph = rendergraphs/wavelet_transform_test.rg;
 

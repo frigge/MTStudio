@@ -1,0 +1,9 @@
+[Project]
+	modules     = object_loading light_ui gui pipelines;
+	rendergraph = rendergraphs/voxelization.rg;
+
+[Scene]
+	# geometry = ../resources/cornell/cornell_box.obj;
+	geometry = ../resources/bunny.obj;
+	# geometry = ../../transmission_hologram/shared/resources/bunny.obj;
+	recenter = true;
