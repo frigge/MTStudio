@@ -199,7 +199,8 @@ MT_DLL_EXPORT void add_point_light(App &               app,
 MT_DLL_EXPORT void add_camera(App &     app,
                              Scene &   scene,
                              Camera    cam,
-                             glm::mat4 model);
+                             glm::mat4 model,
+                             const char* name = "Camera");
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
 MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);

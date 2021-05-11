@@ -143,12 +143,12 @@ void add_point_light(App &               app,
 	}
 }
 
-void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model)
+void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model, const char* name)
 {
 	cam.objIdx = scene.objects.size();
 
 	add_object(
-	    scene, "Camera", SceneObjectType::CAMERA, app.cameras.size(), model);
+	    scene, name, SceneObjectType::CAMERA, app.cameras.size(), model);
 	app.cameras.add(cam);
 }
 
