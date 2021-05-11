@@ -4,9 +4,10 @@
 [Shader:frag] path = shaders/voxelization.frag.spv;
 
 [Buffer:lights] hostvisible = true;
+[Buffer:voxel_cam] hostvisible = true;
 
 [DescriptorSet:desc]
-	ubos           = scene_geometry/vp:allgraphics;
+	ubos           = voxel_cam:allgraphics;
 	storagebuffers = scene_geometry/transformations:allgraphics;
 
 [Image:depth_image]
