@@ -15,7 +15,7 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Include:aperture] path = modules/paintable.rg;
+[Include:aperture] path = modules/paintable_aperture.rg;
 
 [Image:aperture_cx]
 	size = 512 512;
@@ -64,15 +64,15 @@
 # [RenderPass:gbuffer/gbuffer]
 	# pipelines = hologram_recording/gbuffer_wire/pipeline;
 
-[Include:cx_convolution] path = modules/cx_convolution.rg;
-	size               = 512;
-	cx                 = aperture_cx:compute;
-	cx_filtered        = aperture_cx_filtered<1>;
-	waveoptic_settings = spectral_settings/waveoptic_settings;
-	spectral_lights    = spectral_settings/spectral_lights;
-	settings           = spectral_settings/aperture_settings;
-	lights             = lights;
-	common_state       = scene_geometry/common_state;
+# [Include:cx_convolution] path = modules/cx_convolution.rg;
+# 	size               = 512;
+# 	cx                 = aperture_cx:compute;
+# 	cx_filtered        = aperture_cx_filtered<1>;
+# 	waveoptic_settings = spectral_settings/waveoptic_settings;
+# 	spectral_lights    = spectral_settings/spectral_lights;
+# 	settings           = spectral_settings/aperture_settings;
+# 	lights             = lights;
+# 	common_state       = scene_geometry/common_state;
 
 [Include:aperture_cdf_images] path = modules/cdf_images.rg;
 
