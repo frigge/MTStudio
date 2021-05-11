@@ -1,0 +1,15 @@
+[Project]
+	modules     = object_loading gui hello_culling pipelines;
+	rendergraph = rendergraphs/hello_culling.rg;
+
+[Scene]
+	#geometry = ../resources/cornell/cornell_box.obj;
+	geometry = ../resources/cube_cloud.obj;
+	recenter = true;
+
+[Camera:NDCSpaceCamera]
+    position = 0 0 2;
+
+[Camera:MainCamera]
+    position = 0 2.2 -0.387;
+    fov      = 140;

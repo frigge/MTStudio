@@ -1,0 +1,52 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform UBO1 {
+	mat4 view;
+	mat4 proj;
+} ndcCamera;
+
+layout (binding = 1) buffer Transformations {
+	mat4 trans[];
+};
+
+struct VkDrawIndexedIndirectCommand {
+	uint    indexCount;
+	uint    instanceCount;
+	uint    firstIndex;
+	uint    vertexOffset;
+	uint    firstInstance;
+};
+
+layout (binding = 2) buffer Indirection {
+	VkDrawIndexedIndirectCommand indirection[];
+};
+
+layout (binding = 3) buffer BoundingBoxes {
+	uint numDraws;
+	float[] values;
+};
+
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	if(idx >= numDraws) return;
+
+	mat4 viewproj = ndcCamera.proj * ndcCamera.view;
+	mat4 model_matrix = trans[idx];
+
+	vec4 min = vec4(values[idx*6],		values[idx*6 + 1],	values[idx*6 + 2], 1);
+	vec4 max = vec4(values[idx*6 + 3],	values[idx*6 + 4],	values[idx*6 + 5], 1);
+
+	//vec4 min_ndc = viewproj * (model_matrix * min);
+	//vec4 max_ndc = viewproj * (model_matrix * max);
+	//if((abs(min_ndc.x) > 1 || abs(min_ndc.y) > 1 || abs(min_ndc.z - 0.5) > 0.5) && (abs(max_ndc.x) > 1 || abs(max_ndc.y) > 1 || abs(max_ndc.z - 0.5) > 0.5)) {
+	//	indirection[idx].instanceCount = 0;
+	//}
+	//else {
+	//	indirection[idx].instanceCount = 1;
+	//}
+}
