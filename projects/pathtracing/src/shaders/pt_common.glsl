@@ -16,14 +16,14 @@ layout(set = PT_COMMON_BINDING_SET, binding = 0, rgba32f) uniform image2D throug
 layout(set = PT_COMMON_BINDING_SET, binding = 1, rgba32f) uniform image2D throughput_light_image;
 layout(set = PT_COMMON_BINDING_SET, binding = 2, r32f) uniform image2D probability_brdf_image;
 layout(set = PT_COMMON_BINDING_SET, binding = 3, r32f) uniform image2D probability_light_image;
+layout(set = PT_COMMON_BINDING_SET, binding = 4, r16ui) uniform uimage2D path_length_image;
 
-layout(set = PT_COMMON_BINDING_SET, binding = 4) buffer Settings {
-	uint path_length;
+layout(set = PT_COMMON_BINDING_SET, binding = 5) buffer Settings {
 	uint max_length;
 };
 
-uint ptSeed(ivec2 size, uint offset) {
-	return computeSeed(commonState.s, 10 * max_length, size) + 10 * path_length + offset;
+uint ptSeed(ivec2 size, float path_length, uint offset) {
+	return computeSeed(commonState.s, 10 * max_length, size) + 10 * uint(path_length) + offset;
 }
 
 #endif

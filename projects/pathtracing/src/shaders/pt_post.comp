@@ -3,14 +3,24 @@
 
 layout (local_size_x = 64) in;
 
+#include "modules/utils.glsl"
+#include "modules/shading.glsl"
+
 layout(binding = 0, rgba32f) uniform image2D accumulation_image;
+
+layout(binding = 1) buffer AreaLights {
+	RectLight rect_lights[];
+};
 
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 3
 #include "modules/rt_hits.glsl"
 
-#define SD_HITS_BINDING_SET 4
+#define RT_RAYS_BINDING_SET 4
+#include "modules/rt_rays.glsl"
+
+#define SD_HITS_BINDING_SET 5
 #include "modules/sd_hits.glsl"
 
 void main()
@@ -18,18 +28,40 @@ void main()
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-
 	if (idx > size.x * size.y) return;
-	if (gl_GlobalInvocationID.x == 0) path_length += 1;
-	if (path_length > max_length) return;
+
+	float path_length = imageLoad(path_length_image, coord).x;
+	if (path_length >= max_length) return;
+
+	float depth = imageLoad(depth_image, coord).x;
+	if (depth > 9999) path_length = max_length;
+
+	vec4 accumulation = imageLoad(accumulation_image, coord);
 
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
+	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
+	float hit_brdf = 0.0;
+	float depth_light = depth;
+	Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+	RectLight light;
+	for (uint l = 0; l < commonState.numRectLights; ++l) {
+		float t = rect_light_intersect(rect_lights[l], ray);
+		if (0.0 < t && t < depth) {
+			probability_brdf += length(cross(light.u.xyz, light.v.xyz)) / (commonState.numLights + commonState.numRectLights);
+			if (t < depth_light) {
+				hit_brdf = 1.0;
+				depth_light = t;
+				light = rect_lights[l];
+			}
+		}
+	}
+	if (!any(isnan(throughput_brdf))) accumulation += hit_brdf * light.color * throughput_brdf / probability_brdf;
+
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
-	vec4 accumulation = imageLoad(accumulation_image, coord);
-	float miss = imageLoad(miss_image, coord).r;
+	float probability_light = imageLoad(probability_light_image, coord).r;
+	float miss_light = imageLoad(miss_image, coord).r;
+	if (!any(isnan(throughput_light))) accumulation += miss_light * throughput_light / probability_light;
 
-	accumulation += throughput_light * miss;
-
-	imageStore(throughput_brdf_image, coord, vec4(1));
 	imageStore(accumulation_image, coord, accumulation);
+	imageStore(path_length_image, coord, uvec4(path_length+1));
 }

@@ -30,15 +30,32 @@
 [Image:probability_light]
 	format                       = r32;
 	inherit_swapchain_resolution = true;
+[Image:path_length]
+	format                       = r16u;
+	inherit_swapchain_resolution = true;
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
+
+[DescriptorSet:output_throughput_brdf]
+	textures = throughput_brdf:allgraphics;
+[DescriptorSet:output_throughput_light]
+	textures = throughput_light:allgraphics;
+[DescriptorSet:output_probability_brdf]
+	textures = probability_brdf:allgraphics;
+[DescriptorSet:output_probability_light]
+	textures = probability_light:allgraphics;
+[DescriptorSet:output_path_length]
+	textures = path_length:allgraphics;
+[DescriptorSet:output_accumulation]
+	textures = accumulation:allgraphics;
 
 [DescriptorSet:pt_common]
 	storageimages = throughput_brdf:compute
 	                throughput_light:compute
 	                probability_brdf:compute
-	                probability_light:compute;
+	                probability_light:compute
+	                path_length:compute;
 	storagebuffers = settings:compute;
 
 
@@ -46,9 +63,10 @@
 	shaderpath = shaders/pt_init.comp.spv;
 
 	[DescriptorSet:init/desc]
-		storagebuffers = settings:compute;
-		storageimages = throughput_brdf:compute
+		storageimages = path_length:compute
+		                throughput_brdf:compute
 		                accumulation:compute;
+		storagebuffers = settings:compute;
 
 
 [Module:ray_generation] path = modules/compute.rg;
@@ -74,7 +92,10 @@
 	dependency        = raytracing/rp;
 
 [Module:extension2] path = modules/pt_extension.rg;
-	dependency        = extension1/raytracing/rp;
+	dependency        = extension1/post/rp;
+
+[Module:extension3] path = modules/pt_extension.rg;
+	dependency        = extension2/post/rp;
 
 
 #[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
@@ -92,9 +113,9 @@
 	transfer_source              = true;
 
 [Module:accumulation] path = modules/accumulation.rg;
-#	dependency = post/rp;
 #	dependency = extension1/post/rp;
-	dependency = extension2/post/rp;
+#	dependency = extension2/post/rp;
+	dependency = extension3/post/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;

@@ -6,7 +6,6 @@
 
 namespace {
 	struct Settings {
-		uint path_length;
 		uint max_length;
 	} settings;
 }  // namespace
@@ -35,7 +34,7 @@ void init(App &               app,
 	settingsNode.create(&graph, &renderer);
 	BufferMapper mapper(settingsNode.buffers[0]);
 	std::memcpy(mapper.data, &settings, sizeof(Settings));
-	settings.max_length = 2;
+	settings.max_length = 3;
 }
 
 void update(App &               app,

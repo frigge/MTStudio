@@ -3,6 +3,7 @@
 	dependency = $dependency;
 
 	[DescriptorSet:pre/desc]
+		storageimages = accumulation:compute;
 		storagebuffers = lights:compute
 		                 area_lights:compute;
 
@@ -15,16 +16,16 @@
 		                 sd_rays/desc;
 
 
-#[Module:pt_diffuse] path = modules/compute.rg;
-#	shaderpath = shaders/pt_diffuse.comp.spv;
-#	dependency = pre/rp;
-#
-#	[Pipeline:pt_diffuse/pipe]
-#		descriptorsets = pt_common
-#		                 scene_geometry/common_state
-#		                 rt_hits/desc
-#		                 rt_rays/desc
-#		                 sd_rays/desc;
+[Module:pt_diffuse] path = modules/compute.rg;
+	shaderpath = shaders/pt_diffuse.comp.spv;
+	dependency = pre/rp;
+
+	[Pipeline:pt_diffuse/pipe]
+		descriptorsets = pt_common
+		                 scene_geometry/common_state
+		                 rt_hits/desc
+		                 rt_rays/desc
+		                 sd_rays/desc;
 
 [Module:pt_pbr_material] path = modules/compute.rg;
 	shaderpath = shaders/pt_pbr_material.comp.spv;
@@ -40,16 +41,16 @@
 
 
 [Module:raytracing] path = modules/raytracing.rg;
-#	dependency   = pt_diffuse/rp;
-	dependency   = pt_pbr_material/rp;
+	dependency   = pt_diffuse/rp;
+#	dependency   = pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = rt_hits;
 	rays         = rt_rays;
 
 [Module:shadow] path = modules/shadow.rg;
-#	dependency   = pt_diffuse/rp;
-	dependency   = pt_pbr_material/rp;
+	dependency   = pt_diffuse/rp;
+#	dependency   = pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = sd_hits;
@@ -63,10 +64,12 @@
 
 	[DescriptorSet:post/desc]
 		storageimages = accumulation:compute;
+		storagebuffers = area_lights:compute;
 
 	[Pipeline:post/pipe]
 		descriptorsets = post/desc
 		                 pt_common
 		                 scene_geometry/common_state
 		                 rt_hits/desc
+		                 rt_rays/desc
 		                 sd_hits/desc;

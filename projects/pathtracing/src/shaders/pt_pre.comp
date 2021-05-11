@@ -6,11 +6,13 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
 
-layout(binding = 0) buffer Lights {
+layout(binding = 0, rgba32f) uniform image2D accumulation_image;
+
+layout(binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-layout(binding = 1) buffer AreaLights {
+layout(binding = 2) buffer AreaLights {
 	RectLight rect_lights[];
 };
 
@@ -30,8 +32,12 @@ void main()
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-
 	if (idx > size.x * size.y) return;
+
+	float path_length = imageLoad(path_length_image, coord).x;
+	if (path_length >= max_length) return;
+
+	vec4 accumulation = imageLoad(accumulation_image, coord);
 
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec3 position = imageLoad(position_image, coord).rgb;
@@ -41,20 +47,47 @@ void main()
 	vec3 hitPoint = position + normal * bias;
 
 
+	if (path_length == 0) {
+		float depth = imageLoad(depth_image, coord).x;
+		Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+		RectLight light = RectLight(vec4(0), vec4(0), vec4(0), vec4(0));
+
+		for (uint l = 0; l < commonState.numRectLights; ++l) {
+			float t = rect_light_intersect(rect_lights[l], ray);
+			if (0.0 < t && t < depth) {
+				depth = t;
+				light = rect_lights[l];
+				path_length = max_length;
+			}
+		}
+
+		accumulation += light.color;
+
+		if (path_length > 0) {
+			imageStore(accumulation_image, coord, accumulation);
+			imageStore(path_length_image, coord, uvec4(path_length));
+			return;
+		}
+	}
+
+
 	vec3 light_position;
 	vec4 light_color;
-	vec4 light_probability;
-	uint random_light = randInt(ptSeed(size, 0), 0, int(commonState.numLights + commonState.numRectLights));
+	float light_probability;
+	uint total_lights = commonState.numLights + commonState.numRectLights;
+	uint random_light = randInt(ptSeed(size, path_length, 0), 0, int(total_lights));
 
 	if (random_light < commonState.numLights) {
 		PointLight light = lights[random_light];
 		light_position = light.pos.xyz;
 		light_color = light.color;
+		light_probability = 1.0 / total_lights;
 	} else {
 		RectLight light = rect_lights[random_light - commonState.numLights];
-		vec2 random_spot = randFloat2(uvec2(ptSeed(size, 1), ptSeed(size, 2)));
+		vec2 random_spot = randFloat2(uvec2(ptSeed(size, path_length, 1), ptSeed(size, path_length, 2)));
 		light_position = light.pos.xyz + random_spot.x * light.u.xyz + random_spot.y * light.v.xyz;
 		light_color = light.color;
+		light_probability = 1.0 / (total_lights * length(cross(light.u.xyz, light.v.xyz)));
 	}
 
 	vec3 light_diff = hitPoint - light_position;
@@ -66,6 +99,7 @@ void main()
 
 
 	imageStore(throughput_light_image, coord, throughput_light);
+	imageStore(probability_light_image, coord, vec4(light_probability));
 	imageStore(ray_origin, coord, vec4(hitPoint, 1));
 	imageStore(shadow_origin, coord, vec4(hitPoint, 1));
 	imageStore(shadow_direction, coord, vec4(-light_directon, 1));

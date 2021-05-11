@@ -28,8 +28,10 @@ void main()
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(position_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
-
 	if (idx > size.x * size.y) return;
+
+	float path_length = imageLoad(path_length_image, coord).x;
+	if (path_length >= max_length) return;
 
 
 	vec3 position = imageLoad(position_image, coord).rgb;
@@ -44,7 +46,7 @@ void main()
 	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
 
 
-	vec2 xi = randFloat2(uvec2(ptSeed(size, 3), ptSeed(size, 4)));
+	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
 	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
 	float in_angle = dot(in_direction, normal);
 

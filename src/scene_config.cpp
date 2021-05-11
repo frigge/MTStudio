@@ -133,7 +133,7 @@ void add_object(Scene &         scene,
 	}
 
 	String final_name = name;
-	for (uint32_t i = 0; scene.objectMap.contains(final_name); ++i) {
+	for (uint32_t i = 1; scene.objectMap.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}
 
@@ -171,6 +171,32 @@ void add_point_light(App &               app,
 			           app.commonGPUState.numLights,
 			           trans);
 			++app.commonGPUState.numLights;
+		}
+	}
+}
+
+void add_rect_light(App &               app,
+                    Scene &             scene,
+                    RenderGraph::Graph &graph,
+                    Renderer &          renderer,
+                    RectLight           light)
+{
+	glm::mat4 trans{1};
+	if (graph.bufferNodeMap.contains("area_lights")) {
+		auto &lightBufferNode = graph.bufferNodes[graph.bufferNodeMap["area_lights"]];
+		if (!lightBufferNode.buffers.empty()) {
+			BufferMapper mapper(
+				lightBufferNode.buffers[0]);
+			RectLight * data = (RectLight *)mapper.data;
+			trans            = glm::translate(glm::mat4(1), light.pos.xyz());
+			data[app.commonGPUState.numRectLights] = light;
+			
+			add_object(scene,
+			           "RectLight",
+			           SceneObjectType::RECTLIGHT,
+			           app.commonGPUState.numRectLights,
+			           trans);
+			++app.commonGPUState.numRectLights;
 		}
 	}
 }

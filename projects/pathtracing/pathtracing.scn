@@ -14,11 +14,23 @@
 
 [PointLight:Light1]
 	position = 0 1 0;
-	color    = 1 1 1;
+	color    = 1 0 0;
 
 [PointLight:Light2]
 	position = 1 3 1;
-	color    = 1 1 1;
+	color    = 0 1 0;
+
+[RectLight:Rect1]
+	position = 0 6 0;
+	u        = 2 0 0;
+	v        = 0 0 2;
+	color    = 0 0 1;
+
+[RectLight:Rect2]
+	position = 0 2 0;
+	u        = 2 0 0;
+	v        = 0 2 0;
+	color    = 0.5 0.5 0.5;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
