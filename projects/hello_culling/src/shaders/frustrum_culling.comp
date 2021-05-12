@@ -41,12 +41,15 @@ void main()
 	vec4 min = vec4(values[idx*6],		values[idx*6 + 1],	values[idx*6 + 2], 1);
 	vec4 max = vec4(values[idx*6 + 3],	values[idx*6 + 4],	values[idx*6 + 5], 1);
 
-	//vec4 min_ndc = viewproj * (model_matrix * min);
-	//vec4 max_ndc = viewproj * (model_matrix * max);
-	//if((abs(min_ndc.x) > 1 || abs(min_ndc.y) > 1 || abs(min_ndc.z - 0.5) > 0.5) && (abs(max_ndc.x) > 1 || abs(max_ndc.y) > 1 || abs(max_ndc.z - 0.5) > 0.5)) {
-	//	indirection[idx].instanceCount = 0;
-	//}
-	//else {
-	//	indirection[idx].instanceCount = 1;
-	//}
+	vec4 min_ndc = viewproj * (model_matrix * min);
+	min_ndc /= min_ndc.w;
+	vec4 max_ndc = viewproj * (model_matrix * max);
+	max_ndc /= max_ndc.w;
+
+	if((abs(min_ndc.x) > 1 || abs(min_ndc.y) > 1 || abs(min_ndc.z) > 1) && (abs(max_ndc.x) > 1 || abs(max_ndc.y) > 1 || abs(max_ndc.z) > 1)) {
+		indirection[idx].instanceCount = 0;
+	}
+	else {
+		indirection[idx].instanceCount = 1;
+	}
 }
