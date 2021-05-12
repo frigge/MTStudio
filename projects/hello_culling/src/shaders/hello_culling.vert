@@ -27,9 +27,10 @@ void main()
 	mat4 secondaryViewProj = ndcCamera.proj * ndcCamera.view;
 
 	mat4 model_matrix = trans[gl_DrawIDARB];
-	outPosition   = secondaryViewProj * (model_matrix * vec4(inPosition, 1));
+	vec4 pos = model_matrix * vec4(inPosition, 1);
+	outPosition   = secondaryViewProj * pos;
 	outPosition /= outPosition.w;
 	outNormal     = vec4(inNormal, 0);
 
-	gl_Position   = viewproj * (model_matrix * vec4(inPosition, 1));
+	gl_Position   = viewproj * pos;
 }

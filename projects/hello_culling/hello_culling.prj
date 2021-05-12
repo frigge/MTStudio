@@ -3,8 +3,9 @@
 	rendergraph = rendergraphs/hello_culling.rg;
 
 [Scene]
+	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	#geometry = ../resources/cornell/cornell_box.obj;
-	geometry = ../resources/cube_cloud.obj;
+	# geometry = ../resources/cube_cloud.obj;
 	recenter = true;
 
 [Camera:MainCamera]
