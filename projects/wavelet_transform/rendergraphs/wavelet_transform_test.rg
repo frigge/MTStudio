@@ -1,7 +1,7 @@
 [Include:paintable] path = modules/paintable_aperture.rg;
 
 [Image:paintable/img]
-	format          = r32;
+	format         
 	levels          = all;
 	transfer_source = true;
 

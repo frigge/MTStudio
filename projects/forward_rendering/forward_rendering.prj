@@ -1,6 +1,6 @@
 [Project]
 	modules     = object_loading light_ui gui pipelines;
-	rendergraph = rendergraphs/forward_rendering.rg;
+	rendergraph = rendergraphs/forward_rendering_test.rg;
 
 [Scene]
 	# geometry = ../resources/cornell/cornell_box.obj;
