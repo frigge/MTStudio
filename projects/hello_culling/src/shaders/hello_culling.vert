@@ -28,8 +28,8 @@ void main()
 
 	mat4 model_matrix = trans[gl_DrawIDARB];
 	outPosition   = secondaryViewProj * (model_matrix * vec4(inPosition, 1));
-	outPosition.w  = 1;
+	outPosition /= outPosition.w;
 	outNormal     = vec4(inNormal, 0);
 
-	gl_Position   = viewproj * outPosition;
+	gl_Position   = viewproj * (model_matrix * vec4(inPosition, 1));
 }

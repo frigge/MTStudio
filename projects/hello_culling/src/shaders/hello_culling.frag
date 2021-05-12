@@ -9,9 +9,9 @@ layout (location = 1) in vec3 inNormal;
 void main()
 {
 	if(abs(inPosition.x) > 1 || abs(inPosition.y) > 1 || abs(inPosition.z - 0.5) > 0.5) {
-		output_color = vec4(1,1,1,1);
+		output_color = vec4(0,0,0,1);
 	}
 	else {
-		output_color = vec4(inNormal, 1);
+		output_color = vec4(inNormal * 0.5 + 0.5, 1);
 	}
 }

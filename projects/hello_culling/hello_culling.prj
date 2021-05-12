@@ -7,9 +7,9 @@
 	geometry = ../resources/cube_cloud.obj;
 	recenter = true;
 
-[Camera:NDCSpaceCamera]
+[Camera:MainCamera]
     position = 0 0 2;
 
-[Camera:MainCamera]
-    position = 0 2.2 -0.387;
-    fov      = 140;
+[Camera:CullCamera]
+    position = 0 0 4;
+    fov      = 45;
