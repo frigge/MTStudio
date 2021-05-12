@@ -34,28 +34,25 @@ void main()
 	if (path_length >= max_length) return;
 
 	float depth = imageLoad(depth_image, coord).x;
-	if (depth > 9999) path_length = max_length;
+//	if (depth > 9999) path_length = max_length;
 
 	vec4 accumulation = imageLoad(accumulation_image, coord);
 
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
-	float hit_brdf = 0.0;
-	float depth_light = depth;
 	Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
-	RectLight light;
+	RectLight light = RectLight(vec4(0), vec4(0), vec4(0), vec4(0));
 	for (uint l = 0; l < commonState.numRectLights; ++l) {
 		float t = rect_light_intersect(rect_lights[l], ray);
-		if (0.0 < t && t < depth) {
+		if (t > 0.0) {
 			probability_brdf += length(cross(light.u.xyz, light.v.xyz)) / (commonState.numLights + commonState.numRectLights);
-			if (t < depth_light) {
-				hit_brdf = 1.0;
-				depth_light = t;
+			if (t < depth) {
+				depth = t;
 				light = rect_lights[l];
 			}
 		}
 	}
-	if (!any(isnan(throughput_brdf))) accumulation += hit_brdf * light.color * throughput_brdf / probability_brdf;
+	if (!any(isnan(throughput_brdf))) accumulation += light.color * throughput_brdf / probability_brdf;
 
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	float probability_light = imageLoad(probability_light_image, coord).r;

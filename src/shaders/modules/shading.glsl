@@ -64,14 +64,14 @@ float rect_light_intersect(RectLight light, Ray ray)
 	// Moeller–Trumbore intersection algorithm
 	vec3 h = cross(vec3(ray.dir), vec3(light.v));
 	float a = dot(vec3(light.u), h);
-	if (a > -FLT_EPS && a < FLT_EPS) return FLT_MAX;
+	if (a > -FLT_EPS && a < FLT_EPS) return -1;
 	float f = 1.0 / a;
 	vec3 s = vec3(ray.o) - vec3(light.pos);
 	float u = f * dot(s, h);
-	if (u < 0.0 || u > 1.0) return FLT_MAX;
+	if (u < 0.0 || u > 1.0) return -1;
 	vec3 q = cross(s, vec3(light.u));
 	float v = f * dot(vec3(ray.dir), q);
-	if (v < 0.0 || v > 1.0) return FLT_MAX;
+	if (v < 0.0 || v > 1.0) return -1;
 	return f * dot(vec3(light.v), q);
 }
 
