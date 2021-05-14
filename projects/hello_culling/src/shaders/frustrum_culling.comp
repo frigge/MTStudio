@@ -6,7 +6,7 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform UBO1 {
 	mat4 view;
 	mat4 proj;
-} ndcCamera;
+} camera;
 
 layout (binding = 1) buffer Transformations {
 	mat4 trans[];
@@ -20,36 +20,57 @@ struct VkDrawIndexedIndirectCommand {
 	uint    firstInstance;
 };
 
-layout (binding = 2) buffer Indirection {
-	VkDrawIndexedIndirectCommand indirection[];
-};
-
-layout (binding = 3) buffer BoundingBoxes {
-	uint numDraws;
+layout (binding = 2) buffer BoundingBoxes {
+	uint numObjects;
 	float[] values;
 };
 
+// EXERCISE_TODO: You've added two storage buffers in hello_culling.rg - add the missing one here as well!
+//				  We've already added the bounding_box buffer for you since it requires a specific layout,
+//				  so you just need to add the indirect buffer and make sure that both of them have the
+//				  correct bindings according to hello_culling.rg.
+// delete this ==>
+layout (binding = 3) buffer Indirection {
+	VkDrawIndexedIndirectCommand indirection[];
+};
+// <==
+
+// Use these helper functions to retrieve the object-space minimum and maximum corners of each object's bounding box.
+vec4 get_min_corner(uint objectIdx) {
+	return vec4(values[objectIdx*6],		values[objectIdx*6 + 1],	values[objectIdx*6 + 2], 1);
+}
+
+vec4 get_max_corner(uint objectIdx) {
+	return vec4(values[objectIdx*6 + 3],	values[objectIdx*6 + 4],	values[objectIdx*6 + 5], 1);
+}
 
 void main()
 {
-	uint idx = gl_GlobalInvocationID.x;
-	if(idx >= numDraws) return;
+	// A worker's ID consists of two things - the workgroup idx (gl_WorkGroupID) and the local idx (gl_LocalInvocationID/
+	// gl_LocalInvocationIndex). We can also access the combination of these two as the global idx (gl_GlobalInvocationID),
+	// which we'll use as the index of the object we want to compute the culling for.
+	uint objectIdx = gl_GlobalInvocationID.x;
 
-	mat4 viewproj = ndcCamera.proj * ndcCamera.view;
-	mat4 model_matrix = trans[idx];
+	// If the number of objects is not a multiple of the local size, some workers of the final group are not needed.
+	if(objectIdx >= numObjects) return;
 
-	vec4 min = vec4(values[idx*6],		values[idx*6 + 1],	values[idx*6 + 2], 1);
-	vec4 max = vec4(values[idx*6 + 3],	values[idx*6 + 4],	values[idx*6 + 5], 1);
+	// EXERCISE_TODO: Retrieve the minimum and maximum corners of the bounding box in its local space.
+	//				  Then, derive the NDC coordinates of each of the eight corners of the bounding box.
+	//				  Check if any of the corners are within the camera's frustrum and adjust the corresponding draw
+	//				  command to either draw an instance of this object - or not draw one - accordingly.
+	// delete this ==>
+	vec4 min_obj = get_min_corner(objectIdx);
+	vec4 max_obj = get_max_corner(objectIdx);
 
-	vec4 min_ndc = viewproj * (model_matrix * min);
-	min_ndc /= min_ndc.w;
-	vec4 max_ndc = viewproj * (model_matrix * max);
-	max_ndc /= max_ndc.w;
+	mat4 viewproj = camera.proj * camera.view;
+	mat4 model_matrix = trans[objectIdx];
+	vec3 a_ndc = (viewproj * (model_matrix * min_obj)).xyz;
+	vec3 b_ndc = (viewproj * (model_matrix * max_obj)).xyz;
 
-	if((abs(min_ndc.x) > 1 || abs(min_ndc.y) > 1 || abs(min_ndc.z) > 1) && (abs(max_ndc.x) > 1 || abs(max_ndc.y) > 1 || abs(max_ndc.z) > 1)) {
-		indirection[idx].instanceCount = 0;
-	}
-	else {
-		indirection[idx].instanceCount = 1;
-	}
+	bool showObject = true;
+
+	// TODO add culling here
+
+	indirection[objectIdx].instanceCount = uint(showObject);
+	// <==
 }

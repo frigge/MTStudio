@@ -33,28 +33,31 @@ void init(App &               app,
 
     // Since we want to use the bounding boxes in our GPU culling algorithm, we need to write them to a buffer.
     RenderGraph::BufferNode &boundingBoxBufferNode = graph.getBufferNode("bounding_boxes");
-    boundingBoxBufferNode.size = sizeof(uint32_t) + boundingBoxes.size() * 6 * sizeof(float);
+    boundingBoxBufferNode.size = sizeof(uint32_t) + boundingBoxes.size() * sizeof(BBox);
     boundingBoxBufferNode.create(&graph, &renderer);
 
     {
         BufferMapper mapped(boundingBoxBufferNode.buffers[0]);
         // The first 4 bytes of our buffer represent the number of objects in the scene.
         *((uint32_t*)mapped.data) = boundingBoxes.size();
+
         // The remaining space is used filled entirely with the bounding box data itself:
         // We have 3 floats for min and 3 floats for max for each - 6 floats per object total.
         std::memcpy(((char *) mapped.data) + sizeof(uint32_t), boundingBoxes.begin(),
                     boundingBoxes.size() * 6 * sizeof(float));
     }
 
-    // Compute shaders define highly parallelized operations to be executed on the GPU.
-    // Workgroups of a specific size (64) perform the same task simultaneously, each for a small subset of the input.
+    RenderGraph::PipelineNode &cullPipelineNode = graph.getPipelineNode("culling/pipe");
 
-    // We want to have one worker per object, but we can only dispatch entire workgroups.
-    // This is why we round up to the next multiple of 64 for the total number of threads.
-    // The pipelines project records the command buffer for us, so the thread count is all we need to set here.
-    // See executeComputePipeline() in pipelines.cpp for some more details!
-    RenderGraph::PipelineNode &cullPipelineNode = graph.getPipelineNode("culling_pipeline");
+    // Compute shaders define highly parallelized operations to be executed on the GPU.
+    // Workgroups of a specific size perform the same task simultaneously, each for a small subset of the input.
+    // The size of these workgroups (also called local size) is defined in the compute shader!
+    // EXERCISE_TODO: Configure the number of compute_threads in the given PipelineNode!
+    //                We want to have one worker thread per object, but we can only dispatch entire workgroups.
+    //                Determine the right number of workgroups so that we have enough threads for all objects.
+    // delete this ==>
     cullPipelineNode.compute_threads = (64 + boundingBoxes.size());
+    // <==
 }
 
 void update(App &               app,
@@ -93,12 +96,12 @@ void update(App &               app,
 
     view = glm::inverse(model);
     proj = glm::perspective(glm::radians(cam.fov),
-                            cam.res.x / float(cam.res.y),
+                            float(cam.res.x) / float(cam.res.y),
                             cam.near,
                             cam.far);
     {
         BufferMapper mapper(
-                graph.getBufferNode("ndc_camera").buffers[idx]);
+                graph.getBufferNode("second_camera").buffers[idx]);
         std::memcpy(mapper.data, &view, sizeof(glm::mat4));
         std::memcpy((uint8_t *)mapper.data + sizeof(glm::mat4),
                     &proj,

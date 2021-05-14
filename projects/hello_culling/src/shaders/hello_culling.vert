@@ -28,9 +28,14 @@ void main()
 
 	mat4 model_matrix = trans[gl_DrawIDARB];
 	vec4 pos = model_matrix * vec4(inPosition, 1);
+	// The process here is similar to the hello_projections task,
+	// except we're not really applying two projections on top of another.
+	// Instead, we're applying two different transformations.
+	// This means we won't see the distorted NDC geometry, but we can still shade
+	// based on NDC properties.
 	outPosition   = secondaryViewProj * pos;
-	outPosition /= outPosition.w;
-	outNormal     = vec4(inNormal, 0);
+	outPosition  /= outPosition.w;
+	outNormal     = viewproj * vec4(inNormal, 0);
 
 	gl_Position   = viewproj * pos;
 }

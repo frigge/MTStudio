@@ -3,14 +3,15 @@
 	rendergraph = rendergraphs/hello_culling.rg;
 
 [Scene]
-	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
-	#geometry = ../resources/cornell/cornell_box.obj;
-	# geometry = ../resources/cube_cloud.obj;
+	#geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry = ../resources/box_cloud.fbx;
 	recenter = true;
 
 [Camera:MainCamera]
-    position = 0 0 2;
+    position = 100 0 -35;
+    far      = 1000;
 
 [Camera:CullCamera]
-    position = 0 0 4;
+    position = 0 0 5;
     fov      = 45;
+    far      = 50;
