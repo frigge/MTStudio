@@ -12,7 +12,16 @@
 [Buffer:bounding_boxes]
     hostvisible = true;
 
-# These are the parameters we'll be able to use in our compute pass.
+[Buffer:ndc_camera]
+	hostvisible         = true;
+	per_swapchain_image = true;
+	size                = 128;
+
+# These are the parameters we'll be able to use in our compute pass:
+#  - our second camera's view- and projection matrices
+#  - the model matrix for each object
+#  - the indirect draw buffer (see vkDrawIndexedIndirect)
+#  - a buffer containing the bounding box of each object
 [DescriptorSet:culling_desc]
    	ubos           = ndc_camera:compute;
 	storagebuffers = scene_geometry/transformations:compute
@@ -27,10 +36,7 @@
 [RenderPass:culling]
     pipelines   = culling_pipeline;
 
-[Buffer:ndc_camera]
-	hostvisible         = true;
-	per_swapchain_image = true;
-	size                = 128;
+
 
 [DescriptorSet:forward_desc]
 	ubos           = scene_geometry/vp:allgraphics
@@ -47,7 +53,7 @@
 [RenderPass:forward]
 	pipelines  = forward_pipeline;
 	depth      = true;
-	clearcolor = 0 0 0 0;
+	clearcolor = 0 0 0 1;
 	cleardepth = 1;
 	outputs    = imgui/output;
 	dependencies = culling;
