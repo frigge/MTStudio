@@ -31,6 +31,30 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &voxel_cam_buffer = graph.getBufferNode("voxel_cam");
+	voxel_cam_buffer.size = sizeof(glm::mat4) * 2;
+	voxel_cam_buffer.create(&graph, &renderer);
+
+	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+	BBox sceneBBox;
+	for (const auto &objBBox : assetNode.objects.meshData.perMesh.boundingBoxes) {
+		sceneBBox |= objBBox;
+	}
+
+	{
+		BufferMapper mapper(voxel_cam_buffer.buffers[0]);
+		glm::mat4    proj = glm::ortho(sceneBBox.bbmin.x,
+                                   sceneBBox.bbmax.x,
+                                   sceneBBox.bbmin.y,
+                                   sceneBBox.bbmax.y,
+                                   sceneBBox.bbmin.z,
+                                   sceneBBox.bbmax.z);
+		glm::mat4 view = glm::mat4(1);
+		view[3] = glm::vec4(0, 0, -1, 1);
+
+		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
+		std::memcpy(&((glm::mat4*)mapper.data)[1], &proj, sizeof(glm::mat4));
+	}
 }
 
 void update(App &               app,
