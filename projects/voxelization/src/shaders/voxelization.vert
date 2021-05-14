@@ -8,6 +8,7 @@ layout(location = 3) in vec2 inUVs;
 
 layout(location = 0) out vec4 outPosition;
 
+//voxel cam
 layout (binding = 0) uniform UniformBufferObject {
 	mat4 view;
 	mat4 proj;
