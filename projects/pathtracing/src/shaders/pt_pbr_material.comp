@@ -40,6 +40,8 @@ void main()
 	vec3 light_direction = -imageLoad(shadow_direction, coord).rgb;
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
+	float probability_brdf = imageLoad(probability_brdf_image, coord).x;
+	float probability_light = imageLoad(probability_light_image, coord).x;
 
 	vec2 txUV = imageLoad(uv_image, coord).xy;
 	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
@@ -48,15 +50,17 @@ void main()
 
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
 	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
-	float in_angle = dot(in_direction, normal);
-
-	throughput_brdf *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1) / max(FLT_EPS, in_angle);
+	throughput_brdf *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1);
+	probability_brdf = max(FLT_EPS, dot(in_direction, normal)) / PI;
 
 
 	throughput_light *= vec4(compute_shading(mat, light_direction, out_direction, normal), 1);
+	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
 
 
 	imageStore(ray_direction, coord, vec4(in_direction, 1));
 	imageStore(throughput_brdf_image, ivec2(coord), throughput_brdf);
 	imageStore(throughput_light_image, ivec2(coord), throughput_light);
+	imageStore(probability_brdf_image, coord, vec4(probability_brdf));
+	imageStore(probability_light_image, coord, vec4(probability_light));
 }

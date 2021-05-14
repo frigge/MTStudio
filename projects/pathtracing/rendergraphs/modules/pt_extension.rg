@@ -41,16 +41,16 @@
 
 
 [Module:raytracing] path = modules/raytracing.rg;
-	dependency   = pt_diffuse/rp;
-#	dependency   = pt_pbr_material/rp;
+#	dependency   = pt_diffuse/rp;
+	dependency   = pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = rt_hits;
 	rays         = rt_rays;
 
 [Module:shadow] path = modules/shadow.rg;
-	dependency   = pt_diffuse/rp;
-#	dependency   = pt_pbr_material/rp;
+#	dependency   = pt_diffuse/rp;
+	dependency   = pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = sd_hits;

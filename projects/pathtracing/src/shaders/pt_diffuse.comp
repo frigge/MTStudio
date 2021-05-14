@@ -40,14 +40,14 @@ void main()
 	float probability_light = imageLoad(probability_light_image, coord).x;
 
 
-	throughput_light *= lambert(light_direction, normal);
-	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
-
-
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
 	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
 	throughput_brdf *= lambert(-in_direction, normal);
 	probability_brdf = max(FLT_EPS, dot(in_direction, normal)) / PI;
+
+
+	throughput_light *= lambert(light_direction, normal);
+	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
 
 
 	imageStore(ray_direction, coord, vec4(in_direction, 1));
