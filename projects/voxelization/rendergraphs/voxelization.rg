@@ -1,10 +1,13 @@
 [Include:scene_geometry] path = modules/geometry.rg;
+[Include:voxel_fronts] path = modules/geometry.rg;
 
 [Shader:vert] path = shaders/voxelization.vert.spv;
 [Shader:frag] path = shaders/voxelization.frag.spv;
 
 [Buffer:lights] hostvisible = true;
-[Buffer:voxel_cam] hostvisible = true;
+[Buffer:voxel_cam]
+	hostvisible         = true;
+	# per_swapchain_image = false;
 
 [DescriptorSet:desc]
 	ubos           = voxel_cam:allgraphics;

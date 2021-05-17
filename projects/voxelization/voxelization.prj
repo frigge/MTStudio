@@ -3,6 +3,7 @@
 	              light_ui
 				  gui
 				  log2_execution
+				  voxelization
 				  draw_pushconstant;
 
 	rendergraph = rendergraphs/voxelization.rg;
