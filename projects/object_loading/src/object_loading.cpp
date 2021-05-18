@@ -355,9 +355,9 @@ void init(App &               app,
 	auto     height   = renderer.ctx.swapchain.height;
 	cam.res           = glm::ivec2(width, height);
 	PointLight lights[MAX_LIGHTS];
-	RectLight  rect_lights[MAX_LIGHTS];
+	AreaLight  area_lights[MAX_LIGHTS];
 	uint num_lights = 0;
-	uint num_rect_lights = 0;
+	uint num_area_lights = 0;
 	bool has_cam    = false;
 	bool has_scene  = false;
 
@@ -394,8 +394,8 @@ void init(App &               app,
 				           scale);
 		}
 		else if (node.type_string == "PointLight") {
-			glm::vec3 pos{0};
-			glm::vec3 color{0};
+			glm::vec4 pos{0,0,0,1};
+			glm::vec4 color{0,0,0,1};
 			for (auto kv : node.settings){
 				if(kv.key == "position"){
 					kv.value_parser.str = kv.value;
@@ -416,14 +416,14 @@ void init(App &               app,
 					}
 				}
 			}
-			lights[num_lights] = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+			lights[num_lights] = PointLight{pos, color};
 			++num_lights;
 		}
 		else if (node.type_string == "RectLight") {
-			glm::vec3 pos{0};
-			glm::vec3 u{0};
-			glm::vec3 v{0};
-			glm::vec3 color{0};
+			glm::vec4 pos{0,0,0,1};
+			glm::vec4 u{0};
+			glm::vec4 v{0};
+			glm::vec4 color{0,0,0,1};
 			for (auto kv : node.settings){
 				if(kv.key == "position"){
 					kv.value_parser.str = kv.value;
@@ -462,9 +462,9 @@ void init(App &               app,
 					}
 				}
 			}
-			rect_lights[num_rect_lights] = RectLight{
-			    glm::vec4(pos, 1), glm::vec4(u, 0), glm::vec4(v, 0), glm::vec4(color, 1)};
-			++num_rect_lights;
+			area_lights[num_area_lights] =
+			    AreaLight{pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)};
+			++num_area_lights;
 		}
 		else if (node.type_string == "Camera") {
 			glm::vec3 pos;
@@ -535,8 +535,8 @@ void init(App &               app,
 		for (uint light = 0; light < num_lights; ++light) {
 			add_point_light(app, scene, graph, renderer, lights[light]);
 		}
-		for (uint light = 0; light < num_rect_lights; ++light) {
-			add_rect_light(app, scene, graph, renderer, rect_lights[light]);
+		for (uint light = 0; light < num_area_lights; ++light) {
+			add_area_light(app, scene, graph, renderer, area_lights[light]);
 		}
 		if (has_cam) {
 			scene.camIdx = app.cameras.size();

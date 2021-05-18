@@ -9,7 +9,7 @@ layout (local_size_x = 64) in;
 layout(binding = 0, rgba32f) uniform image2D accumulation_image;
 
 layout(binding = 1) buffer AreaLights {
-	RectLight rect_lights[];
+	AreaLight area_lights[];
 };
 
 #include "pt_common.glsl"
@@ -41,14 +41,14 @@ void main()
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
 	Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
-	RectLight light = RectLight(vec4(0), vec4(0), vec4(0), vec4(0));
-	for (uint l = 0; l < commonState.numRectLights; ++l) {
-		float t = rect_light_intersect(rect_lights[l], ray);
+	AreaLight light = AreaLight(vec4(0), vec4(0), vec4(0), vec4(0), 0);
+	for (uint l = 0; l < commonState.numAreaLights; ++l) {
+		float t = area_light_intersect(area_lights[l], ray);
 		if (t > 0.0) {
-			probability_brdf += length(cross(light.u.xyz, light.v.xyz)) / (commonState.numLights + commonState.numRectLights);
+			probability_brdf += area_light_area(light) / commonState.numAreaLights;
 			if (t < depth) {
 				depth = t;
-				light = rect_lights[l];
+				light = area_lights[l];
 			}
 		}
 	}

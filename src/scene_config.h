@@ -84,7 +84,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	glm::ivec2 size;
 	uint32_t   s{0};
 	uint32_t   numLights{0};
-	uint32_t   numRectLights{0};
+	uint32_t   numAreaLights{0};
 	uint32_t   current_selection{~0u};
 	uint32_t   object_under_mouse{~0u};
 };
@@ -117,12 +117,13 @@ struct MT_DLL_EXPORT PointLight
 	glm::vec4 color{1};
 };
 
-struct MT_DLL_EXPORT RectLight
+struct MT_DLL_EXPORT AreaLight
 {
-	glm::vec4 pos{0, 0, 0, 1};
-	glm::vec4 u{1, 0, 0, 0};
-	glm::vec4 v{0, 1, 0, 0};
-	glm::vec4 color{1};
+	alignas(16) glm::vec4 pos{0, 0, 0, 1};
+	alignas(16) glm::vec4 u{1, 0, 0, 0};
+	alignas(16) glm::vec4 v{0, 1, 0, 0};
+	alignas(16) glm::vec4 color{1};
+	alignas(4)  uint32_t  type{0};
 };
 
 //TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?
@@ -210,11 +211,11 @@ MT_DLL_EXPORT void add_point_light(App &               app,
                                    Renderer &          renderer,
                                    PointLight          light);
 
-MT_DLL_EXPORT void add_rect_light(App &               app,
+MT_DLL_EXPORT void add_area_light(App &               app,
                                   Scene &             scene,
                                   RenderGraph::Graph &graph,
                                   Renderer &          renderer,
-                                  RectLight           light);
+                                  AreaLight           light);
 
 MT_DLL_EXPORT void add_camera(App &     app,
                              Scene &   scene,

@@ -4,8 +4,7 @@
 
 	[DescriptorSet:pre/desc]
 		storageimages = accumulation:compute;
-		storagebuffers = lights:compute
-		                 area_lights:compute;
+		storagebuffers = area_lights:compute;
 
 	[Pipeline:pre/pipe]
 		descriptorsets = pre/desc

@@ -307,7 +307,7 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	}
 	if (graph.bufferNodeMap.contains("area_lights")) {
 		auto &lightBufferNode = graph.getBufferNode("area_lights");
-		lightBufferNode.size  = sizeof(RectLight) * MAX_LIGHTS;
+		lightBufferNode.size  = sizeof(AreaLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 	}
 
