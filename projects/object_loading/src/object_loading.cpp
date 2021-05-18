@@ -1,9 +1,5 @@
 #include "glm_include.h"
-
-#include "object_loading.h"
 #include "scene_config_parser.h"
-
-
 
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
