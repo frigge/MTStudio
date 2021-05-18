@@ -204,7 +204,7 @@ void load_scene(Scene &             scene,
 	str.format("%s/%s", scene.modulePath.begin(), assetNodeName);
 	auto &assetNode = graph.getAssetNode(str.begin());
 #ifdef DEBUG
-	printf("Loading geometry file '%s'...", filename.begin());
+	printf("Loading geometry file '%s'...\n", filename.begin());
 #endif
 	if (!filename.empty())
 		assetNode.objects =
