@@ -1,0 +1,7 @@
+[Project]
+    modules      = object_loading gui light_ui pipelines;
+	rendergraph  = rendergraphs/hello_shading.rg;
+
+[Scene]
+    geometry = ../resources/cornell/cornell_box.obj;
+    recenter = true;
