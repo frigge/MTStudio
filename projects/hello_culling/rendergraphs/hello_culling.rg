@@ -16,7 +16,7 @@
 	size                = 128;
 
 # Just as with geometry.rg we've got a small module we can include which
-# contains that all we need for a compute pass.
+# contains all we need for a compute pass.
 # Have a look at the file included here!
 [Include:culling] path = modules/compute.rg;
 
@@ -27,16 +27,15 @@
 # These are the parameters we'll be able to use in our compute pass:
 #  - our second camera's view- and projection matrices
 #  - the model matrix of each object
-#  - the indirect draw buffer (see vkDrawIndexedIndirect)
 #  - a buffer containing the bounding box of each object
+#  - the indirect draw buffer (see vkDrawIndexedIndirect)
 # Note that since we're using this descriptor set with a compute shader,
 # the access mask (:compute) is different this time!
 
 # EXERCISE_TODO: Add the two missing storagebuffers here!
 #                Both the indirect buffer and the one containing the
 #                bounding boxes have yet to be added.
-#                The indirect buffer is prepared by the object_loading
-#                module, have another look at geometry.rg!
+#                Have another look at geometry.rg!
     [DescriptorSet:culling/desc]
        	ubos           = second_camera:compute;
      	storagebuffers = scene_geometry/transformations:compute;

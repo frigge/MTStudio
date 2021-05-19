@@ -41,12 +41,12 @@ void init(App &               app,
 		sceneBBox |= objBBox;
 	}
 
-	{
-		BufferMapper mapper(voxel_cam_buffer.buffers[0]);
+	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+		BufferMapper mapper(voxel_cam_buffer.buffers[i]);
 		glm::mat4    proj = glm::ortho(sceneBBox.bbmin.x,
                                    sceneBBox.bbmax.x,
-                                   sceneBBox.bbmin.y,
                                    sceneBBox.bbmax.y,
+                                   sceneBBox.bbmin.y,
                                    sceneBBox.bbmin.z,
                                    sceneBBox.bbmax.z);
 		glm::mat4 view = glm::mat4(1);
