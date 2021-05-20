@@ -3,7 +3,7 @@
 
 [DescriptorSet:desc]
 	ubos           = $scene_geometry/vp:allgraphics
-	                 $common_state:allgraphics;
+	                 $scene_geometry/common_state:allgraphics;
 	storagebuffers = $scene_geometry/transformations:allgraphics
 	                 $lights:allgraphics;
 
@@ -13,9 +13,10 @@
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 
-[RenderPass:forward]
-	pipelines  = pipeline;
-	depth      = true;
-	clearcolor = 0 0 0 0;
-	cleardepth = 1;
-	outputs    = $outputs;
+[RenderPass:rp]
+	dependencies = $dependency;
+	pipelines    = pipeline;
+	depth        = true;
+	clearcolor   = 0 0 0 0;
+	cleardepth   = 1;
+	outputs      = $outputs;

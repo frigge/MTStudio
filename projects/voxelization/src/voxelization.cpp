@@ -56,7 +56,9 @@ void init(App &               app,
 		std::memcpy(&((glm::mat4*)mapper.data)[1], &proj, sizeof(glm::mat4));
 	}
 
-	//TODO create voxel front visualization. Either as point cloud + geometry shader or directly planes
+	auto &imgNode = graph.getImageNode("position");
+	graph.getBufferNode("voxel_pos").size =
+	    imgNode.width * imgNode.height * sizeof(glm::vec3);
 }
 
 void update(App &               app,

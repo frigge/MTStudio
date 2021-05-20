@@ -4,6 +4,7 @@
 layout (location = 0) out vec4 outdiffuse;
 
 layout (location = 0) in vec3 inPosition;
+layout (location = 1) in vec3 inNormal;
 
 //@EXERCISE_FN 06
 void main()

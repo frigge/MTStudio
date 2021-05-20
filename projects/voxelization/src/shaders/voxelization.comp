@@ -4,32 +4,30 @@
 layout (local_size_x = 64) in;
 
 layout (binding = 0) uniform sampler2D positions;
-layout (binding = 0, rgba32f) uniform image2D position_pyramid[10];
+layout (binding = 1, rgba32f) uniform image2D position_pyramid[10];
 
 layout (push_constant) uniform Invocation {int invocation; };
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(position_pyramid[invocation + 1]).xy;
+	ivec2 size = imageSize(position_pyramid[invocation]).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	ivec2 ncoord = coord << 1;
+	ivec2 pcoord = coord << 1;
 
-	vec4 pos;
 	if (invocation == 0) {
-		pos = vec4(texelFetch(positions, coord + ivec2(0, 0), 0).z,
-		           texelFetch(positions, coord + ivec2(1, 0), 0).z,
-		           texelFetch(positions, coord + ivec2(0, 1), 0).z,
-		           texelFetch(positions, coord + ivec2(1, 1), 0).z);
+		imageStore(position_pyramid[0], coord, vec4(texelFetch(positions, coord, 0).z));
 	} else {
-		pos = vec4(imageLoad(position_pyramid[invocation], ncoord + ivec2(0, 0)).z,
-		           imageLoad(position_pyramid[invocation], ncoord + ivec2(1, 0)).z,
-		           imageLoad(position_pyramid[invocation], ncoord + ivec2(0, 1)).z,
-		           imageLoad(position_pyramid[invocation], ncoord + ivec2(1, 1)).z);
-	}
+		vec4 pos = vec4(
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 0)).z,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(1, 0)).z,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 1)).z,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(1, 1))
+		        .z);
 
-	imageStore(position_pyramid[invocation + 1],
-	           coord,
-	           vec4(min(pos.x, min(pos.y, min(pos.z, pos.w)))));
+		imageStore(position_pyramid[invocation],
+		           coord,
+		           vec4(min(pos.x, min(pos.y, min(pos.z, pos.w)))));
+	}
 }
