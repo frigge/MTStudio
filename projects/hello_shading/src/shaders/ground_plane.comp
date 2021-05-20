@@ -64,15 +64,16 @@ void main()
 	groundPlane.n = vec3(0,1,0);
 
 	Ray viewRay = createCameraRay(coord, size, inverse(vp.view), inverse(vp.proj));
-	float dist = 1e100;
+	float dist 	= 1e100;
 	if (intersect(groundPlane, viewRay, dist)) {
 		vec4 groundPos 		= vec4(viewRay.dir * dist + viewRay.o, 1);
 		vec4 groundPosNDC 	= (vp.proj * vp.view) * groundPos;
-		groundPosNDC /= groundPosNDC.w;
+		groundPosNDC 	   /= groundPosNDC.w;
 		vec4 col 			= imageLoad(output_image, coord);
 		if(col.a == 0 || groundPosNDC.z < texture(depth_buffer, uv).r) {
 			col.rb = mod(groundPos.rb, 1);
-			col.ga = vec2(0,1);
+			col.rgb = vec3(float(col.r > 0.5 ^^ col.b > 0.5));
+			col.a = 1;
 		}
 		imageStore(output_image, coord, col);
 	}

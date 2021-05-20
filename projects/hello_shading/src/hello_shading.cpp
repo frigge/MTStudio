@@ -3,6 +3,7 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include "image.h"
 
 namespace
 {
@@ -31,6 +32,21 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+    Texture diffuseTx;
+    diffuseTx.load("../resources/diffuse_tx.png", 4);
+    auto & albedoTxNode = graph.getImageNode("diffuse_tx");
+    albedoTxNode.width = diffuseTx.width();
+    albedoTxNode.height = diffuseTx.height();
+    albedoTxNode.create(&graph, &renderer);
+    RenderGraph::uploadTexture(&renderer, diffuseTx, graph.imageStore[albedoTxNode.idx[0]], false);
+
+    Texture specularTx;
+    specularTx.load("../resources/specular_tx.png", 4);
+    auto & specularTxNode = graph.getImageNode("specular_tx");
+    specularTxNode.width = specularTx.width();
+    specularTxNode.height = specularTx.height();
+    specularTxNode.create(&graph, &renderer);
+    RenderGraph::uploadTexture(&renderer, specularTx, graph.imageStore[specularTxNode.idx[0]], false);
 }
 
 void update(App &               app,

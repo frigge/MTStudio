@@ -4,8 +4,12 @@
 [Shader:vert] path = shaders/blinn_phong.vert.spv;
 [Shader:frag] path = shaders/blinn_phong.frag.spv;
 
-[Image:albedo_tx]   format = rgba32;
-[Image:specular_tx] format = rgba32;
+[Image:diffuse_tx]
+    format = rgba8;
+    transfer_destination = true;
+[Image:specular_tx]
+    format = rgba8;
+    transfer_destination = true;
 
 [Buffer:lights]
     hostvisible = true;
@@ -15,7 +19,7 @@
 	storagebuffers = scene_geometry/common_state:fragment;
 	storagebuffers = scene_geometry/transformations:vertex;
 	storagebuffers = lights:fragment;
-	textures       = albedo_tx:fragment
+	textures       = diffuse_tx:fragment
 	                 specular_tx:fragment;
 
 [Pipeline:forward_pipeline]

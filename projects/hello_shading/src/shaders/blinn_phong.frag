@@ -32,13 +32,13 @@ layout(binding = 3) buffer LightBuffer {
     PointLight lights[];
 };
 
-layout (binding = 4) uniform sampler2D albedoTexture;
+layout (binding = 4) uniform sampler2D diffuseTexture;
 layout (binding = 5) uniform sampler2D specularTexture;
 
 void main()
 {
-    vec4 diffuseColor = vec4(1,0,0,1);
-    vec4 specularColor = vec4(1,1,1,1);
+    vec4 diffuseColor = texture(diffuseTexture, inUV);
+    vec4 specularColor = texture(specularTexture, inUV);
 
     output_color = vec4(0,0,0,1);
     vec3 viewDir = -normalize(inPosition - inverse(vp.view)[3].xyz);
