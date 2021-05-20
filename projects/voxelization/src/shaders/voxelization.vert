@@ -28,9 +28,8 @@ void main()
 		id = gl_DrawIDARB;
 	}
 
-	mat4 viewproj = vp.proj * vp.view;
 	mat4 model = trans[id];
 
-	outPosition   = model * vec4(inPosition, 1);
-	gl_Position   = viewproj * outPosition;
+	outPosition   = vp.view * model * vec4(inPosition, 1);
+	gl_Position   = vp.proj * outPosition;
 }

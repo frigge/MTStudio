@@ -17,16 +17,12 @@
 	size   = 1024 1024;
 	format = d32;
 
-[Image:min_depth_pyramid]
-	size   = 1024 1024;
-	format = r32;
-	levels = full;
+[DescriptorSet:output_position]
+	textures = position:allgraphics;
 
-[DescriptorSet:output_depth]
-	textures = depth_image:allgraphics;
-
-[DescriptorSet:output_min_depth_pyramid]
-	textures = min_depth_pyramid:allgraphics;
+[DescriptorSet:output_position_pyramid]
+	textures = position_pyramid:allgraphics;
+	sampler = nearest;
 
 [Pipeline:voxel_raster_pipe]
 	pushconstants  = 4:vertex; #drawId
@@ -34,6 +30,15 @@
 	descriptorsets = desc;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
+
+[Image:position]
+	size   = 1024 1024;
+	format = rgba32;
+
+[Image:position_pyramid]
+	size   = 1024 1024;
+	format = rgba32;
+	levels = all;
 
 [RenderPass:voxel_raster]
 	inherit_swapchain_resolution = false;
@@ -43,18 +48,26 @@
 	clearcolor                   = 0 0 0 0;
 	cleardepth                   = 1;
 	depthimage                   = depth_image;
-	outputs                      = imgui/output;
+	outputs                      = position;
 
 [Include:voxelize] path = modules/compute.rg;
 	shaderpath = shaders/voxelization.comp.spv;
 	dependency = voxel_raster;
 
 	[DescriptorSet:voxelize/desc]
-		textures      = depth_image:compute;
-		storageimages = min_depth_pyramid<0,10>:compute;
+		textures      = position:compute;
+		storageimages = position_pyramid<0,10>:compute;
 
 	[Pipeline:voxelize/pipe]
 		pushconstants = 4:compute; #invocation, passed by log2_execution
+
+[Buffer:lights] hostvisible = true;
+[Buffer:common_state] hostvisible = true;
+[Include:forward] path = modules/forward_rendering.rg;
+	scene_geometry = voxel_fronts;
+	common_state   = common_state;
+	outputs        = imgui/output;
+	lights         = lights;
 
 ######## Imgui output
 ## Buffers for the GUI itself

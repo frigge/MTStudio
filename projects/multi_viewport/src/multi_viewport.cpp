@@ -109,7 +109,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
     // Bind and draw the geometry data
     for (auto assetIdx : pipeline.assets) {
         auto &assetNode = graph->assetNodes[assetIdx];
-        pipeline.bindData(graph, renderer, assetNode, i, cmd);
+        assetNode.bindAttributes(graph, renderer, i, cmd);
 
         auto & indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
         auto &indexBuffer = indexBufferNode.buffers[0];
