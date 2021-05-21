@@ -65,8 +65,7 @@ void update(App &               app,
 				for (auto assetIdx : pipelineNode.assets) {
 					auto &assetNode = graph.assetNodes[assetIdx];
 					if (assetNode.name == "imgui/asset") continue;
-					pipelineNode.bindData(
-					    &graph, &renderer, assetNode, idx, cmd);
+					assetNode.bindAttributes(&graph, &renderer, idx, cmd);
 
 					auto &indexBufferNode =
 					    graph.bufferNodes[assetNode.indexBufferIdx];

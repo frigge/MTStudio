@@ -5,11 +5,10 @@
 
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;
-	common_state   = common_state;
 	outputs        = imgui/output;
 	lights         = lights;
 
 ######## Imgui output
 ## Buffers for the GUI itself
 [Include:imgui] path = modules/imgui.rg;
-	final_pass = forward/forward;
+	final_pass = forward/rp;

@@ -31,6 +31,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	app.default_output = "output_position";
 	auto &voxel_cam_buffer = graph.getBufferNode("voxel_cam");
 	voxel_cam_buffer.size = sizeof(glm::mat4) * 2;
 	voxel_cam_buffer.create(&graph, &renderer);
@@ -44,17 +45,20 @@ void init(App &               app,
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		BufferMapper mapper(voxel_cam_buffer.buffers[i]);
 		glm::mat4    proj = glm::ortho(sceneBBox.bbmin.x,
-                                   sceneBBox.bbmax.x,
-                                   sceneBBox.bbmax.y,
-                                   sceneBBox.bbmin.y,
-                                   sceneBBox.bbmin.z,
-                                   sceneBBox.bbmax.z);
-		glm::mat4 view = glm::mat4(1);
-		view[3] = glm::vec4(0, 0, -1, 1);
+                                    sceneBBox.bbmax.x,
+                                    sceneBBox.bbmax.y,
+                                    sceneBBox.bbmin.y,
+                                    sceneBBox.bbmin.z,
+                                    sceneBBox.bbmax.z);
+		glm::mat4    view = glm::mat4(1);
 
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
 		std::memcpy(&((glm::mat4*)mapper.data)[1], &proj, sizeof(glm::mat4));
 	}
+
+	auto &imgNode = graph.getImageNode("position");
+	graph.getBufferNode("voxel_pos").size =
+	    imgNode.width * imgNode.height * sizeof(glm::vec3);
 }
 
 void update(App &               app,

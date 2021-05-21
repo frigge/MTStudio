@@ -4,7 +4,8 @@
 				  gui
 				  log2_execution
 				  voxelization
-				  draw_pushconstant;
+				  forward_rendering
+				  pipelines;
 
 	rendergraph = rendergraphs/voxelization.rg;
 
@@ -13,9 +14,9 @@
 	geometry = ../resources/bunny.obj;
 	recenter = true;
 
-[Camera]
+[Camera:bla]
 	position = 0 0 -10;
 	center   = 0 1 0;
-	res      = 1024 1024;
+	# res      = 1024 1024;
 
 [Log2Execution] pass = voxelize/rp;

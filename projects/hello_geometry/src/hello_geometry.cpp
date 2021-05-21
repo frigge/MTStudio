@@ -91,7 +91,7 @@ void recordCommandBuffer(RenderGraph::Graph &graph,
 
 		//TODO bind the data
 		//@EXERCISE delete this ==>
-		pipelineNode.bindData(&graph, &renderer, assetNode, i, cmd);
+		assetNode.bindAttributes(&graph, &renderer, i, cmd);
 		// until here <==
 
 		RenderGraph::BufferNode &indexBufferNode =

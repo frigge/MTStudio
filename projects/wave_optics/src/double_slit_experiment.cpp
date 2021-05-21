@@ -18,7 +18,6 @@
 #include <fstream>
 
 #include "defer.h"
-#include "cdf_computation.h"
 
 #include "wave_optics.h"
 
@@ -292,18 +291,6 @@ void parse_objects(App &app,
 }
 
 Texture aperture_tx;
-
-void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
-                                     Renderer &          renderer,
-                                     bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_pdf/rp"]]
-	    .enabled = enable;
-
-	enable_cdf_computation(graph, renderer, "aperture_cdf", enable);
-}
 
 }  // namespace
 

@@ -2,11 +2,6 @@
 #extension GL_ARB_shader_draw_parameters : enable
 
 layout(location = 0) in vec3 inPosition;
-layout(location = 1) in vec3 inNormal;
-layout(location = 2) in vec3 inTangent;
-layout(location = 3) in vec2 inUVs;
-
-layout(location = 0) out vec4 outPosition;
 
 //voxel cam
 layout (binding = 0) uniform UniformBufferObject {
@@ -14,23 +9,12 @@ layout (binding = 0) uniform UniformBufferObject {
 	mat4 proj;
 } vp;
 
-layout (binding = 1) buffer Transformation {
-	mat4 trans[];
-};
-
-layout(constant_id = 0) const int use_pushconstant = 0;
-layout(push_constant) uniform DrawID { int drawID; };
+layout (binding = 1) uniform sampler2D positions;
 
 void main()
 {
-	int id = drawID;
-	if (use_pushconstant == 0) {
-		id = gl_DrawIDARB;
-	}
-
-	mat4 viewproj = vp.proj * vp.view;
-	mat4 model = trans[id];
-
-	outPosition   = model * vec4(inPosition, 1);
-	gl_Position   = viewproj * outPosition;
+	ivec2 size = textureSize(positions, 0).xy;
+	ivec2 coord = ivec2(gl_VertexIndex % size.x, gl_VertexIndex / size.x);
+	vec3 pos = texelFetch(positions, coord, 0).xyz;
+	gl_Position = vp.proj * vp.view * vec4(pos, 1);
 }

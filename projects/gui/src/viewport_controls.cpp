@@ -263,78 +263,81 @@ glm::mat3 pitchCamera(glm::mat4 const &camModel, float value)
     return rotation;
 }
 
+void updateCamera(App &               app,
+                  GLFWwindow *        window,
+                  RenderGraph::Graph &graph,
+                  Renderer &          renderer,
+                  float               delta,
+                  float               sensitivity)
+{
+	glm::dvec2 pos;
+	glfwGetCursorPos(window, &pos.x, &pos.y);
+	glm::vec2 newpos(pos);
 
+	auto &    scene  = app.scenes.sub(app.active_scene);
+	auto &    cam    = app.cameras[scene.camIdx];
+	auto &    camobj = scene.objects[cam.objIdx];
+	auto &    model  = scene.transformations[camobj.transformationIdx];
+	glm::mat3 rotation(model);
+	glm::vec4 translation = model[3];
 
-void updateCamera(App &app, GLFWwindow *window, RenderGraph::Graph &graph, Renderer &renderer, float delta,
-                  float sensitivity) {
-    glm::dvec2 pos;
-    glfwGetCursorPos(window, &pos.x, &pos.y);
-    glm::vec2 newpos(pos);
+	app.state.mouse.moved = false;
+	if (app.state.mouse.captured) {
+		glm::ivec2 size;
+		glfwGetWindowSize(window, &size.x, &size.y);
 
-    auto &    scene  = app.scenes.sub(app.active_scene);
-    auto &    cam    = app.cameras[scene.camIdx];
-    auto &    camobj = scene.objects[cam.objIdx];
-    auto &    model  = scene.transformations[camobj.transformationIdx];
-    glm::mat3 rotation(model);
-    glm::vec4 translation = model[3];
+		glm::vec2 dist        = newpos - app.state.mouse.pos;
+		app.state.mouse.moved = glm::dot(dist, dist) > 0.1f;
 
-    app.state.mouse.moved = false;
-    if (app.state.mouse.captured) {
-        glm::ivec2 size;
-        glfwGetWindowSize(window, &size.x, &size.y);
+		dist /= glm::vec2(size);
+		dist *= sensitivity;
 
-        glm::vec2 dist        = newpos - app.state.mouse.pos;
-        app.state.mouse.moved = glm::dot(dist, dist) > 0.1f;
+		auto yaw   = yawCamera(dist.x);
+		auto pitch = pitchCamera(model, dist.y);
+		model      = yaw * pitch * rotation;
+	}
 
-        dist /= glm::vec2(size);
-        dist *= sensitivity;
+	glm::vec3 x = rotation[0];
+	glm::vec3 y = rotation[1];
+	glm::vec3 z = rotation[2];
+	x *= cam.speed * delta;
+	y *= cam.speed * delta;
+	z *= cam.speed * delta;
 
-        auto yaw   = yawCamera(dist.x);
-        auto pitch = pitchCamera(model, dist.y);
-        model      = yaw * pitch * rotation;
-    }
+	bool key_pressed = false;
+	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
+		cam.vel -= z;
+		key_pressed = true;
+	}
+	if (app.state.keyboard.pressed[GLFW_KEY_S]) {
+		cam.vel += z;
+		key_pressed = true;
+	}
+	if (app.state.keyboard.pressed[GLFW_KEY_A]) {
+		cam.vel -= x;
+		key_pressed = true;
+	}
+	if (app.state.keyboard.pressed[GLFW_KEY_D]) {
+		cam.vel += x;
+		key_pressed = true;
+	}
+	if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
+		cam.vel -= y;
+		key_pressed = true;
+	}
+	if (app.state.keyboard.pressed[GLFW_KEY_E]) {
+		cam.vel += y;
+		key_pressed = true;
+	}
 
-    glm::vec3 x = rotation[0];
-    glm::vec3 y = rotation[1];
-    glm::vec3 z = rotation[2];
-    x *= cam.speed * delta;
-    y *= cam.speed * delta;
-    z *= cam.speed * delta;
+	if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
 
-    bool key_pressed = false;
-    if (app.state.keyboard.pressed[GLFW_KEY_W]) {
-        cam.vel -= z;
-        key_pressed = true;
-    }
-    if (app.state.keyboard.pressed[GLFW_KEY_S]) {
-        cam.vel += z;
-        key_pressed = true;
-    }
-    if (app.state.keyboard.pressed[GLFW_KEY_A]) {
-        cam.vel -= x;
-        key_pressed = true;
-    }
-    if (app.state.keyboard.pressed[GLFW_KEY_D]) {
-        cam.vel += x;
-        key_pressed = true;
-    }
-    if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
-        cam.vel -= y;
-        key_pressed = true;
-    }
-    if (app.state.keyboard.pressed[GLFW_KEY_E]) {
-        cam.vel += y;
-        key_pressed = true;
-    }
+	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
 
-    if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
+	translation += glm::vec4(cam.vel * delta, 0);
+	model[3] = translation;
 
-    if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
+	updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
 
-    translation += glm::vec4(cam.vel * delta, 0);
-    model[3] = translation;
-
-    updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
-
-    app.state.mouse.pos = newpos;
+	app.state.mouse.pos = newpos;
 }
