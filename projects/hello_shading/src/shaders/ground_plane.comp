@@ -7,6 +7,7 @@ layout (binding = 0) uniform Camera {
 	mat4 view;
 	mat4 proj;
 } vp;
+
 layout (binding = 1) 			uniform sampler2D 	depth_buffer;
 layout (binding = 2, rgba32f) 	uniform image2D 	output_image;
 
@@ -52,29 +53,82 @@ Ray createCameraRay(vec2 pixelCenter,
 	return r;
 }
 
+vec4 checkerboard(vec2 uv) {
+	// EXERCISE_TODO: Implement a checkerboard texture with REPEAT wrapping.
+	//				  Hint: Pay attention to the positive/negative coordinate
+	//						transitions, this is the trickiest spot!
+	// delete this ==>
+	vec4 col;
+	col.rb = uv;
+	col.rgb = vec3(float(col.r > 0.5 ^^ col.b > 0.5));
+	col.a = 1;
+	return col;
+	// <==
+	return vec4(1);
+}
+
+// EXERCISE_TODO: (BONUS)
+//				  In addition to the checkerboard, you can implement any procedural
+//			      Texture you want! We'll be taking a look at these next time :)
+vec4 procedural_texture(vec2 uv) {
+	return vec4(0,1,1,0);
+}
+
 void main()
 {
 	uint idx 	= gl_GlobalInvocationID.x;
 	ivec2 size 	= imageSize(output_image).xy;
+
+	// This time, we've got a lot more compute threads -
+	// one per pixel. From the worker idx, we're deriving
+	// the screen-space coordinates that we're computing
+	// the ground plane for - both in pixels and as UV
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv 	= vec2(float(coord.x) / size.x, float(coord.y) / size.y);
 
 	Plane groundPlane;
+	// EXERCISE_TODO: Set origin and normal of the ground plane
+	// delete this ==>
 	groundPlane.p = vec3(0,0,0);
 	groundPlane.n = vec3(0,1,0);
+	// <==
 
-	Ray viewRay = createCameraRay(coord, size, inverse(vp.view), inverse(vp.proj));
+	Ray viewRay;
 	float dist 	= 1e100;
+	// EXERCISE_TODO: Use the provided functions above to derive
+	//				  the camera ray. Check if it intersects the
+	//				  ground plane!
+	// delete this ==>
+	viewRay = createCameraRay(coord, size, inverse(vp.view), inverse(vp.proj));
 	if (intersect(groundPlane, viewRay, dist)) {
+	// <==
+
+	// EXERCISE_TODO: If there is an intersection, compute the exact point.
+	//				  Use the NDC position of this point to check if it is
+	//				  in front of or behind geometry drawn previously by
+	//				  comparing with the depth map.
+	//				  The depth map is a single-channel texture that contains
+	//				  the NDC z component of the visible fragment at each pixel.
+		// delete this ==>
 		vec4 groundPos 		= vec4(viewRay.dir * dist + viewRay.o, 1);
 		vec4 groundPosNDC 	= (vp.proj * vp.view) * groundPos;
 		groundPosNDC 	   /= groundPosNDC.w;
 		vec4 col 			= imageLoad(output_image, coord);
 		if(col.a == 0 || groundPosNDC.z < texture(depth_buffer, uv).r) {
-			col.rb = mod(groundPos.rb, 1);
-			col.rgb = vec3(float(col.r > 0.5 ^^ col.b > 0.5));
-			col.a = 1;
+		// <==
+
+	// EXERCISE_TODO: If both of the previous checks succeeded, use the x- and z-
+	//				  components to compute UV coordinates for a procedural texture.
+	//				  By default, draw a checkerboard using the function from above.
+	//				  Write the final color to the output_image using an appropriate
+	//				  glsl function.
+	//				  If you'd like to try out different textures as well, play
+	//				  around with the procedural_texture function for the bonus task.
+		// delete this ==>
+			vec2 uv = mod(groundPos.rb, 1);
+			col = checkerboard(uv);
+			imageStore(output_image, coord, col);
 		}
-		imageStore(output_image, coord, col);
+		// <==
 	}
 }

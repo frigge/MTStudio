@@ -27,7 +27,7 @@ void main()
 
 	mat4 model = trans[gl_DrawIDARB];
 	outPosition   = model * vec4(inPosition, 1);
-	outNormal     = vec4(inNormal, 0);
+	outNormal     = model * vec4(inNormal, 0);
 	outUV		  = inUV;
 	gl_Position   = viewproj * outPosition;
 }

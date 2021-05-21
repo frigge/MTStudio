@@ -209,10 +209,27 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 			break;
 		}
 		case NodeType::Image: {
-			auto &imageNode = graph.getImageNode(node.name.begin());
+		    uint32_t imgNodeIdx = graph.imageNodeMap[node.name];
+			auto &imageNode = graph.imageNodes[imgNodeIdx];
 			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
 			ImGui::Text("Format: %s", vk::to_string(imageNode.format).c_str());
 			ImGui::Text("Double Buffered: %s", imageNode.per_swapchain_image ? "ON" : "OFF");
+            ImGui::Text("Usages:");
+            for(auto & usage : graph.imageUsages[imgNodeIdx]) {
+                String rp = "output";
+                String pipe = "output";
+                if(usage.renderPassNodeIdx != ~0u) {
+                    rp = graph.renderPassNodes[usage.renderPassNodeIdx].name;
+                }
+                if(usage.pipelineNodeIdx != ~0u) {
+                    pipe = graph.pipelineNodes[usage.pipelineNodeIdx].name;
+                }
+                ImGui::Text("  %s (%s) - %s",
+                            rp.begin(),
+                            pipe.begin(),
+                            vk::to_string(usage.neededLayout).c_str()
+                );
+            }
 			break;
 		}
 		case NodeType::DescriptorSet: {
