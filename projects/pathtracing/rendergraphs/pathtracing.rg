@@ -87,15 +87,16 @@
 	rays         = rt_rays;
 
 
-[Module:extension1] path = modules/pt_extension.rg;
-	dependency        = raytracing/rp;
+#[Module:extension1] path = modules/pt_extension.rg;
+#	dependency        = raytracing/rp;
+#
+#[Module:extension2] path = modules/pt_extension.rg;
+#	dependency        = extension1/post/rp;
+#
+#[Module:extension3] path = modules/pt_extension.rg;
+#	dependency        = extension2/post/rp;
 
-[Module:extension2] path = modules/pt_extension.rg;
-	dependency        = extension1/post/rp;
-
-[Module:extension3] path = modules/pt_extension.rg;
-	dependency        = extension2/post/rp;
-
+[Module:extension] path = modules/pt_extension.rg;
 
 #[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;
@@ -114,7 +115,7 @@
 [Module:accumulation] path = modules/accumulation.rg;
 #	dependency = extension1/post/rp;
 #	dependency = extension2/post/rp;
-	dependency = extension3/post/rp;
+#	dependency = extension3/post/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;

@@ -52,5 +52,19 @@ void update(App &               app,
 		app.reset |= ImGui::InputInt("max_length", (int *)&settings.max_length);
 	}
 	ImGui::End();
+
+	OneShotCommandBuffer cmd{renderer.ctx.dev,
+	                         renderer.ctx.commandPool,
+	                         renderer.ctx.graphicsQueue};
+
+	uint32_t primaryIdx = graph.createRenderQueue("raytracing/rp");
+	RenderQueueElement &primary = graph.queues[primaryIdx];
+	renderer.executeQueue(cmd.cmd, primary);
+
+	uint32_t extensionIdx = graph.createRenderQueue("extension/post/rp");
+	RenderQueueElement &extension = graph.queues[extensionIdx];
+	for (uint i = 0; i < settings.max_length; ++i) {
+		renderer.executeQueue(cmd.cmd, extension);
+	}
 }
 }
