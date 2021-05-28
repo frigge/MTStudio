@@ -35,12 +35,11 @@ void main()
 {
 	mat4 viewproj = vp.proj * vp.view;
 
-	// mat4 model  = trans[gl_InstanceIndex];
-	mat4 model  = trans[gl_DrawIDARB];
+	mat4 model  = trans[gl_InstanceIndex];
+	// mat4 model  = trans[gl_DrawIDARB];
 	BBox box = get_bbox();
 
 	//default bbox is in [-1 .. 1]
-	// vec3 scale = (box.max - box.min) * 0.5f;
-	vec3 scale = vec3(1);
+	vec3 scale = (box.max - box.min) * 0.5f;
 	gl_Position = viewproj * model * vec4(inPosition * scale, 1);
 }

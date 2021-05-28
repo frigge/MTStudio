@@ -3,6 +3,6 @@
 	rendergraph = rendergraphs/bbox_vis_test.rg;
 
 [Scene]
-	# geometry = ../resources/cornell/cornell_box.obj;
-	geometry = ../resources/bunny.obj;
+	geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/bunny.obj;
 	recenter = true;

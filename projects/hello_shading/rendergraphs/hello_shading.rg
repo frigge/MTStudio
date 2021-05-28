@@ -7,6 +7,7 @@
 [Image:diffuse_tx]
     format = rgba8;
     transfer_destination = true;
+
 [Image:specular_tx]
     format = rgba8;
     transfer_destination = true;

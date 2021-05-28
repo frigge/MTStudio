@@ -92,7 +92,7 @@
 	lights         = lights;
 
 	[RenderPass:forward/rp]
-		pipelines = forward/pipe voxel_fronts;
+		pipelines = forward/pipeline voxel_fronts;
 
 ######## Imgui output
 ## Buffers for the GUI itself

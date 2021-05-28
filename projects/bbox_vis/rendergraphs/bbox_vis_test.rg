@@ -33,8 +33,8 @@
 	assets         = bbox_geometry;
 	# assets         = scene_geometry/scene;
 	descriptorsets = desc;
-	# topology       = line_list;
-	# linewidth      = 2;
+	topology       = line_list;
+	linewidth      = 4;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 

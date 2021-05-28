@@ -55,10 +55,5 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    static bool initialized = false;
-    if(!initialized) {
-        initialized = true;
-        add_point_light(app, app.scenes.sub(0), graph, renderer, PointLight());
-    }
 }
 }

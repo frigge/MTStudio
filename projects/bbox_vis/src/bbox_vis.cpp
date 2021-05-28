@@ -60,45 +60,45 @@ void init(App &               app,
 	positions.add({-1, 1, 1});
 
 	// edge indices
-	// indices.add(0); indices.add(1);
-	// indices.add(1); indices.add(2);
-	// indices.add(2); indices.add(3);
-	// indices.add(3); indices.add(0);
+	indices.add(0); indices.add(1);
+	indices.add(1); indices.add(2);
+	indices.add(2); indices.add(3);
+	indices.add(3); indices.add(0);
 
-	// indices.add(4); indices.add(5);
-	// indices.add(5); indices.add(6);
-	// indices.add(6); indices.add(7);
-	// indices.add(7); indices.add(4);
+	indices.add(4); indices.add(5);
+	indices.add(5); indices.add(6);
+	indices.add(6); indices.add(7);
+	indices.add(7); indices.add(4);
 
-	// indices.add(0); indices.add(4);
-	// indices.add(1); indices.add(5);
-	// indices.add(2); indices.add(6);
-	// indices.add(3); indices.add(7);
+	indices.add(0); indices.add(4);
+	indices.add(1); indices.add(5);
+	indices.add(2); indices.add(6);
+	indices.add(3); indices.add(7);
 
 	// triangle indices
 	//front
-	indices.add(0); indices.add(1); indices.add(2);
-	indices.add(2); indices.add(3); indices.add(0);
+	// indices.add(0); indices.add(1); indices.add(2);
+	// indices.add(2); indices.add(3); indices.add(0);
 
-	//back
-	indices.add(6); indices.add(5); indices.add(4);
-	indices.add(4); indices.add(7); indices.add(6);
+	// //back
+	// indices.add(6); indices.add(5); indices.add(4);
+	// indices.add(4); indices.add(7); indices.add(6);
 
-	//bottom
-	indices.add(1); indices.add(0); indices.add(4);
-	indices.add(4); indices.add(5); indices.add(1);
+	// //bottom
+	// indices.add(1); indices.add(0); indices.add(4);
+	// indices.add(4); indices.add(5); indices.add(1);
 
-	//top
-	indices.add(3); indices.add(2); indices.add(6);
-	indices.add(6); indices.add(7); indices.add(3);
+	// //top
+	// indices.add(3); indices.add(2); indices.add(6);
+	// indices.add(6); indices.add(7); indices.add(3);
 
-	//left 1 5 6 2
-	indices.add(1); indices.add(5); indices.add(6);
-	indices.add(6); indices.add(2); indices.add(1);
+	// //left 1 5 6 2
+	// indices.add(1); indices.add(5); indices.add(6);
+	// indices.add(6); indices.add(2); indices.add(1);
 
-	//right 0 3 7 4
-	indices.add(0); indices.add(3); indices.add(7); 
-	indices.add(7); indices.add(4); indices.add(0);
+	// //right 0 3 7 4
+	// indices.add(0); indices.add(3); indices.add(7); 
+	// indices.add(7); indices.add(4); indices.add(0);
 
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	bboxAssetNode.objectCount = sceneAssetNode.objectCount;
@@ -145,12 +145,24 @@ void init(App &               app,
 		OneShotCommandBuffer cmd{renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
-		cmd.cmd.copyBuffer(posStagingBuffer.ref.vkbuffer,
-		                   posBufferNode.buffers[0].ref.vkbuffer,
-		                   {{0, 0, posSize}});
-		cmd.cmd.copyBuffer(indexStagingBuffer.ref.vkbuffer,
-		                   posBufferNode.buffers[0].ref.vkbuffer,
-		                   {{posSize, 0, indicesSize}});
+		VkBufferCopy copy = {};
+		copy.size = posSize;
+		assert(posStagingBuffer.ref.vkbuffer);
+		assert(posBufferNode.buffers[0].ref.vkbuffer);
+		assert(indexStagingBuffer.ref.vkbuffer);
+		assert(indexBufferNode.buffers[0].ref.vkbuffer);
+		vkCmdCopyBuffer(cmd.cmd,
+		                posStagingBuffer.ref.vkbuffer,
+		                posBufferNode.buffers[0].ref.vkbuffer,
+						1,
+		                &copy);
+
+		copy.size = indicesSize;
+		vkCmdCopyBuffer(cmd.cmd,
+		                indexStagingBuffer.ref.vkbuffer,
+		                indexBufferNode.buffers[0].ref.vkbuffer,
+		                1,
+		                &copy);
 	}
 }
 
