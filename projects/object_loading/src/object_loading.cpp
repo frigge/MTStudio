@@ -157,37 +157,6 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 }
 
-void init_indirect_buffer(RenderGraph::Graph &    graph,
-                          Renderer &              renderer,
-                          RenderGraph::AssetNode &assetNode)
-{
-	if (assetNode.indirectBufferIdx == ~0u)
-		return;
-	assetNode.objectCount =
-	    assetNode.objects.meshData.perMesh.firstIndex.size();
-
-	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
-	bufferNode.size = 
-	    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
-
-	bufferNode.create(&graph, &renderer);
-
-	for (auto &buffer : bufferNode.buffers) {
-		BufferMapper mapper(buffer);
-		auto *       data = (VkDrawIndexedIndirectCommand *)mapper.data;
-		for (int i = 0; i < assetNode.objectCount; ++i) {
-			data[i].indexCount =
-			    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-			data[i].firstIndex =
-			    assetNode.objects.meshData.perMesh.firstIndex[i];
-
-			data[i].instanceCount = 1;
-			data[i].vertexOffset  = 0;
-			data[i].firstInstance = 0;
-		}
-	}
-}
-
 void load_scene(Scene &             scene,
                 RenderGraph::Graph &graph,
                 Renderer &          renderer,
@@ -226,6 +195,7 @@ void load_scene(Scene &             scene,
 
 	auto &meshData = assetNode.objects.meshData;
 	auto  objCnt = meshData.perMesh.firstIndex.size();
+	assetNode.objectCount = objCnt;
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&graph, &renderer);
 
@@ -305,8 +275,6 @@ void load_scene(Scene &             scene,
 	    &renderer,
 	    assetNode.objects.meshData.perTriangle.indices,
 	    indexBufferNode.buffers[0]);
-
-	init_indirect_buffer(graph, renderer, assetNode);
 
 	if (graph.bufferNodeMap.contains("pbr_materials/texture_indices")) {
 		initTextures(graph,

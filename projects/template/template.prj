@@ -1,2 +1,2 @@
 [Project]
-	rendergraphs = rendergraphs/template.rg;
+	rendergraph = rendergraphs/template.rg;

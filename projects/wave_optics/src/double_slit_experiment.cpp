@@ -190,13 +190,14 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	StagingBuffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
-	                            instanceDataBuffer.buffers[0].ref.size);
+	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
+	                     instanceDataBuffer.buffers[0].ref.size,
+	                     vk::BufferUsageFlagBits::eTransferSrc,
+	                     HostVisible::flags);
 
 	{
 		BufferMapper mapper(stagingBuffer);
-		BufferMapper transformMapper(
-		                             transformationNode.buffers[0]);
+		BufferMapper transformMapper(transformationNode.buffers[0]);
 
 		auto *instanceData  = (VkGeometryInstanceNV *)mapper.data;
 		auto *transformData = (glm::mat4 *)transformMapper.data;
@@ -229,8 +230,11 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 		OneShotCommandBuffer cmd{renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
-		copyBuffer(
-		    cmd.cmd, stagingBuffer.ref, instanceDataBuffer.buffers[0].ref);
+
+		cmd.cmd.copyBuffer(stagingBuffer.ref.vkbuffer,
+		                   instanceDataBuffer.buffers[0].ref.vkbuffer,
+		                   {{0, 0, stagingBuffer.ref.size}});
+
 		accelNode.buildAccelerationStructure(
 		    cmd.cmd, &graph, &renderer, true, true);
 	}

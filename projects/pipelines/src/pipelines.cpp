@@ -4,6 +4,52 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+void init_indirect_buffer(RenderGraph::Graph &    graph,
+                          Renderer &              renderer,
+                          RenderGraph::AssetNode &assetNode)
+{
+	if (assetNode.indirectBufferIdx == ~0u) return;
+
+	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
+	if (!bufferNode.usage) return;
+
+	if (assetNode.indexBufferIdx < ~0u) {
+		bufferNode.size =
+		    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+	} else {
+		bufferNode.size = assetNode.objectCount * sizeof(VkDrawIndirectCommand);
+	}
+
+	bufferNode.create(&graph, &renderer);
+
+	for (auto &buffer : bufferNode.buffers) {
+		BufferMapper mapper(buffer);
+		if (assetNode.indexBufferIdx < ~0u) {
+			auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
+			for (int i = 0; i < assetNode.objectCount; ++i) {
+				data[i].indexCount =
+				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+				data[i].firstIndex =
+				    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+				data[i].instanceCount = 1;
+				data[i].vertexOffset  = 0;
+				data[i].firstInstance = 0;
+			}
+		} else {
+			auto *data = (VkDrawIndirectCommand *)mapper.data;
+			for (int i = 0; i < assetNode.objectCount; ++i) {
+				data[i].vertexCount =
+				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+				data[i].firstVertex =
+				    assetNode.objects.meshData.perMesh.firstVertex[i];
+
+				data[i].instanceCount = 1;
+				data[i].firstInstance = 0;
+			}
+		}
+	}
+}
 
 void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
                              RenderGraph::Graph *graph,
@@ -23,18 +69,31 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
         auto & indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
         auto &indexBuffer = indexBufferNode.buffers[0];
 
-
-        if (assetNode.indirectBufferIdx != ~0u) {
-            auto &indirectBuffer = graph->bufferNodes[assetNode.indirectBufferIdx];
-            cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
-                                    0,
-                                    assetNode.objectCount,
-                                    sizeof(VkDrawIndexedIndirectCommand));
-        } else if (indexBuffer.ref.vkbuffer) {
-            cmd.drawIndexed(
-                    indexBuffer.ref.size / sizeof(uint32_t), 1, 0, 0, 0);
-        }
-    }
+		if (assetNode.indirectBufferIdx != ~0u) {
+			auto &indirectBuffer =
+			    graph->bufferNodes[assetNode.indirectBufferIdx];
+			if (indexBuffer.ref.vkbuffer) {
+				cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+				                        0,
+				                        assetNode.objectCount,
+				                        sizeof(VkDrawIndexedIndirectCommand));
+			} else {
+				cmd.drawIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+				                 0,
+				                 assetNode.objectCount,
+				                 sizeof(VkDrawIndirectCommand));
+			}
+		} else if (indexBuffer.ref.vkbuffer) {
+			cmd.drawIndexed(
+                    indexBuffer.ref.size / sizeof(uint32_t), assetNode.objectCount, 0, 0, 0);
+		} else {
+			auto &posAttributeNode =
+			    graph->vertexAttributeNodes.sub(assetNode.vertexAttributes[0]);
+			auto &posBufferNode =
+			    graph->bufferNodes[posAttributeNode.bufferIdx];
+			cmd.draw(posBufferNode.size / posAttributeNode.size, 1, 0, 0);
+		}
+	}
 }
 
 void executeComputePipeline(RenderGraph::PipelineNode & pipeline,
@@ -121,54 +180,53 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-void executePipeline(
-        RenderGraph::PipelineNode & pNode,
-        RenderGraph::Graph* graph,
-        Renderer* renderer,
-        uint32_t i,
-        vk::CommandBuffer cmd,
-        uint32_t width,
-        uint32_t height) {
-    if(!pNode.enabled) return;
-    switch(pNode.type) {
-        case RenderGraph::PipelineType::Graphics: {
-            executeGraphicsPipeline(pNode, graph, renderer, i, cmd, width, height);
-            break;
-        }
-        case RenderGraph::PipelineType::Compute: {
-            executeComputePipeline(pNode, graph, renderer, i, cmd);
-            break;
-        }
-        case RenderGraph::PipelineType::Raytracing: {
-            if (!renderer->ctx.supportedDeviceExtensions.contains(
-                    "VK_NV_ray_tracing"))
-                return;
-            executeRaytracingPipeline(pNode, graph, renderer, i, cmd);
-            break;
-        }
-        default: break;
-    }
+void executePipeline(RenderGraph::PipelineNode &pNode,
+                     RenderGraph::Graph *       graph,
+                     Renderer *                 renderer,
+                     uint32_t                   i,
+                     vk::CommandBuffer          cmd,
+                     uint32_t                   width,
+                     uint32_t                   height)
+{
+	if (!pNode.enabled) return;
+	switch (pNode.type) {
+	case RenderGraph::PipelineType::Graphics: {
+		executeGraphicsPipeline(pNode, graph, renderer, i, cmd, width, height);
+		break;
+	}
+	case RenderGraph::PipelineType::Compute: {
+		executeComputePipeline(pNode, graph, renderer, i, cmd);
+		break;
+	}
+	case RenderGraph::PipelineType::Raytracing: {
+		if (!renderer->ctx.supportedDeviceExtensions.contains(
+		        "VK_NV_ray_tracing"))
+			return;
+		executeRaytracingPipeline(pNode, graph, renderer, i, cmd);
+		break;
+	}
+	default: break;
+	}
 
-    for (uint32_t idx : pNode.descriptorSets) {
-        auto &descNode = graph->descriptorSetNodes[idx];
-        for (const auto &descriptor : descNode.descriptors) {
-            if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
-                auto &bufferNode = graph->bufferNodes[descriptor.idx];
-                assert(!bufferNode.buffers.empty());
-                cmd.pipelineBarrier(
-                        vk::PipelineStageFlagBits::eBottomOfPipe,
-                        vk::PipelineStageFlagBits::eTopOfPipe,
-                        {},
-                        {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
-                                           vk::AccessFlagBits::eMemoryRead |
-                                           vk::AccessFlagBits::eMemoryWrite)},
-                        {},
-                        {});
-            }
-        }
-    }
+	for (uint32_t idx : pNode.descriptorSets) {
+		auto &descNode = graph->descriptorSetNodes[idx];
+		for (const auto &descriptor : descNode.descriptors) {
+			if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
+				auto &bufferNode = graph->bufferNodes[descriptor.idx];
+				assert(!bufferNode.buffers.empty());
+				cmd.pipelineBarrier(
+				    vk::PipelineStageFlagBits::eBottomOfPipe,
+				    vk::PipelineStageFlagBits::eTopOfPipe,
+				    {},
+				    {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+				                       vk::AccessFlagBits::eMemoryRead |
+				                           vk::AccessFlagBits::eMemoryWrite)},
+				    {},
+				    {});
+			}
+		}
+	}
 }
-
 
 void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
                          RenderGraph::Graph* graph,
@@ -209,6 +267,15 @@ void init(App &               app,
 		    stderr,
 		    "WARNING: The 'pipelines' module is not the final one of this "
 		    "project! If this warning confuses you, that's probably wrong.\n");
+	}
+
+    for (uint32_t pIdx = 0; pIdx < graph.pipelineNodes.size(); ++pIdx) {
+		auto &pNode = graph.pipelineNodes[pIdx];
+		if (pNode.type != RenderGraph::PipelineType::Graphics) continue;
+		for (auto assetNodeIdx : pNode.assets) {
+			auto &assetNode = graph.assetNodes[assetNodeIdx];
+			init_indirect_buffer(graph, renderer, assetNode);
+		}
 	}
 }
 

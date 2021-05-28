@@ -44,13 +44,24 @@ void init(App &               app,
 
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		BufferMapper mapper(voxel_cam_buffer.buffers[i]);
-		glm::mat4    proj = glm::ortho(sceneBBox.bbmin.x,
-                                    sceneBBox.bbmax.x,
-                                    sceneBBox.bbmax.y,
-                                    sceneBBox.bbmin.y,
-                                    sceneBBox.bbmin.z,
-                                    sceneBBox.bbmax.z);
-		glm::mat4    view = glm::mat4(1);
+		glm::mat4 proj = glm::mat4(1);
+
+		proj = glm::ortho(sceneBBox.bbmin.x,
+		                  sceneBBox.bbmax.x,
+		                  sceneBBox.bbmax.y,
+		                  sceneBBox.bbmin.y,
+		                  sceneBBox.bbmin.z,
+		                  sceneBBox.bbmax.z);
+		// Vec3f size = sceneBBox.bbmax - sceneBBox.bbmin;
+		// Vec3f scale = 1.f / size;
+		// Vec3f center = sceneBBox.bbmin + size * 0.5f;
+		// glm::mat4 proj =
+		//     glm::inverse(glm::mat4(glm::vec4(size.x, 0, 0, 0),
+		//                            glm::vec4(0, size.y * -1.f, 0, 0),
+		//                            glm::vec4(0, 0, size.z, 0),
+		//                            glm::vec4(center.x, center.y, center.z,
+		//                            1)));
+		glm::mat4 view = glm::mat4(1);
 
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
 		std::memcpy(&((glm::mat4*)mapper.data)[1], &proj, sizeof(glm::mat4));

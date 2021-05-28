@@ -86,11 +86,13 @@
 [Include:forward] path = modules/forward_rendering.rg;
 	# scene_geometry = voxel_fronts;
 	dependency     = voxelize/rp;
-	pipelines      = forward/pipe voxel_fronts;
 	scene_geometry = scene_geometry;
 	common_state   = scene_geometry/common_state;
 	outputs        = imgui/output;
 	lights         = lights;
+
+	[RenderPass:forward/rp]
+		pipelines = forward/pipe voxel_fronts;
 
 ######## Imgui output
 ## Buffers for the GUI itself

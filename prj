@@ -19,7 +19,7 @@ function create
 	cp -r template $name
 	cd $name
 
-	mv template.scn $name.scn
+	mv template.prj $name.prj
 	mv rendergraphs/template.rg rendergraphs/$name.rg
 	mv src/template.cpp src/$name.cpp
 
