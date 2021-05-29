@@ -32,7 +32,7 @@
 [Image:path_length]
 	format                       = r16u;
 	inherit_swapchain_resolution = true;
-[Image:accumulation]
+[Image:path_accumulator]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
@@ -46,8 +46,8 @@
 	textures = probability_light:allgraphics;
 [DescriptorSet:output_path_length]
 	textures = path_length:allgraphics;
-[DescriptorSet:output_accumulation]
-	textures = accumulation:allgraphics;
+[DescriptorSet:output_path_accumulator]
+	textures = path_accumulator:allgraphics;
 
 [DescriptorSet:pt_common]
 	storageimages = throughput_brdf:compute
@@ -64,7 +64,7 @@
 	[DescriptorSet:init/desc]
 		storageimages = path_length:compute
 		                throughput_brdf:compute
-		                accumulation:compute;
+		                path_accumulator:compute;
 		storagebuffers = settings:compute;
 
 
@@ -100,13 +100,13 @@
 
 #[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;
-#	input_radiance = accumulation;
+#	input_radiance = path_accumulator;
 #	output         = imgui/output;
 #	common_state   = scene_geometry/common_state;
 #	gbuffer        = rt_hits;
 #	scene_module   = scene_geometry;
 
-[Image:accumulator]
+[Image:total_accumulator]
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
 	format                       = rgba32;
@@ -119,14 +119,14 @@
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = accumulation:compute
-		                accumulator:compute;
+		storageimages = path_accumulator:compute
+		                total_accumulator:compute;
 
 [Module:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		textures = accumulator:compute;
+		textures = total_accumulator:compute;
 		storageimages = imgui/output:compute;
 
 [Module:imgui] path = modules/imgui.rg;

@@ -3,7 +3,7 @@
 	dependency = $dependency;
 
 	[DescriptorSet:pre/desc]
-		storageimages = accumulation:compute;
+		storageimages = path_accumulator:compute;
 		storagebuffers = area_lights:compute;
 
 	[Pipeline:pre/pipe]
@@ -62,7 +62,7 @@
 	             shadow/rp;
 
 	[DescriptorSet:post/desc]
-		storageimages = accumulation:compute;
+		storageimages = path_accumulator:compute;
 		storagebuffers = area_lights:compute;
 
 	[Pipeline:post/pipe]
