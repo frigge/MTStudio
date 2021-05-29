@@ -33,20 +33,40 @@ void init(App &               app,
 
 {
     Texture diffuseTx;
-    diffuseTx.load("../resources/diffuse_tx.png", 4);
-    auto & albedoTxNode = graph.getImageNode("diffuse_tx");
-    albedoTxNode.width = diffuseTx.width();
-    albedoTxNode.height = diffuseTx.height();
-    albedoTxNode.create(&graph, &renderer);
-    RenderGraph::uploadTexture(&renderer, diffuseTx, graph.imageStore[albedoTxNode.idx[0]], false);
-
     Texture specularTx;
+	auto &  diffuseImageNode  = graph.getImageNode("diffuse_tx");
+	auto &  specularImageNode = graph.getImageNode("specular_tx");
+	// EXERCISE_TODO load the diffuse and specular textures into the
+	// provided Texture objects using the "load" method.  assume that
+	// the textures have 4 channels. Then pass the correct width,
+	// height and format from the textures on the image nodes. 
+
+	// delete this ==>
+	diffuseTx.load("../resources/diffuse_tx.png", 4);
     specularTx.load("../resources/specular_tx.png", 4);
-    auto & specularTxNode = graph.getImageNode("specular_tx");
-    specularTxNode.width = specularTx.width();
-    specularTxNode.height = specularTx.height();
-    specularTxNode.create(&graph, &renderer);
-    RenderGraph::uploadTexture(&renderer, specularTx, graph.imageStore[specularTxNode.idx[0]], false);
+	diffuseImageNode.width   = diffuseTx.width();
+	diffuseImageNode.height  = diffuseTx.height();
+	diffuseImageNode.format  = vk::Format(diffuseTx.format());
+	specularImageNode.width  = specularTx.width();
+	specularImageNode.height = specularTx.height();
+	specularImageNode.format = vk::Format(specularTx.format());
+	// <==
+
+	// this creates the images by adding them to the graph.imageStore array.
+    diffuseImageNode.create(&graph, &renderer);
+    specularImageNode.create(&graph, &renderer);
+
+	auto &diffuseImage  = graph.imageStore[diffuseImageNode.idx[0]];
+	auto &specularImage = graph.imageStore[specularImageNode.idx[0]];
+
+	// EXERCISE_TODO upload the textures into the images on the GPU
+	// using the correct API function provided by vkrenderer (see the
+	// corresponding theoretical exercise).
+
+	// delete this ==>
+	RenderGraph::uploadTexture(&renderer, diffuseTx, diffuseImage, true);
+    RenderGraph::uploadTexture(&renderer, specularTx, specularImage, true);
+	// <==
 }
 
 void update(App &               app,

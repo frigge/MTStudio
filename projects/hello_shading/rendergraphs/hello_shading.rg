@@ -5,12 +5,14 @@
 [Shader:frag] path = shaders/blinn_phong.frag.spv;
 
 [Image:diffuse_tx]
-    format = rgba8;
     transfer_destination = true;
+    transfer_source      = true;
+	levels = all;
 
 [Image:specular_tx]
-    format = rgba8;
     transfer_destination = true;
+    transfer_source      = true;
+	levels               = all;
 
 [Buffer:lights]
     hostvisible = true;

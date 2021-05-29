@@ -25,6 +25,11 @@ struct Plane
 
 bool intersect(Plane p, Ray r, inout float dist)
 {
+	// EXERCISE_TODO: implement the plane intersection test. Return
+	// true, if the computed distance to the plane is bigger than 0
+	// and smaller than the distance passed into this function. Since
+	// "dist" is marked as "inout", update its value in case of an
+	// intersection.
 	float ndotd = dot(r.dir, p.n);
 	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
@@ -93,22 +98,12 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv 	= vec2(float(coord.x) / size.x, float(coord.y) / size.y);
 
-	Plane groundPlane;
-	// EXERCISE_TODO: Set origin and normal of the ground plane
-	// delete this ==>
-	groundPlane.p = vec3(0,0,0);
-	groundPlane.n = vec3(0,1,0);
-	// <==
+	Plane groundPlane = Plane(vec3(0,0,0), vec3(0,1,0));
 
 	Ray viewRay;
 	float dist 	= 1e100;
-	// EXERCISE_TODO: Use the provided functions above to derive
-	//				  the camera ray. Check if it intersects the
-	//				  ground plane!
-	// delete this ==>
-	viewRay = createCameraRay(coord, size, inverse(vp.view), inverse(vp.proj));
+	viewRay = createCameraRay(coord, size, vp.view, vp.proj);
 	if (intersect(groundPlane, viewRay, dist)) {
-	// <==
 
 	// EXERCISE_TODO: If there is an intersection, compute the exact point.
 	//				  Use the NDC position of this point to check if it is
