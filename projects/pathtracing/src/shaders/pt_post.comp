@@ -23,6 +23,9 @@ layout(binding = 1) buffer AreaLights {
 #define SD_HITS_BINDING_SET 5
 #include "modules/sd_hits.glsl"
 
+#define SD_RAYS_BINDING_SET 6
+#include "modules/sd_rays.glsl"
+
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -60,5 +63,13 @@ void main()
 	if (!any(isnan(throughput_light))) accumulation += miss_light * throughput_light / probability_light;
 
 	imageStore(accumulation_image, coord, accumulation);
-	imageStore(path_length_image, coord, uvec4(path_length+1));
+
+	// russioan roulette
+	path_length += 1;
+	if (dot(throughput_brdf, vec4(1))/4 < randFloat(ptSeed(size, path_length, 10))) {
+		path_length = max_length;
+		imageStore(ray_origin, coord, vec4(0));
+		imageStore(shadow_origin, coord, vec4(0));
+	}
+	imageStore(path_length_image, coord, uvec4(path_length));
 }

@@ -71,4 +71,5 @@
 		                 scene_geometry/common_state
 		                 rt_hits/desc
 		                 rt_rays/desc
-		                 sd_hits/desc;
+		                 sd_hits/desc
+		                 sd_rays/desc;
