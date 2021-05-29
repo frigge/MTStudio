@@ -7,23 +7,27 @@
 
 #include "modules/shading.glsl"
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer MatType {
+	uint mat_type[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Albedo {
 	vec4 albedo[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Specular {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
 	float specular[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Roughness {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Roughness {
 	float roughness[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Metalness {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Metalness {
 	float metalness[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Occlusion {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer Occlusion {
 	float occlusion[];
 };
 
@@ -33,12 +37,12 @@ struct TextureIdx
 	uint specular;
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 6) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 6)  uniform sampler2D albedoTx[256];
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 7) uniform sampler2D specularTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 7)  uniform sampler2D albedoTx[256];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 8) uniform sampler2D specularTx[256];
 
 struct Material
 {

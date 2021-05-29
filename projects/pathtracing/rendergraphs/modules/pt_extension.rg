@@ -24,7 +24,8 @@
 		                 scene_geometry/common_state
 		                 rt_hits/desc
 		                 rt_rays/desc
-		                 sd_rays/desc;
+		                 sd_rays/desc
+		                 pbr_materials/materials;
 
 [Module:pt_pbr_material] path = modules/compute.rg;
 	shaderpath = shaders/pt_pbr_material.comp.spv;
@@ -40,16 +41,16 @@
 
 
 [Module:raytracing] path = modules/raytracing.rg;
-#	dependency   = pt_diffuse/rp;
-	dependency   = pt_pbr_material/rp;
+	dependency   = pt_diffuse/rp
+	               pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = rt_hits;
 	rays         = rt_rays;
 
 [Module:shadow] path = modules/shadow.rg;
-#	dependency   = pt_diffuse/rp;
-	dependency   = pt_pbr_material/rp;
+	dependency   = pt_diffuse/rp
+	               pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
 	hits         = sd_hits;

@@ -19,6 +19,10 @@ layout (local_size_x = 64) in;
 #define SD_RAYS_BINDING_SET 4
 #include "modules/sd_rays.glsl"
 
+#define MATERIAL_INPUTS_BINDING_SET 5
+#include "modules/material_inputs.glsl"
+
+
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -28,6 +32,9 @@ void main()
 
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
+
+	uint object = imageLoad(objectIdx, coord).r - 1;
+	if (mat_type[object] != 1) return;
 
 
 	vec3 position = imageLoad(position_image, coord).rgb;

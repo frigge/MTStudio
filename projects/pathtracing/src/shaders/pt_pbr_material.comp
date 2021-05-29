@@ -33,6 +33,9 @@ void main()
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
 
+	uint object = imageLoad(objectIdx, coord).r - 1;
+	if (mat_type[object] != 0) return;
+
 
 	vec3 position = imageLoad(position_image, coord).rgb;
 	vec3 normal = imageLoad(normal_image, coord).rgb;
@@ -44,8 +47,7 @@ void main()
 	float probability_light = imageLoad(probability_light_image, coord).x;
 
 	vec2 txUV = imageLoad(uv_image, coord).xy;
-	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
-	PBRMaterial mat = get_pbr_material(txUV, materialIdx);
+	PBRMaterial mat = get_pbr_material(txUV, object);
 
 
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));

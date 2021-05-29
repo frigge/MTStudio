@@ -1,3 +1,4 @@
+[Buffer:mat_type]    hostvisible = true;
 [Buffer:albedo]      hostvisible = true;
 [Buffer:specular]    hostvisible = true;
 [Buffer:roughness]   hostvisible = true;
@@ -10,7 +11,8 @@
 [Buffer:texture_indices] hostvisible = true;
 
 [DescriptorSet:materials]
-	storagebuffers = albedo:all
+	storagebuffers = mat_type:all
+	                 albedo:all
 	                 specular:all
 	                 roughness:all
 	                 metalness:all
