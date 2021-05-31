@@ -25,11 +25,6 @@ struct Plane
 
 bool intersect(Plane p, Ray r, inout float dist)
 {
-	// EXERCISE_TODO: implement the plane intersection test. Return
-	// true, if the computed distance to the plane is bigger than 0
-	// and smaller than the distance passed into this function. Since
-	// "dist" is marked as "inout", update its value in case of an
-	// intersection.
 	float ndotd = dot(r.dir, p.n);
 	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
@@ -49,9 +44,6 @@ Ray createCameraRay(vec2 pixelCenter,
 	vec2 d = inUV * 2.0 - 1.0;
 
 	Ray r;
-	// EXERCISE_TODO: create a camera ray. Define the ray in NDC
-	//                coordinates and then project it into world coordinates.
-	// delete this ==>
 	mat4 mvInverse   = inverse(view);
 	mat4 projInverse = inverse(proj);
 
@@ -60,7 +52,6 @@ Ray createCameraRay(vec2 pixelCenter,
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
 	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
-	// <==
 
 	return r;
 }

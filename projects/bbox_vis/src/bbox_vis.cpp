@@ -32,7 +32,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &bboxAssetNode = graph.getAssetNode("bbox_geometry");
+	auto &bboxAssetNode = graph.getAssetNode("bbox_vis/bbox_geometry");
 	auto &vertexAttribNode =
 	    graph.vertexAttributeNodes.sub(bboxAssetNode.vertexAttributes[0]);
 	auto &posBufferNode = graph.bufferNodes[vertexAttribNode.bufferIdx];
@@ -74,31 +74,6 @@ void init(App &               app,
 	indices.add(1); indices.add(5);
 	indices.add(2); indices.add(6);
 	indices.add(3); indices.add(7);
-
-	// triangle indices
-	//front
-	// indices.add(0); indices.add(1); indices.add(2);
-	// indices.add(2); indices.add(3); indices.add(0);
-
-	// //back
-	// indices.add(6); indices.add(5); indices.add(4);
-	// indices.add(4); indices.add(7); indices.add(6);
-
-	// //bottom
-	// indices.add(1); indices.add(0); indices.add(4);
-	// indices.add(4); indices.add(5); indices.add(1);
-
-	// //top
-	// indices.add(3); indices.add(2); indices.add(6);
-	// indices.add(6); indices.add(7); indices.add(3);
-
-	// //left 1 5 6 2
-	// indices.add(1); indices.add(5); indices.add(6);
-	// indices.add(6); indices.add(2); indices.add(1);
-
-	// //right 0 3 7 4
-	// indices.add(0); indices.add(3); indices.add(7); 
-	// indices.add(7); indices.add(4); indices.add(0);
 
 	auto &sceneAssetNode = graph.getAssetNode("scene_geometry/scene");
 	bboxAssetNode.objectCount = sceneAssetNode.objectCount;
