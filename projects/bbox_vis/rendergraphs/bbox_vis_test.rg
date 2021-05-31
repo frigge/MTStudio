@@ -16,7 +16,8 @@
 	bounding_boxes = bounding_boxes;
 
 [Include:mix] path = modules/compute.rg;
-	shaderpath    = shaders/alpha_over.comp.spv;
+	shaderpath = shaders/alpha_over.comp.spv;
+	dependency = bbox_vis/rp;
 
 	[DescriptorSet:mix/desc]
 		textures      = bbox_vis/bbox:compute imgui/output:compute;

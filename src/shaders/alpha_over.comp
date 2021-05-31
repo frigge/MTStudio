@@ -19,5 +19,5 @@ void main()
 	vec4 a = texelFetch(input_a, coord, 0);
 	vec4 b = texelFetch(input_b, coord, 0);
 
-	imageStore(output_image, coord, mix(a, b, a.a));
+	imageStore(output_image, coord, mix(b, a, a.a));
 }

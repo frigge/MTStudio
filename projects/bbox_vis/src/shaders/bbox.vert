@@ -24,22 +24,18 @@ struct BBox
 	vec3 max;
 };
 
-BBox get_bbox()
+BBox get_bbox(int i)
 {
-	int i = gl_InstanceIndex;
 	return BBox(vec3(values[i * 6 + 0], values[i * 6 + 1], values[i * 6 + 2]),
 	            vec3(values[i * 6 + 3], values[i * 6 + 4], values[i * 6 + 5]));
 }
 
 void main()
 {
-	mat4 viewproj = vp.proj * vp.view;
-
-	mat4 model  = trans[gl_InstanceIndex];
-	// mat4 model  = trans[gl_DrawIDARB];
-	BBox box = get_bbox();
+	BBox box = get_bbox(gl_InstanceIndex);
+	mat4 model = trans[gl_InstanceIndex];
 
 	//default bbox is in [-1 .. 1]
 	vec3 scale = (box.max - box.min) * 0.5f;
-	gl_Position = viewproj * model * vec4(inPosition * scale, 1);
+	gl_Position = vp.proj * vp.view * model * vec4(box.min + (inPosition * scale), 1);
 }

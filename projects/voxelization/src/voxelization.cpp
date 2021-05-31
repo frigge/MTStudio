@@ -37,9 +37,22 @@ void init(App &               app,
 	voxel_cam_buffer.create(&graph, &renderer);
 
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &transNode = graph.bufferNodes[assetNode.transformationBufferIdx];
+	auto *transformations = (glm::mat4*)transNode.buffers[0].map();
 	BBox sceneBBox;
-	for (const auto &objBBox : assetNode.objects.meshData.perMesh.boundingBoxes) {
-		sceneBBox |= objBBox;
+	auto &bboxes = assetNode.objects.meshData.perMesh.boundingBoxes;
+	for (int i = 0; i < bboxes.size(); ++i) {
+		const auto &objBBox = bboxes[i];
+		glm::vec3   bbmin =
+		    (transformations[i] *
+		     glm::vec4(objBBox.bbmin.x, objBBox.bbmin.y, objBBox.bbmin.z, 1))
+		        .xyz();
+		glm::vec3 bbmax =
+		    (transformations[i] *
+		     glm::vec4(objBBox.bbmax.x, objBBox.bbmax.y, objBBox.bbmax.z, 1))
+		        .xyz();
+		sceneBBox |= BBox{Vec3f{bbmin.x, bbmin.y, bbmin.z},
+		                  Vec3f{bbmax.x, bbmax.y, bbmax.z}};
 	}
 
 	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
@@ -52,15 +65,6 @@ void init(App &               app,
 		                  sceneBBox.bbmin.y,
 		                  sceneBBox.bbmin.z,
 		                  sceneBBox.bbmax.z);
-		// Vec3f size = sceneBBox.bbmax - sceneBBox.bbmin;
-		// Vec3f scale = 1.f / size;
-		// Vec3f center = sceneBBox.bbmin + size * 0.5f;
-		// glm::mat4 proj =
-		//     glm::inverse(glm::mat4(glm::vec4(size.x, 0, 0, 0),
-		//                            glm::vec4(0, size.y * -1.f, 0, 0),
-		//                            glm::vec4(0, 0, size.z, 0),
-		//                            glm::vec4(center.x, center.y, center.z,
-		//                            1)));
 		glm::mat4 view = glm::mat4(1);
 
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));

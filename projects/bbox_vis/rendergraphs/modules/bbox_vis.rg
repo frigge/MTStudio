@@ -22,7 +22,7 @@
 	# assets         = scene_geometry/scene;
 	descriptorsets = desc;
 	topology       = line_list;
-	linewidth      = 4;
+	linewidth      = 2;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 
