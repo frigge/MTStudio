@@ -1,5 +1,3 @@
-#include <vector>
-
 #include "scene_config.h"
 
 #include "glm/gtc/type_ptr.hpp"
