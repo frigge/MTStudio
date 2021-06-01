@@ -45,7 +45,6 @@
 	inherit_swapchain_resolution = false;
 	pipelines                    = voxel_raster_pipe;
 	size                         = 1024;
-	depth                        = true;
 	clearcolor                   = 0 0 0 0;
 	cleardepth                   = 1;
 	depthimage                   = depth_image;

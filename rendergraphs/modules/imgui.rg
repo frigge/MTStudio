@@ -35,7 +35,6 @@
     dependencies = $final_pass;
 	pipelines    = imgui;
 	clearcolor   = 0 0 0 0;
-	depth        = false;
 	outputs      = swapchain;
 
 [Image:output]

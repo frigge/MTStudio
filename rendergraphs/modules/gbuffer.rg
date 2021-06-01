@@ -30,7 +30,6 @@
 [RenderPass:gbuffer]
 	pipelines  = pipeline;
 	depthimage = depth;
-	depth      = true;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
 	outputs    = position normal tangent uv objectidx;

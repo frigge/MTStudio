@@ -19,9 +19,12 @@
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 
+[Image:depth] format = d32;
+
 [RenderPass:forward]
 	pipelines  = pipeline;
 	depth      = true;
+	depthimage = depth;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
 	outputs    = imgui/output;

@@ -10,8 +10,11 @@
 [Image:objectidx]
 	format = r16u;
 
+[Image:depth]
+	format = d32;
+
 [RenderPass:gbuffer]
-	depth      = true;
+	depthimage = depth;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
 	outputs    = position normal uv objectidx;

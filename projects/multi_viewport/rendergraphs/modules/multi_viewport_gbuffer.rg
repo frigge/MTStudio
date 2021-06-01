@@ -50,10 +50,12 @@
 	                 geom:geometry:main;
 	pushconstants  = 4:allgraphics;
 
+[Image:depth] format = d32;
+
 [RenderPass:gbuffer]
 	dependencies = viewport_generation/rp;
 	pipelines    = pipeline;
-	depth        = true;
+	depthimage   = depth;
 	clearcolor   = 0 0 0 0;
 	cleardepth   = 1;
 	outputs      = position normal tangent uv objectidx $rays/origin $rays/direction;

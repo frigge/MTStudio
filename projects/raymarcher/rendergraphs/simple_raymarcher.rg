@@ -26,10 +26,11 @@
 	polygonmode    = line;
 	shaders        = volume_vert:vertex:main constant:fragment:main;
 
+[Image:depth] format = d32;
 [RenderPass:volume_visualization]
 	pipelines  = volume_visualization;
 	outputs    = volume_visualization;
-	depth      = true;
+	depthimage = depth;
 	cleardepth = 1;
 	clearcolor = 0 0 0 0;
 

@@ -36,9 +36,10 @@
     format = d32;
     inherit_swapchain_resolution = true;
 
+[Image:depth] format = d32;
 [RenderPass:forward]
 	pipelines  = forward_pipeline;
-	depth      = true;
+	depthimage = depth;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
 	outputs    = imgui/output;

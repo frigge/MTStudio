@@ -27,9 +27,10 @@
 	descriptorsets  = forward;
 	shaders         = forward_vert:vertex:main forward_frag:fragment:main;
 
+[Image:depth] format = d32;
 [RenderPass:forward]
 	pipelines      = forward;
-	depth          = true;
+	depthimage     = depth;
 	clearcolor     = 0.5 0.5 0.5 1.0;
 	cleardepth     = 1;
 	outputs        = swapchain;

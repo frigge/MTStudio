@@ -2,9 +2,12 @@
 
 [Buffer:lights] hostvisible = true;
 
+[Image:forward_out]
+	format = rgba8;
+
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;
-	outputs        = imgui/output;
+	outputs        = forward_out;
 	lights         = lights;
 
 [Buffer:bounding_boxes]
@@ -20,7 +23,7 @@
 	dependency = bbox_vis/rp;
 
 	[DescriptorSet:mix/desc]
-		textures      = bbox_vis/bbox:compute imgui/output:compute;
+		textures      = bbox_vis/bbox:compute forward_out:compute;
 		storageimages = imgui/output:compute;
 
 ######## Imgui output

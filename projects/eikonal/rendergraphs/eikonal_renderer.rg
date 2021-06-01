@@ -73,7 +73,6 @@
 	outputs    = volume_visualization;
 	# outputs    = imgui/output;
 	depthimage = depth;
-	# depth = true;
 	cleardepth = 1;
 	clearcolor = 0 0 0 0;
 

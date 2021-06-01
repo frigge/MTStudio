@@ -133,49 +133,85 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 void resize(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	renderer.ctx.dev.waitIdle();
-	for (auto &imgNode : graph.imageNodes) {
+	static Array<bool> outdated_images;
+	if (outdated_images.empty()) {
+		outdated_images.resize(graph.imageNodes.size());
+	}
+	std::memset(
+	    outdated_images.begin(), 0, outdated_images.size() * sizeof(bool));
+
+	//mark all images that inherit the swapchain resolution
+	for (int i = 0; i < graph.imageNodes.size(); ++i) {
+		auto &imgNode = graph.imageNodes[i];
+		if (imgNode.name == "swapchain") continue;
 		if (imgNode.inherit_swapchain_resolution ==
 		    RenderGraph::ImageNode::SWAPCHAIN) {
 			imgNode.width  = renderer.ctx.swapchain.width;
 			imgNode.height = renderer.ctx.swapchain.height;
+			outdated_images[i] = true;
 		}
 	}
 
+	//find all renderpasses that inherit the swapchain resolution and
+	//mark their output images
 	for (auto &rpNode : graph.renderPassNodes) {
+		if (!rpNode.inherit_swapchain_resolution) continue;
+		rpNode.width  = renderer.ctx.swapchain.width;
+		rpNode.height = renderer.ctx.swapchain.height;
+
 		for (auto &outputIdx : rpNode.outputs) {
 			auto &imgNode = graph.imageNodes[outputIdx];
-			if (imgNode.name == "swapchain" ||
-			    imgNode.inherit_swapchain_resolution ==
-			        RenderGraph::ImageNode::SWAPCHAIN) {
-				rpNode.init(&graph, &renderer);
+			if (imgNode.name == "swapchain") { continue; }
+			if (imgNode.inherit_swapchain_resolution ==
+			               RenderGraph::ImageNode::RENDERPASS) {
+				imgNode.width  = rpNode.width;
+				imgNode.height = rpNode.height;
+				outdated_images[outputIdx] = true;
 			}
 		}
 
-		for (auto pIdx : rpNode.pipelines) {
-			auto &pNode = graph.pipelineNodes[pIdx];
-			pNode.create(&graph, &renderer);
+		if (rpNode.depthImageIdx < ~0u) {
+			auto &imgNode = graph.imageNodes[rpNode.depthImageIdx];
+			imgNode.width = rpNode.width;
+			imgNode.width = rpNode.height;
+			outdated_images[rpNode.depthImageIdx] = true;
 		}
 	}
 
-	//some of the descriptorsets are now outdated
+	for (int i = 0; i < graph.imageNodes.size(); ++i) {
+		if (outdated_images[i]) {
+			graph.imageNodes[i].create(&graph, &renderer);
+		}
+	}
+
+	// some of the descriptorsets are now outdated
 	for (auto &descNode : graph.descriptorSetNodes) {
 		bool needToUpdate = false;
 		for (auto &desc : descNode.descriptors) {
-			if (desc.type == vk::DescriptorType::eStorageImage
-				|| desc.type == vk::DescriptorType::eCombinedImageSampler) {
-				auto &imageNode =
-				    graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx];
-				needToUpdate = imageNode.inherit_swapchain_resolution ==
-				                   RenderGraph::ImageNode::SWAPCHAIN ||
-				               imageNode.name == "swapchain";
+			if ((desc.type == vk::DescriptorType::eStorageImage ||
+			     desc.type == vk::DescriptorType::eCombinedImageSampler) &&
+			    outdated_images[descNode.imageViewMeta[desc.idx].imageIdx]) {
+				needToUpdate = true;
+				break;
 			}
 		}
 		if (needToUpdate) {
 			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
 			descriptorSet.images.clear();
 			descriptorSet.buffers.clear();
+			descriptorSet.descriptors.clear();
 			descNode.init(&graph, &renderer);
 			descriptorSet.updateDescriptorSets(renderer.ctx);
+		}
+	}
+
+	for (auto &rpNode : graph.renderPassNodes) {
+		if (!rpNode.inherit_swapchain_resolution) { continue; }
+		rpNode.init(&graph, &renderer);
+
+		for (auto pIdx : rpNode.pipelines) {
+			auto &pNode = graph.pipelineNodes[pIdx];
+			pNode.create(&graph, &renderer);
 		}
 	}
 }

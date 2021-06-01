@@ -211,11 +211,26 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		case NodeType::Image: {
 		    uint32_t imgNodeIdx = graph.imageNodeMap[node.name];
 			auto &imageNode = graph.imageNodes[imgNodeIdx];
+			const char *inherit_mode{nullptr};
+			switch (imageNode.inherit_swapchain_resolution) {
+			case RenderGraph::ImageNode::SWAPCHAIN:
+				inherit_mode = "Swapchain";
+				break;
+			case RenderGraph::ImageNode::RENDERPASS:
+				inherit_mode = "RenderPass";
+				break;
+			default:
+				break;
+			}
 			ImGui::Text("Width: %i Height: %i", imageNode.width, imageNode.height);
 			ImGui::Text("Format: %s", vk::to_string(imageNode.format).c_str());
 			ImGui::Text("Double Buffered: %s", imageNode.per_swapchain_image ? "ON" : "OFF");
-            ImGui::Text("Usages:");
-            for(auto & usage : graph.imageUsages[imgNodeIdx]) {
+			if (inherit_mode) {
+				ImGui::Text("Inherit Resolution: %s", inherit_mode);
+			}
+
+			ImGui::Text("Usages:");
+			for(auto & usage : graph.imageUsages[imgNodeIdx]) {
                 String rp = "output";
                 String pipe = "output";
                 if(usage.renderPassNodeIdx != ~0u) {
