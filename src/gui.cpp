@@ -343,10 +343,6 @@ void common_viewport_gui(App &               app,
 	uint32_t width      = imageNode.width;
 	uint32_t height     = imageNode.height;
 
-	// if (descriptorSetNode.name == "imgui/output") {
-	// 	width  = cam.res.x;
-	// 	height = cam.res.y;
-	// }
 	uint32_t original_width  = width;
 	uint32_t original_height = height;
 

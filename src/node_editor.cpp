@@ -175,6 +175,7 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		switch (node.type) {
 		case NodeType::RenderPass: {
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
+			ImGui::Text("Resolution: (%u, %u)", rpNode.width, rpNode.height);
 			if (!rpNode.pre_transitions.empty()) {
 				ImGui::Text("Pre Transitions:");
 				for (auto &trans : rpNode.pre_transitions) {

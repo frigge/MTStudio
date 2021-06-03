@@ -151,7 +151,6 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
     // reset selection index for picking update
     app.selection_idx = 0;
 
-
     ImRect rect(app.viewport_origin, app.viewport_origin + app.viewport_size);
     ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
     ImGuizmo::SetDrawlist();

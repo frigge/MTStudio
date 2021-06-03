@@ -44,8 +44,6 @@ void update(App &               app,
 		}
 	}
 
-	// for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
-
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		gui_begin(app, graph, renderer, delta);
 	}
@@ -128,7 +126,7 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	return window;
 }
 
-void resize(RenderGraph::Graph &graph, Renderer &renderer)
+void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 {
 	renderer.ctx.dev.waitIdle();
 	static Array<bool> outdated_images;
@@ -138,14 +136,43 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 	std::memset(
 	    outdated_images.begin(), 0, outdated_images.size() * sizeof(bool));
 
+	static Array<bool> outdated_cameras;
+	if (outdated_cameras.size() != app.cameras.size()) {
+		outdated_cameras.resize(app.cameras.size());
+	}
+	for (bool &outdated : outdated_cameras) {
+		outdated = true;
+	}
+
+	for (const auto &node : config.nodes) {
+		if (node.type_string != "Camera") { continue;}
+
+		const auto &scene  = app.scenes.sub(app.active_scene);
+		const auto &camObj = scene.objects[scene.objectMap[node.name]];
+		for (const auto &kv : node.settings) {
+			if (kv.value == "res") outdated_cameras[camObj.dataIdx] = false;
+		}
+	}
+
+	for (int i = 0; i < outdated_cameras.size(); ++i) {
+		if (!outdated_cameras[i]) continue;
+
+		auto &camera = app.cameras[i];
+		camera.res   = glm::ivec2(renderer.ctx.swapchain.width,
+                                renderer.ctx.swapchain.height);
+	}
+
 	//mark all images that inherit the swapchain resolution
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imgNode = graph.imageNodes[i];
-		if (imgNode.name == "swapchain") continue;
-		if (imgNode.inherit_swapchain_resolution ==
-		    RenderGraph::ImageNode::SWAPCHAIN) {
+		//swapchain is always idx 0
+		if (i == 0) {
 			imgNode.width  = renderer.ctx.swapchain.width;
 			imgNode.height = renderer.ctx.swapchain.height;
+		} else if (imgNode.inherit_swapchain_resolution ==
+		           RenderGraph::ImageNode::SWAPCHAIN) {
+			imgNode.width      = renderer.ctx.swapchain.width;
+			imgNode.height     = renderer.ctx.swapchain.height;
 			outdated_images[i] = true;
 		}
 	}
@@ -170,8 +197,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 
 		if (rpNode.depthImageIdx < ~0u) {
 			auto &imgNode = graph.imageNodes[rpNode.depthImageIdx];
-			imgNode.width = rpNode.width;
-			imgNode.width = rpNode.height;
+			imgNode.width  = rpNode.width;
+			imgNode.height = rpNode.height;
 			outdated_images[rpNode.depthImageIdx] = true;
 		}
 	}
@@ -204,7 +231,11 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 	}
 
 	for (auto &rpNode : graph.renderPassNodes) {
-		if (!rpNode.inherit_swapchain_resolution) { continue; }
+		if (!rpNode.inherit_swapchain_resolution) {
+			auto &pass = renderer.passes[rpNode.idx];
+			for (auto &cmd : pass.commandBuffers) { cmd.reset(); }
+			continue;
+		}
 		rpNode.init(&graph, &renderer);
 
 		for (auto pIdx : rpNode.pipelines) {
@@ -216,7 +247,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer)
 
 void mainLoop(App &               app,
               RenderGraph::Graph &graph,
-              Renderer &          renderer)
+              Renderer &          renderer,
+              SceneConfig &       sceneConfig)
 {
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
@@ -231,12 +263,12 @@ void mainLoop(App &               app,
 		auto idx = renderer.prepareDraw();
 		update(app, graph, renderer, renderer.currentFrame, delta);
 		if (!renderer.draw(graph.queues[0])) {
-			resize(graph, renderer);
+			resize(graph, renderer, sceneConfig);
 			continue;
 		}
 
 		if (!renderer.present(idx)) {
-			resize(graph, renderer);
+			resize(graph, renderer, sceneConfig);
 			continue;
 		}
 
@@ -336,7 +368,7 @@ int main(int argc, char **argv)
 			init_experiments(app, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
-			mainLoop(app, graph, renderer);
+			mainLoop(app, graph, renderer, sceneConfig);
 			renderer.ctx.dev.waitIdle();
 			app.experiments.clear();
 		}

@@ -98,6 +98,7 @@ void draw_object_gui(App& app, RenderGraph::Graph& graph, Renderer& renderer, Sc
                     app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
                     app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
                     app.reset |= ImGui::DragFloat("Speed", &cam.speed);
+					ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
                     break;
                 }
                 default: break;
