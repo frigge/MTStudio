@@ -2,8 +2,7 @@
 [Buffer:specularity] hostvisible = true;
 [Buffer:roughness]   hostvisible = true;
 
-[Image:albedo_textures]   arraysize = 256;
-[Image:specular_textures] arraysize = 256;
+[Image:textures] transfer_destination = true;
 
 [Buffer:texture_indices] hostvisible = true;
 
@@ -13,5 +12,4 @@
 					 roughness:all
 					 texture_indices:all;	
 
-	textures = albedo_textures:all
-	           specular_textures:all;
+	textures = textures:all;

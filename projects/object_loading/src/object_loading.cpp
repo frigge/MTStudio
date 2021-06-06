@@ -1,151 +1,117 @@
 #include "glm_include.h"
 #include "scene_config_parser.h"
 
-void initTextures(RenderGraph::Graph &     graph,
-                  Renderer &               renderer,
-                  RenderGraph::AssetNode & assetNode,
-                  RenderGraph::ImageNode & albedoTexturesNode,
-                  RenderGraph::ImageNode & specularTexturesNode,
-                  RenderGraph::BufferNode &txIndicesBufferNode)
+namespace
 {
-	auto  objCnt = assetNode.objects.meshData.perMesh.firstIndex.size();
-
 	struct TextureIdx
 	{
 		uint32_t albedo;
 		uint32_t specular;
+		uint32_t roughness;
+		uint32_t normal;
+		uint32_t emit;
 	};
+}  // namespace
+
+//here we load the textures from disk. Assimploader loads the fbx file
+//with all the geometry. The textures are not packet into the fbx file
+//itself but just referenced by the file name. The texture file names
+//are stored in assetNode.objects.textures, where we have one per
+//Material. So we have to map that to the objects here first.
+void initTextures(RenderGraph::Graph &     graph,
+                  Renderer &               renderer,
+                  RenderGraph::AssetNode & assetNode,
+                  RenderGraph::BufferNode &txIndicesBufferNode)
+{
+	if (!graph.imageNodeMap.contains("pbr_materials/textures")) return;
+
+	auto objCnt = assetNode.objects.meshData.perMesh.firstIndex.size();
 	Array<TextureIdx> textureIndices;
 	textureIndices.resize(objCnt);
-	std::memset(
-	    textureIndices.begin(), ~0u, sizeof(TextureIdx) * textureIndices.size());
+	std::memset(textureIndices.begin(),
+	            ~0u,
+	            sizeof(TextureIdx) * textureIndices.size());
 
-	Array<Array<uint32_t>> materialToObjectMapping;
-	materialToObjectMapping.resize(assetNode.objects.textures.size());
+	//this will help us map the textures to the correct objects
+	Array<Array<uint32_t>> texturesToObjectMapping;
+	texturesToObjectMapping.resize(assetNode.objects.textures.size());
 
 	for (int i = 0; i < objCnt; ++i) {
+		//as the name suggests,
+		//assetNode.objects.meshData.perTriangle.materials stores the
+		//material index per triangle. We divide by 3 to convert a
+		//triangle vertex index to a triangle index.
 		auto matIdx =
 		    assetNode.objects.meshData.perTriangle
 		        .materials[assetNode.objects.meshData.perMesh.firstIndex[i] /
 		                   3];
 
-		if (matIdx < materialToObjectMapping.size())
-			materialToObjectMapping[matIdx].add(i);
+		//if this triangle has a valid material, we add it to the mapping.
+		if (matIdx < texturesToObjectMapping.size())
+			texturesToObjectMapping[matIdx].add(i);
 	}
 
-    albedoTexturesNode.idx.add(graph.imageStore.size());
+	// count textures first and make the texture array big enough to hold all
+	// textures;
+	uint32_t array_size = 0;
+	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
+		auto &txFileName = assetNode.objects.textures[i];
+		array_size += txFileName.albedo.empty() ? 0 : 1;
+		array_size += txFileName.specular.empty() ? 0 : 1;
+		array_size += txFileName.normal.empty() ? 0 : 1;
+	}
+	//create dummy textures to initialize everything up
+	//lets have the rendergraph do as much work as possible for us.
+	//we will correct a bit later on
+	auto &texturesNode = graph.getImageNode("pbr_materials/textures");
+	texturesNode.array_size = array_size;
+	texturesNode.width      = 2;
+	texturesNode.height     = 2;
+	texturesNode.create(&graph, &renderer, false, true);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
+	int textureOffset = 0;
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
-		const auto &tx     = assetNode.objects.textures[i];
-		if (!tx.albedo.empty()) {
+		const auto &tx = assetNode.objects.textures[i];
+
+		// this iterates through the members of PBRTextureFilenames (see
+		// assimploader.h), by casting it to an array of String. Kind of
+		// ugly, but whatever.  0 : albedo, 1 : specular, 2 : roughness, 3
+		//: normal, 4 : emit. We are only interested in 0, 1, 2, because
+		// the Bistro scene packs everything in the specular texture (and
+		// we don't care about emit). Check if your definition of
+		// PBRTextureFilenames agrees with this order. Otherwise you have
+		// the wrong vkrenderer version.
+		for (int textureTypeIndex : {0, 1, 3}) {
+			//here we cast to a String* and dereference the correct
+			//member. This works because PBRTextureFilenames is just a
+			//struct with 5 Strings and sizeof(struct {String; String;
+			//String; String; String;} == sizeof(String[5])
+			String &txFileName = ((String *)&tx)[textureTypeIndex];
+			if (txFileName.empty()) { continue; }
 			Texture host_tx;
-			host_tx.load(tx.albedo.begin());
-			graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-			                           renderer.ctx.dev,
-			                           host_tx.width(),
-			                           host_tx.height(),
-			                           1,
-			                           host_tx.levels(),
-			                           (vk::Format)host_tx.format(),
-			                           vk::ImageUsageFlagBits::eSampled |
-			                               vk::ImageUsageFlagBits::eTransferDst,
-			                           vk::ImageAspectFlagBits::eColor));
-#ifdef DEBUG
-			String debugName;
-			debugName.format(
-			    "%s[%i]",
-			    albedoTexturesNode.name.begin(),
-			    graph.imageStore.size() - albedoTexturesNode.idx[0] - 1);
-			vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
-			    vk::ObjectType::eImage,
-			    (uint64_t)VkImage(graph.imageStore.last().image),
-			    debugName.begin());
-			renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
-			                                             renderer.ctx.dldi);
-#endif
-			uint32_t firstIdx = albedoTexturesNode.idx[0];
-			auto &   image    = graph.imageStore.last();
+			host_tx.load(txFileName.begin());
+			texturesNode.levels = host_tx.levels();
+			texturesNode.format = (vk::Format)host_tx.format();
+			texturesNode.createArrayElement(&graph,
+			                                &renderer,
+			                                host_tx.width(),
+			                                host_tx.height(),
+			                                1,
+			                                textureOffset,
+			                                vk::ImageAspectFlagBits::eColor,
+			                                true,
+			                                false);
+
+			uint32_t imageIdx = texturesNode.idx[textureOffset];
+			auto &   image    = graph.imageStore[imageIdx];
 			RenderGraph::uploadTexture(&renderer, host_tx, image);
-			for (uint32_t objIdx : materialToObjectMapping[i]) {
-				textureIndices[objIdx].albedo =
-				    graph.imageStore.size() - firstIdx - 1;
+			for (uint32_t objIdx : texturesToObjectMapping[i]) {
+				((uint32_t *)&textureIndices[objIdx])[textureTypeIndex] = textureOffset;
 			}
+			++textureOffset;
 		}
 	}
-	if (graph.imageStore.size() == imageStoreSize) {
-		graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-		                           renderer.ctx.dev,
-		                           2,
-		                           2,
-		                           1,
-		                           1,
-		                           vk::Format::eR8G8B8A8Unorm,
-		                           vk::ImageUsageFlagBits::eSampled |
-		                               vk::ImageUsageFlagBits::eTransferDst,
-		                           vk::ImageAspectFlagBits::eColor));
-		imageStoreSize++;
-	}
-
-    for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-        for (int j = 0; j < albedoTexturesNode.array_size; ++j) {
-            uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-                                         albedoTexturesNode.idx[0] + j);
-            if(i+j != 0) albedoTexturesNode.idx.add(imageIdx); // First element is already set by default
-        }
-    }
-
-
-    specularTexturesNode.idx.add(graph.imageStore.size());
-    for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
-	    const auto &tx     = assetNode.objects.textures[i];
-	    if (!tx.specular.empty()) {
-		    Texture host_tx;
-			host_tx.load(tx.specular.begin());
-		    graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-		                               renderer.ctx.dev,
-		                               host_tx.width(),
-		                               host_tx.height(),
-		                               1,
-		                               host_tx.levels(),
-		                               (vk::Format)host_tx.format(),
-		                               vk::ImageUsageFlagBits::eSampled |
-		                                   vk::ImageUsageFlagBits::eTransferDst,
-		                               vk::ImageAspectFlagBits::eColor));
-#ifdef DEBUG
-		    String debugName;
-		    debugName.format(
-		        "%s[%i]",
-		        specularTexturesNode.name.begin(),
-		        graph.imageStore.size() - specularTexturesNode.idx[0] - 1);
-		    vk::DebugUtilsObjectNameInfoEXT objectNameInfo(
-		        vk::ObjectType::eImage,
-		        (uint64_t)VkImage(graph.imageStore.last().image),
-		        debugName.begin());
-		    renderer.ctx.dev.setDebugUtilsObjectNameEXT(objectNameInfo,
-		                                                 renderer.ctx.dldi);
-#endif
-		    uint32_t firstIdx = specularTexturesNode.idx[0];
-		    auto &   image    = graph.imageStore.last();
-		    RenderGraph::uploadTexture(&renderer, host_tx, image);
-			for (uint32_t objIdx : materialToObjectMapping[i]) {
-				textureIndices[objIdx].specular =
-				    graph.imageStore.size() - firstIdx - 1;
-			}
-	    }
-    }
-
-	if (graph.imageStore.size() == imageStoreSize) {
-        specularTexturesNode.idx[0] = imageStoreSize - 1;
-	}
-
-     for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-	     for (int j = 0; j < specularTexturesNode.array_size; ++j) {
-	 		uint32_t imageIdx = std::min(uint32_t(graph.imageStore.size() - 1),
-	 		                             specularTexturesNode.idx[0] + j);
-             if(i+j != 0) specularTexturesNode.idx.add(imageIdx);
-	 	}
-	 }
 
 	txIndicesBufferNode.size = sizeof(TextureIdx) * (textureIndices.size());
 	txIndicesBufferNode.create(&graph, &renderer);
@@ -278,11 +244,9 @@ void load_scene(Scene &             scene,
 
 	if (graph.bufferNodeMap.contains("pbr_materials/texture_indices")) {
 		initTextures(graph,
-					 renderer,
-					 assetNode,
-					 graph.getImageNode("pbr_materials/albedo_textures"),
-					 graph.getImageNode("pbr_materials/specular_textures"),
-					 graph.getBufferNode("pbr_materials/texture_indices"));
+		             renderer,
+		             assetNode,
+		             graph.getBufferNode("pbr_materials/texture_indices"));
 	}
 }
 
@@ -504,6 +468,17 @@ void parse_options(App &               app,
 
 extern "C" {
 
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg);
+
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
 
 void init(App &               app,
           GLFWwindow *        window,

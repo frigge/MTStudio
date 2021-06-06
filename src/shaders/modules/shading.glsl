@@ -33,6 +33,21 @@ struct DoublePointLight
 	vec3 color;
 };
 
+struct Material
+{
+	vec3  albedo;
+	float roughness;
+};
+
+struct PBRMaterial
+{
+	vec3  albedo;
+	float specular;
+	float roughness;
+	float metalness;
+	float occlusion;
+};
+
 DoubleLight standard_double_light(DoublePointLight p, dvec3 hitp)
 {
 	DoubleLight l =
@@ -146,14 +161,36 @@ float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 	vec3 v = normalize(-eye);
 	l =  normalize(-l);
 	n = normalize(n);
+	if (dot(n, v) < 0) n = n * -1;
 	float ndotv = max(0, dot(n, v));
 	float ndotl = max(0, dot(n, l));
-	if (ndotl < 0) return 0.f;
+	// if (ndotl < 0.0001) return 0.f;
 	float d = ggx(l, n, v, roughness);
 	float g = geometric(ndotv, ndotl, roughness);
 	float ret   = d * g / (4.f * ndotl * ndotv);
 	ret = max(0, ret);
 	return ret;
+}
+
+vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec3 n, vec3 eye) 
+{
+	vec3 h = normalize(-eye + -directionalLight.dir.xyz);
+
+	vec3 reflection = reflect(eye, n);
+
+	float specular =
+	    cook_torrance(directionalLight.dir.xyz, n, eye, mat.roughness).r;
+
+	float diffuse = lambert(directionalLight.dir.xyz, n);
+
+	vec3 dielectric_fres = fresnel(h, -eye, vec3(mat.specular));
+	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * mat.albedo + specular * dielectric_fres;
+	vec3 electric_fres = fresnel(h, -eye, mat.albedo);
+	vec3 electric_shading = specular * electric_fres;
+
+	vec3 shading = mix(dielectric_shading, electric_shading, mat.metalness);
+	shading *= directionalLight.color;
+	return shading;
 }
 
 float ggx_probability(vec3 l, vec3 n, vec3 v, vec3 h, float roughness)
