@@ -66,10 +66,13 @@ void main()
 
 	// russioan roulette
 	path_length += 1;
-	if (dot(throughput_brdf, vec4(1))/4 < randFloat(ptSeed(size, path_length, 10))) {
+	float max_throuput = max(max(throughput_brdf.r, throughput_brdf.g), throughput_brdf.b);
+	if (max_throuput < randFloat(ptSeed(size, path_length, 10))) {
 		path_length = max_length;
 		imageStore(ray_origin, coord, vec4(0));
 		imageStore(shadow_origin, coord, vec4(0));
+	} else {
+		throughput_brdf / max_throuput;
 	}
 	imageStore(path_length_image, coord, uvec4(path_length));
 }
