@@ -353,8 +353,10 @@ int main(int argc, char **argv)
 		renderer.init();
 
 		{
-			RenderGraph::Graph graph = cfg::load_render_graph(
-			    sceneConfig.rendergraph_file, rendergraph_searchpaths);
+			cfg::Parser parser;
+			parser.search_paths = rendergraph_searchpaths;
+			parser.parse_file(sceneConfig.rendergraph_file);
+			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
