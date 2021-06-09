@@ -5,8 +5,9 @@ layout (location = 0) out vec4 outcolor;
 
 layout (location = 0) in vec3 inPosition;
 layout (location = 1) in vec3 inNormal;
-layout (location = 2) in vec2 inUV;
-layout (location = 3) flat in int inDrawID;
+layout (location = 2) in vec3 inTangent;
+layout (location = 3) in vec2 inUV;
+layout (location = 4) flat in int inDrawID;
 
 #include "modules/common_inputs.glsl"
 #include "modules/shading.glsl"
@@ -18,22 +19,35 @@ layout (binding = 3) buffer Lights {
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
 
+
+//TODO reflections and shadows
+
 void main()
 {
-	vec4 normal = vec4(normalize(inNormal), 0);
-	vec4 pos = vec4(inPosition, 1);
-	vec3 eye = normalize((vp.view * pos).xyz);
+	mat4 normalMat = transpose(inverse(vp.view));
+	vec3 normal  = normalize(inNormal);
+	vec3 tangent = normalize(inTangent);
+	mat3 tSpace  = get_tangent_space(tangent, normal.xyz);
+
+	vec4 pos = vp.view * vec4(inPosition, 1);
+	vec3 eye = normalize(pos.xyz);
 
 	//uvs are flipped on y
 	vec2 uv = inUV;
 	uv.y = 1.f - uv.y;
 	PBRMaterial mat = get_pbr_material(uv, inDrawID);
+	vec3 ntx = texture(textures[textureIdx[inDrawID].normal], uv).yxz;
+	ntx = normalize(ntx * 2.f - 1.f)* -1.f;
+
+	float normal_map_strength = 1.0f;
+	normal = normalize(mix(normal, tSpace * ntx, normal_map_strength));
+	normal = (normalMat * vec4(normal, 0)).xyz;
 
 	vec3 shading = vec3(0);
 	for (int i = 0; i < commonState.numLights; ++i) {
 		PointLight light = lights[i];
 		light.pos = vp.view * light.pos;
-		Light std_light = standard_light(light, inPosition);
+		Light std_light = standard_light(light, pos.xyz);
 		shading += compute_shading(mat, std_light, normal.xyz, eye) /
 		           (std_light.dir.w, std_light.dir.w);
 	}

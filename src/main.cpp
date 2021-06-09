@@ -355,7 +355,9 @@ int main(int argc, char **argv)
 		{
 			cfg::Parser parser;
 			parser.search_paths = rendergraph_searchpaths;
-			parser.parse_file(sceneConfig.rendergraph_file);
+			for (const auto &rgFile : sceneConfig.rendergraph_files) {
+				parser.parse_file(rgFile);
+			}
 			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {

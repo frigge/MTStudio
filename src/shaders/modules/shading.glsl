@@ -73,10 +73,10 @@ float lambert(vec3 l, vec3 n)
 
 float ggx(vec3 l, vec3 n, vec3 v, float roughness)
 {
-	// float alpha2 = roughness * roughness;
-	// float alpha4 = alpha2 * alpha2;
+	float alpha2 = roughness * roughness;
+	float alpha4 = alpha2 * alpha2;
 
-	float alpha4 = roughness;
+	// float alpha4 = roughness;
 
 	vec3 h = normalize(l + v);
 	float ndoth         = max(0, dot(n, h));
@@ -137,7 +137,7 @@ vec3 polarToTangent(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
 mat3 get_tangent_space(vec3 tangent, vec3 n)
 {
 	vec3 bitangent = normalize(cross(tangent, n));
-	mat3 tangentTrans = mat3(tangent, -bitangent, n);
+	mat3 tangentTrans = mat3(-bitangent, -tangent, n);
 	return tangentTrans;
 }
 
@@ -164,7 +164,7 @@ float cook_torrance(vec3 l, vec3 n, vec3 eye, float roughness)
 	if (dot(n, v) < 0) n = n * -1;
 	float ndotv = max(0, dot(n, v));
 	float ndotl = max(0, dot(n, l));
-	// if (ndotl < 0.0001) return 0.f;
+	if (ndotl < 0.0001) return 0.f;
 	float d = ggx(l, n, v, roughness);
 	float g = geometric(ndotv, ndotl, roughness);
 	float ret   = d * g / (4.f * ndotl * ndotv);

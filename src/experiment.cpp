@@ -62,8 +62,8 @@ Experiment::Experiment(const String &name_) :
 
 	try_load();
 	if (!handle) {
-		fprintf(stderr, "ERROR: could not load module\n");
- 		assert(false);
+		fprintf(stderr, "ERROR: could not load module: %s\n", name.begin());
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 }

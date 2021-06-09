@@ -11,4 +11,4 @@
 
 [PointLight]
 	position = -7 20 2;
-	color    = 150 150 150;
+	color    = 50 50 50;
