@@ -19,8 +19,9 @@ layout (binding = 3) buffer Lights {
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
 
-
 //TODO reflections and shadows
+#ifdef SKY
+#endif
 
 void main()
 {
@@ -30,7 +31,9 @@ void main()
 	mat3 tSpace  = get_tangent_space(tangent, normal.xyz);
 
 	vec4 pos = vp.view * vec4(inPosition, 1);
+	#ifdef PBR
 	vec3 eye = normalize(pos.xyz);
+	#endif
 
 	//uvs are flipped on y
 	vec2 uv = inUV;
@@ -48,8 +51,13 @@ void main()
 		PointLight light = lights[i];
 		light.pos = vp.view * light.pos;
 		Light std_light = standard_light(light, pos.xyz);
+		#ifdef PBR
 		shading += compute_shading(mat, std_light, normal.xyz, eye) /
 		           (std_light.dir.w, std_light.dir.w);
+		#else
+		shading += max(0, dot(std_light.dir.xyz, normal.xyz)) /
+		           (std_light.dir.w, std_light.dir.w);
+		#endif
 	}
 
 	outcolor = vec4(pow(shading, vec3(1.f/2.2f)), 1);

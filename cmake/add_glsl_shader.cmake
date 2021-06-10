@@ -1,36 +1,101 @@
-# TODO: probably better to make the output dir a configurable option
-# TODO: use a find command for glslc instead of hoping it's in the path
 function(add_glsl_shader filepath)
-  get_filename_component(filename ${filepath} NAME)
   set(glsl_target_env vulkan1.1)
   if (APPLE)
     set(glsl_target_env vulkan1.0)
   endif()
-  # strip the target specifier with ": "
-  if (${CMAKE_GENERATOR} STREQUAL "Ninja")
-	add_custom_command(
-	  OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	  DEPENDS ${filepath}
+
+  list(APPEND glsl_files ${filepath})
+  set(glsl_files ${glsl_files} PARENT_SCOPE)
+  get_filename_component(filename ${filepath} NAME)
+
+  if (${ARGC} GREATER 1)
+	cmake_parse_arguments(SHADER "" "OUTPUT" "DEFINES" ${ARGN})
+
+	if (SHADER_OUTPUT)
+	  set(filename ${SHADER_OUTPUT})
+	endif()
+
+	set(define_list "")
+	foreach(define ${SHADER_DEFINES})
+	  list(APPEND define_list "-D${define}")
+	endforeach()
+	list(JOIN define_list " " defines)
+
+	list(JOIN SHADER_DEFINES "_" define_name_suffix)
+	get_filename_component(ext ${filename} EXT)
+	string(REGEX REPLACE ${ext} "" filename ${filename})
+
+	set (target_name ${filename}_${define_name_suffix}${ext})
+	set (OUTPUT ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${target_name})
+
+	add_custom_target(
+	  ${target_name}
 	  COMMAND 
-	  glslc
-		-I "${CMAKE_SOURCE_DIR}/src/shaders" 
-		--target-env=${glsl_target_env} 
-		${filepath} 
-		-o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv)
-  else()
-	execute_process(COMMAND glslc ${filepath} -M -I ${CMAKE_SOURCE_DIR}/src/shaders/
-					OUTPUT_VARIABLE dependencies)
-	string(REGEX REPLACE "^.*: " "" dependencies ${dependencies})
-	separate_arguments(dependencies)
+	  glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
+	  --target-env=${glsl_target_env} 
+	  ${filepath} 
+	  -E
+	  ${defines} > ${OUTPUT})
+	list(APPEND glsl_file_targets ${target_name})
+	set(glsl_file_targets ${glsl_file_targets} PARENT_SCOPE)
+
+	# add_custom_command(
+	#   COMMAND 
+	#   glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
+	#   --target-env=${glsl_target_env} 
+	#   ${filepath} 
+	#   -E
+	#   ${defines} > ${OUTPUT}
+	#   OUTPUT ${OUTPUT}
+	#   MAIN_DEPENDENCY ${filepath})
+
+	# execute_process(COMMAND 
+	#   glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
+	#   --target-env=${glsl_target_env} 
+	#   ${filepath} 
+	#   -E
+	#   ${defines} OUTPUT_FILE ${OUTPUT})
+
+	message("wrote intermediate shader file to: " ${OUTPUT})
+
+	add_glsl_shader(${OUTPUT})
+	set(glsl_files ${glsl_files} PARENT_SCOPE)
+	return()
+  endif()
+
+  set (OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv)
+
+  if (${CMAKE_GENERATOR} STREQUAL "Ninja")
 	add_custom_command(
 	  COMMAND 
 	  glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
 	  --target-env=${glsl_target_env} 
 	  ${filepath} 
-	  -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	  OUTPUT ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
+	  ${defines}
+	  -o ${OUTPUT}
+	  OUTPUT ${OUTPUT}
+	  MAIN_DEPENDENCY ${filepath}
+	  USES_TERMINAL)
+  else()
+	execute_process(COMMAND glslc ${filepath} -M -I ${CMAKE_SOURCE_DIR}/src/shaders/
+					OUTPUT_VARIABLE dependencies)
+
+  # strip the target specifier with ": "
+	string(REGEX REPLACE "^.*: " "" dependencies ${dependencies})
+	separate_arguments(dependencies)
+
+	add_custom_command(
+	  COMMAND 
+	  glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
+	  --target-env=${glsl_target_env} 
+	  ${filepath} 
+	  ${defines}
+	  -o ${OUTPUT}
+	  OUTPUT ${OUTPUT}
 	  MAIN_DEPENDENCY ${filepath}
 	  DEPENDS ${dependencies}
 	  USES_TERMINAL)
   endif()
+
+  set (source_file ${filepath} PARENT_SCOPE)
 endfunction()
