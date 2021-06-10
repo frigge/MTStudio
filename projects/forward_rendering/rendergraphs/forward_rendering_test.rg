@@ -5,10 +5,15 @@
 
 [Include:pbr_materials] path = modules/materials.rg;
 
+[Include:shadow] path = modules/shadow_pass.rg;
+	scene_geometry = scene_geometry;
+	size = 1024 1024;
+
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;
 	outputs        = imgui/output;
 	lights         = lights;
+	dependency     = shadow/rp;
 
 	[Shader:forward/vert] path = shaders/pbr_forward.vert.spv;
 	[Shader:forward/frag] path = shaders/pbr_forward.frag.spv;

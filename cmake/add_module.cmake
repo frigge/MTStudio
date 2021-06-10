@@ -17,6 +17,7 @@ function(add_module name)
 
   add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
   if (glsl_file_targets)
+	message("adding " ${glsl_file_targets} " as a glsl file target")
 	add_dependencies(${target_name} ${glsl_file_targets})
   endif ()
   target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)

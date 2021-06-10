@@ -28,6 +28,14 @@ function(add_glsl_shader filepath)
 	set (target_name ${filename}_${define_name_suffix}${ext})
 	set (OUTPUT ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${target_name})
 
+	#need to do this when generating as well so that dependency computation works
+	execute_process(COMMAND 
+	  glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
+	  --target-env=${glsl_target_env} 
+	  ${filepath} 
+	  -E
+	  ${defines} OUTPUT_FILE ${OUTPUT})
+
 	add_custom_target(
 	  ${target_name}
 	  COMMAND 
@@ -48,15 +56,6 @@ function(add_glsl_shader filepath)
 	#   ${defines} > ${OUTPUT}
 	#   OUTPUT ${OUTPUT}
 	#   MAIN_DEPENDENCY ${filepath})
-
-	# execute_process(COMMAND 
-	#   glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" 
-	#   --target-env=${glsl_target_env} 
-	#   ${filepath} 
-	#   -E
-	#   ${defines} OUTPUT_FILE ${OUTPUT})
-
-	message("wrote intermediate shader file to: " ${OUTPUT})
 
 	add_glsl_shader(${OUTPUT})
 	set(glsl_files ${glsl_files} PARENT_SCOPE)

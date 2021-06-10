@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 #extension GL_EXT_multiview : enable
 #extension GL_ARB_shader_viewport_layer_array : enable
 
@@ -23,9 +22,9 @@ layout (set = 1, binding = 1) buffer Transformation {
 
 void main()
 {
-	outDrawID   = gl_DrawIDARB;
+	outDrawID   = gl_DrawID;
 
-	mat4 model = trans[gl_DrawIDARB];
+	mat4 model = trans[gl_DrawID];
 
 	outPosition = model * vec4(inPosition, 1);
 

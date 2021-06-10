@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -22,15 +21,15 @@ layout (set = 2, binding = 0) buffer Transformation {
 //@EXERCISE_FN 04
 void main()
 {
-	outDrawID = gl_DrawIDARB;
+	outDrawID = gl_DrawID;
 
 	//TODO remember vkDrawIndexedIndirect? turns out, the benefit of
-	//it is, that we get a variable here, called "gl_DrawIDARB" that
+	//it is, that we get a variable here, called "gl_DrawID" that
 	//contains the index of the currently drawn object. This is
 	//convenient for us since trans contains all model matrices for
 	//all objects. Retrieve the corresponding model matrix for the current object.
 	//@EXERCISE
-	mat4 model = trans[gl_DrawIDARB];
+	mat4 model = trans[gl_DrawID];
 	//<==
 
 	// TODO get the model and view transformation from the vp variable

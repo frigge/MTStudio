@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -26,7 +25,7 @@ void main()
 	mat4 viewproj = mainCamera.proj * mainCamera.view;
 	mat4 secondaryViewProj = ndcCamera.proj * ndcCamera.view;
 
-	mat4 model_matrix = trans[gl_DrawIDARB];
+	mat4 model_matrix = trans[gl_DrawID];
 	vec4 pos = model_matrix * vec4(inPosition, 1);
 	// The process here is similar to the hello_projections task,
 	// except we're not really applying two projections on top of another.

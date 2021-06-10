@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -23,12 +22,12 @@ layout (set = 2, binding = 0) buffer Transformation {
 
 void main()
 {
-	outDrawID   = gl_DrawIDARB;
+	outDrawID   = gl_DrawID;
 
 	uint seed = wang_hash(commonState.s);
 
 	mat4 viewproj = vp.proj * vp.view;
-	mat4 model    = trans[gl_DrawIDARB];
+	mat4 model    = trans[gl_DrawID];
 
 	outPosition = model * vec4(inPosition, 1);
 	vec4 pos = viewproj * outPosition;

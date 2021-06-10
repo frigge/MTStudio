@@ -25,11 +25,6 @@ void main()
 {
 	outDrawID = drawID;
 
-	//TODO remember vkDrawIndexedIndirect? turns out, the benefit of
-	//it is, that we get a variable here, called "gl_DrawIDARB" that
-	//contains the index of the currently drawn object. This is
-	//convenient for us since trans contains all model matrices for
-	//all objects. Retrieve the corresponding model matrix for the current object.
 	//@EXERCISE
 	mat4 model = trans[drawID];
 	//<==

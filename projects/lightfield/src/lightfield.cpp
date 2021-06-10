@@ -82,6 +82,7 @@ void init(App &               app,
 		                           tx.height(),
 		                           1,
 		                           1,
+								   1,
 		                           lfImageNode.format,
 		                           (vk::ImageUsageFlags)lfImageNode.usage,
 		                           vk::ImageAspectFlagBits::eColor));

@@ -375,7 +375,11 @@ void update(App &               app,
 					recreateViewportBuffer(
 					    settingsBufferNode, graph, &renderer, requiredSize);
 				}
-				auto & pass = renderer.passes[graph.renderPassNodeMap[(host_settings.gbuffer_path + "/viewport_generation/rp").build()]];
+				auto &pass =
+				    renderer.passes
+				        [graph.renderPassNodeMap[(host_settings.gbuffer_path +
+				                                  "/viewport_generation/rp")
+				                                     .build()]];
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					fillCommandBuffer(rpNode, &graph, &renderer, i);
 					// TODO should these remain hardcoded?
