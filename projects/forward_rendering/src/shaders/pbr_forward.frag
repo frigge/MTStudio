@@ -19,8 +19,12 @@ layout (binding = 3) buffer Lights {
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
 
-//TODO reflections and shadows
+//TODO reflections
 #ifdef SKY
+#endif
+
+//TODO shadows
+#ifdef SHADOWS
 #endif
 
 void main()
@@ -55,7 +59,7 @@ void main()
 		shading += compute_shading(mat, std_light, normal.xyz, eye) /
 		           (std_light.dir.w, std_light.dir.w);
 		#else
-		shading += max(0, dot(std_light.dir.xyz, normal.xyz)) /
+		shading += max(0, dot(-std_light.dir.xyz, normal.xyz)) /
 		           (std_light.dir.w, std_light.dir.w);
 		#endif
 	}
