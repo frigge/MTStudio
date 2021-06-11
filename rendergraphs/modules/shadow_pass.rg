@@ -14,6 +14,7 @@
 
 [Image:depth] format = d32;
 	size = $size;
+	layers = 6;
 
 [RenderPass:rp]
 	inherit_swapchain_resolution = false;
