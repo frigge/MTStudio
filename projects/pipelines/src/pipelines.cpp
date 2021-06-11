@@ -73,10 +73,24 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 			auto &indirectBuffer =
 			    graph->bufferNodes[assetNode.indirectBufferIdx];
 			if (indexBuffer.ref.vkbuffer) {
+				#ifdef __APPLE__
+					BufferMapper indirectMapper(indirectBuffer.buffers[0]);
+					auto *       indirectData =
+					    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
+					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
+					     ++objIdx) {
+						cmd.pushConstants(*graphicsPipeline.pipelineLayout,
+						                  vk::ShaderStageFlagBits::eVertex,
+						                  0,
+						                  sizeof(uint32_t),
+						                  &objIdx);
+					}
+				#else
 				cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
 				                        0,
 				                        assetNode.objectCount,
 				                        sizeof(VkDrawIndexedIndirectCommand));
+				#endif
 			} else {
 				cmd.drawIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
 				                 0,
@@ -272,6 +286,10 @@ void init(App &               app,
     for (uint32_t pIdx = 0; pIdx < graph.pipelineNodes.size(); ++pIdx) {
 		auto &pNode = graph.pipelineNodes[pIdx];
 		if (pNode.type != RenderGraph::PipelineType::Graphics) continue;
+
+		#ifdef __APPLE__
+		pNode.pushConstants.add({4, vk::ShaderStageFlagBits::eVertex});
+		#endif
 		for (auto assetNodeIdx : pNode.assets) {
 			auto &assetNode = graph.assetNodes[assetNodeIdx];
 			init_indirect_buffer(graph, renderer, assetNode);

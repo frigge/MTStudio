@@ -4,11 +4,13 @@
 layout (local_size_x = 64) in;
 
 #include "modules/random.glsl"
-#include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
+#include "modules/materials.glsl"
+
+#include "modules/shading.glsl"
 
 #define GBUFFER_BINDING_SET 2
 #include "modules/gbuffer.glsl"

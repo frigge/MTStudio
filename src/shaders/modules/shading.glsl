@@ -332,4 +332,7 @@ vec3 sample_ggx(
 // 	return newdir;
 // }
 
+#ifdef MATERIAL_INPUTS_BINDING_SET
+#endif
+
 #endif // SHADING_H

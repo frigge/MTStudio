@@ -20,14 +20,17 @@ layout (binding = 2) buffer Transformation {
 	mat4 trans[];
 };
 
-#define MATERIAL_INPUTS_BINDING_SET 1
-#include "modules/material_inputs.glsl"
+#ifdef USE_METAL
+layout(push_constant) uniform DrawID { int drawID; };
+#else
+#define drawID gl_DrawID;
+#endif
 
 void main()
 {
-	outDrawID = gl_DrawID;
+	outDrawID = drawID;
 
-	mat4 model = trans[gl_DrawID];
+	mat4 model = trans[drawID];
 	mat4 normalMat = transpose(inverse(model));
 	outPosition   = (model * vec4(inPosition, 1)).xyz;
 	outNormal     = (normalMat * vec4(inNormal, 0)).xyz;

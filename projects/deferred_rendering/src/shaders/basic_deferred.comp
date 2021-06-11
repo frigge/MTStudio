@@ -3,12 +3,13 @@
 
 layout (local_size_x = 64) in;
 
+#define MATERIAL_INPUTS_BINDING_SET 1
+#include "modules/material_inputs.glsl"
+#include "modules/materials.glsl"
+
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
-
-#define MATERIAL_INPUTS_BINDING_SET 1
-#include "modules/material_inputs.glsl"
 
 layout(set = 1, binding = 0)          uniform sampler2D normalTx;
 layout(set = 1, binding = 1)          uniform sampler2D positionTx;

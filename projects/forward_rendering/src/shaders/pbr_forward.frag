@@ -10,14 +10,16 @@ layout (location = 3) in vec2 inUV;
 layout (location = 4) flat in int inDrawID;
 
 #include "modules/common_inputs.glsl"
+
+#define MATERIAL_INPUTS_BINDING_SET 1
+#include "modules/material_inputs.glsl"
+#include "modules/materials.glsl"
+
 #include "modules/shading.glsl"
 
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
-
-#define MATERIAL_INPUTS_BINDING_SET 1
-#include "modules/material_inputs.glsl"
 
 //TODO reflections
 #ifdef SKY
