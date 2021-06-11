@@ -67,4 +67,6 @@ void main()
 	}
 
 	outcolor = vec4(pow(shading, vec3(1.f/2.2f)), 1);
+	// outcolor = vec4(normal, 1);
+	// outcolor = vec4(normalize(inNormal), 1);
 }
