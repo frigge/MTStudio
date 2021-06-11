@@ -23,7 +23,7 @@ layout (binding = 2) buffer Transformation {
 #ifdef USE_METAL
 layout(push_constant) uniform DrawID { int drawID; };
 #else
-#define drawID gl_DrawID;
+#define drawID gl_DrawID
 #endif
 
 void main()

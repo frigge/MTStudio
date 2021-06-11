@@ -20,6 +20,7 @@ layout (location = 4) flat in int inDrawID;
 layout (binding = 3) buffer Lights {
 	PointLight lights[];
 };
+#define BINDING_OFFSET 4
 
 //TODO reflections
 #ifdef SKY
