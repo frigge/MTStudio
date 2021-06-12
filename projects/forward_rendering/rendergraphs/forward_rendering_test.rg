@@ -7,7 +7,7 @@
 
 [Include:shadow] path = modules/shadow_pass.rg;
 	scene_geometry = scene_geometry;
-	size = 1024 1024;
+	size           = 1024;
 
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;
@@ -16,7 +16,11 @@
 	dependency     = shadow/rp;
 
 	[Shader:forward/vert] path = shaders/pbr_forward.vert.spv;
-	[Shader:forward/frag] path = shaders/pbr_forward.frag.spv;
+	[Shader:forward/frag] path = shaders/pbr_forward_shadow.frag.spv;
+
+	[DescriptorSet:forward/desc]
+		textures = shadow/depth:allgraphics;
+		ubos     = shadow/vp:allgraphics;
 
 	[Pipeline:forward/pipeline]
 		descriptorsets = forward/desc pbr_materials/materials;

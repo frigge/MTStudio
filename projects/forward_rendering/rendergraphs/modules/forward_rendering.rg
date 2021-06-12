@@ -14,6 +14,7 @@
 	                 frag:fragment:main;
 
 [Image:depth] format = d32;
+[DescriptorSet:output_depth] textures = depth:allgraphics;
 
 [RenderPass:rp]
 	dependencies = $dependency;

@@ -65,9 +65,11 @@ void apply_transforms_to_leaves(App &               app,
                 break;
             }
             case SceneObjectType::POINTLIGHT: {
-                pointLights[object.dataIdx].pos = trans[3];
-                break;
-            }
+			    glm::vec4 pos = pointLights[object.dataIdx].pos;
+			    pointLights[object.dataIdx].pos =
+			        glm::vec4(trans[3].xyz(), pos.w);
+			    break;
+		    }
             case SceneObjectType::CAMERA: {
                 updateCameraBuffer(app,
                                    graph,

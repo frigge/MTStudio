@@ -29,7 +29,7 @@ typedef void (*destruct_fn_t)();
 
 struct MT_DLL_EXPORT Experiment
 {
-	Experiment(const String &name);
+	Experiment(const String &name_, const String &filename_);
 	Experiment(const Experiment &other) = delete;
 	Experiment(Experiment &&other);
 

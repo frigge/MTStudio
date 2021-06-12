@@ -1,5 +1,5 @@
 [Project]
-	modules     = object_loading light_ui gui materials sky shader_watcher pipelines;
+	modules     = object_loading light_ui gui materials sky shadowmaps viewport_picker shader_watcher pipelines;
 	rendergraph = rendergraphs/forward_rendering_test.rg;
 
 [Scene]

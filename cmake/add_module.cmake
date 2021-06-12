@@ -15,29 +15,33 @@ function(add_module name)
 	endif()
   endforeach()
 
-  add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
-  if (glsl_file_targets)
-	message("adding " ${glsl_file_targets} " as a glsl file target")
-	add_dependencies(${target_name} ${glsl_file_targets})
-  endif ()
-  target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
+  if (cpp_files)
+	add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
+	if (glsl_file_targets)
+	  add_dependencies(${target_name} ${glsl_file_targets})
+	endif ()
+	target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
-  set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
-  set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-  set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
-  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
-  target_link_libraries(${target_name} PUBLIC mtstudio_core)
-  target_include_directories(${target_name} PUBLIC
-	${CMAKE_SOURCE_DIR}/src/
-	lib/vkrenderer/src
-	lib/imgui/examples
-	lib/imgui
-	lib/ImGuizmo/
-	lib/vkrenderer/libs/include/container
-	)
-  
-  if (WITH_CUDA)
-    set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
-    target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
+	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
+	set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
+	set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
+	set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
+	target_link_libraries(${target_name} PUBLIC mtstudio_core)
+	target_include_directories(${target_name} PUBLIC
+	  ${CMAKE_SOURCE_DIR}/src/
+	  lib/vkrenderer/src
+	  lib/imgui/examples
+	  lib/imgui
+	  lib/ImGuizmo/
+	  lib/vkrenderer/libs/include/container
+	  )
+	
+	if (WITH_CUDA)
+	  set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+	  target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
+	endif ()
+  else ()
+	add_custom_target(${target_name} DEPENDS ${glsl_files} ${glsl_file_targets})
+	add_dependencies(mtstudio ${target_name})
   endif ()
 endfunction()
