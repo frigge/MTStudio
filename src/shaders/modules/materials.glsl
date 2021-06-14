@@ -18,7 +18,7 @@ PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 	if (txIdx.albedo < ~0u)
 		pbr_mat.albedo = pow(texture(textures[txIdx.albedo], txUV).rgb, vec3(2.2));
 
-	pbr_mat.specular  = pow(0.4, 2.2);
+	pbr_mat.specular  = vec3(pow(0.4, 2.2));
 	pbr_mat.roughness = mat.roughness;
 	pbr_mat.metalness = 0;
 	pbr_mat.occlusion = 0.f;

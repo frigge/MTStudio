@@ -42,7 +42,7 @@ struct Material
 struct PBRMaterial
 {
 	vec3  albedo;
-	float specular;
+	vec3  specular;
 	float roughness;
 	float metalness;
 	float occlusion;

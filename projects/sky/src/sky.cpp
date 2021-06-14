@@ -45,7 +45,7 @@ void init_sky(RenderGraph::Graph &graph,
 
 	skyImageNode.create(&graph, &renderer);
 	RenderGraph::uploadTexture(
-	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]]);
+	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]], true);
 }
 
 extern "C" {

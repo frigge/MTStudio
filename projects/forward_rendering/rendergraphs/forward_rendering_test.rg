@@ -5,6 +5,13 @@
 
 [Include:pbr_materials] path = modules/materials.rg;
 
+[Image:sky]
+	format               = rgba32;
+	transfer_destination = true;
+	levels               = all;
+
+[DescriptorSet:output_sky] textures = sky:allgraphics;
+
 [Include:shadow] path = modules/shadow_pass.rg;
 	scene_geometry = scene_geometry;
 	size           = 1024;
@@ -16,10 +23,11 @@
 	dependency     = shadow/rp;
 
 	[Shader:forward/vert] path = shaders/pbr_forward.vert.spv;
-	[Shader:forward/frag] path = shaders/pbr_forward_shadow.frag.spv;
+	[Shader:forward/frag] path = shaders/pbr_forward_pbr_shadow_sky.frag.spv;
 
 	[DescriptorSet:forward/desc]
-		textures = shadow/depth:allgraphics;
+		textures = sky:allgraphics
+		           shadow/depth:allgraphics;
 		ubos     = shadow/vp:allgraphics;
 
 	[Pipeline:forward/pipeline]

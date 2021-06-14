@@ -1,5 +1,5 @@
 [Project]
-	modules     = object_loading light_ui gui materials sky shadowmaps viewport_picker shader_watcher pipelines;
+	modules     = object_loading light_ui gui materials sky shadowmaps shader_watcher pipelines;
 	rendergraph = rendergraphs/forward_rendering_test.rg;
 
 [Scene]
@@ -14,4 +14,4 @@
 	color    = 50 50 50;
 
 [Sky]
-sky = ../resources/bistro/Bistro_Exterior.hdr;
+	path = ../resources/bistro/Bistro_Exterior.hdr;

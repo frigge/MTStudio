@@ -1,4 +1,6 @@
-[Include:sky] path = modules/sky.rg;
+# [Include:sky] path = modules/sky.rg;
+
+[Image:sky] format = rgba32;
 
 [Include:scene_geometry] path = modules/geometry.rg;
 

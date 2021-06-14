@@ -1,2 +1,9 @@
 [Project]
-	rendergraphs = rendergraphs/template.rg;
+	modules     = object_loading materials forward_rendering gui sky pipelines;
+	rendergraph = rendergraphs/sky_test.rg;
+
+[Scene]
+	geometry = ../resources/cornell/cornell_box.obj;
+
+[Sky]
+	path = ../resources/bistro/Bistro_Exterior.hdr;

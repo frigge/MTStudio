@@ -5,7 +5,9 @@ set(shaders
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag
   "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_pbr DEFINES PBR"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_pbr_sky DEFINES SKY PBR"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_shadow DEFINES SHADOWS")
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_shadow DEFINES SHADOWS"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_shadow_sky DEFINES SKY SHADOWS"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.frag OUTPUT pbr_forward_pbr_shadow_sky DEFINES PBR SHADOWS SKY")
 
 if (APPLE)
   set (shaders ${shaders} "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.vert DEFINES USE_METAL"
