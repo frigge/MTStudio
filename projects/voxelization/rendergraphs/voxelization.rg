@@ -4,8 +4,7 @@
 
 [Buffer:lights] hostvisible = true;
 [Buffer:voxel_cam]
-	hostvisible         = true;
-	# per_swapchain_image = false;
+	hostvisible = true;
 
 [Image:depth_image]
 	size   = 1024 1024;
@@ -26,7 +25,6 @@
 		storagebuffers = scene_geometry/transformations:all;
 
 [Pipeline:voxel_raster_pipe]
-	pushconstants  = 4:vertex; #drawId
 	assets         = scene_geometry/scene;
 	descriptorsets = voxel_common_state;
 	shaders        = forward/vert:vertex:main
@@ -63,27 +61,39 @@
 
 [Buffer:lights] hostvisible = true;
 
+# voxel fronts >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+#single quad
 [Buffer:voxel_pos]
+	size        = 4;
+	hostvisible = true;
+
+[Buffer:voxel_front_indices]
+	size        = 6;
+	hostvisible = true;
+
 [VertexAttribute:voxel_pos]
 	buffer = voxel_pos;
 	format = rgb32;
 
 [Asset:voxel_pos]
-	attributes = voxel_pos;
+	index_buffer = voxel_front_indices;
+	attributes   = voxel_pos;
 
 [Shader:constant_frag] path = shaders/constant.frag.spv;
 [Shader:voxel_pos_vert] path = shaders/voxelization.vert.spv;
 [DescriptorSet:voxel_desc]
-	ubos = scene_geometry/vp:allgraphics;
+	ubos     = scene_geometry/vp:allgraphics;
+	textures = position_pyramid:allgraphics;
 	
 [Pipeline:voxel_fronts]
+	type           = graphics;
 	assets         = voxel_pos;
 	descriptorsets = voxel_desc;
 	shaders        = voxel_pos_vert:vertex:main
 	                 constant_frag:fragment:main;
+# <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< voxel fronts
 
 [Include:forward] path = modules/forward_rendering.rg;
-	# scene_geometry = voxel_fronts;
 	dependency     = voxelize/rp;
 	scene_geometry = scene_geometry;
 	common_state   = scene_geometry/common_state;
@@ -92,6 +102,7 @@
 
 	[RenderPass:forward/rp]
 		pipelines = forward/pipeline voxel_fronts;
+		# pipelines = voxel_fronts;
 
 ######## Imgui output
 ## Buffers for the GUI itself

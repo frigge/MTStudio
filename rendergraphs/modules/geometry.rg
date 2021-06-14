@@ -1,5 +1,6 @@
 [Buffer:vp]
-	hostvisible = true;
+	hostvisible         = true;
+	per_swapchain_image = true;
 
 [Buffer:position] transfer_destination = true;
 [Buffer:normal]   transfer_destination = true;
@@ -12,7 +13,8 @@
 [Buffer:indirect] hostvisible = true;
 
 [Buffer:common_state]
-    hostvisible = true;
+	per_swapchain_image = true;
+    hostvisible         = true;
 
 [Buffer:transformations]
 	hostvisible = true;

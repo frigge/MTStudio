@@ -43,7 +43,7 @@ void main()
 
 	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	Material mat_ = get_material(materialIdx);
-	PBRMaterial mat = PBRMaterial(mat_.albedo, 0.4, mat_.roughness, 0, 0);
+	PBRMaterial mat = PBRMaterial(mat_.albedo, vec3(0.4), mat_.roughness, 0, 0);
 	vec3 shading = vec3(0);
 	vec3 eye = normalize((vp.view * pos).xyz);
 	for (int i = 0; i < commonState.numLights + 1; ++i) {

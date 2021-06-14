@@ -29,7 +29,6 @@ void init(App &               app,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
-
 {
 	app.default_output = "output_position";
 	auto &voxel_cam_buffer = graph.getBufferNode("voxel_cam");
@@ -55,25 +54,46 @@ void init(App &               app,
 		                  Vec3f{bbmax.x, bbmax.y, bbmax.z}};
 	}
 
-	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		BufferMapper mapper(voxel_cam_buffer.buffers[i]);
-		glm::mat4 proj = glm::mat4(1);
+	{
+		BufferMapper mapper(voxel_cam_buffer.buffers[0]);
+		glm::mat4    proj = glm::mat4(1);
 
-		proj = glm::ortho(sceneBBox.bbmin.x,
-		                  sceneBBox.bbmax.x,
-		                  sceneBBox.bbmax.y,
-		                  sceneBBox.bbmin.y,
-		                  sceneBBox.bbmin.z,
-		                  sceneBBox.bbmax.z);
+		proj           = glm::ortho(sceneBBox.bbmin.x,
+                          sceneBBox.bbmax.x,
+                          sceneBBox.bbmax.y,
+                          sceneBBox.bbmin.y,
+                          sceneBBox.bbmin.z,
+                          sceneBBox.bbmax.z);
 		glm::mat4 view = glm::mat4(1);
 
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
-		std::memcpy(&((glm::mat4*)mapper.data)[1], &proj, sizeof(glm::mat4));
+		std::memcpy(&((glm::mat4 *)mapper.data)[1], &proj, sizeof(glm::mat4));
+	}
+	
+	auto &indexBufferNode = graph.getBufferNode("voxel_front_indices");
+	indexBufferNode.size = 6 * sizeof(uint32_t);
+	indexBufferNode.create(&graph, &renderer);
+
+	{
+		uint32_t indices[] = { 0, 1, 2, 2, 3, 0 };
+		BufferMapper mapper(indexBufferNode.buffers[0]);
+		std::memcpy(mapper.data, indices, sizeof(indices));
 	}
 
 	auto &imgNode = graph.getImageNode("position");
-	graph.getBufferNode("voxel_pos").size =
-	    imgNode.width * imgNode.height * sizeof(glm::vec3);
+
+	auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
+	// voxelFrontAssetNode.objectCount = imgNode.width * imgNode.height;
+	voxelFrontAssetNode.objectCount = 1;
+
+	auto &posBufferNode = graph.getBufferNode("voxel_pos");
+	posBufferNode.create(&graph, &renderer);
+	{
+		BufferMapper mapper(posBufferNode.buffers[0]);
+		glm::vec3    positions[] = {
+            {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
+		std::memcpy(mapper.data, positions, sizeof(positions));
+	}
 }
 
 void update(App &               app,

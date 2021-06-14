@@ -105,6 +105,14 @@ void draw_object_gui(App &               app,
 				ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
 				break;
 			}
+			case SceneObjectType::MESH: {
+				str.format("%s/scene", scene.modulePath.begin());
+				auto &assetNode = graph.getAssetNode(str.begin());
+				auto &boundingBoxes = assetNode.objects.meshData.perMesh.boundingBoxes;
+				auto &bbox = boundingBoxes[obj.dataIdx];
+				auto dim = bbox.bbmax - bbox.bbmin;
+				ImGui::Text("Dimensions: (%.2f, %.2f, %.2f)", dim.x, dim.y, dim.z);
+			}
 			default: break;
 			}
 			if (lights) { graph.getBufferNode("lights").buffers[0].unmap(); }
