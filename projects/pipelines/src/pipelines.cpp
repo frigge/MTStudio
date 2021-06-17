@@ -120,20 +120,8 @@ void executeComputePipeline(RenderGraph::PipelineNode & pipeline,
 
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
-    // Since compute shaders are often used for per pixel post
-    // processing effect, we assume, by default, that we want to
-    // execute it once for each pixel of the output image, which we
-    // assume has the size of the swapchain image.  Change
-    // "compute_threads" to something >0 on the PipelineNode to
-    // override this.
-    auto width  = renderer->ctx.swapchain.width;
-    auto height = renderer->ctx.swapchain.height;
-
-    uint32_t threadCnt = width * height + 64;
     if (pipeline.compute_threads > 0)
-        threadCnt = pipeline.compute_threads;
-
-    cmd.dispatch(threadCnt / 64, 1, 1);
+		cmd.dispatch(pipeline.compute_threads / 64, 1, 1);
 
 }
 
@@ -228,15 +216,15 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 			if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
 				auto &bufferNode = graph->bufferNodes[descriptor.idx];
 				assert(!bufferNode.buffers.empty());
-				cmd.pipelineBarrier(
-				    vk::PipelineStageFlagBits::eBottomOfPipe,
-				    vk::PipelineStageFlagBits::eTopOfPipe,
-				    {},
-				    {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
-				                       vk::AccessFlagBits::eMemoryRead |
-				                           vk::AccessFlagBits::eMemoryWrite)},
-				    {},
-				    {});
+				// cmd.pipelineBarrier(
+				//     vk::PipelineStageFlagBits::eBottomOfPipe,
+				//     vk::PipelineStageFlagBits::eTopOfPipe,
+				//     {},
+				//     {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+				//                        vk::AccessFlagBits::eMemoryRead |
+				//                            vk::AccessFlagBits::eMemoryWrite)},
+				//     {},
+				//     {});
 			}
 		}
 	}
@@ -283,16 +271,38 @@ void init(App &               app,
 		    "project! If this warning confuses you, that's probably wrong.\n");
 	}
 
-    for (uint32_t pIdx = 0; pIdx < graph.pipelineNodes.size(); ++pIdx) {
-		auto &pNode = graph.pipelineNodes[pIdx];
-		if (pNode.type != RenderGraph::PipelineType::Graphics) continue;
+	for (auto &pNode : graph.pipelineNodes) {
+		if (pNode.renderPassIdx == ~0u) continue;
+		switch (pNode.type) {
+		case RenderGraph::PipelineType::Compute: {
+			// Since compute shaders are often used for per pixel post
+			// processing effect, we assume, by default, that we want to
+			// execute it once for each pixel of the output image.  Change
+			// "compute_threads" to something >0 on the PipelineNode to
+			// override this.
+			auto &rpNode = graph.renderPassNodes[pNode.renderPassIdx];
+			int width;
+			int height;
+			if (rpNode.inherit_swapchain_resolution) {
+				width  = renderer.ctx.swapchain.width;
+				height = renderer.ctx.swapchain.height;
+			} else {
+				width  = rpNode.width;
+				height = rpNode.height;
+			}
+			pNode.compute_threads = width * height + 64;
+		} break;
 
-		#ifdef __APPLE__
-		pNode.pushConstants.add({4, vk::ShaderStageFlagBits::eVertex});
-		#endif
-		for (auto assetNodeIdx : pNode.assets) {
-			auto &assetNode = graph.assetNodes[assetNodeIdx];
-			init_indirect_buffer(graph, renderer, assetNode);
+		case RenderGraph::PipelineType::Graphics: {
+#ifdef __APPLE__
+			pNode.pushConstants.add({4, vk::ShaderStageFlagBits::eVertex});
+#endif
+			for (auto assetNodeIdx : pNode.assets) {
+				auto &assetNode = graph.assetNodes[assetNodeIdx];
+				init_indirect_buffer(graph, renderer, assetNode);
+			}
+		}
+		default: continue;
 		}
 	}
 }
@@ -303,16 +313,13 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-
-    for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
-        auto &rpNode = graph.renderPassNodes[rpIdx];
-		// TODO since this is called before the imgui update/rendering stuff, we
-		// have to hardcode this here for now.
+	for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+		auto &rpNode = graph.renderPassNodes[rpIdx];
+		// TODO since this is called before the imgui update/rendering
+		// stuff, we have to hardcode this here for now.
 		if (rpNode.name != "imgui/imgui") {
 			recordCommandBuffer(rpNode, &graph, &renderer, idx);
 		}
 	}
 }
-
 }
-

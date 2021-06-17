@@ -38,7 +38,7 @@ void init_sky(RenderGraph::Graph &graph,
 	if (compute_sky_pdf) {
 		auto &skypdfPipelineNode = graph.getPipelineNode("sky_pdf/pipe");
 		skypdfPipelineNode.compute_threads = skytx.width() * skytx.height();
-		auto &skypdfImageNode  = graph.getImageNode("sky_cdf_images/pdf");
+		auto &skypdfImageNode  = graph.getImageNode("sky__images/pdf");
 		skypdfImageNode.width  = skytx.width();
 		skypdfImageNode.height = skytx.height();
 	}

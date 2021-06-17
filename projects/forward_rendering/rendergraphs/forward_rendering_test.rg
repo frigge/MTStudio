@@ -18,6 +18,8 @@
 
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;
+	asset          = scene_geometry/scene;
+	common_state   = scene_geometry/common_state;
 	outputs        = imgui/output;
 	lights         = lights;
 	dependency     = shadow/rp;
@@ -26,12 +28,12 @@
 	[Shader:forward/frag] path = shaders/pbr_forward_pbr_shadow_sky.frag.spv;
 
 	[DescriptorSet:forward/desc]
-		textures = sky:allgraphics
-		           shadow/depth:allgraphics;
-		ubos     = shadow/vp:allgraphics;
+		textures = sky:allgraphics;
 
 	[Pipeline:forward/pipeline]
-		descriptorsets = forward/desc pbr_materials/materials;
+		descriptorsets = forward/desc
+		                 pbr_materials/materials
+						 shadow/shadow;
 
 ######## Imgui output
 ## Buffers for the GUI itself

@@ -23,20 +23,37 @@
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
-	
+
+[Image:sky]
+	format               = rgba32;
+	levels               = all;
+	transfer_destination = true;
+	transfer_source      = true;
+
+[DescriptorSet:output_sky]
+	textures = sky:allgraphics;
+
+[Include:shadow] path = modules/shadow_pass.rg;
+	scene_geometry = scene_geometry;
+	size           = 1024;
+
+	[Shader:shadow/vert] path = shaders/forward_jittered.vert.spv;
+
 [Include:deferred_compute] path = modules/compute.rg;
-	shaderpath = shaders/pbr_deferred.comp.spv;
-	dependency = gbuffer/gbuffer;
+	shaderpath = shaders/pbr_deferred_shadows.comp.spv;
+	dependency = shadow/rp gbuffer/gbuffer;
 
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
 						 gbuffer/gbuffer
-						 deferred_compute/desc;
+						 deferred_compute/desc
+						 shadow/shadow;
 	
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
+		textures       = sky:compute;
 
 [Include:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;
@@ -49,7 +66,8 @@
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
+		textures      = accumulation:compute;
+		storageimages = imgui/output:compute;
 
 [Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;

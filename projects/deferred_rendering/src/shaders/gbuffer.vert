@@ -54,8 +54,9 @@ void main()
 	//result in "outNormal". Remember how to handle normals from one
 	//of the previous lectures.
 	//@EXERCISE
-	outNormal  = inverse(transpose(model)) * vec4(inNormal, 0);
-	outTangent = inverse(transpose(model)) * vec4(inTangent, 0);
+	mat4 normalMat = transpose(inverse(model));
+	outNormal  = normalMat * vec4(inNormal, 0);
+	outTangent = normalMat * vec4(inTangent, 0);
 	//<==
 
 	vec2 uv     = vec2(inUVs.x, 1.f - inUVs.y);

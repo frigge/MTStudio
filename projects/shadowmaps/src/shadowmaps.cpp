@@ -70,6 +70,7 @@ void update(App &               app,
 		//index based on its name.
 
 		//delete this ==>
+		if (!scene.objectMap.contains("Light")) return;
 		const auto &light = scene.objects[scene.objectMap["Light"]];
 		//<== until here
 

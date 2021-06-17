@@ -8,7 +8,7 @@
 	                 $lights:allgraphics;
 
 [Pipeline:pipeline]
-	assets         = $scene_geometry/scene;
+	assets         = $asset;
 	descriptorsets = desc;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;

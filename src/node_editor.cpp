@@ -175,6 +175,8 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 		switch (node.type) {
 		case NodeType::RenderPass: {
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
+			ImGui::Text("Inherit resolution: %s",
+			            rpNode.inherit_swapchain_resolution ? "true" : "false");
 			ImGui::Text("Resolution: (%u, %u)", rpNode.width, rpNode.height);
 			if (!rpNode.pre_transitions.empty()) {
 				ImGui::Text("Pre Transitions:");

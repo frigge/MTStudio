@@ -4,13 +4,14 @@
 
 [Scene]
 	# geometry = ../resources/cornell/cornell_box.obj;
-	geometry = ../resources/bunny.obj;
+	# geometry = ../resources/bunny.obj;
 	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	# geometry = ../../transmission_hologram/shared/resources/bunny.obj;
 	recenter = true;
 
 [PointLight]
-	position = -7 20 2;
+	position = -5 4 2;
+	center   = -5 1 0;
 	color    = 50 50 50;
 
 [Sky]

@@ -4,7 +4,7 @@
 [Image:normal]    format = rgba16;
 [Image:tangent]   format = rgba16;
 [Image:position]  format = rgba16;
-[Image:uv]        format = rgba16;
+[Image:uv]        format = rg32;
 [Image:objectidx]
 	transfer_source = true;
 	format          = r16u;

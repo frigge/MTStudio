@@ -11,10 +11,14 @@ set(shaders
 
 if (APPLE)
   set (shaders ${shaders} "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.vert DEFINES USE_METAL"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert DEFINES USE_METAL")
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert DEFINES USE_METAL"
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert OUTPUT forward_jittered DEFINES JITTERED USE_METAL"
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert OUTPUT forward_pos_only DEFINES POS_ONLY USE_METAL")
 else ()
   set (shaders ${shaders} ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/pbr_forward.vert
-	${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert)
+	${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert OUTPUT forward_jittered DEFINES JITTERED"
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert OUTPUT forward_pos_only DEFINES POS_ONLY")
 endif ()
 
 add_module(forward_rendering ${shaders})

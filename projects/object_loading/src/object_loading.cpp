@@ -289,6 +289,7 @@ void parse_options(App &               app,
             auto &scene      = app.scenes.sub(sceneIdx);
             scene.modulePath = "scene_geometry";
 
+			const char* assetName = "scene";
             for (auto const &kv : node.settings) {
                 if (kv.key == "geometry") { geometryFile = kv.value; }
                 if (kv.key == "recenter") {
@@ -298,12 +299,16 @@ void parse_options(App &               app,
                 if (kv.key == "asset_modulepath") {
                     scene.modulePath = kv.value;
                 }
+                if (kv.key == "asset") {
+                    assetName = kv.value.begin();
+                }
+
             }
             if (!geometryFile.empty())
                 load_scene(app.scenes.sub(sceneIdx),
                            graph,
                            renderer,
-                           "scene",
+                           assetName,
                            geometryFile,
                            recenter,
                            scale);

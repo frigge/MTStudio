@@ -2,6 +2,8 @@
 [Shader:frag] path = shaders/constant.frag.spv;
 
 [Buffer:vp]
+	hostvisible         = true;
+	per_swapchain_image = true;
 
 [DescriptorSet:desc]
 	ubos           = vp:allgraphics
@@ -19,6 +21,10 @@
 
 [Image:_] format = rgba8;
 	size = $size $size;
+
+[DescriptorSet:shadow]
+	textures = depth:all;
+	ubos     = vp:all;
 
 [DescriptorSet:output_depth] textures = depth:allgraphics;
 

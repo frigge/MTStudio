@@ -31,11 +31,11 @@ void init(App &               app,
           const SceneConfig & cfg)
 {
 	app.default_output = "output_position";
-	auto &voxel_cam_buffer = graph.getBufferNode("voxel_cam");
+	auto &voxel_cam_buffer = graph.getBufferNode("voxelize/cam");
 	voxel_cam_buffer.size = sizeof(glm::mat4) * 2;
 	voxel_cam_buffer.create(&graph, &renderer);
 
-	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
+	auto &assetNode = graph.getAssetNode("scene_geometry/scene_pos_only");
 	auto &transNode = graph.bufferNodes[assetNode.transformationBufferIdx];
 	auto *transformations = (glm::mat4*)transNode.buffers[0].map();
 	BBox sceneBBox;
@@ -70,30 +70,29 @@ void init(App &               app,
 		std::memcpy(&((glm::mat4 *)mapper.data)[1], &proj, sizeof(glm::mat4));
 	}
 	
-	auto &indexBufferNode = graph.getBufferNode("voxel_front_indices");
-	indexBufferNode.size = 6 * sizeof(uint32_t);
-	indexBufferNode.create(&graph, &renderer);
+	// auto &indexBufferNode = graph.getBufferNode("voxel_front_indices");
+	// indexBufferNode.size = 6 * sizeof(uint32_t);
+	// indexBufferNode.create(&graph, &renderer);
 
-	{
-		uint32_t indices[] = { 0, 1, 2, 2, 3, 0 };
-		BufferMapper mapper(indexBufferNode.buffers[0]);
-		std::memcpy(mapper.data, indices, sizeof(indices));
-	}
+	// {
+	// 	uint32_t indices[] = { 0, 1, 2, 2, 3, 0 };
+	// 	BufferMapper mapper(indexBufferNode.buffers[0]);
+	// 	std::memcpy(mapper.data, indices, sizeof(indices));
+	// }
 
-	auto &imgNode = graph.getImageNode("position");
+	// auto &imgNode = graph.getImageNode("position");
 
-	auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
+	// auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
 	// voxelFrontAssetNode.objectCount = imgNode.width * imgNode.height;
-	voxelFrontAssetNode.objectCount = 1;
 
-	auto &posBufferNode = graph.getBufferNode("voxel_pos");
-	posBufferNode.create(&graph, &renderer);
-	{
-		BufferMapper mapper(posBufferNode.buffers[0]);
-		glm::vec3    positions[] = {
-            {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
-		std::memcpy(mapper.data, positions, sizeof(positions));
-	}
+	// auto &posBufferNode = graph.getBufferNode("voxel_pos");
+	// posBufferNode.create(&graph, &renderer);
+	// {
+	// 	BufferMapper mapper(posBufferNode.buffers[0]);
+	// 	glm::vec3    positions[] = {
+    //         {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
+	// 	std::memcpy(mapper.data, positions, sizeof(positions));
+	// }
 }
 
 void update(App &               app,
