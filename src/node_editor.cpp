@@ -20,7 +20,8 @@ enum class NodeType
 	Pipeline,
 	DescriptorSet,
 	Image,
-	Buffer
+	Buffer,
+	Asset
 };
 
 struct Node
@@ -280,6 +281,11 @@ bool draw_node(RenderGraph::Graph &graph, int i)
 			}
 			break;
 		}
+		case NodeType::Asset: {
+			auto &assetNode = graph.getAssetNode(node.name.begin());
+			ImGui::Text("ObjectCount: %i", assetNode.objectCount);
+			break;
+		}
 		default: break;
 		}
 		ImGui::EndTooltip();
@@ -442,7 +448,9 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 	}
 }
 
-void layout_image_nodes(const RenderGraph::Graph &graph)
+void layout_image_nodes(const RenderGraph::Graph & graph,
+                        hashmap<String, uint32_t> &nodeMap,
+                        int                        nodeCnt)
 {
 	float offset = renderGraphView.bounding_rect.tl.x -
 	               renderGraphView.outerNodeSize.x - 20;
@@ -452,8 +460,7 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 		    Rect{Vec2f(0), Vec2f(1)} * renderGraphView.outerNodeSize;
 
 		nodeRect += Vec2f(offset, (renderGraphView.outerNodeSize.y + 20) * i);
-		renderGraphView.imageNodeMap.insert(imageNode.name,
-		                                    renderGraphView.nodes.size());
+		nodeMap.insert(imageNode.name, renderGraphView.nodes.size());
 		renderGraphView.nodes.add({imageNode.name,
 		                           nodeRect,
 		                           IM_COL32(150, 200, 200, 255),
@@ -465,9 +472,8 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 	}
 
 	Array<Vec2f> yPositions;
-	yPositions.resize(graph.imageNodes.size());
-	std::memset(
-	    yPositions.begin(), 0, yPositions.size() * sizeof(Vec2f));
+	yPositions.resize(nodeCnt);
+	std::memset(yPositions.begin(), 0, yPositions.size() * sizeof(Vec2f));
 
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
 		const auto &dNode = graph.descriptorSetNodes[i];
@@ -486,7 +492,7 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 				        .rect.tl;
 				yPositions[imgIdx] += Vec2f(1, descPos.y);
 				add_link(renderGraphView.descriptorSetNodeMap[dNode.name],
-				         renderGraphView.imageNodeMap[imageNode.name]);
+				         nodeMap[imageNode.name]);
 				break;
 			}
 			default: break;
@@ -506,7 +512,7 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 			        .rect.tl;
 			yPositions[imgIdx] += Vec2f(1, rpPos.y);
 			add_link(renderGraphView.renderPassNodeMap[rpNode.name],
-			         renderGraphView.imageNodeMap[imageNode.name]);
+			         nodeMap[imageNode.name]);
 		}
 	}
 
@@ -522,7 +528,7 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 		order[i].idx    = i;
 		auto &imageNode = graph.imageNodes[i];
 		auto &node =
-		    renderGraphView.nodes[renderGraphView.imageNodeMap[imageNode.name]];
+		    renderGraphView.nodes[nodeMap[imageNode.name]];
 		order[i].height = yPositions[i].y / yPositions[i].x;
 	}
 
@@ -533,7 +539,7 @@ void layout_image_nodes(const RenderGraph::Graph &graph)
 	for (uint32_t i = 0; i < order.size(); ++i) {
 		auto &imageNode = graph.imageNodes[order[i].idx];
 		auto &node =
-		    renderGraphView.nodes[renderGraphView.imageNodeMap[imageNode.name]];
+		    renderGraphView.nodes[nodeMap[imageNode.name]];
 
 		float nodeYPos = renderGraphView.bounding_rect.tl.y +
 		                 (renderGraphView.bounding_rect.size().y) *
@@ -684,7 +690,8 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		renderGraphView.bounding_rect |= queueRect;
 	}
 
-	layout_image_nodes(graph);
+	layout_image_nodes(
+	    graph, renderGraphView.imageNodeMap, graph.imageNodes.size());
 	layout_buffer_nodes(graph);
 }
 

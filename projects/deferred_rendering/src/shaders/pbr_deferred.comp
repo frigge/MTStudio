@@ -131,7 +131,7 @@ void main()
 	    dielectric_fres * specular_env;
 	vec3 electric_fres    = fresnel(normal, -eye, mat.albedo.rgb);
 	vec3 electric_shading = electric_fres * specular_env;
-	shading += mix(dielectric_shading, electric_shading, mat.metalness) * 0.2f;
+	shading += mix(dielectric_shading, electric_shading, mat.metalness) * 0.8f;
 
 	imageStore(outdiffuse, coord, vec4(shading, 1));
 	// imageStore(outdiffuse, coord, vec4(vec3(mat.roughness), 1));

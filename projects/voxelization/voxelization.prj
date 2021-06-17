@@ -5,6 +5,7 @@
 				  log2_execution
 				  voxelization
 				  forward_rendering
+				  shader_watcher
 				  pipelines;
 
 	rendergraph = rendergraphs/voxelization_test.rg;
@@ -13,7 +14,7 @@
 	# geometry          = ../resources/cornell/cornell_box.obj;
 	geometry          = ../resources/bunny.obj;
 	asset_module_path = scene_geometry;
-	asset             = scene_pos_only;
+	asset             = scene_pos_normal;
 	recenter          = true;
 
 [Camera:bla]

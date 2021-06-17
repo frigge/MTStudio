@@ -32,7 +32,7 @@
 		storagebuffers = scene_geometry/transformations:all;
 
 [Pipeline:raster_pipe]
-	assets         = scene_geometry/scene_pos_only;
+	assets         = scene_geometry/scene_pos_normal;
 	descriptorsets = common_state;
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
