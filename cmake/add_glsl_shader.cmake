@@ -26,7 +26,7 @@ function(add_glsl_shader filepath)
   endif()
   set (OUTPUT ${CMAKE_BINARY_DIR}/shaders/${OUTPUT_FILENAME})
 
-  set(include_path "${CMAKE_SOURCE_DIR}/src/shaders/")
+  set(include_path "-I${CMAKE_SOURCE_DIR}/src/shaders/" "-I${CMAKE_SOURCE_DIR}/projects/")
   set(depfile_target ${OUTPUT_FILENAME}.d)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${depfile_target})
 
@@ -37,20 +37,18 @@ function(add_glsl_shader filepath)
 		${filepath}
 		-M
 		${defines}
-		-I${include_path} > ${depfile}
+		${include_path} > ${depfile}
 	OUTPUT ${depfile}
 	MAIN_DEPENDENCY ${filepath})
 
   #right now only unix makefiles reliably support dependency files
   #(supposedly Ninja as well but i could not confirm this)
   if (${CMAKE_GENERATOR} STREQUAL "Unix Makefiles")
-	set(command "glslc ${filepath} -I ${include_path} --target-env=${glsl_target_env} -D${defines} -o ${OUTPUT}")
-	message("Command: " ${command})
 	add_custom_command(
 	  COMMAND 
 		glslc
 		${filepath} 
-		-I${include_path}
+		${include_path}
 		--target-env=${glsl_target_env} 
 		${defines}
 		-o ${OUTPUT}
@@ -59,8 +57,14 @@ function(add_glsl_shader filepath)
 	  DEPFILE ${depfile}
 	  USES_TERMINAL)
   else()
-	execute_process(COMMAND glslc ${filepath} -M -I ${CMAKE_SOURCE_DIR}/src/shaders/
-					OUTPUT_VARIABLE dependencies)
+	execute_process(COMMAND
+	  glslc
+	  ${filepath}
+	  -M
+	  ${include_path}
+	  -target-env=${glsl_target_env}
+	  $defines 
+	  OUTPUT_VARIABLE dependencies)
 
   # strip the target specifier with ": "
 	string(REGEX REPLACE "^.*: " "" dependencies ${dependencies})
@@ -70,7 +74,7 @@ function(add_glsl_shader filepath)
 	  COMMAND 
 		glslc
 		${filepath} 
-		-I${include_path}
+		${include_path}
 		--target-env=${glsl_target_env} 
 		${defines}
 		-o ${OUTPUT}
