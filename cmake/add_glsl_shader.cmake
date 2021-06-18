@@ -62,8 +62,8 @@ function(add_glsl_shader filepath)
 	  ${filepath}
 	  -M
 	  ${include_path}
-	  -target-env=${glsl_target_env}
-	  $defines 
+	  --target-env=${glsl_target_env}
+	  ${defines}
 	  OUTPUT_VARIABLE dependencies)
 
   # strip the target specifier with ": "
