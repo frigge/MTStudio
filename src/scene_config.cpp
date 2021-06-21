@@ -130,19 +130,14 @@ void add_point_light(App &               app,
 			PointLight * data = (PointLight *)mapper.data;
 			data[app.commonGPUState.numLights] = light;
 
-			if (!graph.bufferNodeMap.contains("area_lights")) {
-				add_object(scene,
-				           "Light",
-				           SceneObjectType::POINTLIGHT,
-				           app.commonGPUState.numLights,
-				           glm::translate(glm::mat4(1), light.pos.xyz()));
-			}
+			add_object(scene,
+			           "Light",
+			           SceneObjectType::POINTLIGHT,
+			           app.commonGPUState.numLights,
+			           glm::translate(glm::mat4(1), light.pos.xyz()));
 			++app.commonGPUState.numLights;
 		}
 	}
-	add_area_light(app, scene, graph, renderer,
-	               AreaLight{light.pos, glm::vec4(0), glm::vec4(0), light.color,
-	                         uint32_t(SceneObjectType::POINTLIGHT)});
 }
 
 void add_area_light(App &               app,

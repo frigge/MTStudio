@@ -260,9 +260,11 @@ void parse_options(App &               app,
     Array<glm::mat4> camTrans;
     Array<String>    camNames;
     Array<Camera>    cams;
-    uint32_t         camIdx = ~0u;
+	Array<PointLight> lights;
+	Array<AreaLight>  area_lights;
+	uint32_t          camIdx = ~0u;
 
-    // Add default camera data
+	// Add default camera data
     camTrans.add(glm::inverse(glm::lookAt(
             glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
     camNames.add("Camera");
@@ -336,14 +338,14 @@ void parse_options(App &               app,
                     }
                 }
             }
-            light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
-		else if (node.type_string == "RectLight") {
-			glm::vec4 pos{0,0,0,1};
+			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+		} else if (node.type_string == "RectLight") {
+			glm::vec4 pos{0, 0, 0, 1};
 			glm::vec4 u{0};
 			glm::vec4 v{0};
-			glm::vec4 color{0,0,0,1};
-			for (auto kv : node.settings){
-				if(kv.key == "position"){
+			glm::vec4 color{0, 0, 0, 1};
+			for (auto kv : node.settings) {
+				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -351,8 +353,7 @@ void parse_options(App &               app,
 							kv.value_parser, token, cfg::Token::Type::Number);
 						pos[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "u"){
+				} else if (kv.key == "u") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -360,8 +361,7 @@ void parse_options(App &               app,
 							kv.value_parser, token, cfg::Token::Type::Number);
 						u[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "v"){
+				} else if (kv.key == "v") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -369,8 +369,7 @@ void parse_options(App &               app,
 							kv.value_parser, token, cfg::Token::Type::Number);
 						v[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "color"){
+				} else if (kv.key == "color") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -380,11 +379,9 @@ void parse_options(App &               app,
 					}
 				}
 			}
-			area_lights[num_area_lights] =
-			    AreaLight{pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)};
-			++num_area_lights;
-		}
-        } else if (node.type_string == "Camera") {
+			area_lights.add(AreaLight{
+			    pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)});
+	    } else if (node.type_string == "Camera") {
             ++camIdx;
             // In case of an additional camera being created, add default properties accordingly.
             if(camIdx == cams.size()) {

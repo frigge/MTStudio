@@ -3,6 +3,8 @@
 
 [Include:rt_hits] path = modules/rt_hits.rg;
 [Include:rt_rays] path = modules/rt_rays.rg;
+[Include:sd_hits] path = modules/sd_hits.rg;
+[Include:sd_rays] path = modules/sd_rays.rg;
 
 [Buffer:instancedata]
 	transfer_destination = true;
@@ -81,10 +83,15 @@
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
-	hits         = rt_hits;
-	rays         = rt_rays;
+	hits         = rt_hits/desc;
+	rays         = rt_rays/desc;
 
 [Include:extension] path = modules/pt_extension.rg;
+	rt_rays   = rt_rays/desc;
+	rt_hits   = rt_rays/desc;
+	sd_rays   = sd_rays/desc;
+	sd_hits   = sd_rays/desc;
+	materials = pbr_materials/materials;
 
 #[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;

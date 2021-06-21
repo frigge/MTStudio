@@ -119,11 +119,11 @@ struct MT_DLL_EXPORT PointLight
 
 struct MT_DLL_EXPORT AreaLight
 {
-	alignas(16) glm::vec4 pos{0, 0, 0, 1};
-	alignas(16) glm::vec4 u{1, 0, 0, 0};
-	alignas(16) glm::vec4 v{0, 1, 0, 0};
-	alignas(16) glm::vec4 color{1};
-	alignas(4)  uint32_t  type{0};
+	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
+	glm::vec2 u{1, 0};
+	glm::vec2 v{0, 1};
+	uint32_t  type{0};
 };
 
 //TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?

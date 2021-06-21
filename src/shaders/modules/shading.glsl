@@ -46,6 +46,7 @@ struct PBRMaterial
 	float roughness;
 	float metalness;
 	float occlusion;
+};
 
 const uint MESH = 1;
 const uint POINTLIGHT = 2;

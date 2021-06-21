@@ -15,5 +15,4 @@
 	                 roughness:all
 	                 metalness:all
 	                 texture_indices:all;
-	textures = albedo_textures:all
-	           specular_textures:all;
+	textures        = textures:all;
