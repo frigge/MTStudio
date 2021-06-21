@@ -63,5 +63,6 @@ void update(App &               app,
 		app.reset |=
 		    ImGui::SliderInt("SSAO Samples", &ssaoSettings->numSamples, 4, 64);
 	}
+	ImGui::End();
 }
 }

@@ -65,6 +65,7 @@
     gbuffer         = gbuffer;
     dependency      = deferred_compute/rp gbuffer/gbuffer;
     geometry        = scene_geometry;
+    raw_image       = raw_image;
 
 [Include:accumulation] path = modules/xma.rg;
 	dependency = ssao/rp;

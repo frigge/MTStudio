@@ -16,13 +16,14 @@ layout(set = 0, binding = 0) uniform ViewProjection
 #define GBUFFER_BINDING_SET 1
 #include "modules/gbuffer.glsl"
 
-layout(set = 2, binding = 0, rgba32f) 	uniform 		 image2D output_image;
+layout(set = 2, binding = 0, r32f) 		uniform 		 image2D output_image;
 layout(set = 2, binding = 1, r32f) 		uniform readonly image2D depth_image;
-layout(set = 2, binding = 3, r32f) 		uniform readonly image2D raw_image;
 layout(set = 2, binding = 2) uniform SSAOSettings {
 	float size;
 	int numSamples;
 } ssao;
+
+layout(set = 2, binding = 3, r32f) 		uniform image2D raw_image;
 
 void main()
 {
