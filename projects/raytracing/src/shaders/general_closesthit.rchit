@@ -1,11 +1,7 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-layout(binding = 7) buffer Normal { float normal[]; };
-layout(binding = 8) buffer Tangent { float tangent[]; };
-layout(binding = 9) buffer Coordinates { vec2 coords[]; };
-layout(binding = 10) buffer Index { uint indices[]; };
-
+#define GEOMETRY_BINDING_SET 3
 #include "modules/geometry.glsl"
 
 struct HitValue {
@@ -14,6 +10,7 @@ struct HitValue {
 	vec3  bitangent;
 	vec2  uv;
 	float depth;
+	int id;
 };
 
 hitAttributeNV vec2 uv;
@@ -38,4 +35,5 @@ void main()
 	hitValue.uv =
 	    tri.st1 * uv.x + tri.st2 * uv.y + tri.st0 * (1.f - uv.x - uv.y);
 	hitValue.depth = gl_HitTNV;
+	hitValue.id = gl_InstanceID + 1;
 }

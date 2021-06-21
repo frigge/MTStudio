@@ -1,0 +1,35 @@
+#version 460
+#extension GL_NV_ray_tracing : require
+
+#include "modules/utils.glsl"
+
+layout(binding = 0) uniform accelerationStructureNV topLevelAS;
+
+#define SD_HITS_BINDING_SET 1
+#include "modules/sd_hits.glsl"
+
+#define SD_RAYS_BINDING_SET 2
+#include "modules/sd_rays.glsl"
+
+struct HitValue {
+	float miss;
+};
+
+layout(location = 0) rayPayloadNV HitValue hitValue;
+
+void main()
+{
+	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+	const Ray r = Ray(imageLoad(shadow_origin, coord).xyz, imageLoad(shadow_direction, coord).xyz);
+
+	if (r.dir == vec3(0)) return;
+
+	const uint rayFlags = gl_RayFlagsOpaqueNV;
+	const uint cullMask = 0xff;
+	const float tmin = 0.001;
+
+	hitValue = HitValue(0);
+	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, imageLoad(tmax, coord).r, 0);
+
+	imageStore(miss_image, coord, vec4(hitValue.miss));
+}

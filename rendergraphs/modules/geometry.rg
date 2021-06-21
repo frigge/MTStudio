@@ -62,4 +62,11 @@
 	transformations = transformations;
 
 [DescriptorSet:common_state]
-		ubos = vp:all common_state:all;
+	ubos = vp:all
+	       common_state:all;
+
+[DescriptorSet:desc]
+	storagebuffers = normal:all
+	                 tangent:all
+	                 uv:all
+	                 indices:all;

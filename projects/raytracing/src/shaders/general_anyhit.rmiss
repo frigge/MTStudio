@@ -2,12 +2,12 @@
 #extension GL_NV_ray_tracing : require
 
 struct HitValue {
-	float missed;
+	float miss;
 };
 
 layout(location = 0) rayPayloadInNV HitValue hitValue;
 
 void main()
 {
-	hitValue.missed = 0.0;
+	hitValue.miss = 1;
 }

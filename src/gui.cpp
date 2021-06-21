@@ -325,8 +325,6 @@ void common_properties_gui(App &               app,
 	            delta * 1000.f,
 	            total_time * 1000.f,
 	            total_time * 1000.f / (app.commonGPUState.s + 1));
-
-	// draw_object_gui moved to object_loading module
 }
 
 

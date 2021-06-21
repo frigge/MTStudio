@@ -84,16 +84,6 @@
 	hits         = rt_hits;
 	rays         = rt_rays;
 
-
-#[Include:extension1] path = modules/pt_extension.rg;
-#	dependency        = raytracing/rp;
-#
-#[Include:extension2] path = modules/pt_extension.rg;
-#	dependency        = extension1/post/rp;
-#
-#[Include:extension3] path = modules/pt_extension.rg;
-#	dependency        = extension2/post/rp;
-
 [Include:extension] path = modules/pt_extension.rg;
 
 #[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
@@ -111,9 +101,6 @@
 	transfer_source              = true;
 
 [Include:accumulation] path = modules/accumulation.rg;
-#	dependency = extension1/post/rp;
-#	dependency = extension2/post/rp;
-#	dependency = extension3/post/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;

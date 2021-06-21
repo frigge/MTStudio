@@ -5,16 +5,30 @@
 #define MATERIAL_INPUTS_BINDING_SET 0
 #endif
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
-	vec4 albedo[];
+#include "modules/shading.glsl"
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer MatType {
+	uint mat_type[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Roughness {
-	float roughness[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Albedo {
+	vec4 albedo[];
 };
 
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
 	float specular[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Roughness {
+	float roughness[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Metalness {
+	float metalness[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer Occlusion {
+	float occlusion[];
 };
 
 struct TextureIdx
@@ -25,8 +39,8 @@ struct TextureIdx
 	uint normal;
 	uint emit;
 };
-	
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 6) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 

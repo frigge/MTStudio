@@ -6,6 +6,12 @@
 	format = rgba32;
 	inherit_swapchain_resolution = true;
 
+
+[DescriptorSet:desc]
+	storageimages = origin:all
+	                direction:all;
+
+
 [DescriptorSet:output_rt_origin]
 	textures = origin:allgraphics;
 

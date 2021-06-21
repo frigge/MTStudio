@@ -6,6 +6,7 @@
 #endif
 
 #define FLT_MAX 1.e10f
+#define FLT_EPS 1.e-10f
 
 struct BBox
 {
