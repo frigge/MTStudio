@@ -23,8 +23,6 @@ layout(set = 2, binding = 2) uniform SSAOSettings {
 	int numSamples;
 } ssao;
 
-layout(set = 2, binding = 3, r32f) 		uniform image2D raw_image;
-
 void main()
 {
 	mat4 viewproj = vp.proj * vp.view;

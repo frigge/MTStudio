@@ -17,7 +17,6 @@
     storageimages  = $output_image:compute
                      $gbuffer/depth:compute;
     ubos           = settings:compute;
-    storageimages  = $raw_image:compute;
 
 [Pipeline:pipe]
 	type           = compute;
