@@ -1,0 +1,33 @@
+#this scene
+[Project]
+	rendergraph = rendergraphs/transmission_hologram_test_macos.rg;
+	modules     = object_loading
+				  draw_pushconstants
+	              transmission_hologram;
+	              # viewport_picker;
+
+#object loading
+[Camera]
+	position = 0.4 0.2 0.3;
+	center   = 0 0 0;
+	near     = 0.01;
+	far      = 10;
+	speed    = 5;
+
+[Scene]
+	geometry = ../projects/transmission_hologram/resources/shared/transmission_hologram.obj;
+	recenter = true;
+
+[Hologram]
+	image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	          
+#the hologram computation
+[Project]
+	modules = paintable_aperture
+	          deferred_rendering
+			  shader_watcher
+			  light_ui
+	          spectral
+	          aperture
+	          cx_convolution
+	          cdf_computation;

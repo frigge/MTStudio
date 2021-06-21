@@ -1,0 +1,17 @@
+[Project]
+	modules     = object_loading gui hello_culling pipelines;
+	rendergraph = rendergraphs/hello_culling.rg;
+
+[Scene]
+	#geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry = ../resources/box_cloud.fbx;
+	recenter = true;
+
+[Camera:MainCamera]
+    position = 100 0 -35;
+    far      = 1000;
+
+[Camera:CullCamera]
+    position = 0 0 5;
+    fov      = 45;
+    far      = 50;

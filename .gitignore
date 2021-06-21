@@ -1,10 +1,16 @@
 resources/
 lib/assimp/
+projects/object_loading/lib/
 lib/glfw/
 
 *build*
 .vs/
 .idea/
+*.vscode/
+*~
 
+*.json
 *.bat
 *.spv
+.DS_Store
+.clangd

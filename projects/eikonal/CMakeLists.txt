@@ -1,6 +1,5 @@
-add_experiment(eikonal_rendering
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/eikonal_renderer.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/eikonal_renderer_experiment.cpp
+add_module(eikonal_rendering
+  src/eikonal_renderer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/volume_vert.vert
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/eikonal_camera.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/wavefront_vert.vert

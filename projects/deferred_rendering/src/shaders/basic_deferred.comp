@@ -3,53 +3,23 @@
 
 layout (local_size_x = 64) in;
 
+#define MATERIAL_INPUTS_BINDING_SET 1
+#include "modules/material_inputs.glsl"
+#include "modules/materials.glsl"
+
 #include "modules/random.glsl"
 #include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 
-#define MATERIAL_INPUTS_BINDING_OFFSET 6 
-#include "modules/material_inputs.glsl"
+layout(set = 1, binding = 0)          uniform sampler2D normalTx;
+layout(set = 1, binding = 1)          uniform sampler2D positionTx;
 
-layout(binding = 2)          uniform sampler2D normalTx;
-layout(binding = 3)          uniform sampler2D positionTx;
+layout(set = 1, binding = 2, r16ui)   uniform uimage2D  objectIdx;
+layout(set = 1, binding = 3, rgba32f) uniform image2D   outdiffuse;
 
-layout(binding = 4, r16ui)   uniform uimage2D  objectIdx;
-layout(binding = 5, rgba32f) uniform image2D   outdiffuse;
-
-layout (binding = 8) buffer Lights {
+layout (binding = 6) buffer Lights {
 	PointLight lights[];
 };
-
-struct PBRMaterial
-{
-	vec3  albedo;
-	float specular;
-	float roughness;
-	float metalness;
-	float occlusion;
-};
-
-vec3 compute_shading(PBRMaterial mat, Light directionalLight, vec4 pos, vec3 n) 
-{
-	vec3 eye = normalize((vp.view * pos).xyz);
-	vec3 h = normalize(-eye + -directionalLight.dir.xyz);
-
-	vec3 reflection = reflect(eye, n);
-
-	float specular =
-	    cook_torrance(directionalLight.dir.xyz, n, eye, mat.roughness).r;
-
-	float diffuse = lambert(directionalLight.dir.xyz, n);
-
-	vec3 dielectric_fres = fresnel(h, -eye, vec3(mat.specular));
-	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * mat.albedo + specular * dielectric_fres;
-	vec3 electric_fres = fresnel(h, -eye, mat.albedo);
-	vec3 electric_shading = specular * electric_fres;
-
-	vec3 shading = mix(dielectric_shading, electric_shading, mat.metalness);
-	shading *= directionalLight.color;
-	return shading;
-}
 
 void main()
 {
@@ -73,8 +43,9 @@ void main()
 
 	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
 	Material mat_ = get_material(materialIdx);
-	PBRMaterial mat = PBRMaterial(mat_.albedo, 0.4, mat_.roughness, 0, 0);
+	PBRMaterial mat = PBRMaterial(vec4(mat_.albedo, 1), 0.4, mat_.roughness, 0, 0);
 	vec3 shading = vec3(0);
+	vec3 eye = normalize((vp.view * pos).xyz);
 	for (int i = 0; i < commonState.numLights + 1; ++i) {
 		float prob = 1;
 		Light directionalLight;
@@ -82,9 +53,8 @@ void main()
 		directionalLight.dir.xyz =
 			(normalMat * vec4(directionalLight.dir.xyz, 0)).xyz;
 
-		shading += compute_shading(mat, directionalLight, pos, n) / prob;
+		shading += compute_shading(mat, directionalLight, n, eye) / prob;
 	}
 
 	imageStore(outdiffuse, coord, vec4(shading, 1));
-	// imageStore(outdiffuse, coord, vec4(color, 1));
 }

@@ -3,7 +3,6 @@
 
 layout (local_size_x = 64) in;
 
-#include "modules/shading.glsl"
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
@@ -26,6 +25,9 @@ layout(binding = 9, rgba32f) uniform image2D accumbuffer;
 
 #define MATERIAL_INPUTS_BINDING_OFFSET 10 
 #include "modules/material_inputs.glsl"
+#include "modules/materials.glsl"
+
+#include "modules/shading.glsl"
 
 struct WaveOpticMaterial
 {
@@ -153,7 +155,10 @@ void main()
 	float lambda = wavelength * float(inv_wave_mag);
 	float rotation = dot(n, normalize(-light.dir.xyz)) * dot(n, -eye) * 2.f * PI *
 	                 float(height) / lambda;
-	vec2 new = compute_complex_intensity(wavelength, phase_shift + rotation, light.dir.w);
+	vec2 new = compute_complex_intensity(wavelength,
+	                                     phase_shift + rotation,
+	                                     normal.xyz,
+	                                     light.dir.xyz * light.dir.w);
 
 	// new = cx_mul(new, cx_exp(rotation));
 

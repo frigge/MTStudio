@@ -1,19 +1,13 @@
 #pragma once
 #include "rendergraph.h"
 
-#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT)
+#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT) || defined(__APPLE__)
 #define MT_DLL_EXPORT /**/
 #elif defined(WIN32)
 #if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)
 #define MT_DLL_EXPORT __declspec(dllexport)
 #else
 #define MT_DLL_EXPORT __declspec(dllimport)
-#endif
-#endif
-
-#ifdef WIN32
-#ifndef NDEBUG
-#define DEBUG
 #endif
 #endif
 
@@ -111,6 +105,7 @@ struct MT_DLL_EXPORT Camera
 	float      fov{45.f};
 	float      near{.1f};
 	float      far{100.f};
+	float      speed{40.f};
 	uint32_t   objIdx;
 };
 
@@ -133,7 +128,6 @@ struct SceObject
 
 struct Scene
 {
-	CommonGPUState            commonGPUState;
 	hashmap<String, uint32_t> objectMap;
 	Array<SceObject>          objects;
 	Array<String>             names;
@@ -145,39 +139,37 @@ struct Scene
 
 struct App
 {
-	Array<Experiment>         experiments;
-	hashmap<String, uint32_t> experimentMap;
+	CommonGPUState                      commonGPUState;
+	ordered_hashmap<String, Experiment> experiments;
 
 	ordered_hashset<String> windows;
 
 	Vec2f viewport_origin{0, 0};
+	Vec2i viewport_size{0, 0};
 	float viewport_image_scale{1};
 
-	std::vector<
-	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-	    update_callbacks;
-
-	std::vector<GuiCallback> gui_callbacks;
-
-	String                   default_output{"imgui/output"};
-	String                   selected_output{"imgui/output"};
+	String default_output{"imgui/output"};
+	String selected_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 
-	bool initialized{false};
-
 	InputState     state;
-	bool           reset{true};
-	bool           paused{false};
 
-	Array<Scene>  scenes;
-	Array<Camera> cameras;
+	bool initialized{false};
+	bool reset{true};
+	bool paused{false};
+	bool finished{false};
+
+	ordered_hashmap<String, Scene> scenes;
+	Array<Camera>                  cameras;
 
 	int active_scene{0};
 
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
+
+	GLFWwindow *pWindow{nullptr};
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
@@ -186,26 +178,14 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  glm::ivec2      offset,
                                  glm::ivec2      size);
 
-MT_DLL_EXPORT void loadScene(Scene &             scene,
-                             RenderGraph::Graph &graph,
-                             Renderer &          renderer,
-                             const char *        assetNodeName,
-                             const String &      filename,
-                             bool                renormalize_origins = false);
-
-MT_DLL_EXPORT void updateCameraBuffer(App &               app,
-                                      RenderGraph::Graph &graph,
-                                      Renderer &          renderer,
-                                      const Camera &      cam,
-                                      uint32_t            idx);
-
 MT_DLL_EXPORT void add_object(Scene &         scene,
                               const String &  name,
                               SceneObjectType type    = SceneObjectType::OBJECT,
                               uint32_t        dataIdx = ~0u,
                               glm::mat4       trans = glm::mat4(1));
 
-MT_DLL_EXPORT void add_point_light(Scene &             scene,
+MT_DLL_EXPORT void add_point_light(App &               app,
+                                   Scene &             scene,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
                                    PointLight          light);
@@ -213,9 +193,12 @@ MT_DLL_EXPORT void add_point_light(Scene &             scene,
 MT_DLL_EXPORT void add_camera(App &     app,
                              Scene &   scene,
                              Camera    cam,
-                             glm::mat4 model);
+                             glm::mat4 model,
+                             const char* name = "Camera");
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
+MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);
+
 MT_DLL_EXPORT void set_parent(App &    app,
                               uint32_t childIdx,
                               uint32_t parentIdx = ~0u);

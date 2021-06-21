@@ -32,6 +32,57 @@ struct Rect
 	vec2  size;
 };
 
+struct Rect2D
+{
+	vec2 min;
+	vec2 max;
+};
+
+
+Rect2D create_rect2d(vec2 center, vec2 radius)
+{
+	Rect2D ret = Rect2D(vec2(-radius), vec2(radius));
+	ret.min += center;
+	ret.max += center;
+	return ret;
+}
+
+vec2 to_global(Rect2D rect, vec2 local)
+{
+	return local * (rect.max - rect.min) + rect.min;
+}
+
+vec2 center(Rect2D rect)
+{
+	return (rect.min + rect.max) * 0.5f;
+}
+
+void add(inout Rect2D rect, vec2 v)
+{
+	rect.min += v;
+	rect.max += v;
+}
+
+void mul(inout Rect2D rect, vec2 v)
+{
+	rect.min *= v;
+	rect.max *= v;
+}
+void scale_rect(inout Rect2D rect, vec2 s)
+{
+	vec2 c = center(rect);
+	add(rect, -c);
+	mul(rect, s);
+	add(rect, c);
+}
+
+struct Lightfield
+{
+	Rect rect1;
+	Rect rect2;
+	ivec2 viewcnt;
+};
+
 float sum(vec4 x)
 {
 	return x.x + x.y + x.z + x.w;
@@ -53,7 +104,7 @@ bool intersect(Plane p, Ray r, inout float dist)
 	float ndotd = dot(r.dir, p.n);
 	float d = (dot(p.p, p.n) - dot(r.o, p.n)) / ndotd;
 
-	if (d > 0.0001f && d < dist) {
+	if (d > 0.f && d < dist) {
 		dist = d;
 		return true;
 	}
@@ -65,7 +116,10 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	float d   = dist;
 	bool  hit = intersect(rect.plane, r, d);
 	vec3  x   = r.o + d * r.dir;
-	vec3  px  = x - rect.plane.p;
+
+	//rectangle is centered around plane.p
+	vec3 p = rect.plane.p - (rect.tangent * rect.size.x * 0.5f) - (rect.bitangent * rect.size.y * 0.5f);
+	vec3  px  = x - p;
 	uv        = vec2(dot(px, rect.tangent), dot(px, rect.bitangent));
 	uv /= rect.size;
 
@@ -76,25 +130,87 @@ bool intersect(Rect rect, Ray r, inout float dist, out vec2 uv)
 	return false;
 }
 
-bool intersect_lightfield(Rect rect1, Rect rect2, Ray r, ivec2 viewcnt, out vec2 uv1, out vec2 uv2, out uvec2 lfidx, out vec4 view_weights) 
+bool intersect(Lightfield  lf,
+               Ray         r,
+               inout float dist,
+               out vec2    uv1,
+               out vec2    uv2,
+               out uvec2   lfidx,
+               out vec4    view_weights)
 {
-	float dist1 = 1.e30f;
-	float dist2 = 1.e30f;
-	bool hit1 = intersect(rect1, r, dist1, uv1);
-	bool hit2 = intersect(rect2, r, dist2, uv2);
-	vec2 lf = uv2 * viewcnt;
-	lfidx = uvec2(lf) % viewcnt;
-	lf -= vec2(uvec2(lf));
-	// uv2 = (vec2(lfidx) + uv2) / vec2(viewcnt);
+	float dist1 = dist;
+	float dist2 = dist;
+	bool hit1 = intersect(lf.rect1, r, dist1, uv1);
+	bool hit2 = intersect(lf.rect2, r, dist2, uv2);
+	vec2 lfuv = uv2 * lf.viewcnt;
+	lfidx = uvec2(lfuv) % lf.viewcnt;
+	lfuv -= vec2(uvec2(lfuv));
+	uv2 = (vec2(lfidx) + uv2) / vec2(lf.viewcnt);
 
 	if (hit1 && hit2) {
-		view_weights = vec4((1.f - lf.x) * (1.f - lf.y),
-		                    lf.x * (1.f - lf.y),
-		                    (1.f - lf.x) * lf.y,
-		                    lf.x * lf.y);
+		view_weights = vec4((1.f - lfuv.x) * (1.f - lfuv.y),
+		                    lfuv.x * (1.f - lfuv.y),
+		                    (1.f - lfuv.x) * lfuv.y,
+		                    lfuv.x * lfuv.y);
 		return true;
 	}
 	return false;
+}
+
+vec2 tile_uv(vec2 uv, vec2 cnt)
+{
+	return mod(uv * cnt, vec2(1.f));
+}
+
+vec3 polar_to_cartesian(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
+{
+	return vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
+}
+
+vec2 cartesian_to_polar(vec3 dir)
+{
+	vec2 uv;
+	uv.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
+	uv.t = max(0.f, min(1.f, acos(dir.y) / PI));
+	// uv.t = 1.f - uv.t;
+	return uv;
+}
+
+vec3 lf_hemisphere_subdiv(vec2 tuv, ivec2 tile_idx, ivec2 size, ivec2 tiling)
+{
+	ivec2 hemisphere_quantization = size / tiling;
+	ivec2 dir_idx = ivec2(tuv * hemisphere_quantization);
+	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
+
+	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization) * vec2(PI, 2.f * PI);
+	return polar_to_cartesian(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
+}
+
+vec4 sample_lightfield(sampler2D img, vec3 eye, vec2 uv, ivec2 tiling)
+{
+	ivec2 tile_idx = ivec2(uv * tiling);
+	vec2 tile_frac = uv * tiling - vec2(tile_idx);
+	vec2 tuv = tile_uv(uv, tiling);
+
+	vec2 dir_uv = cartesian_to_polar(eye);
+
+	//bilinear interpolation
+	float weight[] = {(1.f - tile_frac.x) * (1.f - tile_frac.y),
+	                  tile_frac.x * (1.f - tile_frac.y),
+	                  (1.f - tile_frac.x) * tile_frac.y,
+	                  tile_frac.x * tile_frac.y};
+
+	vec2 global_dir_uv[] = {
+	    (vec2(tile_idx + ivec2(0, 0)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(1, 0)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(0, 1)) + dir_uv) / vec2(tiling),
+	    (vec2(tile_idx + ivec2(1, 1)) + dir_uv) / vec2(tiling)};
+
+	// return texture(aperture, global_dir_uv).rg;
+	return texture(img, global_dir_uv[0]) * weight[0] +
+	       texture(img, global_dir_uv[1]) * weight[1] +
+	       texture(img, global_dir_uv[2]) * weight[2] +
+	       texture(img, global_dir_uv[3]) * weight[3];
 }
 
 bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
@@ -158,9 +274,9 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 
 	int idx = 0;
 
-	float inv_max_value =
-	    1.f / (texelFetch(cdf_image, ivec2(end - 1, row), 0).r -
-	           texelFetch(cdf_image, ivec2(start, row), 0).r);
+	float start_value = texelFetch(cdf_image, ivec2(start, row), 0).r;
+	float end_value = texelFetch(cdf_image, ivec2(end - 1, row), 0).r;
+	float inv_max_value = 1.f / (end_value - start_value);
 	if (isnan(inv_max_value)) return x;
 
 	while (true) {
@@ -169,7 +285,8 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 			break;
 		}
 		idx = int(start + (end - start) * 0.5f);
-		if (x >= (texelFetch(cdf_image, ivec2(idx, row), 0).r * inv_max_value)) {
+		if (x >= ((texelFetch(cdf_image, ivec2(idx, row), 0).r - start_value) *
+		          inv_max_value)) {
 			start = idx;
 		} else {
 			end = idx;
@@ -179,8 +296,10 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 	idx      = max(0, idx - 1);
 	int nidx = min(size.x - 1, idx + 1);
 
-	float cdf   = texelFetch(cdf_image, ivec2(idx, row), 0).r * inv_max_value;
-	float cdf_n = texelFetch(cdf_image, ivec2(nidx, row), 0).r * inv_max_value;
+	float cdf = (texelFetch(cdf_image, ivec2(idx, row), 0).r - start_value) *
+	            inv_max_value;
+	float cdf_n = (texelFetch(cdf_image, ivec2(nidx, row), 0).r - start_value) *
+	              inv_max_value;
 
 	float frac = 0.f;
 	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
@@ -224,10 +343,4 @@ vec3 importance_sample(sampler2D cdf_image, vec2 xi)
 	return importance_sample(cdf_image, xi, vec2(0), vec2(1));
 }
 
-mat3 get_tangent_space(vec3 tangent, vec3 n)
-{
-	vec3 bitangent = normalize(cross(tangent, n));
-	mat3 tangentTrans = mat3(tangent, -bitangent, n);
-	return tangentTrans;
-}
 #endif

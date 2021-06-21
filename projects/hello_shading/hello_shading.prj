@@ -1,0 +1,14 @@
+[Project]
+    modules      = object_loading gui light_ui hello_shading pipelines;
+	rendergraph  = rendergraphs/hello_shading.rg;
+
+[Scene]
+    geometry = ../resources/phong_references.obj;
+    recenter = true;
+
+[Camera:Camera]
+    position = 7 3 7;
+
+[PointLight:bla]
+	position = 1 3 2;
+	color    = 20 20 20;

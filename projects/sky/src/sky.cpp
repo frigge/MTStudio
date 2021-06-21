@@ -1,0 +1,81 @@
+#include "glm_include.h"
+#include "rendergraph.h"
+
+#include "scene_config.h"
+#include "scene_config_parser.h"
+
+namespace
+{
+struct
+{
+} settings;
+}  // namespace
+
+void init_sky(RenderGraph::Graph &graph,
+              Renderer &          renderer,
+              const SceneConfig & cfg)
+{
+	const char *skyFileName = nullptr;
+	bool compute_sky_pdf = false;
+	for (const auto &node : cfg.nodes) {
+		if (node.type_string != "Sky") continue;
+		for (const auto &kv : node.settings) {
+			if (kv.key == "path") { skyFileName = kv.value.begin(); }
+			if (kv.key == "pdf") {
+				compute_sky_pdf = cfg::parse_bool(kv.value);
+			}
+		}
+	}
+
+	if (!skyFileName) { return; }
+	Texture skytx;
+	skytx.load(skyFileName, 4);
+
+	auto &skyImageNode  = graph.getImageNode("sky");
+	skyImageNode.width  = skytx.width();
+	skyImageNode.height = skytx.height();
+
+	if (compute_sky_pdf) {
+		auto &skypdfPipelineNode = graph.getPipelineNode("sky_pdf/pipe");
+		skypdfPipelineNode.compute_threads = skytx.width() * skytx.height();
+		auto &skypdfImageNode  = graph.getImageNode("sky__images/pdf");
+		skypdfImageNode.width  = skytx.width();
+		skypdfImageNode.height = skytx.height();
+	}
+
+	skyImageNode.create(&graph, &renderer);
+	RenderGraph::uploadTexture(
+	    &renderer, skytx, graph.imageStore[skyImageNode.idx[0]], true);
+}
+
+extern "C" {
+void MT_DLL_EXPORT init(App &               app,
+                        GLFWwindow *        window,
+                        RenderGraph::Graph &graph,
+                        Renderer &          renderer,
+                        const SceneConfig & cfg);
+
+void MT_DLL_EXPORT update(App &               app,
+                          RenderGraph::Graph &graph,
+                          Renderer &          renderer,
+                          uint32_t            idx,
+                          float               delta);
+
+void init(App &               app,
+          GLFWwindow *        window,
+          RenderGraph::Graph &graph,
+          Renderer &          renderer,
+          const SceneConfig & cfg)
+
+{
+	init_sky(graph, renderer, cfg);
+}
+
+void update(App &               app,
+            RenderGraph::Graph &graph,
+            Renderer &          renderer,
+            uint32_t            idx,
+            float               delta)
+{
+}
+}

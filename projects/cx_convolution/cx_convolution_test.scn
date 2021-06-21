@@ -1,8 +1,0 @@
-[Project]
-	modules = cdf_computation
-	          spectral
-	          paintable_aperture
-	          aperture
-	          cx_convolution;
-
-	rendergraph = rendergraphs/cx_convolution.rg;

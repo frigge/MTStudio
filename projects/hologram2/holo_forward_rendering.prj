@@ -1,0 +1,17 @@
+[Project]
+	modules     = object_loading light_ui;
+	rendergraph = ../forward_rendering/rendergraphs/forward_rendering.rg;
+
+#object loading
+[Camera]
+	position = 0.4 0.2 0.3;
+	center   = 0 0 0;
+	near     = 0.01;
+	far      = 10;
+	speed    = 5;
+
+[Scene]
+	# geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/bunny.dae;
+	geometry = ../projects/transmission_hologram/resources/shared/bunny.obj;
+	recenter = true;

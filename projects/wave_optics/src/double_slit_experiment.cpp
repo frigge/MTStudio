@@ -18,7 +18,6 @@
 #include <fstream>
 
 #include "defer.h"
-#include "cdf_computation.h"
 
 #include "wave_optics.h"
 
@@ -191,13 +190,14 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	StagingBuffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
-	                            instanceDataBuffer.buffers[0].ref.size);
+	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
+	                     instanceDataBuffer.buffers[0].ref.size,
+	                     vk::BufferUsageFlagBits::eTransferSrc,
+	                     HostVisible::flags);
 
 	{
 		BufferMapper mapper(stagingBuffer);
-		BufferMapper transformMapper(
-		                             transformationNode.buffers[0]);
+		BufferMapper transformMapper(transformationNode.buffers[0]);
 
 		auto *instanceData  = (VkGeometryInstanceNV *)mapper.data;
 		auto *transformData = (glm::mat4 *)transformMapper.data;
@@ -230,8 +230,11 @@ void updateAccelerationStructureInstanceData(RenderGraph::Graph &graph,
 		OneShotCommandBuffer cmd{renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue};
-		copyBuffer(
-		    cmd.cmd, stagingBuffer.ref, instanceDataBuffer.buffers[0].ref);
+
+		cmd.cmd.copyBuffer(stagingBuffer.ref.vkbuffer,
+		                   instanceDataBuffer.buffers[0].ref.vkbuffer,
+		                   {{0, 0, stagingBuffer.ref.size}});
+
 		accelNode.buildAccelerationStructure(
 		    cmd.cmd, &graph, &renderer, true, true);
 	}
@@ -260,7 +263,7 @@ void parse_objects(App &app,
 	auto &transformationNode =
 	    graph.getBufferNode("scene_geometry/transformations");
 
-	auto &scene = app.scenes[app.active_scene];
+	auto &scene = app.scenes.sub(app.active_scene);
 
 	BufferMapper mapper(transformationNode.buffers[0]);
 	auto *       data = (glm::mat4 *)mapper.data;
@@ -293,18 +296,6 @@ void parse_objects(App &app,
 
 Texture aperture_tx;
 
-void enable_aperture_cdf_computation(RenderGraph::Graph &graph,
-                                     Renderer &          renderer,
-                                     bool                enable)
-{
-	renderer
-	    .passes
-	        [graph.renderPassNodeMap["aperture_pdf/rp"]]
-	    .enabled = enable;
-
-	enable_cdf_computation(graph, renderer, "aperture_cdf", enable);
-}
-
 }  // namespace
 
 void init_double_slit_test(App &               app,
@@ -321,7 +312,7 @@ void init_double_slit_test(App &               app,
 	// app.scenes.last().camIdx = 1;
 	// Camera cam;
 	// cam.res = glm::ivec2(specleImageNode.width, specleImageNode.height);
-	// add_camera(app, app.scenes[1], cam, glm::inverse(
+	// add_camera(app, app.scenes.sub(1), cam, glm::inverse(
 	//     glm::lookAt(glm::vec3(0, 0, 0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 
 	// String hologramGeometryFile;
@@ -341,10 +332,15 @@ void init_double_slit_test(App &               app,
 	aperturePdfImage.width  = apertureImage.width;
 	aperturePdfImage.height = apertureImage.height;
 
-	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
-	// loadScene(app.scenes[0], graph, renderer, "scene", "../resources/plane.obj");
-	// loadScene(app.scenes[1], graph, renderer, "scene", hologramGeometryFile);
-	
+	add_point_light(app,
+	                app.scenes.sub(0),
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	// loadScene(app.scenes.sub(0), graph, renderer, "scene",
+	// "../resources/plane.obj"); loadScene(app.scenes.sub(1), graph, renderer,
+	// "scene", hologramGeometryFile);
+
 	parse_objects(app, graph, renderer, cfg);
 	{
 		// auto &assetNode = graph.getAssetNode("hologram_recording/hologram_geometry/scene");
@@ -377,8 +373,8 @@ void init_double_slit_test(App &               app,
 	// hologram_view_rp.height = specleImageNode.height;
 	// hologram_view_rp.inherit_swapchain_resolution = false;
 
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app]() {
+	// app.gui_callbacks.push_back(
+	//     {[&renderer, &graph, &app]() {
 		     // static Camera tmp_cam;
 		     // if (ImGui::CollapsingHeader("Camera")) {
 			 //     // uint32_t hologramDeferredPassIdx =
@@ -415,88 +411,88 @@ void init_double_slit_test(App &               app,
 		     //                           sizeof(methods) / sizeof(const char
 		     //                           *));
 		     // }
-		     if (ImGui::CollapsingHeader("Settings IO")) {
-			     static String filename(".dss");
-			     ImGui::InputText(
-			         "Filename", filename.begin(), filename.capacity());
-			     filename.updateSize();
-			     if (ImGui::Button("Save Settings")) {
-				     std::ofstream stream(filename.begin(),
-				                          std::ostream::binary);
-				     stream.write((const char *)&settings, sizeof(settings));
-				     stream.write((const char *)&app.cameras[0],
-				                  sizeof(Camera));
-				     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
-				     stream.write((const char *)&apertureImageNode.width,
-				                  sizeof(uint32_t));
-				     stream.write((const char *)&apertureImageNode.height,
-				                  sizeof(uint32_t));
-					 stream.write((const char*)aperture_tx.data(), aperture_tx.size());
-			     }
+		     // if (ImGui::CollapsingHeader("Settings IO")) {
+			 //     static String filename(".dss");
+			 //     ImGui::InputText(
+			 //         "Filename", filename.begin(), filename.capacity());
+			 //     filename.updateSize();
+			 //     if (ImGui::Button("Save Settings")) {
+			 // 	     std::ofstream stream(filename.begin(),
+			 // 	                          std::ostream::binary);
+			 // 	     stream.write((const char *)&settings, sizeof(settings));
+			 // 	     stream.write((const char *)&app.cameras[0],
+			 // 	                  sizeof(Camera));
+			 // 	     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
+			 // 	     stream.write((const char *)&apertureImageNode.width,
+			 // 	                  sizeof(uint32_t));
+			 // 	     stream.write((const char *)&apertureImageNode.height,
+			 // 	                  sizeof(uint32_t));
+			 // 		 stream.write((const char*)aperture_tx.data(), aperture_tx.size());
+			 //     }
 
-			     static int    settings_filename_idx{-1};
-			     Array<String> settings_filenames;
-			     #ifdef WIN32
-			     namespace fs = std::filesystem;
-			     #else
-			     namespace fs = std::experimental::filesystem;
-			     #endif
-			     for (auto &f : fs::directory_iterator(".")) {
-				     std::string filename = f.path().string();
-				     if (StringView(filename.c_str()).contains(".dss")) {
-					     settings_filenames.add(String(filename.c_str()));
-				     }
-			     }
-			     Array<const char *> settings_file_refs;
-			     for (const auto &f : settings_filenames)
-				     settings_file_refs.add(f.begin());
-			     ImGui::Combo("Settings",
-			                  &settings_filename_idx,
-			                  settings_file_refs.begin(),
-			                  settings_file_refs.size());
+			 //     static int    settings_filename_idx{-1};
+			 //     Array<String> settings_filenames;
+			 //     #ifdef WIN32
+			 //     namespace fs = std::filesystem;
+			 //     #else
+			 //     namespace fs = std::experimental::filesystem;
+			 //     #endif
+			 //     for (auto &f : fs::directory_iterator(".")) {
+			 // 	     std::string filename = f.path().string();
+			 // 	     if (StringView(filename.c_str()).contains(".dss")) {
+			 // 		     settings_filenames.add(String(filename.c_str()));
+			 // 	     }
+			 //     }
+			 //     Array<const char *> settings_file_refs;
+			 //     for (const auto &f : settings_filenames)
+			 // 	     settings_file_refs.add(f.begin());
+			 //     ImGui::Combo("Settings",
+			 //                  &settings_filename_idx,
+			 //                  settings_file_refs.begin(),
+			 //                  settings_file_refs.size());
 
-			     if (ImGui::Button("Load Settings")) {
-				     std::ifstream stream(
-				         settings_file_refs[settings_filename_idx],
-				         std::ostream::binary);
-				     stream.read((char *)&settings, sizeof(settings));
-				     stream.read((char *)&app.cameras[0], sizeof(Camera));
-				     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
-					 uint32_t w, h;
-					 stream.read((char *)&w, sizeof(uint32_t));
-					 stream.read((char *)&h, sizeof(uint32_t));
-				     if (w == apertureImageNode.width &&
-				         h == apertureImageNode.height) {
-					     stream.read((char *)aperture_tx.data(),
-					                 aperture_tx.size());
-				     }
-					 else {
-						 Array<char> data;
-					     auto *aperture_tx_data = (float *)aperture_tx.data();
-					     data.resize(w * h * sizeof(float));
-					     stream.read((char*)data.begin(), data.size());
-						 auto *read_data = (float *)data.begin();
-					     for (uint32_t y = 0; y < apertureImageNode.height;
-					          ++y) {
-						     for (uint32_t x = 0; x < apertureImageNode.width;
-						          ++x) {
-							     glm::ivec2 coord(
-							         float(x) / apertureImageNode.width * w,
-							         float(y) / apertureImageNode.height * h);
-							     aperture_tx_data[y * apertureImageNode.width +
-							                      x] =
-							         read_data[coord.y * w + coord.x];
-						     }
-					     }
-				     }
-				     RenderGraph::uploadTexture(
-				         &renderer,
-				         aperture_tx,
-				         graph.imageStore[apertureImageNode.idx[0]]);
+			 //     if (ImGui::Button("Load Settings")) {
+			 // 	     std::ifstream stream(
+			 // 	         settings_file_refs[settings_filename_idx],
+			 // 	         std::ostream::binary);
+			 // 	     stream.read((char *)&settings, sizeof(settings));
+			 // 	     stream.read((char *)&app.cameras[0], sizeof(Camera));
+			 // 	     auto &apertureImageNode = graph.getImageNode("aperture/aperture");
+			 // 		 uint32_t w, h;
+			 // 		 stream.read((char *)&w, sizeof(uint32_t));
+			 // 		 stream.read((char *)&h, sizeof(uint32_t));
+			 // 	     if (w == apertureImageNode.width &&
+			 // 	         h == apertureImageNode.height) {
+			 // 		     stream.read((char *)aperture_tx.data(),
+			 // 		                 aperture_tx.size());
+			 // 	     }
+			 // 		 else {
+			 // 			 Array<char> data;
+			 // 		     auto *aperture_tx_data = (float *)aperture_tx.data();
+			 // 		     data.resize(w * h * sizeof(float));
+			 // 		     stream.read((char*)data.begin(), data.size());
+			 // 			 auto *read_data = (float *)data.begin();
+			 // 		     for (uint32_t y = 0; y < apertureImageNode.height;
+			 // 		          ++y) {
+			 // 			     for (uint32_t x = 0; x < apertureImageNode.width;
+			 // 			          ++x) {
+			 // 				     glm::ivec2 coord(
+			 // 				         float(x) / apertureImageNode.width * w,
+			 // 				         float(y) / apertureImageNode.height * h);
+			 // 				     aperture_tx_data[y * apertureImageNode.width +
+			 // 				                      x] =
+			 // 				         read_data[coord.y * w + coord.x];
+			 // 			     }
+			 // 		     }
+			 // 	     }
+			 // 	     RenderGraph::uploadTexture(
+			 // 	         &renderer,
+			 // 	         aperture_tx,
+			 // 	         graph.imageStore[apertureImageNode.idx[0]]);
 
-				     app.reset = true;
-			     }
-		     }
+			 // 	     app.reset = true;
+			 //     }
+		     // }
 		     // if (ImGui::CollapsingHeader("Plot")) {
 			 //     static Array<float> values;
 			 //     auto &imageNode = graph.getImageNode("accumbuffer");
@@ -518,10 +514,10 @@ void init_double_slit_test(App &               app,
 			 //     plot_graph(values, nominal_values);
 		     // }
 
-		     if (app.scenes[app.active_scene].commonGPUState.s > 0) {
+		     // if (app.commonGPUState.s > 0) {
 			     // enable_aperture_cdf_computation(graph, renderer, settings.capture_speckle);
 			     // enable_hologram_cdf_computation(graph, renderer, false);
-		     }
+		     // }
 
 		     // if (ImGui::CollapsingHeader("hologram")) {
 			 //     auto        &hologram_geo_wireframe_pipeline_node =
@@ -562,38 +558,38 @@ void init_double_slit_test(App &               app,
 			 //     ImGui::Image((ImTextureID)intptr_t(descNodeIdx),
 			 //                  ImVec2(256, 256));
 
-		     // }
-		     if (app.active_scene == 1  && app.reset) {
-				 // enable_hologram_cdf_computation(graph, renderer, true);
-			 }
-		     return true;
-	     },
-	     GuiCallbackType::PROPERTIES});
+		 //     // }
+		 //     if (app.active_scene == 1  && app.reset) {
+		 // 		 // enable_hologram_cdf_computation(graph, renderer, true);
+		 // 	 }
+		 //     return true;
+	     // },
+	     // GuiCallbackType::PROPERTIES});
 
-	app.update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    {
-			    auto &apertureSettingsNode =
-			        graph.getBufferNode("spectral_settings/aperture_settings");
-			    auto &transNode =
-			        graph.getBufferNode("scene_geometry/transformations");
-			    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
-			    auto &names     = sceneNode.objects.meshData.perMesh.names;
-			    BufferMapper mapper(transNode.buffers[0]);
-			    BufferMapper aperture_mapper(
-			                        apertureSettingsNode.buffers[0]);
-			    auto *       data = (glm::mat4 *)mapper.data;
-				auto * aperture_data = (Aperture*)aperture_mapper.data;
-			    for (uint32_t i = 0; i < names.size(); ++i) {
-				    if (names[i] == "aperture") {
-					    aperture_data->right  = data[i][0];
-					    aperture_data->up     = data[i][1];
-					    aperture_data->normal = data[i][2];
-					    aperture_data->pos    = data[i][3];
-				    }
-			    }
-		    }
-	    });
+	// app.update_callbacks.push_back(
+	//     [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
+	// 	    {
+	// 		    auto &apertureSettingsNode =
+	// 		        graph.getBufferNode("spectral_settings/aperture_settings");
+	// 		    auto &transNode =
+	// 		        graph.getBufferNode("scene_geometry/transformations");
+	// 		    auto &sceneNode = graph.getAssetNode("scene_geometry/scene");
+	// 		    auto &names     = sceneNode.objects.meshData.perMesh.names;
+	// 		    BufferMapper mapper(transNode.buffers[0]);
+	// 		    BufferMapper aperture_mapper(
+	// 		                        apertureSettingsNode.buffers[0]);
+	// 		    auto *       data = (glm::mat4 *)mapper.data;
+	// 			auto * aperture_data = (Aperture*)aperture_mapper.data;
+	// 		    for (uint32_t i = 0; i < names.size(); ++i) {
+	// 			    if (names[i] == "aperture") {
+	// 				    aperture_data->right  = data[i][0];
+	// 				    aperture_data->up     = data[i][1];
+	// 				    aperture_data->normal = data[i][2];
+	// 				    aperture_data->pos    = data[i][3];
+	// 			    }
+	// 		    }
+	// 	    }
+	//     });
 }
 
 extern "C" {

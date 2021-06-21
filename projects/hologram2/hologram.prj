@@ -1,0 +1,44 @@
+[Project:hologram]
+	modules     = object_loading
+				  cdf_computation
+	              shader_watcher
+	              viewport_picker
+				  raytracing
+	              deferred_rendering
+				  multi_viewport
+	              hologram2
+	              spectral
+	              aperture;
+
+	rendergraph = rendergraphs/hologram_test.rg;
+
+#object loading
+[Camera]
+	position = 0 0 1;
+	center   = 0 0 0;
+	near     = 0.1;
+	far      = 100;
+	speed    = 5;
+	res      = 1024 1024;
+
+[PointLight]
+	position = 0 0 0.4;
+	color    = 1 1 1;
+
+[Scene:hologram]
+	geometry = ../resources/smiley.obj;
+	recenter = true;
+
+[Object:Circle]
+	scale    = 0.1;
+	position = -0.25 0.25 0;
+
+[MultiViewport]
+	gbuffer_path        = hologram/gbuffer;
+    num_viewports       = 1;
+    viewport_resolution = 1024;
+	grid_size           = 0.0;
+
+[Aperture]
+	size                = 10;
+	importance_sampling = true;

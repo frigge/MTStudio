@@ -1,0 +1,110 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout(local_size_x = 64) in;
+
+layout(binding = 0) uniform UBO1
+{
+	mat4 view;
+	mat4 proj;
+}
+camera;
+
+layout(binding = 1) buffer Transformations { mat4 trans[]; };
+
+struct VkDrawIndexedIndirectCommand
+{
+	uint indexCount;
+	uint instanceCount;
+	uint firstIndex;
+	uint vertexOffset;
+	uint firstInstance;
+};
+
+layout(binding = 2) buffer BoundingBoxes
+{
+	uint numObjects;
+	float[] values;
+};
+
+// EXERCISE_TODO: You've added two storage buffers in hello_culling.rg
+// - add the missing one here as well!  We've already added the
+// bounding_box buffer for you since it requires a specific layout, so
+// you just need to add the indirect buffer and make sure that both of
+// them have the correct bindings according to hello_culling.rg.
+
+// delete this ==>
+layout(binding = 3) buffer Indirection
+{
+	VkDrawIndexedIndirectCommand indirection[];
+};
+// <==
+
+vec4 get_min_corner(uint objectIdx)
+{
+	return vec4(values[objectIdx * 6],
+	            values[objectIdx * 6 + 1],
+	            values[objectIdx * 6 + 2],
+	            1);
+}
+
+vec4 get_max_corner(uint objectIdx)
+{
+	return vec4(values[objectIdx * 6 + 3],
+	            values[objectIdx * 6 + 4],
+	            values[objectIdx * 6 + 5],
+	            1);
+}
+
+void main()
+{
+	// A worker's ID consists of two things - the workgroup idx (gl_WorkGroupID)
+	// and the local idx (gl_LocalInvocationID/ gl_LocalInvocationIndex). We can
+	// also access the combination of these two as the global idx
+	// (gl_GlobalInvocationID), which we'll use as the index of the object we
+	// want to compute the culling for.
+	uint objectIdx = gl_GlobalInvocationID.x;
+
+	// If the number of objects is not a multiple of the local size, some
+	// workers of the final group are not needed.
+	if (objectIdx >= numObjects) return;
+
+	vec4 min_obj = get_min_corner(objectIdx);
+	vec4 max_obj = get_max_corner(objectIdx);
+
+	// EXERCISE_TODO: Retrieve the eight corners of the bounding box
+	// in its local space and transform them to frustum space.  Then,
+	// derive the NDC coordinates of each of the eight corners of the
+	// bounding box.  Check if any of the corners are within the
+	// camera's frustum and adjust the corresponding draw command to
+	// either draw an instance of this object - or not draw one -
+	// accordingly.
+	// delete this ==>
+	vec4 corners[8] = {min_obj,
+	                   vec4(max_obj.x, min_obj.yzw),
+	                   vec4(max_obj.xy, min_obj.zw),
+	                   vec4(min_obj.x, max_obj.y, min_obj.zw),
+
+	                   vec4(min_obj.xy, max_obj.zw),
+	                   vec4(max_obj.x, min_obj.y, max_obj.zw),
+	                   vec4(max_obj),
+	                   vec4(min_obj.x, max_obj.yzw)};
+
+	mat4 viewproj     = camera.proj * camera.view;
+	mat4 model_matrix = trans[objectIdx];
+
+	bool showObject = false;
+	#pragma unroll
+	for (int i = 0; i <  8; ++i) {
+		corners[i] = viewproj * model_matrix * corners[i];
+		corners[i] /= corners[i].w;
+		if (abs(corners[i]).x <= 1 && abs(corners[i]).y <= 1 &&
+		    abs(corners[i]).z <= 1) {
+			showObject = true;
+			break;
+		}
+	}
+
+	indirection[objectIdx].instanceCount = uint(showObject);
+	// <==
+}

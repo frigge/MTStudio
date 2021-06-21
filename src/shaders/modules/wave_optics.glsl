@@ -1,7 +1,7 @@
 #ifndef WAVE_OPTICS_MODULE
 #define WAVE_OPTICS_MODULE
 #ifndef PI
-#define PI 3.1415926535
+#define PI 3.1415926535897932384626433832795
 #endif
 #include "random.glsl"
 #include "shading.glsl"
@@ -10,35 +10,17 @@ const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
 const int RANDOM_APERTURE_POS_Y   = 2;
 const int RANDOM_WAVELENGTH_THETA = 3;
-const int RANDOM_WAVELENGTH_PHI   = 4; const int N_RANDOM_DIMENSIONS     = 5;
+const int RANDOM_WAVELENGTH_PHI   = 4; 
+const int N_RANDOM_DIMENSIONS     = 5;
 
 const int RANDOM_PHASE            = 0;
 const int RANDOM_PHASE_PIXEL_X    = 1;
 const int RANDOM_PHASE_PIXEL_Y    = 2;
 const int RANDOM_PHASE_DIMENSIONS = 3;
 
-// vec3 random_sample_circular_slit(ivec3 seed,
-//                                  vec4  slit_pos,
-//                                  vec2  slit_size)
-// {
-// 	vec3 slit_center = slit_pos.xyz;
-
-// 	vec2 xi = vec2(haltonFloat(0, seed.x), haltonFloat(1, seed.y));
-// 	float phi      = 2 * PI * xi.x;
-// 	float sinTheta = sqrt(1.f - xi.y);
-
-// 	return slit_center +
-// 	       vec3((vec2(sinTheta * cos(phi), sinTheta * sin(phi)) - vec2(0.5)) *
-// 	                slit_size,
-// 	            0);
-// }
-
 struct Aperture
 {
-	vec4  right;
-	vec4  up;
-	vec4  normal;
-	vec4  pos;
+	mat4  trans;
 	float width;
 	float height;
 	float importance_sampling;
@@ -59,7 +41,7 @@ struct SpectralLight
 	float wavelength_deviation;
 };
 
-dvec3 random_sample_rectangular_slit(vec2 sample_pos, vec2 aperture_size)
+vec3 sample_rectangle(vec2 sample_pos, vec2 aperture_size)
 {
 	return vec3((sample_pos - vec2(0.5)) * aperture_size, 0.f);
 }
@@ -80,13 +62,11 @@ vec2 cx_exp(float x)
 	return vec2(cos(x), sin(x));
 }
 
-float sine_lookup[] = {
-0.0,
- 0.9510565162951535,
- 0.5877852522924732,
- -0.587785252292473,
- -0.9510565162951536
-};
+float sine_lookup[] = {0.0,
+                       0.9510565162951535,
+                       0.5877852522924732,
+                       -0.587785252292473,
+                       -0.9510565162951536};
 
 vec2 cx_exp_lookup(float x)
 {
@@ -100,41 +80,6 @@ vec2 cx_exp_lookup(float x)
 vec2 cx_mul(vec2 cx_a, vec2 cx_b)
 {
 	return vec2(cx_a.x * cx_b.x - cx_a.y * cx_b.y, cx_a.x * cx_b.y + cx_b.x * cx_a.y);
-}
-
-vec2 compute_complex_intensity(float lambda, float phase_shift, float len)
-{
-	float phase = len / lambda;
-	phase *= 2. * PI;
-	phase += phase_shift;
-
-	return cx_exp(phase);
-	// return cx_exp_lookup(phase);
-}
-
-float sinc(float x)
-{
-	float value = sin(x) / x;
-	if (isnan(value)) return 1.f;
-	return value;
-}
-
-// http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
-float compute_rectangular_aperture_interference(vec3 dir, vec3 n, vec2 slit_size, float lambda)
-{
-	float a = slit_size.x * 0.5f;
-	float b = slit_size.y * 0.5f;
-	float k = 2.f * PI / lambda;
-	float theta = acos(dot(normalize(vec3(dir.x, 0, dir.z)), n));
-	float phi   = acos(dot(normalize(vec3(0, dir.y, dir.z)), n));
-	float sinc_value1 = sinc(theta * k * a);
-	float sinc_value2 = sinc(phi * k * b);
-	return 16 * a * a * b * b * sinc_value1 * sinc_value1 * sinc_value2 * sinc_value2;
-}
-
-float compute_frauenhofer_diffraction(vec3 dir, vec3 n, vec2 slit_size, float lambda)
-{
-	return compute_rectangular_aperture_interference(dir, n, slit_size, lambda);
 }
 
 float gaussian(float x, float alpha, float mu, float sigma1, float sigma2)
@@ -216,18 +161,24 @@ ivec2 clamp_to_size(ivec2 coord, ivec2 size)
 	return ivec2(max(0, min(coord.x, size.x - 1)), max(0, min(coord.y, size.y - 1)));
 }
 
-vec2 cx_texture(sampler2D img, vec2 uv)
+vec2 cx_texture(sampler2D img, vec2 uv, int mipmap_level)
 {
-	ivec2 size = ivec2(textureSize(img, 0));
+	ivec2 size = ivec2(textureSize(img, mipmap_level));
 	ivec2 coord = ivec2(uv * size);
 	vec2 alpha = uv * size - vec2(coord);
 
-	vec2 a = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), 0).rg,
-	                        alpha.x);
-	vec2 b = cx_interpolate(texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), 0).rg,
-	                        texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), 0).rg,
-	                        alpha.x);
+	vec2 a = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 0), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 0), size), mipmap_level)
+	        .rg,
+	    alpha.x);
+	vec2 b = cx_interpolate(
+	    texelFetch(img, clamp_to_size(coord + ivec2(0, 1), size), mipmap_level)
+	        .rg,
+	    texelFetch(img, clamp_to_size(coord + ivec2(1, 1), size), mipmap_level)
+	        .rg,
+	    alpha.x);
 	return cx_interpolate(a, b, alpha.y);
 }
 
@@ -260,10 +211,10 @@ void init_spectral_settings(uint             px_seed,
 	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
 
-float apply_complex_sample(vec2 new, inout vec4 cx)
+float apply_complex_sample(vec2 newValue, inout vec4 cx)
 {
-	new = (cx.rg * cx.a + new.rg) / (cx.a + 1.f);
-	cx = vec4(new, cx.b, cx.a + 1.f);
+	newValue = (cx.rg * cx.a + newValue.rg) / (cx.a + 1.f);
+	cx = vec4(newValue, cx.b, cx.a + 1.f);
 
 	// bool bin_finished = settings.light.phase_samples == 0;
 	// if (!bin_finished &&
@@ -273,7 +224,105 @@ float apply_complex_sample(vec2 new, inout vec4 cx)
 	// 				coord,
 	// 				vec4(vec2(0), oldCx.b + 1, 0));
 	// }
-	return dot(new, new);
+	return dot(newValue, newValue);
+}
+
+//the naive method without any factors
+vec2 compute_complex_intensity(float lambda, float phase_shift, vec3 n, vec3 l)
+{
+	float len = length(l);
+	float phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(phase) * dot(n, l / len);
+	// return cx_exp_lookup(phase);
+}
+
+dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dvec3 l)
+{
+	double len = length(l);
+	double phase = len / lambda;
+	phase *= 2. * PI;
+	phase += phase_shift;
+
+	return cx_exp(float(mod(phase, 2. * PI))) * dot(n, l / len);
+	// return cx_exp_lookup(phase);
+}
+
+dvec2 free_space_propagation(dvec3 light_holo, double lambda)
+{
+	double l1 = length(light_holo);
+	return cx_exp(float(mod(l1 * 2 * PI /lambda, 2. * PI))) / l1;
+}
+
+dvec2 obj_wavefront_fk(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
+{
+	// this assumes that there is no backfacing wrt. to the normal
+	// (3.19) in Muffoletto https://core.ac.uk/download/pdf/217395775.pdf
+	// positive sign because of faceforward obj_holo
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
+
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) * 
+	       0.5 * (dot(normal, normalize(obj_light)) + 
+		   		  dot(normal, normalize(obj_holo))) /
+	       (l1 * l2);
+}
+
+dvec2 obj_wavefront_rs1(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
+{
+	// this assumes that there is no backfacing wrt. to the normal
+	// Intro to fourier optics
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
+
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
+	       dot(normal, normalize(obj_light)) / 
+		   (l1 * l2);
+}
+
+dvec2 obj_wavefront_rs2(dvec3 obj_light, dvec3 obj_holo, dvec3 normal, double lambda)
+{
+	// this assumes that there is no backfacing wrt. to the normal
+	// Intro to fourier optics
+	// positive sign because of faceforward obj_holo
+	double l1 = length(obj_light);
+	double l2 = length(obj_holo);
+
+	return cx_exp(float(mod((l1 + l2) * 2 * PI / lambda, 2. * PI))) *
+	       dot(normal, normalize(obj_holo)) / 
+		   (l1 * l2);
+}
+
+float sinc(float x)
+{
+	float value = sin(x) / x;
+	if (isnan(value)) return 1.f;
+	return value;
+}
+
+float sinc(vec2 v)
+{
+	return sinc(v.x) * sinc(v.y);
+}
+
+// http://scienceworld.wolfram.com/physics/FraunhoferDiffractionRectangularAperture.html
+// assumes holo plane is z plane
+float frauenhofer_diffraction(vec3 dir, vec2 slit_size, float lambda)
+{
+	slit_size *= 0.5f;
+	float k = 2.f * PI / lambda;
+	vec2 theta     = vec2(acos(dir.x), acos(dir.y));
+	float sinc_value = sinc(theta * k * slit_size);
+	float ret = 4 * slit_size.x * slit_size.y * sinc_value;
+	return ret * ret;
+}
+
+vec2 cx_frauenhofer(vec3 dir, vec2 uv, vec2 slit_size, float lambda)
+{
+	return cx_mul(cx_exp(2.f * PI * uv.x), cx_exp(2.f * PI * uv.y)) *
+	       frauenhofer_diffraction(dir, slit_size, lambda);
 }
 
 #endif // WAVE_OPTICS_MODULE

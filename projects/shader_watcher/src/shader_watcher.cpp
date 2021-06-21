@@ -1,8 +1,4 @@
-#ifdef WIN32
 #include <filesystem>
-#else
-#include <experimental/filesystem>
-#endif
 
 #include "glm_include.h"
 #include "rendergraph.h"
@@ -14,11 +10,7 @@ namespace
 {
 uint64_t last_written(const char *filename)
 {
-#ifdef WIN32
 	namespace fs = std::filesystem;
-#else
-	namespace fs = std::experimental::filesystem;
-#endif
 	try {
 		auto ftime = fs::last_write_time(filename);
 		return ftime.time_since_epoch().count();
@@ -66,7 +58,9 @@ void update(App &               app,
 		}
 	}
 
-	for (auto &rpNode : graph.renderPassNodes) {
+	for (uint32_t rpNodeIdx = 0; rpNodeIdx < graph.renderPassNodes.size(); ++rpNodeIdx) {
+        auto &rpNode = graph.renderPassNodes[rpNodeIdx];
+        auto &pass = renderer.passes[rpNodeIdx];
 		for (auto pNodeIdx : rpNode.pipelines) {
 			auto &pNode = graph.pipelineNodes[pNodeIdx];
 			for (auto &shaderInfo : pNode.shaders) {
@@ -79,11 +73,13 @@ void update(App &               app,
 					shaderAge[shaderInfo.idx] = age;
 
 					renderer.ctx.dev.waitIdle();
-					pNode.init(&graph, &renderer);
+					app.reset = true;
+					shaderNode.init(&renderer);
+					pNode.create(&graph, &renderer);
 
-					for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-						rpNode.fillCommandBuffer(&graph, &renderer, i);
-					}
+                    for(int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                        pass.commandBuffers[i].reset();
+                    }
 				}
 			}
 		}

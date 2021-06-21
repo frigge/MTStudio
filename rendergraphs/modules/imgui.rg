@@ -12,9 +12,9 @@
 	format = rg32 rg32 rgba8;
 
 [Asset:asset]
-	attributes   = vertex_attribute;
-	index_buffer = index_buffer;
-	indextype    = uint16;
+	attributes      = vertex_attribute;
+	index_buffer    = index_buffer;
+	indextype       = uint16;
 
 [Image:fonts]
 	format               = rgba8;
@@ -35,12 +35,11 @@
     dependencies = $final_pass;
 	pipelines    = imgui;
 	clearcolor   = 0 0 0 0;
-	depth        = false;
 	outputs      = swapchain;
 
 [Image:output]
 	format                       = rgba8;
 	inherit_swapchain_resolution = true;
-	per_swapchain_image          = true;
+	transfer_source              = true;
 
 [DescriptorSet:output] textures = output:allgraphics;

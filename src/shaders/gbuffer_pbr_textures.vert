@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -26,7 +25,7 @@ layout (binding = 3) uniform TextureIndices {
 
 void main()
 {
-	drawId = gl_DrawIDARB;
+	drawId = gl_DrawID;
 	mat4 viewproj     = vp.proj * vp.view;
 	outPosition = vec4(inPosition, 1);
 	outNormal   = vec4(inNormal, 0);

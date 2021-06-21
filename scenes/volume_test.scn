@@ -1,3 +1,0 @@
-[Project:simple_raymarcher]
-	geometry    = ../volume.obj;
-	rendergraph = ../rendergraphs/simple_raymarcher.rg;

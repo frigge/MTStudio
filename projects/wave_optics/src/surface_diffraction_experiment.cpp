@@ -70,7 +70,7 @@ void init_surface_diffraction(App &               app,
                               Renderer &          renderer,
                               const SceneConfig & cfg)
 {
-	auto  &scene = app.scenes[app.active_scene];
+	auto  &scene = app.scenes.sub(app.active_scene);
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene");
 
 	create_and_init_surface_height(graph, renderer);
@@ -86,48 +86,52 @@ void init_surface_diffraction(App &               app,
 	lightBufferNode.create(&graph, &renderer);
 	spectralLightBufferNode.create(&graph, &renderer);
 
-	add_point_light(app.scenes[0], graph, renderer, PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
+	add_point_light(app,
+	                app.scenes.sub(0),
+	                graph,
+	                renderer,
+	                PointLight{glm::vec4(0.f, 0.f, 0.f, 1.f), glm::vec4(1)});
 
 	auto & camObj = scene.objects[app.cameras[scene.camIdx].objIdx];
 	scene.transformations[camObj.transformationIdx] = glm::inverse(glm::lookAt(
 	    glm::vec3(0, 4, 10.0f), glm::vec3(0, 2, 0), glm::vec3(0, 1, 0)));
 
-	app.gui_callbacks.push_back(
-	    {[&renderer, &graph, &app, &scene]() {
-		     spectral_gui(app,
-		                  renderer,
-		                  graph.getBufferNode("spectral_lights"),
-		                  settings.gpu.spectral);
-		     auto idx = scene.commonGPUState.current_selection - 1;
-		     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
-			     auto &heightsBufferNode = graph.getBufferNode("heights");
-			     BufferMapper heightMapper(
-			                               heightsBufferNode.buffers[0]);
+	// app.gui_callbacks.push_back(
+	//     {[&renderer, &graph, &app, &scene]() {
+	// 	     spectral_gui(app,
+	// 	                  renderer,
+	// 	                  graph.getBufferNode("spectral_lights"),
+	// 	                  settings.gpu.spectral);
+	// 	     auto idx = app.commonGPUState.current_selection - 1;
+	// 	     if (ImGui::CollapsingHeader("Material") && idx >= 0) {
+	// 		     auto &heightsBufferNode = graph.getBufferNode("heights");
+	// 		     BufferMapper heightMapper(
+	// 		                               heightsBufferNode.buffers[0]);
 
-			     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
+	// 		     auto *heightData = (WaveOpticMaterial *)heightMapper.data;
 
-			     app.reset |= ImGui::SliderFloat(
-			         "Height", &heightData[idx].height, 0.f, 10.f);
-			     app.reset |= ImGui::SliderFloat(
-			         "scale", &heightData[idx].scale, 0.f, 1.f);
-		     }
+	// 		     app.reset |= ImGui::SliderFloat(
+	// 		         "Height", &heightData[idx].height, 0.f, 10.f);
+	// 		     app.reset |= ImGui::SliderFloat(
+	// 		         "scale", &heightData[idx].scale, 0.f, 1.f);
+	// 	     }
 
-		     if (ImGui::CollapsingHeader("Nanosurface")) {
-				 // aperture_image_gui(app, graph, renderer, "aperture");
-			 }
-		     return true;
-	     },
-	     GuiCallbackType::PROPERTIES});
+	// 	     if (ImGui::CollapsingHeader("Nanosurface")) {
+	// 			 // aperture_image_gui(app, graph, renderer, "aperture");
+	// 		 }
+	// 	     return true;
+	//      },
+	//      GuiCallbackType::PROPERTIES});
 
-	app.update_callbacks.push_back(
-	    [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
-		    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
-		    {
-			    BufferMapper mapper(
-			                        settingsNode.buffers[idx]);
-			    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
-		    }
-	    });
+	// app.update_callbacks.push_back(
+	//     [](RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx, float) {
+	// 	    auto &settingsNode = graph.getBufferNode("waveoptic_settings");
+	// 	    {
+	// 		    BufferMapper mapper(
+	// 		                        settingsNode.buffers[idx]);
+	// 		    std::memcpy(mapper.data, &settings, sizeof(ShaderSettings));
+	// 	    }
+	//     });
 }
 
 extern "C" {

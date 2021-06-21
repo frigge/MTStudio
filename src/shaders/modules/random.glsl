@@ -43,7 +43,7 @@ uint computeSeed(uint i, uint dimensions, ivec2 size)
 
 float randFloat(uint seed)
 {
-	return float(double(wang_hash(seed + 1)) / double(~0u));
+	return float(float(wang_hash(seed + 1)) / float(~0u));
 }
 
 vec2 randFloat2(uvec2 seed)
@@ -97,7 +97,7 @@ float halton(uint b, uint idx)
 
 float haltonFloat(uint d, uint idx)
 {
-	return halton(primes[d], idx);
+	return halton(primes[d], idx + 1);
 }
 
 float fade(float t)

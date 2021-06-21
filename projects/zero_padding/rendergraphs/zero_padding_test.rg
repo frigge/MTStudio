@@ -13,18 +13,18 @@
 	format = rg32;
 
 [Buffer:perlin_settings]
-[Module:heightfield_generator] path = modules/compute.rg;
+[Include:heightfield_generator] path = modules/compute.rg;
 	shaderpath = shaders/perlin_noise.comp.spv;
 
 	[DescriptorSet:heightfield_generator/desc]
 		ubos          = perlin_settings:compute;
 		storageimages = heightfield:compute;
 
-[Module:zero_padding] path = modules/zero_padding.rg;
+[Include:zero_padding] path = modules/zero_padding.rg;
     in_image = heightfield;
     out_image = heightfield_cx;
     dependency = heightfield_generator/rp;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = zero_padding/zero_pad;

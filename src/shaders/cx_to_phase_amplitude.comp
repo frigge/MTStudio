@@ -1,0 +1,27 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#define PI 3.14159265359
+
+layout (local_size_x = 64) in;
+
+// this assumes that input and outputs have the same size
+layout(binding = 0) uniform sampler2D input_image;
+layout(binding = 1, r32f) uniform writeonly image2D output_phase;
+layout(binding = 2, r32f) uniform writeonly image2D output_amplitude;
+
+void main()
+{
+	uint  idx        = gl_GlobalInvocationID.x;
+	ivec2 image_size = textureSize(input_image, 0).xy;
+	if (idx >= image_size.x * image_size.y) 
+		return; 
+
+	ivec2 coord = ivec2(idx % image_size.x, idx / image_size.x);
+
+	vec2 cx = texelFetch(input_image, coord, 0).rg;
+
+	// atan returns in [-pi, pi]
+	imageStore(output_phase, coord, vec4(atan(cx.y, cx.x) / (2 * PI) + 0.5));
+	imageStore(output_amplitude, coord, vec4(length(cx)));
+}

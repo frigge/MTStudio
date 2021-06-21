@@ -26,7 +26,7 @@ void MT_DLL_EXPORT update(App &               app,
 
 void zero_pad(App &app, vk::CommandBuffer &cmd, Image &inImg, Image &outImg)
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	auto &settings = cast<Settings>(experiment.settings[0]);
 	auto outputBarrier          = Image::getMemoryBarrier(outImg.image, 1);
 	outputBarrier.oldLayout     = vk::ImageLayout::eGeneral;
@@ -130,31 +130,27 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	experiment.settings.add(Settings{});
 	auto &settings = cast<Settings>(experiment.settings.last());
 
-	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("zero_pad")) { rpNode.customDraw = true; }
-	}
-	app.gui_callbacks.push_back(
-	    {[&app]() {
-		     if (ImGui::CollapsingHeader("Zero Padding")) {
-			     ImGui::PushID("zero_padding");
-			     auto &experiment =
-			         app.experiments[app.experimentMap["zero_padding"]];
-			     auto &settings = cast<Settings>(experiment.settings.last());
-			     if (ImGui::DragInt(
-			             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
-				     app.reset            = true;
-				     settings.initialized = false;
-			     }
-			     ImGui::PopID();
-		     }
-		     return false;
-	     },
-	     GuiCallbackType::PROPERTIES});
+	// app.gui_callbacks.push_back(
+	//     {[&app]() {
+	// 	     if (ImGui::CollapsingHeader("Zero Padding")) {
+	// 		     ImGui::PushID("zero_padding");
+	// 		     auto &experiment =
+	// 		         app.experiments.get("zero_padding");
+	// 		     auto &settings = cast<Settings>(experiment.settings.last());
+	// 		     if (ImGui::DragInt(
+	// 		             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
+	// 			     app.reset            = true;
+	// 			     settings.initialized = false;
+	// 		     }
+	// 		     ImGui::PopID();
+	// 	     }
+	// 	     return false;
+	//      },
+	//      GuiCallbackType::PROPERTIES});
 	graph_ = &graph;
 }
 
@@ -165,11 +161,12 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	auto &experiment = app.experiments.get("zero_padding");
 	auto &settings = cast<Settings>(experiment.settings.last());
 
 	if (!settings.initialized) {
 		settings.initialized = true;
+
 		for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
 			const auto &rpNode = graph.renderPassNodes[i];
 			if (rpNode.name.endsWith("zero_pad")) {

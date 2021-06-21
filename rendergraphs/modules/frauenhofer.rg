@@ -1,4 +1,4 @@
-[Module:frauenhofer_nslit] path = modules/compute.rg;
+[Include:frauenhofer_nslit] path = modules/compute.rg;
 	shaderpath = shaders/frauenhofer_diffraction.comp.spv;
 	dependency = gbuffer/gbuffer specle/rp;
 

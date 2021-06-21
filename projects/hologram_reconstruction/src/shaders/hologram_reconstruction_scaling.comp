@@ -1,0 +1,46 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+#include "modules/wave_optics.glsl"
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform sampler2D input_image;
+
+layout (binding = 1) buffer Lights { 
+    PointLight lights[];
+};
+
+layout(binding = 2) uniform CommonState {
+	ivec2 size;
+	uint  s;
+	uint  numLights;
+	uint  current_selection;
+	uint  object_under_mouse;
+} commonState;
+
+layout (binding = 3) uniform ReconParameters{
+	vec3  image_plane_center; // m 
+	float aperture_size;	// micron
+	float image_plane_size; // micron
+	float wavelength;		// nm
+	float max_holo_val; 	// TODO: replace by tx_min
+	float sub_holo;
+} params;
+
+layout (binding = 4, rgba32f) uniform image2D output_image;
+
+void main() {
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 output_size = imageSize(output_image).xy;
+	if (idx >= output_size.x * output_size.y) return;
+
+	ivec2 output_coord = ivec2(idx % output_size.x, idx / output_size.x);
+	vec2 uv = vec2(output_coord) / vec2(output_size);
+
+	float aperture_area = params.aperture_size * params.aperture_size * 1e-12;
+
+	vec2 cx = cx_mul(vec2(0, -1), aperture_area * lights[0].color.r / (params.wavelength * 1e-9) * texture(input_image, uv).rg);
+
+    imageStore(output_image, output_coord, vec4(cx, 0, 1));
+}

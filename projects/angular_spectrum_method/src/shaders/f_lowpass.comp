@@ -1,0 +1,31 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout(binding = 0) buffer fft_buffer {
+	vec2 fft_output[];
+};
+
+layout (binding = 1) uniform Settings {
+	float dist;
+	float aperture_size;
+	float lambda;
+	float lowpass;
+} settings;
+
+
+#include "modules/wave_optics.glsl"
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	// ivec2 size = imageSize(input_image).xy;
+	ivec2 size = ivec2(1024, 1024);
+
+	if (idx >= size.x * size.y) return;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	float maxk = settings.lowpass;
+	fft_output[idx] = fft_output[idx] * float(coord.x < maxk && coord.y < maxk);
+}

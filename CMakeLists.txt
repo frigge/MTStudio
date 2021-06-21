@@ -2,20 +2,58 @@ cmake_minimum_required(VERSION 3.10)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_VERBOSE_MAKEFILE ON)
 
 project(mtstudio)
+
+option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
+if (WITH_CUDA)
+  add_definitions("-DMT_WITH_CUDA")
+  set(CMAKE_CUDA_STANDARD 14)
+  set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+  enable_language(CUDA)
+  # apparently it is still required to link the libraries manually to each target
+  find_package(CUDA REQUIRED)
+endif ()
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+include(add_glsl_shader)
+include(add_module)
+include(add_hlsl_shader_module)
+
+# TODO: export targets: https://pabloariasal.github.io/2018/02/19/its-time-to-do-cmake-right/
+# /MP option only makes sense if compiler is msvc
+# Thus https://stackoverflow.com/a/33859728
+add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
+# should actually be std library query, but oh well
+add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
+add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
+# https://stackoverflow.com/a/51190178
+add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
+
+if (APPLE)
+  include_directories(/usr/local/include)
+  link_directories(/usr/local/lib)
+endif ()
 
 option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
 set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
 
 if (WIN32)
-	SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
-	SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
-	include_directories(${GLFW_INCLUDE_DIR})
-	SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
-	link_directories(${GLFW_LIBRARIES_PATH})
-	SET(GLFW_LIBRARIES glfw3dll)
-	
+  # Play nice, and ask for glfw first
+  find_package(glfw3 CONFIG QUIET)
+
+  if (NOT ${glfw3_FOUND})
+    SET(GLFW_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/glfw)
+    SET(GLFW_INCLUDE_DIR "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/include" CACHE PATH "")
+    include_directories(${GLFW_INCLUDE_DIR})
+    SET(GLFW_LIBRARIES_PATH "${GLFW_DIRECTORY}/glfw-3.2.1.bin.WIN64/lib-vc2015" CACHE PATH "Path to glfw3.lib")
+    link_directories(${GLFW_LIBRARIES_PATH})
+    SET(GLFW_LIBRARIES glfw3dll)
+  else()
+    set(GLFW_LIBRARIES glfw)
+  endif()
+
 elseif(UNIX)
 	find_package(glfw3 REQUIRED)
 	set(GLFW_LIBRARIES glfw)
@@ -24,33 +62,7 @@ endif()
 include_directories(${GLFW_INCLUDE_DIR})
 link_directories(${GLFW_LIBRARIES_PATH})
 
-
-if (WIN32)
-	set(ASSIMP_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/assimp)
-	SET(ASSIMP_INCLUDE_DIR "${ASSIMP_DIRECTORY}/include" CACHE PATH "")
-	
-	set(ASSIMP_BUILD_DIRECTORY ${ASSIMP_DIRECTORY}/lib/x64 CACHE PATH "")
-	
-	set(ASSIMP_LIBRARY_NAME assimp-vc140-mt.lib)
-	set(ASSIMP_IRRXML_NAME IrrXML.lib)
-	set(ASSIMP_ZLIB_NAME zlibstatic)
-
-	set(ASSIMP_LIBRARIES
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_LIBRARY_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_LIBRARY_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_IRRXML_NAME}
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_IRRXML_NAME}
-			debug ${ASSIMP_BUILD_DIRECTORY}/Debug/${ASSIMP_ZLIB_NAME}d.lib
-			optimized ${ASSIMP_BUILD_DIRECTORY}/Release/${ASSIMP_ZLIB_NAME}.lib)
-	
-elseif(UNIX)
-	find_package(assimp REQUIRED)
-endif(WIN32)
-
-include_directories(${ASSIMP_INCLUDE_DIR})
-link_directories(${ASSIMP_LIBRARY_DIRS})
-
-if (UNIX)
+if (LINUX)
 	set(ADDITIONAL_LINUX_LIBS
 		stdc++fs
 		dl)
@@ -62,8 +74,6 @@ set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
 include_directories(${VKFFT_INCLUDE_DIR})
 
 set(files
-  lib/vkrenderer/src/img_io.cpp
-  lib/vkrenderer/src/assimploader.cpp
   src/scene_config.cpp
   src/scene_config_parser.cpp
   src/experiment.cpp
@@ -92,6 +102,8 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/alpha_over.comp
+  ${CMAKE_SOURCE_DIR}/src/shaders/cx_to_phase_amplitude.comp
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
@@ -109,97 +121,18 @@ set(imgui_files
 
 add_subdirectory(lib/vkrenderer)
 
-function(add_glsl_shader filepath)
-  get_filename_component(filename ${filepath} NAME)
-  add_custom_command(
-	COMMAND glslc -I "${CMAKE_SOURCE_DIR}/src/shaders" --target-env=vulkan1.1 ${filepath} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	OUTPUT ${filename}.spv
-	MAIN_DEPENDENCY ${filepath}
-	USES_TERMINAL)
-endfunction()
-
-function(add_experiment name)
-  set(target_name ${name}_experiment)
-  foreach(source_file ${ARGN})
-	get_filename_component(ext ${source_file} EXT)
-	if (${ext} STREQUAL ".cpp")
-	  list(APPEND cpp_files ${source_file})
-	elseif(${ext} MATCHES "^.glsl$|^.comp$|^.frag$|^.vert$|^.geom$|^.rgen$|^.rmiss$|^.rahit$|^.rchit$")
-	  add_glsl_shader(${source_file})
-	  list(APPEND glsl_files ${source_file})
-	endif()
-  endforeach()
-
-  if (EXCLUSIVE_EXPERIMENT)
-	add_library(${target_name} STATIC ${cpp_files} ${glsl_files})
-  else()
-	add_library(${target_name} MODULE ${cpp_files} ${glsl_files})
-	target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
-
-	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
-	set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-	set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
-  endif()
-  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
-  target_link_libraries(${target_name} PUBLIC mtstudio_core)
-  target_include_directories(${target_name} PUBLIC
-	${CMAKE_SOURCE_DIR}/src/
-	lib/vkrenderer/src
-	lib/imgui/examples
-	lib/imgui
-	lib/ImGuizmo/
-	Vulkan::Vulkan
-	lib/vkrenderer/libs/VulkanMemoryAllocator/src
-	lib/vkrenderer/libs/include/container
-	)
-endfunction()
-
-set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
-set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
-set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -DDEBUG -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  message("Debug Build")
-  add_definitions("-O0 -DDEBUG")
-endif()
-
-
-if (WIN32)
-	add_definitions(-DNOMINMAX -DWIN32_LEAN_AND_MEAN /MP)
-endif()
+if(UNIX)
+  # TODO: asan is also stable in latest msvc  
+  set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
+  set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
+  set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
+  set(CMAKE_CXX_FLAGS_DEBUG "-g -O0" )
+endif(UNIX)
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
-function(add_hlsl_shader_module name filepath)
-  list(LENGTH ARGN shaderc)
-  math(EXPR shaderc "(${shaderc} / 2) - 1")
-  get_filename_component(filename ${filepath} NAME)
-  foreach(i RANGE ${shaderc})
-	math(EXPR entryidx "${i} * 2 + 0")
-	math(EXPR stageidx "${i} * 2 + 1")
-	list(GET ARGN ${entryidx} entry)
-	list(GET ARGN ${stageidx} stage)
-	set(output )
-	add_custom_command(
-	  COMMAND glslc -fshader-stage=${stage} -fentry-point=${entry} ${CMAKE_SOURCE_DIR}/${filepath} -fhlsl_functionality1 -o ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv
-	  OUTPUT ${filename}.${entry}.spv
-	  MAIN_DEPENDENCY ${filepath}
-	  USES_TERMINAL)
-	list(APPEND spv_file_outputs ${filename}.${entry}.spv)
-	list(APPEND spv_files ${CMAKE_BINARY_DIR}/shaders/${filename}.${entry}.spv)
-  endforeach()
-  message("spv_files to link together: ${spv_files}")
-  message("spv files outputs: ${spv_file_outputs}")
-  add_custom_target(${name}
-	COMMAND spirv-link ${spv_files} -o ${CMAKE_BINARY_DIR}/shaders/${filename}.spv
-	DEPENDS ${spv_file_outputs}
-	USES_TERMINAL
-	SOURCES ${filepath})
-	# set(shaders ${shaders} "${filepath}" PARENT_SCOPE)
-endfunction()
-
-add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
+# add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
 foreach(shader ${shader_src})
   add_glsl_shader(${shader})
@@ -213,8 +146,24 @@ else()
 	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
 endif()
 
+# TODO: make the module dir a configurable option
+if(WIN32)
+  set(mt_modules ${CMAKE_CURRENT_BINARY_DIR}/modules/)
+  macro(to_define_win_path InputPath ResultingPath)
+    string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
+  endmacro()
+  to_define_win_path(${mt_modules} mt_modules)
+  message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
+  target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
+
+  set(MT_PATH_DEBUG_RELEASE_OVERRIDE "ignored" CACHE STRING "Relative to the working directory, where are module files? Default: Debug/Release")
+  if(NOT "${MT_PATH_DEBUG_RELEASE_OVERRIDE}" STREQUAL "ignored")
+      target_compile_definitions(mtstudio_core PRIVATE "MT_DLL_PATH_DEBUG_OR_RELEASE=${MT_PATH_DEBUG_RELEASE_OVERRIDE}")
+  endif()
+endif()
+
 add_executable(mtstudio src/main.cpp ${shaders})
-add_dependencies(mtstudio compute_pdf)
+# add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
 if (EXCLUSIVE_EXPERIMENT)
@@ -225,6 +174,13 @@ else()
   set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 endif()
 
+if (WITH_CUDA)
+  target_link_libraries(mtstudio PUBLIC ${CUDA_LIBRARIES})
+  target_link_libraries(mtstudio_core PUBLIC ${CUDA_LIBRARIES})
+  set_property(TARGET mtstudio PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+  set_property(TARGET mtstudio_core PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+endif ()
+
 target_link_libraries(mtstudio PUBLIC mtstudio_core)
 
 if (UNIX)
@@ -232,7 +188,6 @@ if (UNIX)
 endif()
 
 target_link_libraries(mtstudio_core PUBLIC
-  ${ASSIMP_LIBRARIES}
   ${Vulkan_LIBRARIES}
   vkr
   ${THREAD}
@@ -244,32 +199,20 @@ target_include_directories(mtstudio_core PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
   lib/imgui
-  lib/ImGuizmo/
-  Vulkan::Vulkan
-  lib/VulkanMemoryAllocator/src)
+  lib/ImGuizmo/)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
   lib/imgui
-  lib/ImGuizmo/
-  Vulkan::Vulkan
-  lib/VulkanMemoryAllocator/src)
+  lib/ImGuizmo/)
 
-#EXPERIMENTS GO HERE
 #=============================================================================
 file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
   add_subdirectory(${project})
 endforeach()
-
-add_experiment(rt_deferred_shadows
-  src/rt_deferred_shadows_experiment.cpp)
-
-add_experiment(simple_raymarcher
-  src/simple_raymarcher_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
@@ -280,8 +223,6 @@ if (EXCLUSIVE_EXPERIMENT)
 	lib/imgui/examples
 	lib/imgui
 	lib/ImGuizmo/
-	Vulkan::Vulkan
-	lib/vkrenderer/libs/VulkanMemoryAllocator/src
 	lib/vkrenderer/libs/include/container
 	)
 

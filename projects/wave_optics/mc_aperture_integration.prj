@@ -1,0 +1,30 @@
+[Project]
+	rendergraph = rendergraphs/mc_aperture_integration.rg;
+	modules     = object_loading
+	              paintable
+	              deferred_rendering
+	              spectral
+				  aperture
+				  cx_convolution
+	              double_slit
+	              cdf_computation;
+
+[Scene]
+	# geometry = ../resources/plane.obj;
+	geometry = ../resources/cornell/cornell_box.obj;
+	recenter = true;
+
+[Hologram:hologram]
+	path = ../resources/smiley.obj;
+
+[Object:ground_plane]
+	position = 0  -4 0;
+
+[Object:aperture]
+	position = 0 0 0.4;
+
+[Object:screen]
+	position = 0 0 -4;
+
+[Object:suzanne]
+	position = 10 0 0;

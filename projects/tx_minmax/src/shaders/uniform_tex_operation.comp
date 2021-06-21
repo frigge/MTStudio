@@ -1,0 +1,36 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+
+#define FLT_MAX 3.402823466e+38
+#define FLT_MIN 1.175494351e-38
+
+layout (local_size_x = 64) in;
+
+// Determines the target level
+layout (push_constant) uniform Settings {
+	uint levelIdx;
+	uint isBaseLevel; // used to force single-channel read on lowest mip level
+};
+
+layout (binding = 0, rgba32f) uniform image2D input_images[];
+
+void main() {
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(input_images[levelIdx]).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	
+	if(coord.x >= size.x || coord.y >= size.y) return;
+
+	// Accumulated results: SUM, MIN, MAX, IGNORED
+	vec4 accum = vec4(0, FLT_MAX, FLT_MIN, 1);
+
+	for (int x = 0; x < 2; ++x)
+	for (int y = 0; y < 2; ++y) {
+		vec4 sampleBelow = imageLoad(input_images[levelIdx - 1], coord * 2 + ivec2(x, y));
+		accum[0] += sampleBelow[0];
+		accum[1]  = min(accum[1], sampleBelow[1u * isBaseLevel]);
+		accum[2]  = max(accum[2], sampleBelow[2u * isBaseLevel]);
+	}
+	imageStore(input_images[levelIdx], coord, accum);
+}
