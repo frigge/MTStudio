@@ -1,92 +1,132 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Shader:primary_raygen]
-	path = shaders/pathtracing.rgen.spv;
+[Include:rt_hits] path = modules/rt_hits.rg;
+[Include:rt_rays] path = modules/rt_rays.rg;
 
-[Shader:primary_closesthit]
-	path = shaders/pathtracing.rchit.spv;
-
-[Shader:primary_miss]
-	path = shaders/pathtracing.rmiss.spv;
-
-[Shader:shadow_raygen]
-	path = shaders/shadow.rgen.spv;
-
-[Shader:shadow_anyhit]
-	path = shaders/shadow.rahit.spv;
-
-[Shader:shadow_miss]
-	path = shaders/shadow.rmiss.spv;
+[Buffer:instancedata]
+	transfer_destination = true;
 
 [AccelerationStructure:accel]
 	asset           = scene_geometry/scene;
 	instancedata    = instancedata;
 	transformations = scene_geometry/transformations;
 
-[Buffer:instancedata]
-	transfer_destination = true;
+[Buffer:settings] hostvisible = true;
+[Buffer:area_lights] hostvisible = true;
 
-[Buffer:settings]
-
-[Module:hits] path = modules/rt_hits.rg;
-
-[Image:color]
-	format = rgba8;
+[Image:throughput_brdf]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+[Image:throughput_light]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+[Image:probability_brdf]
+	format                       = r32;
+	inherit_swapchain_resolution = true;
+[Image:probability_light]
+	format                       = r32;
+	inherit_swapchain_resolution = true;
+[Image:path_length]
+	format                       = r16u;
+	inherit_swapchain_resolution = true;
+[Image:path_accumulator]
+	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
-[Image:hitpoint]
-	format = rgba16;
+[DescriptorSet:output_throughput_brdf]
+	textures = throughput_brdf:allgraphics;
+[DescriptorSet:output_throughput_light]
+	textures = throughput_light:allgraphics;
+[DescriptorSet:output_probability_brdf]
+	textures = probability_brdf:allgraphics;
+[DescriptorSet:output_probability_light]
+	textures = probability_light:allgraphics;
+[DescriptorSet:output_path_length]
+	textures = path_length:allgraphics;
+[DescriptorSet:output_path_accumulator]
+	textures = path_accumulator:allgraphics;
+
+[DescriptorSet:pt_common]
+	storageimages = throughput_brdf:compute
+	                throughput_light:compute
+	                probability_brdf:compute
+	                probability_light:compute
+	                path_length:compute;
+	storagebuffers = settings:compute;
+
+
+[Include:init] path = modules/compute.rg;
+	shaderpath = shaders/pt_init.comp.spv;
+
+	[DescriptorSet:init/desc]
+		storageimages = path_length:compute
+		                throughput_brdf:compute
+		                path_accumulator:compute;
+		storagebuffers = settings:compute;
+
+
+[Include:ray_generation] path = modules/compute.rg;
+	shaderpath = shaders/primary_rays.comp.spv;
+	dependency = init/rp;
+
+	[DescriptorSet:ray_generation/desc]
+		ubos = scene_geometry/vp:compute;
+
+	[Pipeline:ray_generation/pipe]
+		descriptorsets = ray_generation/desc
+		                 rt_rays/desc;
+
+[Include:raytracing] path = modules/raytracing.rg;
+	dependency   = ray_generation/rp;
+	scene_module = scene_geometry;
+	accel        = accel;
+	hits         = rt_hits;
+	rays         = rt_rays;
+
+
+#[Include:extension1] path = modules/pt_extension.rg;
+#	dependency        = raytracing/rp;
+#
+#[Include:extension2] path = modules/pt_extension.rg;
+#	dependency        = extension1/post/rp;
+#
+#[Include:extension3] path = modules/pt_extension.rg;
+#	dependency        = extension2/post/rp;
+
+[Include:extension] path = modules/pt_extension.rg;
+
+#[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
+#	render_after   = light/rp;
+#	input_radiance = path_accumulator;
+#	output         = imgui/output;
+#	common_state   = scene_geometry/common_state;
+#	gbuffer        = rt_hits;
+#	scene_module   = scene_geometry;
+
+[Image:total_accumulator]
 	inherit_swapchain_resolution = true;
+	per_swapchain_image          = false;
+	format                       = rgba32;
+	transfer_source              = true;
 
-[DescriptorSet:closesthit_desc]
-	accelerationstructures = accel:raygen;
-	storageimages          = color:raygen
-	                         hits/normal:raygen
-	                         hits/tangent:raygen
-	                         hits/uv:raygen
-	                         hits/depth:raygen
-	                         hitpoint:raygen;
+[Include:accumulation] path = modules/accumulation.rg;
+#	dependency = extension1/post/rp;
+#	dependency = extension2/post/rp;
+#	dependency = extension3/post/rp;
 
-	ubos = scene_geometry/vp:raygen;
+	[DescriptorSet:accumulation/compute/desc]
+		ubos          = scene_geometry/common_state:compute;
+		storageimages = path_accumulator:compute
+		                total_accumulator:compute;
 
-	storagebuffers = scene_geometry/normal:closesthit
-	                 scene_geometry/tangent:closesthit
-	                 scene_geometry/uv:closesthit
-	                 scene_geometry/indices:closesthit;
+[Include:tonemapping] path = modules/tonemapping.rg;
+	dependency = accumulation/compute/rp;
 
-[Pipeline:closesthit_pipeline]
-	type              = raytracing;
-	assets            = scene_geometry/scene;
-	descriptorsets    = closesthit_desc;
-	shaders           = primary_raygen:raygen:main
-	                    primary_closesthit:closesthit:main
-	                    primary_miss:miss:main;
-	maxrecursiondepth = 1;
+	[DescriptorSet:tonemapping/compute/desc]
+		textures = total_accumulator:compute;
+		storageimages = imgui/output:compute;
 
-[DescriptorSet:shadow_desc]
-	accelerationstructures = accel:raygen;
-	storageimages          = color:raygen
-	                         imgui/output:raygen
-	                         hits/normal:raygen
-	                         hits/tangent:raygen
-	                         hits/uv:raygen
-	                         hits/depth:raygen
-	                         hitpoint:raygen;
-
-	ubos = settings:raygen;
-
-[Pipeline:shadow_pipeline]
-	type              = raytracing;
-	assets            = scene_geometry/scene;
-	descriptorsets    = shadow_desc;
-	shaders           = shadow_raygen:raygen:main
-	                    shadow_anyhit:anyhit:main
-	                    shadow_miss:miss:main;
-	maxrecursiondepth = 1;
-
-[RenderPass:pathtracing]
-	pipelines = closesthit_pipeline
-	            shadow_pipeline;
-
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
-	final_pass = pathtracing;
+[Include:imgui] path = modules/imgui.rg;
+#	final_pass = accumulation_tonemapping/overlay/rp;
+	final_pass = tonemapping/compute/rp;

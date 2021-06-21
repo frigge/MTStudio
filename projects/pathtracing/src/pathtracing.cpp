@@ -6,10 +6,7 @@
 
 namespace {
 	struct Settings {
-		glm::vec4 light1_pos;
-		glm::vec4 light1_color;
-		glm::vec4 light2_pos;
-		glm::vec4 light2_color;
+		uint max_length;
 	} settings;
 }  // namespace
 
@@ -31,18 +28,13 @@ void init(App &               app,
           RenderGraph::Graph &graph,
           Renderer &          renderer,
           const SceneConfig & cfg)
-
 {
 	auto& settingsNode = graph.getBufferNode("settings");
 	settingsNode.size = sizeof(Settings);
-	
-	app.gui_callbacks.push_back({[](){
-	  ImGui::ColorEdit4("Position1", (float *)&settings.light1_pos, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Color1", (float *)&settings.light1_color, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Position2", (float *)&settings.light2_pos, ImGuiColorEditFlags_Float);
-	  ImGui::ColorEdit4("Color2", (float *)&settings.light2_color, ImGuiColorEditFlags_Float);
-	  return true;
-	}, GuiCallbackType::PROPERTIES});
+	settingsNode.create(&graph, &renderer);
+	BufferMapper mapper(settingsNode.buffers[0]);
+	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	settings.max_length = 3;
 }
 
 void update(App &               app,
@@ -52,7 +44,27 @@ void update(App &               app,
             float               delta)
 {
 	auto& settingsNode = graph.getBufferNode("settings");
-	BufferMapper mapper(settingsNode.buffers[idx]);
+	BufferMapper mapper(settingsNode.buffers[0]);
 	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Settings")) {
+		app.reset |= ImGui::InputInt("max_length", (int *)&settings.max_length);
+	}
+	ImGui::End();
+
+	OneShotCommandBuffer cmd{renderer.ctx.dev,
+	                         renderer.ctx.commandPool,
+	                         renderer.ctx.graphicsQueue};
+
+	uint32_t primaryIdx = graph.createRenderQueue("raytracing/rp");
+	RenderQueueElement &primary = graph.queues[primaryIdx];
+	renderer.executeQueue(cmd.cmd, primary);
+
+	uint32_t extensionIdx = graph.createRenderQueue("extension/post/rp");
+	RenderQueueElement &extension = graph.queues[extensionIdx];
+	for (uint i = 0; i < settings.max_length; ++i) {
+		renderer.executeQueue(cmd.cmd, extension);
+	}
 }
 }
