@@ -36,6 +36,9 @@ void init(App &               app,
 	voxel_cam_buffer.size = sizeof(glm::mat4) * 2;
 	voxel_cam_buffer.create(&graph, &renderer);
 
+	auto &settingsBufferNode = graph.getBufferNode("voxelize/settings");
+	settingsBufferNode.size = sizeof(settings);
+
 	auto &assetNode = graph.getAssetNode("scene_geometry/scene_pos_normal");
 	auto &transNode = graph.bufferNodes[assetNode.transformationBufferIdx];
 	auto *transformations = (glm::mat4*)transNode.buffers[0].map();
@@ -85,7 +88,7 @@ void init(App &               app,
 
 	auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
 	// voxelFrontAssetNode.objectCount = imgNode.width * imgNode.height;
-	voxelFrontAssetNode.objectCount = 10.f;
+	voxelFrontAssetNode.objectCount = pow(4, settings.n_voxels);
 
 	auto &posBufferNode = graph.getBufferNode("voxel_pos");
 	posBufferNode.size = sizeof(glm::vec3) * 4;
@@ -106,19 +109,35 @@ void update(App &               app,
 {
 	if (ImGui::Begin("Properties")) {
 		if (ImGui::CollapsingHeader("Voxelization")) {
-			bool changed = ImGui::DragInt("N Voxels Exp", &settings.n_voxels, 1, 0, 10);
-			auto &imgNode = graph.getImageNode("voxelize/position");
+			bool changed =
+			    ImGui::DragInt("N Voxels Exp", &settings.n_voxels, 1, 0, 10);
+			auto &imgNode      = graph.getImageNode("voxelize/position");
 			int voxels = pow(4, settings.n_voxels);
 			int width = sqrt(voxels);
 			int n_mip_levels = log2(imgNode.width);
 			int mip_level = n_mip_levels - log2(width);
-			ImGui::Text("N Voxels: %i, image width: %i, mip level: %i", voxels, width, mip_level);
+			ImGui::Text("N Voxels: %i, image width: %i, mip level: %i",
+			            voxels,
+			            width,
+			            mip_level);
 
 			if (changed) {
-				//TODO
+				auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
+				auto &rpNode = graph.getRenderPassNode("voxelize/raster");
+				auto &pass = renderer.passes[rpNode.idx];
+				voxelFrontAssetNode.objectCount = voxels;
+				for (auto &cmdBuffer : pass.commandBuffers) {
+					cmdBuffer.initialized = false;
+				}
 			}
 		}
 	}
 	ImGui::End();
+
+	auto &settingsBufferNode = graph.getBufferNode("voxelize/settings");
+	{
+		BufferMapper mapper(settingsBufferNode.buffers[idx]);
+		std::memcpy(mapper.data, &settings, sizeof(settings));
+	}
 }
 }

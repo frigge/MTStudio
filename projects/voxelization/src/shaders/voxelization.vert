@@ -28,7 +28,9 @@ void main()
 	vec3 pos = inPosition;
 
 	vec2 xy = grid_size * vec2(coord) / vec2(size);
-	pos.xy = vec2(coord) + inPosition.xy * pixel_size;
+	pos.xy  = vec2(coord) + inPosition.xy * pixel_size;
+
 	// gl_Position = vp.proj * vp.view * vec4(coord.x, coord.y, pos.z, 1);
-	gl_Position = vp.proj * vp.view * vec4(inPosition, 1);
+
+	gl_Position = vp.proj * vp.view * vec4(inPosition + vec3(gl_InstanceIndex, 0, 0), 1);
 }

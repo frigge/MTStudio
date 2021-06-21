@@ -4,6 +4,10 @@
 [Buffer:cam]
 	hostvisible = true;
 
+[Buffer:settings]
+	hostvisible = true;
+	per_swapchain_image = true;
+
 [Image:depth_image]
 	size   = 1024 1024;
 	format = d32;
@@ -22,7 +26,7 @@
 
 [DescriptorSet:output_position_pyramid]
 	textures = position_pyramid:allgraphics;
-	sampler = nearest;
+	sampler  = nearest;
 
 #need a separate desc set because of the orthographic cam which must not be overridden
 #TODO improve this, maybe by reusing Marc's orthographic camera idea ?

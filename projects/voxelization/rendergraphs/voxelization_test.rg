@@ -23,7 +23,8 @@
 	attributes   = voxel_pos;
 
 [DescriptorSet:voxel_desc]
-	ubos     = scene_geometry/vp:allgraphics;
+	ubos     = scene_geometry/vp:allgraphics
+	           voxelize/settings:allgraphics;
 	textures = voxelize/position_pyramid:allgraphics;
 	
 [Pipeline:voxel_fronts]

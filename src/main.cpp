@@ -258,6 +258,7 @@ void mainLoop(App &               app,
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
 	while (!app.finished) {
+		start = clock::now();
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
@@ -276,7 +277,9 @@ void mainLoop(App &               app,
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
-		start = end;
+
+		// std::this_thread::sleep_for(
+		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f - delta))));
 		app.finished = glfwWindowShouldClose(app.pWindow);
 	}
 }
