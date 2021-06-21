@@ -27,10 +27,6 @@ layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Metalness {
 	float metalness[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer Occlusion {
-	float occlusion[];
-};
-
 struct TextureIdx
 {
 	uint albedo;

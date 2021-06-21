@@ -11,7 +11,7 @@
 	inherit_swapchain_resolution = true;
 
 [Image:uv]
-	format = rg16;
+	format = rg32;
 	inherit_swapchain_resolution = true;
 
 [Image:objectidx]

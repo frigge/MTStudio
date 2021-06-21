@@ -1,8 +1,8 @@
-[Buffer:mat_type]    hostvisible = true;
-[Buffer:albedo]      hostvisible = true;
-[Buffer:specular]    hostvisible = true;
-[Buffer:roughness]   hostvisible = true;
-[Buffer:metalness]   hostvisible = true;
+[Buffer:mat_type]  hostvisible = true;
+[Buffer:albedo]    hostvisible = true;
+[Buffer:specular]  hostvisible = true;
+[Buffer:roughness] hostvisible = true;
+[Buffer:metalness] hostvisible = true;
 
 [Image:textures] transfer_destination = true;
 
