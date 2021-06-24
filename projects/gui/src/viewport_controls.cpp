@@ -179,18 +179,24 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
 
         glm::mat4 * data        = nullptr;
         PointLight *pointLights = nullptr;
+		AreaLight * areaLights  = nullptr;
 
-        if (!transNode.buffers.empty()) {
+		if (!transNode.buffers.empty()) {
             data = (glm::mat4 *)transNode.buffers[0].map();
         }
 
         if (graph.bufferNodeMap.contains("lights") &&
             !graph.getBufferNode("lights").buffers.empty()) {
-            auto &lightsBufferNode = graph.getBufferNode("lights");
-            pointLights = (PointLight *)lightsBufferNode.buffers[0].map();
-        }
+			pointLights =
+			    (PointLight *)graph.getBufferNode("lights").buffers[0].map();
+		}
+		if (graph.bufferNodeMap.contains("area_lights") &&
+            !graph.getBufferNode("area_lights").buffers.empty()) {
+			areaLights =
+			    (AreaLight *)graph.getBufferNode("area_lights").buffers[0].map();
+		}
 
-        // <==
+		// <==
         // Data now contains the gpu transformations
 
         for (uint32_t i = 0; i < scene.objects.size(); ++i) {
@@ -224,21 +230,27 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
                 deltaTrans = glm::inverse(deltaTrans) * trans;
                 scene.transformations[object.transformationIdx] *= deltaTrans;
 
-                apply_transforms_to_leaves(
-                        app, graph, renderer, i, data, pointLights, localToWorld);
-            }
+				apply_transforms_to_leaves(app,
+				                           graph,
+				                           renderer,
+				                           i,
+				                           data,
+				                           pointLights,
+				                           areaLights,
+				                           localToWorld);
+			}
 
-            ++app.selection_idx;
+			++app.selection_idx;
         }
 
         if (data) { transNode.buffers[0].unmap(); }
 
-        if (pointLights) {
-            auto &lightsBufferNode = graph.getBufferNode("lights");
-            lightsBufferNode.buffers[0].unmap();
-        }
-    }
-    if (!point_hovered) { picking(app, graph, renderer); }
+		if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
+		if (areaLights) {
+			graph.getBufferNode("area_lights").buffers[0].unmap();
+		}
+	}
+	if (!point_hovered) { picking(app, graph, renderer); }
 
     app.reset |= ImGuizmo::IsUsing();
 }

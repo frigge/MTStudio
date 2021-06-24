@@ -36,11 +36,11 @@ struct TextureIdx
 	uint emit;
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 6) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
 layout(constant_id = 0) const int TEXTURE_ARRAY_SIZE = 512;
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 4) uniform sampler2D textures[TEXTURE_ARRAY_SIZE];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 6) uniform sampler2D textures[TEXTURE_ARRAY_SIZE];
 
 #endif //MATERIAL_INPUTS_MODULE

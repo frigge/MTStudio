@@ -5,9 +5,12 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
+#include "modules/random.glsl"
+
+#define COMMON_INPUTS_BINDING_SET 1
+#include "modules/common_inputs.glsl"
 
 #define PT_COMMON_BINDING_SET 0
-#define COMMON_INPUTS_BINDING_SET 1
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 2
@@ -22,7 +25,6 @@ layout (local_size_x = 64) in;
 #define MATERIAL_INPUTS_BINDING_SET 5
 #include "modules/material_inputs.glsl"
 
-
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -33,33 +35,30 @@ void main()
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
 
-	uint object = imageLoad(objectIdx, coord).r - 1;
-	if (mat_type[object] != 1) return;
-
+	uint objectIdx = imageLoad(objectIdxTx, coord).r - 1;
+	if (mat_type[objectIdx] != 1) return;
 
 	vec3 position = imageLoad(position_image, coord).rgb;
 	vec3 normal = imageLoad(normal_image, coord).rgb;
-	vec3 out_direction = imageLoad(ray_direction, coord).rgb;
+	vec3 eye = imageLoad(ray_direction, coord).rgb;
 	vec3 light_direction = -imageLoad(shadow_direction, coord).rgb;
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).x;
-	float probability_light = imageLoad(probability_light_image, coord).x;
+	float mis_weight_light = imageLoad(probability_light_image, coord).x;
 
-
-	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
-	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
-	throughput_brdf *= lambert(-in_direction, normal);
+	vec2 xi = randFloat2(
+	    uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
+	vec3 in_direction = cosineHemisphere(normal, eye, xi);
 	probability_brdf = max(FLT_EPS, dot(in_direction, normal)) / PI;
 
+	throughput_light *= lambert(light_direction, normal) / probability_brdf;
 
-	throughput_light *= lambert(light_direction, normal);
-	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
-
+	mis_weight_light += PI / (max(FLT_EPS, dot(light_direction, normal)));
 
 	imageStore(ray_direction, coord, vec4(in_direction, 1));
 	imageStore(throughput_brdf_image, ivec2(coord), throughput_brdf);
 	imageStore(throughput_light_image, ivec2(coord), throughput_light);
 	imageStore(probability_brdf_image, coord, vec4(probability_brdf));
-	imageStore(probability_light_image, coord, vec4(probability_light));
+	imageStore(probability_light_image, coord, vec4(mis_weight_light));
 }

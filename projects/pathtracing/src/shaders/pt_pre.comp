@@ -5,6 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
+#include "modules/random.glsl"
 
 layout(binding = 0, rgba32f) uniform image2D accumulation_image;
 
@@ -12,6 +13,10 @@ layout(binding = 1) buffer AreaLights {
 	AreaLight area_lights[];
 };
 
+#define COMMON_INPUTS_BINDING_SET 1
+#include "modules/common_inputs.glsl"
+
+#define PT_COMMON_BINDING_SET 2
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 3
@@ -25,8 +30,8 @@ layout(binding = 1) buffer AreaLights {
 
 void main()
 {
-	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(throughput_brdf_image).xy;
+	uint  idx   = gl_GlobalInvocationID.x;
+	ivec2 size  = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	if (idx > size.x * size.y) return;
 
@@ -35,17 +40,18 @@ void main()
 
 	vec4 accumulation = imageLoad(accumulation_image, coord);
 
-
+	//directly hitting the light source
 	if (path_length == 0) {
-		float depth = imageLoad(depth_image, coord).x;
-		Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
-		AreaLight light = AreaLight(vec4(0), vec4(0), vec4(0), vec4(0), 0);
+		float     depth = imageLoad(depth_image, coord).x;
+		Ray       ray   = Ray(imageLoad(ray_origin, coord).xyz,
+                      imageLoad(ray_direction, coord).xyz);
+		AreaLight light = AreaLight(mat4(0), vec4(0));
 
 		for (uint l = 0; l < commonState.numAreaLights; ++l) {
 			float t = area_light_intersect(area_lights[l], ray);
 			if (0.0 < t && t < depth) {
-				depth = t;
-				light = area_lights[l];
+				depth       = t;
+				light       = area_lights[l];
 				path_length = max_length;
 			}
 		}
@@ -54,37 +60,41 @@ void main()
 
 		if (path_length > 0) {
 			imageStore(accumulation_image, coord, accumulation);
-			imageStore(path_length_image, coord, uvec4(path_length));
 			return;
 		}
 	}
 
-
-	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
-	vec3 position = imageLoad(position_image, coord).rgb;
-	vec3 normal = imageLoad(normal_image, coord).rgb;
-	float bias = 0.01;
+	vec4  throughput_brdf = imageLoad(throughput_brdf_image, coord);
+	vec3  position        = imageLoad(position_image, coord).rgb;
+	vec3  normal          = imageLoad(normal_image, coord).rgb;
+	float bias            = 0.001f;
 
 	vec3 hitPoint = position + normal * bias;
 
+	AreaLight light = area_lights[randInt(
+	    ptSeed(size, path_length, 0), 0, int(commonState.numAreaLights))];
 
-	AreaLight light = area_lights[randInt(ptSeed(size, path_length, 0), 0, int(commonState.numAreaLights))];
+	vec3 light_position =
+	    area_light_sample(light,
+	                      randFloat2(uvec2(ptSeed(size, path_length, 1),
+	                                       ptSeed(size, path_length, 2))));
 
-	vec3 light_position = area_light_sample(light, randFloat2(uvec2(ptSeed(size, path_length, 1), ptSeed(size, path_length, 2))));
-
-	vec3 light_diff = hitPoint - light_position;
+	vec3  light_diff            = hitPoint - light_position;
 	float light_distance_square = dot(light_diff, light_diff);
-	float light_distance = sqrt(light_distance_square);
-	vec3 light_directon = light_diff / light_distance;
+	float light_distance        = sqrt(light_distance_square);
+	vec3  light_direction       = light_diff / light_distance;
 
-	vec4 throughput_light = throughput_brdf * light.color / light_distance_square;
-	float probability_light = 1.0 / (commonState.numAreaLights * area_light_area(light));
+	float probability_light = 1.f / commonState.numAreaLights;
 
+	vec4 throughput_light = throughput_brdf * light.color *
+	                        abs(dot(light.trans[2].xyz, light_direction)) *
+	                        area_light_area(light) /
+	                        (light_distance_square * probability_light);
 
 	imageStore(throughput_light_image, coord, throughput_light);
-	imageStore(probability_light_image, coord, vec4(probability_light));
+	imageStore(probability_light_image, coord, vec4(1.f / probability_light));
 	imageStore(ray_origin, coord, vec4(hitPoint, 1));
 	imageStore(shadow_origin, coord, vec4(hitPoint, 1));
-	imageStore(shadow_direction, coord, vec4(-light_directon, 1));
+	imageStore(shadow_direction, coord, vec4(-light_direction, 1));
 	imageStore(tmax, coord, vec4(light_distance - bias));
 }

@@ -119,11 +119,8 @@ struct MT_DLL_EXPORT PointLight
 
 struct MT_DLL_EXPORT AreaLight
 {
-	glm::vec4 pos{0, 0, 0, 1};
+	glm::mat4 trans;
 	glm::vec4 color{1};
-	glm::vec2 u{1, 0};
-	glm::vec2 v{0, 1};
-	uint32_t  type{0};
 };
 
 //TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?
@@ -199,19 +196,21 @@ MT_DLL_EXPORT void add_point_light(App &               app,
                                    Scene &             scene,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
-                                   PointLight          light);
+                                   PointLight          light,
+                                   const String &      name = "PointLight");
 
 MT_DLL_EXPORT void add_area_light(App &               app,
                                   Scene &             scene,
                                   RenderGraph::Graph &graph,
                                   Renderer &          renderer,
-                                  AreaLight           light);
+                                  AreaLight           light,
+                                  const String &      name = "AreaLight");
 
-MT_DLL_EXPORT void add_camera(App &     app,
-                             Scene &   scene,
-                             Camera    cam,
-                             glm::mat4 model,
-                             const char* name = "Camera");
+MT_DLL_EXPORT void add_camera(App &         app,
+                              Scene &       scene,
+                              Camera        cam,
+                              glm::mat4     model,
+                              const String &name = "Camera");
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
 MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);

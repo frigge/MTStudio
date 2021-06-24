@@ -5,11 +5,11 @@
 
 layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 
-#define RT_HITS_BINDING_SET 1
-#include "modules/rt_hits.glsl"
-
-#define RT_RAYS_BINDING_SET 2
+#define RT_RAYS_BINDING_SET 1
 #include "modules/rt_rays.glsl"
+
+#define RT_HITS_BINDING_SET 2
+#include "modules/rt_hits.glsl"
 
 struct HitValue {
 	vec3 normal;
@@ -41,6 +41,6 @@ void main()
 	imageStore(normal_image, coord, vec4(hitValue.normal, 1));
 	imageStore(tangent_image, coord, vec4(hitValue.tangent, 1));
 	imageStore(uv_image, coord, vec4(hitValue.uv, 0, 1));
-	imageStore(objectIdx, coord, uvec4(hitValue.id));
+	imageStore(objectIdxTx, coord, uvec4(hitValue.id));
 	imageStore(depth_image, coord, vec4(hitValue.depth));
 }

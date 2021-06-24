@@ -257,11 +257,13 @@ void parse_options(App &               app,
                    Renderer &          renderer,
                    SceneConfig const & cfg)
 {
-    Array<glm::mat4> camTrans;
-    Array<String>    camNames;
-    Array<Camera>    cams;
-	Array<PointLight> lights;
-	Array<AreaLight>  area_lights;
+	Array<glm::mat4>  camTrans;
+	Array<String>     camNames;
+	Array<String>     pointLightNames;
+	Array<String>     areaLightNames;
+	Array<Camera>     cams;
+	Array<PointLight> pointLights;
+	Array<AreaLight>  areaLights;
 	uint32_t          camIdx = ~0u;
 
 	// Add default camera data
@@ -270,23 +272,18 @@ void parse_options(App &               app,
     camNames.add("Camera");
     cams.add(Camera());
 
-    uint32_t sceneIdx = ~0u;
-    auto     width    = renderer.ctx.swapchain.width;
-    auto     height   = renderer.ctx.swapchain.height;
-    cams[0].res        = glm::ivec2(width, height);
-    PointLight light;
-    bool       has_light = false;
-    bool       has_scene = false;
+	uint32_t sceneIdx = ~0u;
+	auto     width    = renderer.ctx.swapchain.width;
+	auto     height   = renderer.ctx.swapchain.height;
+	cams[0].res       = glm::ivec2(width, height);
+	Array<uint32_t> objects;
 
-    Array<uint32_t> objects;
-
-    for (uint32_t i = 0; i < cfg.nodes.size(); ++i) {
+	for (uint32_t i = 0; i < cfg.nodes.size(); ++i) {
         const auto &node = cfg.nodes[i];
         String geometryFile;
         bool   recenter = false;
         float  scale    = 1.0f;
         if (node.type_string == "Scene") {
-            has_scene = true;
             sceneIdx  = app.scenes.list.size();
             app.scenes.insert(node.name, Scene());
             auto &scene      = app.scenes.sub(sceneIdx);
@@ -316,7 +313,6 @@ void parse_options(App &               app,
                            recenter,
                            scale);
         } else if (node.type_string == "PointLight") {
-            has_light = true;
             glm::vec3 pos{0};
             glm::vec3 color{1};
             for (auto kv : node.settings) {
@@ -338,7 +334,8 @@ void parse_options(App &               app,
                     }
                 }
             }
-			light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+			pointLights.add(PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)});
+			pointLightNames.add(node.name);
 		} else if (node.type_string == "RectLight") {
 			glm::vec4 pos{0, 0, 0, 1};
 			glm::vec4 u{0};
@@ -379,10 +376,13 @@ void parse_options(App &               app,
 					}
 				}
 			}
-			area_lights.add(AreaLight{
-			    pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)});
-	    } else if (node.type_string == "Camera") {
-            ++camIdx;
+			areaLights.add(AreaLight{
+			    glm::mat4(
+			        u, v, glm::vec4(glm::cross(u.xyz(), v.xyz()), 0), pos),
+			    color});
+			areaLightNames.add(node.name);
+		} else if (node.type_string == "Camera") {
+			++camIdx;
             // In case of an additional camera being created, add default properties accordingly.
             if(camIdx == cams.size()) {
                 cams.add(Camera());
@@ -455,20 +455,39 @@ void parse_options(App &               app,
             }
             camTrans[camIdx] =
                     glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
-        } else if (node.type_string == "Object") {
-            objects.add(i);
-        }
-    }
+		} else if (node.type_string == "Object") {
+			objects.add(i);
+		}
+	}
 
-    if (has_scene) {
+    if (!app.scenes.list.empty()) {
         auto &scene = app.scenes.sub(sceneIdx);
-        if (has_light) add_point_light(app, scene, graph, renderer, light);
-        scene.camIdx = app.cameras.size();
-        for(uint32_t i = 0; i < cams.size(); ++i) {
-            add_camera(app, scene, cams[i], camTrans[i], camNames[i].begin());
-        }
+		if (!pointLights.empty()) {
+			for (int i = 0; i < pointLights.size(); ++i) {
+				add_point_light(app,
+				                scene,
+				                graph,
+				                renderer,
+				                pointLights[i],
+				                pointLightNames[i]);
+			}
+		}
+		if (!areaLights.empty()) {
+			for (int i = 0; i < areaLights.size(); ++i) {
+				add_area_light(app,
+				               scene,
+				               graph,
+				               renderer,
+				               areaLights[i],
+				               areaLightNames[i]);
+			}
+		}
+		scene.camIdx = app.cameras.size();
+		for (uint32_t i = 0; i < cams.size(); ++i) {
+			add_camera(app, scene, cams[i], camTrans[i], camNames[i].begin());
+		}
 
-        if (!objects.empty()) {
+		if (!objects.empty()) {
             auto &assetNode = graph.getAssetNode(
                     String().format("%s/scene", scene.modulePath.begin()).begin());
             auto &transformationNode = graph.getBufferNode(String().format(
@@ -514,7 +533,6 @@ void parse_options(App &               app,
         cfg::report_error_and_exit("You need a scene for a Light or a Camera");
     }
 }
-
 
 extern "C" {
 

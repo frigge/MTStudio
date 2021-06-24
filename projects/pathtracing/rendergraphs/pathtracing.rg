@@ -6,14 +6,6 @@
 [Include:sd_hits] path = modules/sd_hits.rg;
 [Include:sd_rays] path = modules/sd_rays.rg;
 
-[Buffer:instancedata]
-	transfer_destination = true;
-
-[AccelerationStructure:accel]
-	asset           = scene_geometry/scene;
-	instancedata    = instancedata;
-	transformations = scene_geometry/transformations;
-
 [Buffer:settings] hostvisible = true;
 [Buffer:area_lights] hostvisible = true;
 
@@ -30,9 +22,9 @@
 	format                       = r32;
 	inherit_swapchain_resolution = true;
 [Image:path_length]
-	format                       = r16u;
+	format                       = r16;
 	inherit_swapchain_resolution = true;
-[Image:path_accumulator]
+[Image:radiance]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
@@ -46,8 +38,8 @@
 	textures = probability_light:allgraphics;
 [DescriptorSet:output_path_length]
 	textures = path_length:allgraphics;
-[DescriptorSet:output_path_accumulator]
-	textures = path_accumulator:allgraphics;
+[DescriptorSet:output_radiance]
+	textures = radiance:allgraphics;
 
 [DescriptorSet:pt_common]
 	storageimages = throughput_brdf:compute
@@ -64,9 +56,8 @@
 	[DescriptorSet:init/desc]
 		storageimages = path_length:compute
 		                throughput_brdf:compute
-		                path_accumulator:compute;
+		                radiance:compute;
 		storagebuffers = settings:compute;
-
 
 [Include:ray_generation] path = modules/compute.rg;
 	shaderpath = shaders/primary_rays.comp.spv;
@@ -79,23 +70,37 @@
 		descriptorsets = ray_generation/desc
 		                 rt_rays/desc;
 
-[Include:raytracing] path = modules/raytracing.rg;
-	dependency   = ray_generation/rp;
-	scene_module = scene_geometry;
-	accel        = accel;
-	hits         = rt_hits/desc;
-	rays         = rt_rays/desc;
+[Include:camera_rays] path = modules/raytracing.rg;
+	dependency     = ray_generation/rp;
+	scene_geometry = scene_geometry;
+	accel          = accel;
+	rays           = rt_rays/desc;
+	hits           = rt_hits/desc;
+
+[Buffer:instancedata]
+	transfer_destination = true;
+
+[AccelerationStructure:accel]
+	asset           = scene_geometry/scene;
+	instancedata    = instancedata;
+	transformations = scene_geometry/transformations;
 
 [Include:extension] path = modules/pt_extension.rg;
-	rt_rays   = rt_rays/desc;
-	rt_hits   = rt_rays/desc;
-	sd_rays   = sd_rays/desc;
-	sd_hits   = sd_rays/desc;
-	materials = pbr_materials/materials;
+	radiance       = radiance;
+	rt_rays        = rt_rays/desc;
+	rt_hits        = rt_hits/desc;
+	sd_rays        = sd_rays/desc;
+	sd_hits        = sd_hits/desc;
+	materials      = pbr_materials/materials;
+	pt_common      = pt_common;
+	scene_geometry = scene_geometry;
+	pt_common      = pt_common;
+	accel          = accel;
+	area_lights    = area_lights;
 
 #[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;
-#	input_radiance = path_accumulator;
+#	input_radiance = radiance;
 #	output         = imgui/output;
 #	common_state   = scene_geometry/common_state;
 #	gbuffer        = rt_hits;
@@ -108,10 +113,9 @@
 	transfer_source              = true;
 
 [Include:accumulation] path = modules/accumulation.rg;
-
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = path_accumulator:compute
+		storageimages = radiance:compute
 		                total_accumulator:compute;
 
 [Include:tonemapping] path = modules/tonemapping.rg;
