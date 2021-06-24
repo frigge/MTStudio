@@ -13,6 +13,7 @@
 
 [Scene]
 	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	#geometry = ../resources/bistro/vespa.fbx;
 	recenter = true;
 
 [Sky]
