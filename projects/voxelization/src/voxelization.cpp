@@ -8,7 +8,7 @@ namespace
 {
 struct
 {
-	int n_voxels{6};
+	int n_voxels{4};
 } settings;
 }  // namespace
 

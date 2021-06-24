@@ -23,14 +23,8 @@ void main()
 	ivec2 size = textureSize(positions, 0).xy;
 	vec2 pixel_size = grid_size / vec2(size);
 
-	ivec2 coord = ivec2(gl_InstanceIndex % size.x, gl_InstanceIndex / size.x);
-	// vec3 pos = texelFetch(positions, coord, 0).xyz;
-	vec3 pos = inPosition;
-
-	vec2 xy = grid_size * vec2(coord) / vec2(size);
-	pos.xy  = vec2(coord) + inPosition.xy * pixel_size;
-
-	// gl_Position = vp.proj * vp.view * vec4(coord.x, coord.y, pos.z, 1);
-
-	gl_Position = vp.proj * vp.view * vec4(inPosition + vec3(gl_InstanceIndex, 0, 0), 1);
+	int voxels = int(pow(4.f, float(settings.n_voxels)));
+	int width = int(sqrt(voxels));
+	ivec2 cell_idx = ivec2(gl_InstanceIndex % width, gl_InstanceIndex / width);
+	gl_Position = vp.proj * vp.view * vec4(inPosition + vec3(cell_idx, 0), 1);
 }
