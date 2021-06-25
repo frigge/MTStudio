@@ -14,9 +14,9 @@
     hostvisible = true;
 
 [DescriptorSet:desc]
-    storageimages  = $output_image:compute
-                     $gbuffer/depth:compute;
-    ubos           = settings:compute;
+    storageimages = $output_image:compute;
+	textures      = $gbuffer/depth:compute;
+    ubos          = settings:compute;
 
 [Pipeline:pipe]
 	type           = compute;

@@ -40,9 +40,19 @@
 
 	[Shader:shadow/vert] path = shaders/forward_jittered.vert.spv;
 
+[Image:ssao_image]
+	format                       = r32;
+	inherit_swapchain_resolution = true;
+
+[Include:ssao] path = modules/ssao.rg;
+    output_image    = ssao_image;
+    gbuffer         = gbuffer;
+    dependency      = gbuffer/gbuffer;
+    geometry        = scene_geometry;
+
 [Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred_shadows.comp.spv;
-	dependency = shadow/rp gbuffer/gbuffer;
+	dependency = shadow/rp ssao/rp gbuffer/gbuffer;
 
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
@@ -54,20 +64,11 @@
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
-		textures       = sky:compute;
-
-[Image:ssao_image]
-	format                       = r32;
-	inherit_swapchain_resolution = true;
-
-[Include:ssao] path = modules/ssao.rg;
-    output_image    = ssao_image;
-    gbuffer         = gbuffer;
-    dependency      = deferred_compute/rp gbuffer/gbuffer;
-    geometry        = scene_geometry;
+		textures       = sky:compute
+		                 ssao_image:compute;
 
 [Include:accumulation] path = modules/xma.rg;
-	dependency = ssao/rp;
+	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;

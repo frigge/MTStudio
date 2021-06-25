@@ -131,7 +131,7 @@ mat3 localCoords(vec3 n, vec3 eye)
 
 vec3 polarToTangent(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
 {
-	return vec3(sinTheta * cosPhi, cosTheta, sinTheta * sinPhi);
+	return vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
 }
 
 mat3 get_tangent_space(vec3 tangent, vec3 n)

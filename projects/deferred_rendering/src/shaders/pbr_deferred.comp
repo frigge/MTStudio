@@ -23,6 +23,11 @@ layout (set = 3, binding = 1) buffer Lights {
 
 layout(set = 3, binding = 2) uniform sampler2D sky;
 
+#define AO
+#ifdef AO
+layout(set = 3, binding = 3) uniform sampler2D ssao_image;
+#endif
+
 #ifdef SHADOWS
 layout(set = 4, binding = 0) uniform sampler2DShadow shadowmap;
 
@@ -131,8 +136,11 @@ void main()
 	    dielectric_fres * specular_env;
 	vec3 electric_fres    = fresnel(normal, -eye, mat.albedo.rgb);
 	vec3 electric_shading = electric_fres * specular_env;
-	shading += mix(dielectric_shading, electric_shading, mat.metalness) * 0.8f;
+	float ao = texture(ssao_image, uv).r;
+	shading +=
+	    mix(dielectric_shading, electric_shading, mat.metalness) * 1.0f * ao;
+	// shading = vec3(ao * diffuse_env);
 
-	imageStore(outdiffuse, coord, vec4(shading, 1));
+	    imageStore(outdiffuse, coord, vec4(shading, 1));
 	// imageStore(outdiffuse, coord, vec4(vec3(mat.roughness), 1));
 }

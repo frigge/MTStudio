@@ -24,8 +24,9 @@ layout (location = 4) flat in int inDrawID;
 void main() {
 	TextureIdx txIdx = textureIdx[inDrawID];
 	vec4 albedo = texture(textures[txIdx.albedo], inUV);
-	if (albedo.a < randFloat(commonState.s))
-	{
+	if (albedo.a <
+	    randFloat(wang_hash(commonState.s) + wang_hash(uint(gl_FragCoord.x)) +
+	              wang_hash(uint(gl_FragCoord.y)))) {
 		discard;
 	}
 
