@@ -9,11 +9,11 @@ layout (binding = 0) uniform UniformBufferObject {
 	mat4 proj;
 } vp;
 
-layout (binding = 1) uniform sampler2D positions;
-
-layout (binding = 2) uniform Settings {
+layout (binding = 1) uniform Settings {
 	int n_voxels;
 } settings;
+
+layout (binding = 2) uniform sampler2D positions;
 
 void main()
 {

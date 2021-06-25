@@ -123,9 +123,10 @@ void update(App &               app,
 
 			if (changed) {
 				auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
-				auto &rpNode = graph.getRenderPassNode("voxelize/raster");
+				auto &rpNode = graph.getRenderPassNode("forward/rp");
 				auto &pass = renderer.passes[rpNode.idx];
 				voxelFrontAssetNode.objectCount = voxels;
+				renderer.ctx.dev.waitIdle();
 				for (auto &cmdBuffer : pass.commandBuffers) {
 					cmdBuffer.initialized = false;
 				}
