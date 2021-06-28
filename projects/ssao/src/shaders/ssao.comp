@@ -6,6 +6,7 @@ layout (local_size_x = 64) in;
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
 #include "modules/common_inputs.glsl"
+#include "modules/sampling.glsl"
 
 #define GBUFFER_BINDING_SET 1
 #include "modules/gbuffer.glsl"
@@ -29,27 +30,19 @@ float compute_ao(ivec2 coord, vec3 position, mat4 viewproj, mat3 tangentCo, floa
 	uint seed = wang_hash(commonState.s + wang_hash(coord.x + wang_hash(coord.y)));
 	for(int i = 0; i < ssao.numSamples; i++) {
 		seed = wang_hash(seed);
-		//get 2 random vectors for hemisphere
+
 		vec2 xi = randFloat2(uvec2(seed + 1, seed + wang_hash(i)));
-		float ra = sqrt(xi.y);
-		//sample from hemisphere
-		float phi = PI * 2 * xi.x;
-		vec3 hemisphereTS = vec3(ra * cos(phi), ra * sin(phi), sqrt(1.0 - xi.y));
-		//rotate to tangentspace
+		vec3 hemisphereTS = cosineHemisphere(xi);
 		vec3 hemisphere = position.xyz + tangentCo * hemisphereTS * size;
-		//project to screenspace
 		vec4 hemisphereSS = viewproj * vec4(hemisphere, 1);
 		hemisphereSS /= hemisphereSS.w;
 		hemisphereSS.xy += 1;
 		hemisphereSS.xy *= 0.5;
-		// hemisphereSS.xy = min(vec2(1.f), max(vec2(0.f), hemisphereSS.xy));
-		//linearize
 		hemisphereSS.z = linearize_depth(hemisphereSS.z, .1, 100.);
 		float depth =
 		    linearize_depth(texture(depth_image, hemisphereSS.xy).r, .1, 100.);
-		//check if occluded
+
 		if(hemisphereSS.z > depth) {
-			//add occlusion dependent on distance from sphere
 			occlusion += smoothstep(0.0, 1.0, size / (hemisphereSS.z - depth));
 		}
 	}

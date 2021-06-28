@@ -40,12 +40,7 @@
 
 	[Shader:shadow/vert] path = shaders/forward_jittered.vert.spv;
 
-[Image:ssao_image]
-	format                       = r32;
-	inherit_swapchain_resolution = true;
-
 [Include:ssao] path = modules/ssao.rg;
-    output_image    = ssao_image;
     gbuffer         = gbuffer;
     dependency      = gbuffer/gbuffer;
     geometry        = scene_geometry;
@@ -65,7 +60,7 @@
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 		textures       = sky:compute
-		                 ssao_image:compute;
+		                 ssao/img:compute;
 
 [Include:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;

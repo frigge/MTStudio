@@ -6,16 +6,15 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform sampler2D aperture;
 layout (binding = 1, rg32f) uniform image2D cx_out;
 
-#include "modules/shading.glsl"
 #include "modules/wave_optics.glsl"
 
-layout (binding = 2) buffer Lights {
-	PointLight lights[];
-};
+// layout (binding = 2) buffer Lights {
+// 	PointLight lights[];
+// };
 
-layout (binding = 3) buffer Spectral {
-	SpectralLight spectral_lights[];
-};
+// layout (binding = 3) buffer Spectral {
+// 	SpectralLight spectral_lights[];
+// };
 
 void main()
 {

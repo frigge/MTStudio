@@ -24,24 +24,24 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
-[Image:sky]
-	format               = rgba32;
-	levels               = all;
-	transfer_destination = true;
-	transfer_source      = true;
-
-[DescriptorSet:output_sky]
-	textures = sky:allgraphics;
-
 [Include:shadow] path = modules/shadow_pass.rg;
 	scene_geometry = scene_geometry;
 	size           = 1024;
 
 	[Shader:shadow/vert] path = shaders/forward_jittered.vert.spv;
 
+[Include:sky] path = modules/sky.rg;
+	dependency     = gbuffer/gbuffer;
+	scene_geometry = scene_geometry;
+	materials      = pbr_materials;
+	gbuffer        = gbuffer/gbuffer;
+
+	[Shader:sky/sky/shader]
+		path = shaders/sky.comp.spv;
+
 [Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred_shadows.comp.spv;
-	dependency = shadow/rp gbuffer/gbuffer;
+	dependency = shadow/rp gbuffer/gbuffer sky/sky/rp;
 
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
@@ -53,10 +53,17 @@
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
-		textures       = sky:compute;
+
+[Include:add_sky] path = modules/compute.rg;
+	shaderpath = shaders/add.comp.spv;
+	dependency = deferred_compute/rp;
+
+	[DescriptorSet:add_sky/compute/desc]
+		ubos          = scene_geometry/common_state:compute;
+		storageimages = sky/sky_out:compute raw_image:compute;
 
 [Include:accumulation] path = modules/xma.rg;
-	dependency = deferred_compute/rp;
+	dependency = add_sky/compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;

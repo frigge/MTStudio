@@ -5,17 +5,15 @@
 
 [Include:pbr_materials] path = modules/materials.rg;
 
-[Image:sky]
-	format               = rgba32;
-	transfer_destination = true;
-	transfer_source      = true;
-	levels               = all;
-
-[DescriptorSet:output_sky] textures = sky:allgraphics;
-
 [Include:shadow] path = modules/shadow_pass.rg;
 	scene_geometry = scene_geometry;
 	size           = 1024;
+
+[Image:sky]
+	format = rgba32;
+	levels = all;
+
+[DescriptorSet:output_sky] textures = sky:allgraphics;
 
 [Include:forward] path = modules/forward_rendering.rg;
 	scene_geometry = scene_geometry;

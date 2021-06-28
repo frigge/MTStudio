@@ -25,8 +25,6 @@ layout(binding = 9, rgba32f) uniform image2D accumbuffer;
 
 #define MATERIAL_INPUTS_BINDING_OFFSET 10 
 #include "modules/material_inputs.glsl"
-#include "modules/materials.glsl"
-
 #include "modules/shading.glsl"
 
 struct WaveOpticMaterial
@@ -141,7 +139,7 @@ void main()
 	// Light pointLight = standard_light(lights[0], pos.xyz);
 	light.dir.xyz = (normalMat * vec4(light.dir.xyz, 0)).xyz;
 
-	Material mat = get_material(materialIdx);
+	PBRMaterial mat = get_pbr_material(uv, materialIdx);
 	vec3 color = mat.albedo.rgb;
 
 	vec3 eye = vec3(0, 0, -1);

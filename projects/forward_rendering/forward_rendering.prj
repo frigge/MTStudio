@@ -16,3 +16,4 @@
 
 [Sky]
 	path = ../resources/bistro/Bistro_Exterior.hdr;
+	skyimagenode = sky;

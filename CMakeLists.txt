@@ -96,9 +96,7 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/sobel.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/intersect_occlusion_rays.rgen
   ${CMAKE_SOURCE_DIR}/src/shaders/occlusion_ray_directions.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/tonemapping.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/accumulation.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/xma.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp

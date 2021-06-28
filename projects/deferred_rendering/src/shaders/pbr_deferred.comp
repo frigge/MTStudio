@@ -8,8 +8,6 @@ layout (local_size_x = 64) in;
 
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
-#include "modules/materials.glsl"
-
 #include "modules/shading.glsl"
 
 #define GBUFFER_BINDING_SET 2
@@ -20,13 +18,6 @@ layout(set = 3, binding = 0, rgba32f) uniform image2D   outdiffuse;
 layout (set = 3, binding = 1) buffer Lights {
 	PointLight lights[];
 };
-
-layout(set = 3, binding = 2) uniform sampler2D sky;
-
-#define AO
-#ifdef AO
-layout(set = 3, binding = 3) uniform sampler2D ssao_image;
-#endif
 
 #ifdef SHADOWS
 layout(set = 4, binding = 0) uniform sampler2DShadow shadowmap;
@@ -42,14 +33,6 @@ layout(set = 4, binding = 1) uniform ShadowVP {
 };
 #endif
 
-vec3 lookup_envmap(vec3 dir, float roughness)
-{
-	vec2 skyUV;
-	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
-	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
-	return pow(textureLod(sky, skyUV, roughness * 12.f).rgb, vec3(2.2));
-}
-
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -58,6 +41,7 @@ void main()
 
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2  uv    = vec2(coord) / vec2(textureSize(normalTx, 0).xy);
+
 	if (uv.x > 1.f || uv.y > 1.f) {
 		imageStore(outdiffuse, coord, vec4(0));
 		return;
@@ -87,8 +71,6 @@ void main()
 	normal = (normalMat * vec4(normal, 0)).xyz;
 
 	PBRMaterial mat = get_pbr_material(txUV, materialIdx, lod_bias);
-	vec3 diffuse_env = lookup_envmap(reflect(world_eye, world_normal), 1);
-	vec3 specular_env = lookup_envmap(reflect(world_eye, world_normal), mat.roughness);
 
 	vec3 shading = vec3(0);
 	for (int i = 0; i < commonState.numLights; ++i) {
@@ -125,22 +107,5 @@ void main()
 		shading += contribution;
 	}
 
-	if (pos.a < 0.5) {
-		Ray ray = createCameraRay(vec2(coord) + 0.5f, size, inverse(vp.view), inverse(vp.proj));
-		shading = lookup_envmap(ray.dir, 0);
-	}
-
-	vec3 dielectric_fres    = fresnel(normal, -eye, vec3(mat.specular));
-	vec3 dielectric_shading =
-	    (1.f - dielectric_fres) * mat.albedo.rgb * diffuse_env +
-	    dielectric_fres * specular_env;
-	vec3 electric_fres    = fresnel(normal, -eye, mat.albedo.rgb);
-	vec3 electric_shading = electric_fres * specular_env;
-	float ao = texture(ssao_image, uv).r;
-	shading +=
-	    mix(dielectric_shading, electric_shading, mat.metalness) * 1.0f * ao;
-	// shading = vec3(ao * diffuse_env);
-
 	    imageStore(outdiffuse, coord, vec4(shading, 1));
-	// imageStore(outdiffuse, coord, vec4(vec3(mat.roughness), 1));
 }
