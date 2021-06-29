@@ -10,7 +10,7 @@ layout (binding = 2, rgba32f) uniform image2D img_sum;
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(new_value).xy;
+	ivec2 size = textureSize(img_a, 0).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = vec2(coord) / vec2(size);
 
