@@ -13,6 +13,8 @@
 
 [DescriptorSet:desc]
 
+# TODO use the hits rendergraph module
+
 [DescriptorSet:gbuffer]
 	textures = position:all
 	           normal:all
