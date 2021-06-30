@@ -6,9 +6,7 @@
 				  deferred_rendering
 				  light_ui
 				  gui
-				  shadowmaps
 				  shader_watcher
-				  ssao
 				  pipelines;
 
 [Scene]
