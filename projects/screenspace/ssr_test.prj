@@ -5,6 +5,7 @@
 				  materials
 				  deferred_rendering
 				  light_ui
+				  ssr
 				  gui
 				  shader_watcher
 				  pipelines;

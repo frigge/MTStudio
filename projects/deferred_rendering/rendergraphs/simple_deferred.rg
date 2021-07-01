@@ -54,20 +54,24 @@
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 
+[Image:radiance]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
 [Include:add_sky] path = modules/compute.rg;
 	shaderpath = shaders/add.comp.spv;
 	dependency = deferred_compute/rp;
 
-	[DescriptorSet:add_sky/compute/desc]
-		ubos          = scene_geometry/common_state:compute;
-		storageimages = sky/sky_out:compute raw_image:compute;
+	[DescriptorSet:add_sky/desc]
+		textures      = sky/sky_out:compute raw_image:compute;
+		storageimages = radiance:compute;
 
 [Include:accumulation] path = modules/xma.rg;
-	dependency = add_sky/compute/rp;
+	dependency = add_sky/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = raw_image:compute accumulation:compute;
+		storageimages = radiance:compute accumulation:compute;
 
 [Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;

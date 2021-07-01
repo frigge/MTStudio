@@ -30,7 +30,7 @@
     geometry        = scene_geometry;
 
 [Include:sky] path = modules/sky.rg;
-	dependency     = ssao/rp gbuffer/gbuffer;
+	dependency     = ssao/comp/rp gbuffer/gbuffer;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
 	gbuffer        = gbuffer/gbuffer;

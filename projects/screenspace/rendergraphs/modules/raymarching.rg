@@ -5,6 +5,7 @@
 #   dependency
 
 [Include:raymarcher] path = compute.rg;
+	shaderpath = shaders/ssr.comp.spv;
 	dependency = $dependency;
 
 [Pipeline:raymarcher/pipe]

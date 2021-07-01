@@ -8,6 +8,7 @@ namespace
 {
 struct
 {
+	int32_t numSamples{1};
 } settings;
 }  // namespace
 
@@ -24,12 +25,6 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-typedef struct SSAOSettings
-{
-	float   ssaoSize;
-	int32_t numSamples;
-} SSAOSettings;
-
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
@@ -37,15 +32,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto & ssaoSettingsNode = graph.getBufferNode("ssao/settings");
-	ssaoSettingsNode.size = sizeof(SSAOSettings);
-	ssaoSettingsNode.create(&graph, &renderer);
-	{
-		BufferMapper mapper(ssaoSettingsNode.buffers[0]);
-		auto *       ssaoSettings = static_cast<SSAOSettings *>(mapper.data);
-		ssaoSettings->numSamples  = 8;
-		ssaoSettings->ssaoSize    = 0.1;
-	}
+	auto & settings = graph.getBufferNode("ssr/settings");
+	settings.size = sizeof(settings);
 }
 
 void update(App &               app,
@@ -55,13 +43,14 @@ void update(App &               app,
             float               delta)
 {
 	ImGui::Begin("Properties");
-	if (ImGui::CollapsingHeader("SSAO")) {
-		BufferMapper mapper(graph.getBufferNode("ssao/settings").buffers[0]);
-		auto *       ssaoSettings = static_cast<SSAOSettings *>(mapper.data);
-		app.reset |=
-		    ImGui::SliderFloat("SSAO Size", &ssaoSettings->ssaoSize, 0, 4);
-		app.reset |=
-		    ImGui::SliderInt("SSAO Samples", &ssaoSettings->numSamples, 4, 64);
+	if (ImGui::CollapsingHeader("Screenspace Raymarching")) {
+		ImGui::PushID("SSR_Samples");
+		if (ImGui::SliderInt("Samples", &settings.numSamples, 4, 64)) {
+			BufferMapper mapper(
+			    graph.getBufferNode("ssr/settings").buffers[0]);
+			memcpy(mapper.data, &settings, sizeof(settings));
+		}
+		ImGui::PopID();
 	}
 	ImGui::End();
 }

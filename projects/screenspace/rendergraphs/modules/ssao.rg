@@ -3,6 +3,9 @@
 # $geometry         - location of the scene_geometry module.
 # $dependency       - RP dependencies.
 
+[Buffer:settings]
+    hostvisible = true;
+
 [Image:img]
 	format                       = r32;
 	inherit_swapchain_resolution = true;
@@ -10,24 +13,16 @@
 [DescriptorSet:output]
     textures = img:allgraphics;
 
-[Shader:shader]
-	path = shaders/ssao.comp.spv;
+[Include:comp] path = modules/compute.rg;
+	shaderpath = shaders/ssao.comp.spv;
+	dependency = $dependency;
 
-[Buffer:settings]
-    hostvisible = true;
+	[DescriptorSet:comp/desc]
+		storageimages = img:compute;
+		textures      = $gbuffer/depth:compute;
+		ubos          = settings:compute;
 
-[DescriptorSet:desc]
-    storageimages = img:compute;
-	textures      = $gbuffer/depth:compute;
-    ubos          = settings:compute;
-
-[Pipeline:pipe]
-	type           = compute;
-	descriptorsets = $geometry/common_state
-                     $gbuffer/gbuffer
-                     desc;
-	shaders        = shader:compute:main;
-
-[RenderPass:rp]
-	pipelines    = pipe;
-	dependencies = $dependency;
+	[Pipeline:comp/pipe]
+		descriptorsets = $geometry/common_state
+		                $gbuffer/gbuffer
+		                comp/desc;

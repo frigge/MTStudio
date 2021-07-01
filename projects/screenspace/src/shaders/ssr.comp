@@ -12,14 +12,13 @@ layout (local_size_x = 64) in;
 #include "modules/gbuffer.glsl"
 
 layout(set = 2, binding = 0) uniform Settings {
-	float size;
 	int numSamples;
 } settings;
 
 layout(set = 2, binding = 1) uniform sampler2D depth_image;
 layout(set = 2, binding = 2) uniform sampler2D color_image;
 
-layout(set = 2, binding = 3, r32f) uniform image2D output_image;
+layout(set = 2, binding = 3, rgba32f) uniform image2D output_image;
 
 float linearize_depth(float depth, float near, float far)
 {
@@ -45,7 +44,8 @@ vec3 compute_ssr(
 
 	vec3 eye = normalize(pos.xyz - inverse(vp.view)[3].xyz);
 	vec3 from = projectP(pos, viewproj, vec2(size));
-	for(int i = 0; i < settings.numSamples; i++) {
+	// for(int i = 0; i < settings.numSamples; i++) {
+	int i = 0; {
 		seed = wang_hash(seed);
 		vec2 xi = randFloat2(uvec2(seed + 1, seed + wang_hash(i)));
 
@@ -67,7 +67,7 @@ vec3 compute_ssr(
 		vec3 start = from.xyz;
 
 		// step until out of image bounds
-		for (int i = 0;; i++) {
+		for (int i = 0; i < 100; i++) {
 			start += delta;
 			// stop if out of image bounds
 			if (start.x < 0 || start.y < 0 || start.x >= size.x ||
@@ -80,14 +80,17 @@ vec3 compute_ssr(
 			    linearize_depth(texture(depth_image, current_uv).r, 0.1f, 100.f);
 
 			// found hit point
+			float tolerance = .01;
 			if (current_depth < start.z) {
-				// set color to refleted uv
-				hit_color += texture(color_image, current_uv).rgb;
+				if (abs(current_depth - start.z) < tolerance) {
+					// set color to refleted uv
+					hit_color += texture(color_image, current_uv).rgb;
+				}
 				break;
 			}
 		}
 	}
-	return hit_color / settings.numSamples;
+	return hit_color / 1;
 }
 
 void main()
@@ -116,4 +119,5 @@ void main()
 
 	vec3 color = compute_ssr(seed, position, normal, viewproj, tangentCo, size);
 	imageStore(output_image, coord, vec4(color, 1));
+	// imageStore(output_image, coord, vec4(1, 0, 0, 1));
 }

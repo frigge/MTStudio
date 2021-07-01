@@ -6,8 +6,10 @@
 
 namespace
 {
-struct
+struct 
 {
+	float   size{0.1};
+	int32_t numSamples{1};
 } settings;
 }  // namespace
 
@@ -24,12 +26,6 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-typedef struct SSAOSettings
-{
-	float   ssaoSize;
-	int32_t numSamples;
-} SSAOSettings;
-
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
@@ -37,15 +33,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto & ssaoSettingsNode = graph.getBufferNode("ssao/settings");
-	ssaoSettingsNode.size = sizeof(SSAOSettings);
-	ssaoSettingsNode.create(&graph, &renderer);
-	{
-		BufferMapper mapper(ssaoSettingsNode.buffers[0]);
-		auto *       ssaoSettings = static_cast<SSAOSettings *>(mapper.data);
-		ssaoSettings->numSamples  = 8;
-		ssaoSettings->ssaoSize    = 0.1;
-	}
+	auto & settingsNode = graph.getBufferNode("ssao/settings");
+	settingsNode.size = sizeof(settings);
 }
 
 void update(App &               app,
@@ -56,12 +45,18 @@ void update(App &               app,
 {
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("SSAO")) {
-		BufferMapper mapper(graph.getBufferNode("ssao/settings").buffers[0]);
-		auto *       ssaoSettings = static_cast<SSAOSettings *>(mapper.data);
-		app.reset |=
-		    ImGui::SliderFloat("SSAO Size", &ssaoSettings->ssaoSize, 0, 4);
-		app.reset |=
-		    ImGui::SliderInt("SSAO Samples", &ssaoSettings->numSamples, 4, 64);
+		bool changed = false;
+		changed |=
+		    ImGui::SliderFloat("SSAO Size", &settings.size, 0, 4);
+		changed |=
+		    ImGui::SliderInt("SSAO Samples", &settings.numSamples, 4, 64);
+
+		if (changed) {
+			app.reset = true;
+			BufferMapper mapper(
+			    graph.getBufferNode("ssao/settings").buffers[0]);
+			memcpy(mapper.data, &settings, sizeof(settings));
+		}
 	}
 	ImGui::End();
 }

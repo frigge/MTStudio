@@ -16,14 +16,6 @@
 [Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
-[Image:raw_image]
-	format                       = rgba32;
-	inherit_swapchain_resolution = true;
-
-
-[Image:accumulation]
-	format                       = rgba32;
-	inherit_swapchain_resolution = true;
 
 [Include:sky] path = modules/sky.rg;
 	dependency     = gbuffer/gbuffer;
@@ -34,12 +26,35 @@
 	[Shader:sky/sky/shader]
 		path = shaders/sky.comp.spv;
 
+[Include:ssr] path = modules/ssr.rg;
+    gbuffer         = gbuffer;
+    dependency      = sky/sky/rp;
+    geometry        = scene_geometry;
+	color           = sky/sky_out;
+
+[Image:radiance]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
+[Include:add_ssr] path = modules/compute.rg;
+	shaderpath = shaders/add.comp.spv;
+	dependency = ssr/comp/rp;
+
+	[DescriptorSet:add_ssr/desc]
+		textures = ssr/img:compute sky/sky_out:compute;
+		storageimages = radiance:compute;
+
+########################################### output
+[Image:accumulation]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
 [Include:accumulation] path = modules/xma.rg;
-	dependency = sky/sky/rp;
+	dependency = add_ssr/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = sky/sky_out:compute accumulation:compute;
+		storageimages = radiance:compute accumulation:compute;
 
 [Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;

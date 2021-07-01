@@ -1,5 +1,4 @@
 [Shader:vert] path = shaders/forward.vert.spv;
-[Shader:frag] path = shaders/constant.frag.spv;
 
 [Buffer:vp]
 	hostvisible         = true;
