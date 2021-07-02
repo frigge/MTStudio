@@ -4,7 +4,7 @@
 layout (local_size_x = 64) in;
 
 layout (binding = 0) uniform sampler2D positions;
-layout (binding = 1, rgba32f) uniform image2D position_pyramid[10];
+layout (binding = 1, r32f) uniform image2D position_pyramid[10];
 
 layout (push_constant) uniform Invocation {int invocation; };
 
@@ -20,11 +20,11 @@ void main()
 		imageStore(position_pyramid[0], coord, vec4(texelFetch(positions, coord, 0).z));
 	} else {
 		vec4 pos = vec4(
-		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 0)).z,
-		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(1, 0)).z,
-		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 1)).z,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 0)).x,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(1, 0)).x,
+		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(0, 1)).x,
 		    imageLoad(position_pyramid[invocation - 1], pcoord + ivec2(1, 1))
-		        .z);
+		        .x);
 
 		imageStore(position_pyramid[invocation],
 		           coord,

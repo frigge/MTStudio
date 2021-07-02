@@ -18,7 +18,7 @@
 
 [Image:position_pyramid]
 	size   = 1024 1024;
-	format = rgba32;
+	format = r32;
 	levels = all;
 
 [DescriptorSet:output_position]
