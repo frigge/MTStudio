@@ -14,13 +14,13 @@
 	format = rg32;
 	inherit_swapchain_resolution = true;
 
-[Image:objectidx]
-	format = r16u;
-	inherit_swapchain_resolution = true;
-
 [Image:depth]
 	inherit_swapchain_resolution = true;
 	format = r32;
+
+[Image:objectidx]
+	format = r16u;
+	inherit_swapchain_resolution = true;
 
 [DescriptorSet:desc_rw]
 	storageimages = position:all

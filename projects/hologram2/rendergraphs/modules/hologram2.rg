@@ -1,7 +1,9 @@
-[Include:rays]    path = modules/rt_rays.rg;
+[Include:rays] path = modules/rt_rays.rg;
+[Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
 	rays  = rays;
+	hits  = hits;
 
 	[Pipeline:gbuffer/pipeline]
 		descriptorsets = $scene_geometry/common_state
@@ -11,8 +13,8 @@
 		storagebuffers = gbuffer/viewports:allgraphics
 		                 scene_geometry/transformations:allgraphics;
 
-	[Image:gbuffer/normal]    format = rgba32;
-	[Image:gbuffer/position]  format = rgba32;
+	[Image:hits/normal]   format = rgba32;
+	[Image:hits/position] format = rgba32;
 
 [Include:cdf_images] path = modules/cdf_images.rg;
 	[Image:cdf_images/pdf]
@@ -23,7 +25,7 @@
 	dependency = gbuffer/gbuffer;
 
 	[DescriptorSet:compute_pdf/desc]
-		storageimages = gbuffer/normal:compute
+		storageimages = hits/normal:compute
 		                cdf_images/pdf:compute;
 
 [Include:cdf_computation] path = modules/compute_cdf.rg;
@@ -43,7 +45,7 @@
 	dependency = cdf_computation/cdf_v/rp;
 
 	[Pipeline:speckle/pipe]
-		descriptorsets = speckle/desc gbuffer/gbuffer cdf_images/cdf_images;
+		descriptorsets = speckle/desc hits/hits_read_only cdf_images/cdf_images;
 
 	[DescriptorSet:speckle/desc]
 		ubos           = $scene_geometry/vp:compute #0

@@ -9,9 +9,11 @@
 
 [Include:rays] path = modules/rt_rays.rg;
 
+[Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
     asset = scene_geometry/scene;
 	rays  = rays;
+	hits  = hits;
 
     [Pipeline:gbuffer/pipeline]
         descriptorsets = scene_geometry/common_state gbuffer/desc;
@@ -30,7 +32,7 @@
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
-		                 gbuffer/gbuffer
+		                 hits/desc_read_only
 						 deferred_compute/desc;
 
 	[DescriptorSet:deferred_compute/desc]
@@ -55,14 +57,15 @@
 		textures      = accumulation:compute;
 		storageimages = imgui/output:compute;
 
+#TODO give the whole gbuffer to the overlay module maybe ?
 [Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		textures      = hits/position:compute hits/normal:compute;
+		storageimages = imgui/output:compute hits/objectidx:compute;
 
 
 ######## Imgui output

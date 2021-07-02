@@ -9,8 +9,10 @@
 
 [Include:pbr_materials] path = modules/materials.rg;
 
+[Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	hits  = hits;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 
@@ -27,7 +29,7 @@
 	inherit_swapchain_resolution = true;
 
 [Include:ssao] path = modules/ssao.rg;
-    gbuffer         = gbuffer;
+    gbuffer         = hits/hits_read_only;
     dependency      = gbuffer/gbuffer;
     geometry        = scene_geometry;
 

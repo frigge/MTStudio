@@ -1,8 +1,9 @@
 # Parameters:
-# color      - color image to take reflection from.
-# gbuffer    - location of the depth image.
-# geometry   - location of the scene_geometry module.
-# dependency - RP dependencies.
+# rays
+# hits
+# gbuffer
+# geometry
+# dependency
 
 [Buffer:settings]
     hostvisible = true;
@@ -11,20 +12,15 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
-[DescriptorSet:output]
-    textures = img:allgraphics;
-
 [Include:comp] path = modules/compute.rg;
 	shaderpath  = shaders/ssr.comp.spv;
 	dependency = $dependency;
 
-	[DescriptorSet:comp/desc]
-		ubos          = settings:compute;
-		textures      = $gbuffer/depth:compute
-		                $color:compute;
-		storageimages = img:compute;
+[DescriptorSet:compu/desc]
+	storageimages = $hits:compute;
 
 	[Pipeline:comp/pipe]
 		descriptorsets = $geometry/common_state
 		                 $gbuffer/gbuffer
+						 $rays
 		                 comp/desc;

@@ -1,5 +1,6 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 
+[Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 
@@ -21,12 +22,18 @@
 	dependency     = gbuffer/gbuffer;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
-	gbuffer        = gbuffer/gbuffer;
+	gbuffer        = hits/hits_read_only;
 
 	[Shader:sky/sky/shader]
 		path = shaders/sky.comp.spv;
 
-[Include:ssr] path = modules/ssr.rg;
+[Image:anyhit] format = rgba32;
+	inherit_swapchain_resolution = true;
+
+[Include:reflection_rays] path = modules/compute.rg;
+	[DescriptorSet:reflection_rays/desc]
+
+[Include:raymarching] path = modules/ssr.rg;
     gbuffer         = gbuffer;
     dependency      = sky/sky/rp;
     geometry        = scene_geometry;
@@ -69,8 +76,8 @@
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		textures      = hits/position:compute hits/normal:compute;
+		storageimages = imgui/output:compute hits/objectidx:compute;
 
 [Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = overlay/rp;

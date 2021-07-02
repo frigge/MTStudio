@@ -4,6 +4,7 @@ add_module(ssao
 )
 
 add_module(ssr
- ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ssr.comp
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ssr.comp OUTPUT ssr_anyhit DEFINES ANYHIT"
+ "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ssr.comp OUTPUT ssr_closesthit"
  src/ssr.cpp
 )
