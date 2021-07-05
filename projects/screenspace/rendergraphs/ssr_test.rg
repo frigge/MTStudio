@@ -3,6 +3,7 @@
 [Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	hits  = hits;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 
@@ -22,22 +23,44 @@
 	dependency     = gbuffer/gbuffer;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
-	gbuffer        = hits/hits_read_only;
+	gbuffer        = hits/desc_read_only;
 
 	[Shader:sky/sky/shader]
 		path = shaders/sky.comp.spv;
 
-[Image:anyhit] format = rgba32;
-	inherit_swapchain_resolution = true;
-
+[Include:rays] path = modules/rt_rays.rg;
 [Include:reflection_rays] path = modules/compute.rg;
-	[DescriptorSet:reflection_rays/desc]
+	shaderpath = shaders/reflection_rays.comp.spv;
+	dependency = sky/sky/rp;
 
-[Include:raymarching] path = modules/ssr.rg;
-    gbuffer         = gbuffer;
-    dependency      = sky/sky/rp;
+	[Pipeline:reflection_rays/pipe]
+		descriptorsets = scene_geometry/common_state
+		                 hits/desc_read_only
+						 rays/desc;
+		
+[Include:reflection_hits] path = modules/hits.rg;
+
+[Include:raymarching] path = modules/raymarching_closesthit.rg;
+    gbuffer         = hits/desc_read_only;
+    dependency      = reflection_rays/rp;
     geometry        = scene_geometry;
 	color           = sky/sky_out;
+	hits            = reflection_hits/desc_rw;
+	rays            = rays/desc_read_only;
+
+[Image:reflection]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
+[Include:compute_reflection] path = modules/compute.rg;
+	shaderpath = shaders/compute_reflection.comp.spv;
+
+	[DescriptorSet:compute_reflection/desc]
+		storageimages = reflection:compute;
+
+	[Pipeline:compute_reflection/pipe]
+		descriptorsets = reflection_hits/desc_read_only
+		                 compute_reflection/desc;
 
 [Image:radiance]
 	format                       = rgba32;
@@ -45,10 +68,10 @@
 
 [Include:add_ssr] path = modules/compute.rg;
 	shaderpath = shaders/add.comp.spv;
-	dependency = ssr/comp/rp;
+	dependency = raymarching/comp/rp;
 
 	[DescriptorSet:add_ssr/desc]
-		textures = ssr/img:compute sky/sky_out:compute;
+		textures      = reflection:compute sky/sky_out:compute;
 		storageimages = radiance:compute;
 
 ########################################### output

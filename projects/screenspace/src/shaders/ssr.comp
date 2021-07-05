@@ -102,22 +102,16 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = coord / vec2(size);
 
-	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	HitInfo gbuffer = get_hitinfo(uv, coord);
 
 	mat4 normalMat = transpose(inverse(vp.view));
 	mat4 invView   = inverse(normalMat);
-
-	vec3 normal    = texture(normalTx, uv).xyz;
-	vec3 tangent   = texture(tangentTx, uv).xyz;
-	vec3 bitangent = normalize(cross(tangent, normal));
-	mat3 tangentCo = mat3(bitangent, tangent, normal);
-
-	vec3 position  = texture(positionTx, uv).xyz;
-	vec2 txUV      = texture(uvTx, uv).xy;
+	vec3 bitangent = normalize(cross(gbuffer.tangent, gbuffer.normal));
+	mat3 tangentCo = mat3(bitangent, gbuffer.tangent, gbuffer.normal);
 
 	uint seed = wang_hash(commonState.s + wang_hash(coord.x + wang_hash(coord.y)));
 
-	RETVALUE hit = screenspace_raymarch(seed, position, normal, viewproj, tangentCo, size);
+	RETVALUE hit = screenspace_raymarch(seed, gbuffer.position, gbuffer.normal, viewproj, tangentCo, size);
 	#ifdef ANYHIT
 	imageStore(anyHitTx, coord, vec4(hit));
 	#else

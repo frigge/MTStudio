@@ -16,11 +16,11 @@
 	shaderpath  = shaders/ssr.comp.spv;
 	dependency = $dependency;
 
-[DescriptorSet:compu/desc]
-	storageimages = $hits:compute;
+	[DescriptorSet:comp/desc]
+		storageimages = $hits:compute;
 
 	[Pipeline:comp/pipe]
 		descriptorsets = $geometry/common_state
-		                 $gbuffer/gbuffer
+		                 $gbuffer
 						 $rays
 		                 comp/desc;

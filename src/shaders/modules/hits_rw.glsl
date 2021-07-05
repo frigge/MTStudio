@@ -16,17 +16,9 @@ RT_HITS_TANGENT_BINDING  hitTangentTx;
 RT_HITS_UV_BINDING       hitUvTx;
 RT_HITS_DEPTH_BINDING    hitDepthTx;
 RT_HITS_OBJECTID_BINDING hitObjectIdxTx;
-#endif
-
-struct HitInfo
-{
-	vec3  pos;
-	vec3  normal;
-	vec3  tangent;
-	vec2  uv;
-	float depth;
-	uint  objectId;
-};
-
+#else
 #undef RT_HITS_CUSTOM_NAMES
+#endif
 #undef RT_HITS_BINDING_SET
+
+#include "hitinfo.glsl"

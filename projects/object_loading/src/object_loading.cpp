@@ -1,4 +1,4 @@
-#include "glm_include.h"
+
 #include "scene_config_parser.h"
 
 namespace
@@ -65,8 +65,8 @@ void initTextures(RenderGraph::Graph &     graph,
 	//we will correct a bit later on
 	auto &texturesNode = graph.getImageNode("pbr_materials/textures");
 	texturesNode.array_size = array_size;
-	texturesNode.width      = 2;
-	texturesNode.height     = 2;
+	texturesNode.width      = 4;
+	texturesNode.height     = 4;
 	texturesNode.create(&graph, &renderer, false, true);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
@@ -93,15 +93,16 @@ void initTextures(RenderGraph::Graph &     graph,
 			host_tx.load(txFileName.begin());
 			texturesNode.levels = host_tx.levels();
 			texturesNode.format = (vk::Format)host_tx.format();
-			texturesNode.createArrayElement(&graph,
-			                                &renderer,
-			                                host_tx.width(),
-			                                host_tx.height(),
-			                                1,
-			                                textureOffset,
-			                                vk::ImageAspectFlagBits::eColor,
-			                                true,
-			                                false);
+			texturesNode.createArrayElement(
+			    &graph,
+			    &renderer,
+			    std::max(texturesNode.width, host_tx.width()),
+			    std::max(texturesNode.height, host_tx.height()),
+			    1,
+			    textureOffset,
+			    vk::ImageAspectFlagBits::eColor,
+			    true,
+			    false);
 
 			uint32_t imageIdx = texturesNode.idx[textureOffset];
 			auto &   image    = graph.imageStore[imageIdx];

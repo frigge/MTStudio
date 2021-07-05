@@ -8,8 +8,8 @@
 	shaderpath = shaders/ssr.comp.spv;
 	dependency = $dependency;
 
-[Pipeline:raymarcher/pipe]
-	descriptorsets = raymarcher/desc
-	                 $gbuffer/gbuffer
-					 $rays
-					 $hits;
+	[Pipeline:raymarcher/pipe]
+		descriptorsets = raymarcher/desc
+						$gbuffer
+						$rays
+						$hits;

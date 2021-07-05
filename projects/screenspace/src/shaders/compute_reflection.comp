@@ -1,0 +1,47 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/common_inputs.glsl"
+#include "modules/sampling.glsl"
+
+#define GBUFFER_BINDING_SET 1
+#include "modules/gbuffer.glsl"
+
+#define GBUFFER_BINDING_SET 2
+#define GBUFFER_CUSTOM_NAMES
+#include "modules/gbuffer.glsl"
+
+GBUFFER_POSITION_BINDING positionTx;
+GBUFFER_NORMAL_BINDING   normalTx;
+GBUFFER_TANGENT_BINDING  tangentTx;
+GBUFFER_UV_BINDING       uvTx;
+GBUFFER_DEPTH_BINDING    depthTx;
+GBUFFER_OBJECTID_BINDING objectIdx;
+
+void main()
+{
+	mat4 viewproj = vp.proj * vp.view;
+
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = textureSize(depthTx, 0).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2 uv = coord / vec2(size);
+
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+
+	mat4 normalMat = transpose(inverse(vp.view));
+	mat4 invView   = inverse(normalMat);
+
+	vec3 normal    = texture(normalTx, uv).xyz;
+	vec3 tangent   = texture(tangentTx, uv).xyz;
+	vec3 bitangent = normalize(cross(tangent, normal));
+	mat3 tangentCo = mat3(bitangent, tangent, normal);
+
+	vec3 position  = texture(positionTx, uv).xyz;
+	vec2 txUV      = texture(uvTx, uv).xy;
+
+}

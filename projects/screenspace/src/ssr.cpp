@@ -32,7 +32,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto & settings = graph.getBufferNode("ssr/settings");
+	auto & settings = graph.getBufferNode("raymarching/settings");
 	settings.size = sizeof(settings);
 }
 
@@ -47,7 +47,7 @@ void update(App &               app,
 		ImGui::PushID("SSR_Samples");
 		if (ImGui::SliderInt("Samples", &settings.numSamples, 4, 64)) {
 			BufferMapper mapper(
-			    graph.getBufferNode("ssr/settings").buffers[0]);
+			    graph.getBufferNode("raymarching/settings").buffers[0]);
 			memcpy(mapper.data, &settings, sizeof(settings));
 		}
 		ImGui::PopID();

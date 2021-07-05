@@ -6,6 +6,7 @@
 				  deferred_rendering
 				  light_ui
 				  ssr
+				  raytracing
 				  gui
 				  shader_watcher
 				  pipelines;
