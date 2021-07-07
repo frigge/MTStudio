@@ -25,12 +25,8 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-glm::vec3 de_casteljau(glm::vec3 const& p0, glm::vec3 const& p1, glm::vec3 const& p2, float t) {
-    return (1 - t) * ((1 - t) * p0 + t * p1) + t * ((1 - t) * p1 + t * p2);
-}
 
-// rip from Wikipedia...
-float GetT( float t, float alpha, const glm::vec3& p0, const glm::vec3& p1 )
+float GetT( float t, float alpha, const glm::vec2& p0, const glm::vec2& p1 )
 {
     auto d  = p1 - p0;
     float a = glm::dot(d,d); // Dot product
@@ -38,95 +34,179 @@ float GetT( float t, float alpha, const glm::vec3& p0, const glm::vec3& p1 )
     return (b + t);
 }
 
-glm::vec3 catmull_rom_segment(glm::vec3 const& p0, glm::vec3 const& p1, glm::vec3 const& p2, glm::vec3 const& p3, float t, float alpha=0.5f) {
+glm::vec2 catmull_rom_segment(glm::vec2 const& p0, glm::vec2 const& p1, glm::vec2 const& p2, glm::vec2 const& p3, float t, float alpha=0.5f) {
     float t0 = 0.0f;
     float t1 = GetT( t0, alpha, p0, p1 );
     float t2 = GetT( t1, alpha, p1, p2 );
     float t3 = GetT( t2, alpha, p2, p3 );
     t = glm::mix(t1, t2, t);
-    glm::vec3 A1 = ( t1-t )/( t1-t0 )*p0 + ( t-t0 )/( t1-t0 )*p1;
-    glm::vec3 A2 = ( t2-t )/( t2-t1 )*p1 + ( t-t1 )/( t2-t1 )*p2;
-    glm::vec3 A3 = ( t3-t )/( t3-t2 )*p2 + ( t-t2 )/( t3-t2 )*p3;
-    glm::vec3 B1 = ( t2-t )/( t2-t0 )*A1 + ( t-t0 )/( t2-t0 )*A2;
-    glm::vec3 B2 = ( t3-t )/( t3-t1 )*A2 + ( t-t1 )/( t3-t1 )*A3;
-    glm::vec3 C  = ( t2-t )/( t2-t1 )*B1 + ( t-t1 )/( t2-t1 )*B2;
+    glm::vec2 A1 = ( t1-t )/( t1-t0 )*p0 + ( t-t0 )/( t1-t0 )*p1;
+    glm::vec2 A2 = ( t2-t )/( t2-t1 )*p1 + ( t-t1 )/( t2-t1 )*p2;
+    glm::vec2 A3 = ( t3-t )/( t3-t2 )*p2 + ( t-t2 )/( t3-t2 )*p3;
+    glm::vec2 B1 = ( t2-t )/( t2-t0 )*A1 + ( t-t0 )/( t2-t0 )*A2;
+    glm::vec2 B2 = ( t3-t )/( t3-t1 )*A2 + ( t-t1 )/( t3-t1 )*A3;
+    glm::vec2 C  = ( t2-t )/( t2-t1 )*B1 + ( t-t1 )/( t2-t1 )*B2;
     return C;
 }
-
-bool ndc_to_px(glm::vec4 const& ndc, glm::vec2 & px, glm::vec2 offset, glm::vec2 scale) {
-    px = (ndc.xy() / ndc.w + glm::vec2(1)) * 0.5f;
-    px.y = 1 - px.y;
-    px *= scale;
-    px += offset;
-    return ndc.w >= 0;
+/**
+ * Computes a 2D transformation matrix which maps
+ * from the space bounded by min and max into correct imgui coordinates
+ * as defined by draw_size and draw_offset.
+ */
+glm::mat3 pixel_transformation(glm::vec2 draw_offset, glm::vec2 draw_size, glm::vec2 min, glm::vec2 max) {
+    glm::mat3 t(1);
+    t[2][0] =  draw_offset.x - (draw_size.x * min.x) / (max.x - min.x);
+    t[2][1] = (draw_size.y * min.y) / (max.y - min.y) + draw_offset.y + draw_size.y;
+    t[0][0] = draw_size.x / (max.x - min.x);
+    t[1][1] = -draw_size.y / (max.y - min.y);
+    return t;
 }
 
-void draw_3d_spline(const Camera &cam,
-                    ImRect rect,
-                    glm::mat4 const &vp,
-                    glm::vec3 const &p0, glm::vec3 const &p1, glm::vec3 const &p2, glm::vec3 const &p3,
-                    bool controlPoints,
-                    float precision = 16) {
-    glm::vec2 mousePos = ImGui::GetMousePos();
-    auto *    drawList = ImGui::GetWindowDrawList();
-    glm::vec2 size(rect.Max.x - rect.Min.x, rect.Max.y - rect.Min.y);
-    glm::vec2 offset(rect.Min);
-
-    float t = 0;
-    float step = 1.f / precision;
-    glm::vec4 ndc[2] = {
-            vp * glm::vec4(p1, 1),
-            glm::vec4(0)
-    };
-    glm::vec2 px[2] = {
-            glm::vec2(rect.Min.x + size.x * (ndc[0].x / ndc[0].w + 1) * 0.5f, rect.Min.y + size.y * (1 - (ndc[0].y / ndc[0].w + 1) * 0.5f)),
-            glm::vec2(0)
-    };
-
-    do {
-        t = glm::min<>(t + step, 1.f);
-        ndc[1] = vp * glm::vec4(catmull_rom_segment(p0, p1, p2, p3, t), 1); // so beautifully ugly
-        px[1] = (ndc[1].xy() / ndc[1].w + glm::vec2(1)) * 0.5f;
-        px[1].y = 1 - px[1].y;
-        px[1] *= size;
-        px[1] += offset;
-        if (ndc[0].w >= 0 || ndc[1].w >= 0) {
-            drawList->AddLine(px[0],px[1], IM_COL32(255,255,0,255));
-        }
-        ndc[0] = ndc[1];
-        px[0] = px[1];
-    } while(t < 1.f);
-
-    if(controlPoints) {
-        glm::vec2 controlPx(0);
-        if(ndc_to_px(vp * glm::vec4(p0,1), controlPx, offset, size)) {
-            drawList->AddCircleFilled(controlPx, 5, IM_COL32(255, 255, 0, 255));
-        }
-        if(ndc_to_px(vp * glm::vec4(p1,1), controlPx, offset, size)) {
-            drawList->AddCircleFilled(controlPx, 5, IM_COL32(255, 255, 0, 255));
-        }
-        if(ndc_to_px(vp * glm::vec4(p2,1), controlPx, offset, size)) {
-            drawList->AddCircleFilled(controlPx, 5, IM_COL32(255, 255, 0, 255));
-        }
-        if(ndc_to_px(vp * glm::vec4(p3,1), controlPx, offset, size)) {
-            drawList->AddCircleFilled(controlPx, 5, IM_COL32(255, 255, 0, 255));
-        }
+/**
+ * Draws a single spline segment using catmull_rom
+ */
+void draw_2d_segment(glm::mat3 & projection, ImDrawList* drawList,
+                     glm::vec2 const& p0, glm::vec2 const& p1, glm::vec2 const& p2, glm::vec2 const& p3,
+                     ImColor color = IM_COL32(255, 255, 255, 255), uint32_t segments = 16) {
+    glm::vec2 a = projection * glm::vec3(p1,1);
+    glm::vec2 b;
+    float step = 1.f / float(segments);
+    for(uint32_t i = 1; i <= segments; ++i) {
+        b = projection * glm::vec3(catmull_rom_segment(p0, p1, p2, p3, float(i) * step), 1);
+        drawList->AddLine(a,b, color);
+        a = b;
     }
 }
 
+void plot_2d_spline(const char *label, std::vector<float> &x, std::vector<float> &y, uint32_t &selected_pt_idx, uint32_t segments = 16) {
+    static auto white = IM_COL32(255, 255, 255, 255);
+    static auto yellow = IM_COL32(255, 255, 0, 255);
+    static auto grey = IM_COL32(255, 255, 255, 64);
+    static auto padding = glm::vec2(15);
 
-void catmull_rom(const Camera &cam,
-                 ImRect rect,
-                 glm::mat4 const &vp,
-                 Array<glm::vec3> const& points) {
-    for(uint32_t i = 0; i < points.size() - 3; ++i) {
-        draw_3d_spline(cam, rect, vp, points[i], points[i+1], points[i+2], points[i+3], true);
+    if(ImGui::BeginChild("Data points", ImVec2(300, 0))) {
+        for (uint32_t i = 0; i < x.size(); ++i) {
+            ImGui::LabelText(String().format("%.1fs", x[i]).begin(), "%.1f", y[i]);
+        }
+        ImGui::Separator();
+        ImGui::TextWrapped("Shortcuts:\nShift: Snap horizontally\nCtrl: Snap vertically\nM2: Delete control point\nDoubleclick M1: Create new control point before.");
     }
+    ImGui::End();
+
+    ImGui::SameLine(310);
+    if (ImGui::BeginChild("Plot", ImVec2(0, 0), true)) {
+        auto drawList = ImGui::GetWindowDrawList();
+        auto mousePos = glm::vec2(ImGui::GetMousePos());
+
+        glm::vec2 max = {x.back(), *std::max_element(y.begin(), y.end())};
+        glm::vec2 min = {x[0], *std::min_element(y.begin(), y.end())};
+
+        auto transformation = pixel_transformation(
+                glm::vec2(ImGui::GetCurrentWindow()->Pos) + glm::vec2(ImGui::GetWindowContentRegionMin()) + padding,
+                glm::vec2(ImGui::GetContentRegionAvail()) - 2.f*padding,
+                min, max);
+
+        drawList->AddLine((transformation * glm::vec3(min.x, 0, 1)).xy(), (transformation * glm::vec3(max.x, 0, 1)).xy(), grey);
+        drawList->AddLine((transformation * glm::vec3(0, min.y, 1)).xy(), (transformation * glm::vec3( 0, max.y, 1)).xy(), grey);
+
+        /// Labels along both axes
+        for (int dim = 0; dim < 2; ++dim) {
+            glm::vec2 t_val = min;
+            t_val[dim] = glm::round(t_val[dim]);
+            glm::vec2 t_px;
+            do {
+                t_px = (transformation * glm::vec3(t_val, 1)).xy();
+                drawList->AddCircleFilled(t_px, 2, grey);
+                t_px.y += 20.f * (dim - 1.f); // Offset y to ensure visibility of labels
+                drawList->AddText(t_px, grey, String().format("%.1f", t_val[dim]).begin());
+                ++t_val[dim];
+            } while (t_val[dim] < max[dim]);
+        }
+
+        /// Control point editor
+        glm::vec2 selected_pt_pos;
+        for (uint32_t i = 0; i < x.size(); ++i) {
+            glm::vec2 px = (transformation * glm::vec3(x[i], y[i], 1)).xy();
+            if (selected_pt_idx == ~0u) {
+                glm::vec2 delta = mousePos - px;
+                if (glm::length(delta) < 10.f) {
+                    drawList->AddCircle(px, 10, yellow);
+                    drawList->AddText(px + glm::vec2(5,-20), yellow, String().format("(%.1f, %.1f)", x[i], y[i]).begin());
+                    if (ImGui::IsMouseDoubleClicked(0)) {
+                        x.insert(x.begin() + i, x[i]);
+                        y.insert(y.begin() + i, y[i] + FLT_EPSILON);
+                        selected_pt_idx = i;
+                        selected_pt_pos = {x[i], y[i]};
+                    } else if (ImGui::IsMouseClicked(0)) {
+                        selected_pt_idx = i;
+                        selected_pt_pos = {x[i], y[i]};
+                    } else if (ImGui::IsMouseClicked(1)) {
+                        x.erase(x.begin() + i);
+                        y.erase(y.begin() + i);
+                        --i;
+                    }
+                }
+                drawList->AddCircleFilled(px, 5, white);
+            } else if (selected_pt_idx == i) {
+                if (!ImGui::IsKeyDown(GLFW_KEY_LEFT_SHIFT)) px.y = mousePos.y;
+                if (!ImGui::IsKeyDown(GLFW_KEY_LEFT_CONTROL)) {
+                    float next_x = (i < x.size() - 1) ? (transformation * glm::vec3(x[i + 1], 0, 1)).x : INFINITY;
+                    float prv_x = (i > 0) ? (transformation * glm::vec3(x[i - 1], 0, 1)).x : -INFINITY;
+                    px.x = glm::clamp(mousePos.x, prv_x, next_x);
+                }
+                selected_pt_pos = (glm::inverse(transformation) * glm::vec3(px, 1));
+                drawList->AddCircleFilled(px, 5, yellow);
+                if (ImGui::IsMouseReleased(0)) {
+                    selected_pt_idx = ~0u;
+                    x[i] = selected_pt_pos.x;
+                    y[i] = selected_pt_pos.y;
+                }
+            } else {
+                drawList->AddCircleFilled(px, 5, grey);
+            }
+        }
+
+        /// Drawing the spline itself
+
+        if(x.size() > 3) {
+            glm::vec2 segment_data[4];
+            for (uint32_t i = 0; i < x.size(); ++i) {
+                segment_data[0] = segment_data[1];
+                segment_data[1] = segment_data[2];
+                segment_data[2] = segment_data[3];
+                if(i == selected_pt_idx) {
+                    segment_data[3] = selected_pt_pos;
+                } else {
+                    segment_data[3] = {x[i], y[i]};
+                }
+                if(i > 2) {
+                    draw_2d_segment(transformation, drawList, segment_data[0], segment_data[1], segment_data[2], segment_data[3], white, segments);
+                }
+            }
+        }
+    }
+    ImGui::End();
 }
 
-Array<glm::vec3> pts;
-bool cameraAnimation = false;
-float t = 0;
+/// Evaluates a 2d spline at the given time
+float evaluate_2d_spline(float t, std::vector<float> const& keys, std::vector<float> const& values) {
+    if(keys.size() < 3) return 0;
+    auto next = std::upper_bound(keys.begin(), keys.end(), t);
+
+    size_t next_idx = next - keys.begin();
+    if(next_idx < 2) return 0;
+
+    float local_t = (keys[next_idx] - t) / (keys[next_idx] - keys[next_idx - 1]);
+
+    return catmull_rom_segment(
+            {keys[next_idx - 2], values[next_idx - 2]},
+            {keys[next_idx - 1], values[next_idx - 1]},
+            {keys[next_idx], values[next_idx]},
+            {keys[next_idx + 1], values[next_idx + 1]},
+            local_t
+    ).y;
+}
+
 
 void init(App &               app,
           GLFWwindow *        window,
@@ -135,12 +215,18 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-    pts = Array<glm::vec3>();
-    pts.resize(12);
-    for(uint32_t i = 0; i < 12; ++i) {
-        pts[i] = glm::ballRand(20.f);
-    }
+    app.windows.add("Animation");
 }
+
+struct Spline {
+    std::vector<float> key_times;
+    std::vector<float> key_values;
+};
+
+typedef struct {
+    std::vector<String> names;
+    std::vector<Spline> data;
+} SplineTracks;
 
 void update(App &               app,
             RenderGraph::Graph &graph,
@@ -148,34 +234,43 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    Scene &        activeScene = app.scenes.list[app.active_scene];
-    Array<Camera> &cameras     = app.cameras;
-
-    glm::mat4 view(1);
-    glm::mat4 proj(1);
-
-    auto &cam    = app.cameras.last();
-    auto &camobj = activeScene.objects[cam.objIdx];
-    auto &model  = activeScene.transformations[camobj.transformationIdx];
-    if(ImGui::Begin("Viewport")) {
-        ImGui::SetItemDefaultFocus();
-
-        view = glm::inverse(model);
-        proj = glm::perspective(glm::radians(cam.fov),
-                                float(cam.res.x) / float(cam.res.y),
-                                cam.near,
-                                cam.far);
-        catmull_rom(cam, ImRect(app.viewport_origin, app.viewport_size + app.viewport_origin), proj * view, pts);
-        if(cameraAnimation) {
-            t += delta;
-            while(t > pts.size()-3) t -= pts.size()-3;
-            uint32_t i = t;
-            model[3] = glm::vec4(catmull_rom_segment(pts[i], pts[i+1], pts[i+2], pts[i+3], t - i), 1);
-        }
+    auto &experiment = app.experiments.get("spline_animation");
+    if (experiment.settings.empty()) {
+        experiment.settings.add(SplineTracks{});
     }
-    ImGui::End();
-    if(ImGui::Begin("Properties")) {
-        ImGui::Checkbox("Animate Camera!", &cameraAnimation);
+
+    auto &tracks = cast<SplineTracks>(experiment.settings[0]);
+    if (tracks.data.empty()) {
+        std::vector<float> time, value;
+        time.resize(32);
+        value = time;
+        for(int i = 0; i < time.size(); ++i) {
+            time[i] = float(i) / 5.f;
+            value[i] = glm::sin(time[i]);
+        }
+        tracks.data = {{time, value}, {time, value}, {time, value}};
+        tracks.names = {"Translate X", "Translate Y", "Translate Z"};
+    }
+
+    static uint32_t selected_spline = 0;
+    static uint32_t selected_pt = ~0u;
+    if(ImGui::Begin("Animation")) {
+        ImGui::PushItemWidth(300);
+        ImGui::PushID("TrackSelector");
+        if(ImGui::BeginCombo("", tracks.names[selected_spline].begin())) {
+            for(uint32_t i = 0; i < tracks.names.size(); ++i) {
+
+                if(ImGui::Selectable(tracks.names[i].begin(), selected_spline == i)) {
+                    selected_spline = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::PopID();
+        ImGui::PopItemWidth();
+
+        auto & spline = tracks.data[selected_spline];
+        plot_2d_spline("Test Data", spline.key_times, spline.key_values, selected_pt);
     }
     ImGui::End();
 
