@@ -9,7 +9,6 @@
 	                 $scene_geometry/common_state:allgraphics;
 	storagebuffers = $scene_geometry/transformations:allgraphics;
 
-
 [Pipeline:pipeline]
 	assets         = $scene_geometry/scene;
 	descriptorsets = desc;

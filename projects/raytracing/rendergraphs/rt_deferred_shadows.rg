@@ -1,6 +1,9 @@
 [Include:scene_geometry] path = ../rendergraphs/modules/geometry.rg;
 
+#TODO this rg module is broken
+[Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = ../rendergraphs/modules/gbuffer.rg;
+	hits = hits;
 	[DescriptorSet:gbuffer/desc]
 		ubos = scene_geometry/vp:allgraphics;
 

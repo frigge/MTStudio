@@ -1,12 +1,14 @@
-#ifndef SD_RAYS
-#define SD_RAYS
-
-#ifndef SD_RAYS_BINDING_SET
-#define SD_RAYS_BINDING_SET 0
+#ifndef RAYS_BINDING_SET
+#define RAYS_BINDING_SET 0
 #endif
 
-layout(set = SD_RAYS_BINDING_SET, binding = 0, rgba32f) uniform image2D shadow_origin;
-layout(set = SD_RAYS_BINDING_SET, binding = 1, rgba32f) uniform image2D shadow_direction;
-layout(set = SD_RAYS_BINDING_SET, binding = 2, r32f) uniform image2D tmax;
+#define RAYS_ORIGIN_BINDING    layout(set = RAYS_BINDING_SET, binding = 0, rgba32f) uniform image2D
+#define RAYS_DIRECTION_BINDING layout(set = RAYS_BINDING_SET, binding = 1, rgba32f) uniform image2D
 
+#ifndef RAYS_CUSTOM_NAMES
+ RAYS_ORIGIN_BINDING    rays_origin;
+ RAYS_DIRECTION_BINDING rays_direction;
+#undef RAYS_CUSTOM_NAMES
 #endif
+
+#undef RAYS_BINDING_SET

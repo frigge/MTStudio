@@ -1,6 +1,8 @@
 [Image:sky]
-	format = rgba32;
-	levels = all;
+	format               = rgba32;
+	levels               = all;
+	transfer_destination = true;
+	transfer_source      = true;
 
 [DescriptorSet:output_sky] textures = sky:allgraphics;
 
