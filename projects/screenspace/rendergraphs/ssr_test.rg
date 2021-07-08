@@ -1,6 +1,8 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 
 [Include:hits] path = modules/hits.rg;
+	depth_format = d32; 
+
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 	hits  = hits;
@@ -39,28 +41,39 @@
 						 rays/desc;
 		
 [Include:reflection_hits] path = modules/hits.rg;
+	depth_format = r32;
+
+[Include:hits_rw] path = modules/hits_writable.rg; 
+	hits = reflection_hits;
+
+[Buffer:raymarching_settings]
+	hostvisible = true;
 
 [Include:raymarching] path = modules/raymarching_closesthit.rg;
-    gbuffer         = hits/desc_read_only;
     dependency      = reflection_rays/rp;
+    gbuffer         = hits/desc_read_only;
     geometry        = scene_geometry;
-	color           = sky/sky_out;
-	hits            = reflection_hits/desc_rw;
 	rays            = rays/desc_read_only;
+	hits            = hits_rw/;
 
 [Image:reflection]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
+[DescriptorSet:output_reflection] textures = reflection:allgraphics;
+
 [Include:compute_reflection] path = modules/compute.rg;
 	shaderpath = shaders/compute_reflection.comp.spv;
+	dependency = raymarching/comp/rp;
 
 	[DescriptorSet:compute_reflection/desc]
+		textures      = sky/sky_out:compute;
 		storageimages = reflection:compute;
 
 	[Pipeline:compute_reflection/pipe]
-		descriptorsets = reflection_hits/desc_read_only
-		                 compute_reflection/desc;
+		descriptorsets = scene_geometry/common_state
+		                 compute_reflection/desc
+		                 reflection_hits/desc_read_only;
 
 [Image:radiance]
 	format                       = rgba32;
@@ -68,7 +81,7 @@
 
 [Include:add_ssr] path = modules/compute.rg;
 	shaderpath = shaders/add.comp.spv;
-	dependency = raymarching/comp/rp;
+	dependency = compute_reflection/rp;
 
 	[DescriptorSet:add_ssr/desc]
 		textures      = reflection:compute sky/sky_out:compute;

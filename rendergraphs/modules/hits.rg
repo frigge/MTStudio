@@ -16,19 +16,11 @@
 
 [Image:depth]
 	inherit_swapchain_resolution = true;
-	format = d32;
+	format = $depth_format;
 
 [Image:objectidx]
 	format = r16u;
 	inherit_swapchain_resolution = true;
-
-[DescriptorSet:desc_rw]
-	storageimages = position:all
-	                normal:all
-	                tangent:all
-	                uv:all
-	                depth:all
-	                objectidx:all;
 
 [DescriptorSet:desc_read_only]
 	textures = position:all

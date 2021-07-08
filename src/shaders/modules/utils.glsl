@@ -16,6 +16,8 @@ struct Ray
 {
 	vec3 o;
 	vec3 dir;
+	float tmin;
+	float tmax;
 };
 
 struct Plane

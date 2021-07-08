@@ -96,7 +96,7 @@ void main()
 
 	if (p.a > 0.f) {
 		vec3 hitp_to_aperture = aperture_settings.trans[3].xyz - p.xyz;
-		Ray r = Ray(p.xyz, normalize(hitp_to_aperture));
+		Ray r = Ray(p.xyz, normalize(hitp_to_aperture), 0, FLT_MAX);
 
 		float d = 100000.f;
 		bool  hit = intersect(

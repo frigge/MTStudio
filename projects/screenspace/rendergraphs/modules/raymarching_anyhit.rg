@@ -1,18 +1,19 @@
 # Interface:
 #   gbuffer
+#   geometry
 #   rays
 #   hits
 #   dependency
 
-[Include:raymarcher] path = compute.rg;
-	shaderpath = shaders/ssr.comp.spv;
+[Include:comp] path = compute.rg;
+	shaderpath = shaders/ssr_anyhit.comp.spv;
 	dependency = $dependency;
 
-	[DescriptorSet:raymarcher/desc]
+	[DescriptorSet:comp/desc]
 		storageimages = $hits:compute;
 
-	[Pipeline:raymarcher/pipe]
-		descriptorsets = raymarcher/desc
-						$gbuffer/gbuffer
-						raymarcher/desc
-						$rays;
+	[Pipeline:comp/pipe]
+		descriptorsets = $geometry/common_state
+		                 $gbuffer/gbuffer
+		                 $rays
+		                 comp/desc;

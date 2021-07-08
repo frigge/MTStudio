@@ -17,7 +17,7 @@ layout (local_size_x = 64) in;
 #ifdef ANYHIT
 layout(set = 3, binding = 1, r32f) uniform image2D anyHitTx;
 #else
-#define RT_HITs_BINDING_SET 2
+#define RT_HITS_BINDING_SET 3
 #include "modules/hits_rw.glsl"
 #endif
 
@@ -30,96 +30,81 @@ vec3 projectP(vec3 pos, mat4 viewproj, vec2 size)
 {
 	vec4 p = viewproj * vec4(pos, 1);
 	p.xyz /= p.w;
-	p.xy /= 2;
-	p.xy += 0.5;
+	p.xy += 1.0;
+	p.xy *= 0.5;
 	p.xy *= size;
-	p.z = linearize_depth(p.z, 0.1f, 100.f);
-
+	// p.z = linearize_depth(p.z, 0.1f, 100.f);
 	return p.xyz;
 }
 
 #ifdef ANYHIT
 #define RETVALUE float
-#define INIT_HITVALUE 0.f;
+#define INIT_HITVALUE 0.f
 #else
 #define RETVALUE HitInfo
-#define INIT_HITVALUE HitInfo(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX, 0);
+#define INIT_HITVALUE HitInfo(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX, 0)
 #endif
 
-RETVALUE screenspace_raymarch(
-    uint seed, vec3 pos, vec3 normal, mat4 viewproj, mat3 tangentCo, vec2 size)
+bool screenspace_raymarch(Ray ray, mat4 viewproj, vec2 size, inout RETVALUE hit)
 {
-	vec3 eye  = normalize(pos.xyz - inverse(vp.view)[3].xyz);
-	vec3 from = projectP(pos, viewproj, vec2(size));
-	seed    = wang_hash(seed);
-	vec2 xi = randFloat2(uvec2(seed, seed + wang_hash(seed)));
-
-	vec3 reflection = normalize(reflect(eye, normal.xyz));
-	vec3 to         = projectP(pos + reflection, viewproj, vec2(size));
-
-	RETVALUE hit = INIT_HITVALUE;
+	vec3 start = projectP(ray.o + ray.dir * ray.tmin, viewproj, vec2(size));
+	vec3 to    = projectP(ray.o + ray.dir * 10.f, viewproj, vec2(size));
 
 	// TODO use depth mipmap
 	// dda algorithm
-	vec3  delta    = to - from;
-	float stepSize = 0;
+	vec3  delta    = to - start;
 	if (abs(delta.x) < abs(delta.y)) {
-		stepSize = abs(delta.y);
+		delta /= abs(delta.y);
 	} else {
-		stepSize = abs(delta.x);
+		delta /= abs(delta.x);
 	}
-	delta /= stepSize;
 
-	vec3 start = from.xyz;
-
-	for (int i = 0; i < 100; i++) {
+	for (int i = 0; i < 1000; i++) {
 		start += delta;
 		if (start.x < 0 || start.y < 0 || start.x >= size.x ||
 		    start.y >= size.y) {
-			return hit;
+			// return false;
 		}
-		vec2  current_uv = start.xy / size;
-		float current_depth =
-		    linearize_depth(texture(depthTx, current_uv).r, 0.1f, 100.f);
+		// float current_depth = linearize_depth(
+		//     texelFetch(depthTx, ivec2(start.xy), 0).r, 0.1f, 100.f);
+		float current_depth = texelFetch(depthTx, ivec2(start.xy), 0).r;
 
 		// found hit point
-		float tolerance = .01;
+		float tolerance = 0.00001f;
 		if (current_depth < start.z) {
 			if (abs(current_depth - start.z) < tolerance) {
-				return hit;
+#ifdef ANYHIT
+				hit = 1.f;
+				return true;
+#else
+				vec2 current_uv = start.xy / size;
+				hit.uv          = current_uv;
+				return true;
+#endif
 			}
 		}
 	}
-	return hit;
+	return false;
 }
 
 void main()
 {
-	mat4 viewproj = vp.proj * vp.view;
-
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = textureSize(depthTx, 0).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = coord / vec2(size);
 
-	HitInfo gbuffer = get_hitinfo(uv, coord);
+	HitInfo  gbuffer = get_hitinfo(coord);
 
-	mat4 normalMat = transpose(inverse(vp.view));
-	mat4 invView   = inverse(normalMat);
-	vec3 bitangent = normalize(cross(gbuffer.tangent, gbuffer.normal));
-	mat3 tangentCo = mat3(bitangent, gbuffer.tangent, gbuffer.normal);
-
-	uint seed = wang_hash(commonState.s + wang_hash(coord.x + wang_hash(coord.y)));
-
-	RETVALUE hit = screenspace_raymarch(seed, gbuffer.position, gbuffer.normal, viewproj, tangentCo, size);
-	#ifdef ANYHIT
+	RETVALUE hit = INIT_HITVALUE;
+	bool     is_hit =
+	    screenspace_raymarch(get_ray(coord), vp.proj * vp.view, size, hit);
+#ifdef ANYHIT
 	imageStore(anyHitTx, coord, vec4(hit));
-	#else
-	imageStore(hitPositionTx, coord, vec4(hit.pos, 1));
-	imageStore(hitNormalTx, coord, vec4(hit.normal, 1));
-	imageStore(hitTangentTx, coord, vec4(hit.tangent, 1));
+#else
+	// imageStore(hitPositionTx, coord, vec4(hit.pos, 1));
+	// imageStore(hitNormalTx, coord, vec4(hit.normal, 1));
+	hit.uv = is_hit ? hit.uv : uv;
 	imageStore(hitUvTx, coord, vec4(hit.uv, 0, 1));
-	imageStore(hitObjectIdxTx, coord, uvec4(hit.depth));
-	imageStore(hitDepthTx, coord, vec4(hit.objectId));
-	#endif	
+#endif
 }

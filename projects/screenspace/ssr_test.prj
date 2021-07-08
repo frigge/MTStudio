@@ -9,6 +9,7 @@
 				  raytracing
 				  gui
 				  shader_watcher
+				  viewport_picker
 				  pipelines;
 
 [Scene]
