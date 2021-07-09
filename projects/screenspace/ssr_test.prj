@@ -8,6 +8,7 @@
 				  ssr
 				  raytracing
 				  gui
+				  log2_execution
 				  shader_watcher
 				  viewport_picker
 				  pipelines;
@@ -24,3 +25,6 @@
 	position = -5 4 2;
 	center   = -5 1 0;
 	color    = 50 50 50;
+
+[Log2Execution]
+	pass = depth_mipmap/rp;

@@ -17,12 +17,41 @@
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
+[Image:depth_mipmap]
+	inherit_swapchain_resolution = true;
+	levels = all;
+	format = r32;
+
+[DescriptorSet:output_depth_mipmapped]
+	textures = depth_mipmap:allgraphics;
+	sampler  = nearest;
+
+[DescriptorSet:mipmapped_gbuffer]
+	textures = hits/position:all
+	           hits/normal:all
+	           hits/tangent:all
+	           hits/uv:all
+	           depth_mipmap:all;
+
+	storageimages = hits/objectidx:all;
+
+[Include:depth_mipmap] path = modules/compute.rg;
+	shaderpath = shaders/voxelization.comp.spv;
+	dependency = gbuffer/gbuffer;
+
+	[DescriptorSet:depth_mipmap/desc]
+		textures      = hits/depth:compute;
+		storageimages = depth_mipmap<0,12>:compute;
+
+	[Pipeline:depth_mipmap/pipe]
+		pushconstants = 4:compute; #invocation, passed by log2_execution
+
 [Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
 
 [Include:sky] path = modules/sky.rg;
-	dependency     = gbuffer/gbuffer;
+	dependency     = depth_mipmap/rp;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
 	gbuffer        = hits/desc_read_only;
@@ -51,7 +80,7 @@
 
 [Include:raymarching] path = modules/raymarching_closesthit.rg;
     dependency      = reflection_rays/rp;
-    gbuffer         = hits/desc_read_only;
+    gbuffer         = mipmapped_gbuffer;
     geometry        = scene_geometry;
 	rays            = rays/desc_read_only;
 	hits            = hits_rw/;

@@ -16,7 +16,7 @@
 	size   = 1024 1024;
 	format = rgba32;
 
-[Image:position_pyramid]
+[Image:depth_pyramid]
 	size   = 1024 1024;
 	format = r32;
 	levels = all;
@@ -55,8 +55,8 @@
 	dependency = raster;
 
 	[DescriptorSet:voxelize/desc]
-		textures      = position:compute;
-		storageimages = position_pyramid<0,10>:compute;
+		textures      = depth_image:compute;
+		storageimages = depth_pyramid<0,10>:compute;
 
 	[Pipeline:voxelize/pipe]
 		pushconstants = 4:compute; #invocation, passed by log2_execution
