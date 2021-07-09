@@ -71,11 +71,7 @@ void main()
 	vec3 position  = texture(positionTx, uv).xyz;
 	vec2 txUV      = texture(uvTx, uv).xy;
 
-	float occlusion = 1.f;
-	for (int i = 0; i < 2; ++i) {
-		float radius = ssao.size;
-		occlusion *= compute_ao(coord, position, viewproj, tangentCo, radius);
-		radius *= 0.5;
-	}
+	float occlusion = compute_ao(coord, position, viewproj, tangentCo, ssao.size);
+
 	imageStore(output_image, coord, vec4(vec3(occlusion), 1));
 }

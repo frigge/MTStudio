@@ -3,6 +3,7 @@
 [Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	hits = hits;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 
@@ -17,16 +18,13 @@
 [Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
-[Image:raw_image]
-	format                       = rgba32;
-	inherit_swapchain_resolution = true;
 
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
 [Include:ssao] path = modules/ssao.rg;
-    gbuffer         = hits/hits_read_only;
+    gbuffer         = hits;
     dependency      = gbuffer/gbuffer;
     geometry        = scene_geometry;
 
@@ -34,7 +32,7 @@
 	dependency     = ssao/comp/rp gbuffer/gbuffer;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
-	gbuffer        = gbuffer/gbuffer;
+	gbuffer        = hits/desc_read_only;
 
 	[Shader:sky/sky/shader]
 		path = shaders/sky_ao.comp.spv;
@@ -62,8 +60,8 @@
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		textures      = hits/position:compute hits/normal:compute;
+		storageimages = imgui/output:compute hits/objectidx:compute;
 
 [Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = overlay/rp;

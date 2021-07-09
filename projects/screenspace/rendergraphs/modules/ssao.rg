@@ -24,5 +24,5 @@
 
 	[Pipeline:comp/pipe]
 		descriptorsets = $geometry/common_state
-		                $gbuffer/gbuffer
+		                $gbuffer/desc_read_only
 		                comp/desc;

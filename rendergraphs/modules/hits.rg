@@ -16,7 +16,7 @@
 
 [Image:depth]
 	inherit_swapchain_resolution = true;
-	format = $depth_format;
+	format = d32;
 
 [Image:objectidx]
 	format = r16u;
@@ -46,6 +46,3 @@
 
 [DescriptorSet:output_depth]
 	textures = depth:allgraphics;
-
-[DescriptorSet:output_objectidx]
-	textures = objectidx:allgraphics;

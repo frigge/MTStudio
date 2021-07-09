@@ -11,8 +11,8 @@
 				  pipelines;
 
 [Scene]
-	# geometry = ../resources/cornell/cornell_box.obj;
-	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	geometry = ../resources/cornell/cornell_box.obj;
+	# geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	recenter = true;
 
 [Sky]

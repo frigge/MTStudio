@@ -3,6 +3,7 @@
 [Include:hits] path = modules/hits.rg;
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	hits  = hits;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 
@@ -35,7 +36,7 @@
 	dependency     = gbuffer/gbuffer;
 	scene_geometry = scene_geometry;
 	materials      = pbr_materials;
-	gbuffer        = hits/hits_read_only;
+	gbuffer        = hits/desc_read_only;
 
 	[Shader:sky/sky/shader]
 		path = shaders/sky.comp.spv;
@@ -47,7 +48,7 @@
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
-						 hits/gbuffer
+						 hits/desc_read_only
 						 deferred_compute/desc
 						 shadow/shadow;
 	

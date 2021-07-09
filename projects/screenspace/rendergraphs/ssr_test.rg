@@ -1,7 +1,6 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 
 [Include:hits] path = modules/hits.rg;
-	depth_format = d32; 
 
 [Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
@@ -70,7 +69,8 @@
 						 rays/desc;
 		
 [Include:reflection_hits] path = modules/hits.rg;
-	depth_format = r32;
+	[Image:reflection_hits/depth]
+		format = r32;
 
 [Include:hits_rw] path = modules/hits_writable.rg; 
 	hits = reflection_hits;

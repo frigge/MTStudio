@@ -1,4 +1,4 @@
-[Shader:vert] path = shaders/forward.vert.spv;
+[Shader:vert] path = shaders/forward_pos_only.vert.spv;
 
 [Buffer:vp]
 	hostvisible         = true;

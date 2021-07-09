@@ -60,6 +60,8 @@ void initTextures(RenderGraph::Graph &     graph,
 		array_size += txFileName.specular.empty() ? 0 : 1;
 		array_size += txFileName.normal.empty() ? 0 : 1;
 	}
+
+	array_size = std::max(array_size, 1u);
 	//create dummy textures to initialize everything up
 	//lets have the rendergraph do as much work as possible for us.
 	//we will correct a bit later on
@@ -67,7 +69,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	texturesNode.array_size = array_size;
 	texturesNode.width      = 4;
 	texturesNode.height     = 4;
-	texturesNode.create(&graph, &renderer, false, true);
+	texturesNode.create(&graph, &renderer, false);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
 	int textureOffset = 0;
