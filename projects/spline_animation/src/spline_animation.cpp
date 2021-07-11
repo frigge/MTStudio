@@ -6,10 +6,6 @@
 
 namespace
 {
-struct
-{
-    glm::vec3 control_points[3];
-} splineData;
 }  // namespace
 
 extern "C" {
@@ -25,188 +21,448 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
-
-float GetT( float t, float alpha, const glm::vec2& p0, const glm::vec2& p1 )
+glm::mat3 pixel_transformation(glm::vec2 draw_offset,
+                               glm::vec2 draw_size,
+                               glm::vec2 min,
+                               glm::vec2 max)
 {
-    auto d  = p1 - p0;
-    float a = glm::dot(d,d); // Dot product
-    float b = glm::pow( a, alpha*.5f );
-    return (b + t);
+	glm::mat3 t(1);
+	t[2][0] = draw_offset.x - (draw_size.x * min.x) / (max.x - min.x);
+	t[2][1] =
+	    (draw_size.y * min.y) / (max.y - min.y) + draw_offset.y + draw_size.y;
+
+	t[0][0] = draw_size.x / (max.x - min.x);
+	t[1][1] = -draw_size.y / (max.y - min.y);
+	return t;
 }
 
-glm::vec2 catmull_rom_segment(glm::vec2 const& p0, glm::vec2 const& p1, glm::vec2 const& p2, glm::vec2 const& p3, float t, float alpha=0.5f) {
-    float t0 = 0.0f;
-    float t1 = GetT( t0, alpha, p0, p1 );
-    float t2 = GetT( t1, alpha, p1, p2 );
-    float t3 = GetT( t2, alpha, p2, p3 );
-    t = glm::mix(t1, t2, t);
-    glm::vec2 A1 = ( t1-t )/( t1-t0 )*p0 + ( t-t0 )/( t1-t0 )*p1;
-    glm::vec2 A2 = ( t2-t )/( t2-t1 )*p1 + ( t-t1 )/( t2-t1 )*p2;
-    glm::vec2 A3 = ( t3-t )/( t3-t2 )*p2 + ( t-t2 )/( t3-t2 )*p3;
-    glm::vec2 B1 = ( t2-t )/( t2-t0 )*A1 + ( t-t0 )/( t2-t0 )*A2;
-    glm::vec2 B2 = ( t3-t )/( t3-t1 )*A2 + ( t-t1 )/( t3-t1 )*A3;
-    glm::vec2 C  = ( t2-t )/( t2-t1 )*B1 + ( t-t1 )/( t2-t1 )*B2;
-    return C;
-}
-/**
- * Computes a 2D transformation matrix which maps
- * from the space bounded by min and max into correct imgui coordinates
- * as defined by draw_size and draw_offset.
- */
-glm::mat3 pixel_transformation(glm::vec2 draw_offset, glm::vec2 draw_size, glm::vec2 min, glm::vec2 max) {
-    glm::mat3 t(1);
-    t[2][0] =  draw_offset.x - (draw_size.x * min.x) / (max.x - min.x);
-    t[2][1] = (draw_size.y * min.y) / (max.y - min.y) + draw_offset.y + draw_size.y;
-    t[0][0] = draw_size.x / (max.x - min.x);
-    t[1][1] = -draw_size.y / (max.y - min.y);
-    return t;
-}
+struct Keyframe
+{
+	enum TangentMode
+	{
+		FREE,
+		SYMMETRIC,
+		LINE
+	};
 
-/**
- * Draws a single spline segment using catmull_rom
- */
-void draw_2d_segment(glm::mat3 & projection, ImDrawList* drawList,
-                     glm::vec2 const& p0, glm::vec2 const& p1, glm::vec2 const& p2, glm::vec2 const& p3,
-                     ImColor color = IM_COL32(255, 255, 255, 255), uint32_t segments = 16) {
-    glm::vec2 a = projection * glm::vec3(p1,1);
-    glm::vec2 b;
-    float step = 1.f / float(segments);
-    for(uint32_t i = 1; i <= segments; ++i) {
-        b = projection * glm::vec3(catmull_rom_segment(p0, p1, p2, p3, float(i) * step), 1);
-        drawList->AddLine(a,b, color);
-        a = b;
-    }
+	uint32_t key;
+	uint32_t tangent_start;
+	uint32_t tangent_end;
+	TangentMode mode{FREE};
+};
+
+struct Curve
+{
+	glm::vec2 p0;
+	glm::vec2 p1;
+	glm::vec2 p2;
+	glm::vec2 p3;
+};
+
+glm::vec2 bezier_segment(const Curve &c, float t)
+{
+	auto p01 = glm::mix(c.p0, c.p1, t);
+	auto p12 = glm::mix(c.p1, c.p2, t);
+	auto p23 = glm::mix(c.p2, c.p3, t);
+
+	auto p01_12 = glm::mix(p01, p12, t);
+	auto p12_23 = glm::mix(p12, p23, t);
+
+	return glm::mix(p01_12, p12_23, t);
 }
 
-void plot_2d_spline(const char *label, std::vector<float> &x, std::vector<float> &y, uint32_t &selected_pt_idx, uint32_t segments = 16) {
-    static auto white = IM_COL32(255, 255, 255, 255);
-    static auto yellow = IM_COL32(255, 255, 0, 255);
-    static auto grey = IM_COL32(255, 255, 255, 64);
-    static auto padding = glm::vec2(15);
+struct Animation
+{
+	void add(float t, float v)
+	{
+		size_t idx = points.size();
+		Keyframe keyframe;
+		glm::vec2 keyframe_point(t, v);
 
-    if(ImGui::BeginChild("Data points", ImVec2(300, 0))) {
-        for (uint32_t i = 0; i < x.size(); ++i) {
-            ImGui::LabelText(String().format("%.1fs", x[i]).begin(), "%.1f", y[i]);
-        }
-        ImGui::Separator();
-        ImGui::TextWrapped("Shortcuts:\nShift: Snap horizontally\nCtrl: Snap vertically\nM2: Delete control point\nDoubleclick M1: Create new control point before.");
-    }
-    ImGui::End();
+		keyframe.key           = idx;
+		keyframe.tangent_start = idx + 1;
+		keyframe.tangent_end   = idx + 2;
 
-    ImGui::SameLine(310);
-    if (ImGui::BeginChild("Plot", ImVec2(0, 0), true)) {
-        auto drawList = ImGui::GetWindowDrawList();
-        auto mousePos = glm::vec2(ImGui::GetMousePos());
+		points.add(keyframe_point);
+		points.add(keyframe_point);
+		points.add(keyframe_point);
+		keyframes.add(keyframe);
+	}
 
-        glm::vec2 max = {x.back(), *std::max_element(y.begin(), y.end())};
-        glm::vec2 min = {x[0], *std::min_element(y.begin(), y.end())};
+	void remove(size_t idx)
+	{
+		Keyframe tmp = keyframes[idx];
 
-        auto transformation = pixel_transformation(
-                glm::vec2(ImGui::GetCurrentWindow()->Pos) + glm::vec2(ImGui::GetWindowContentRegionMin()) + padding,
-                glm::vec2(ImGui::GetContentRegionAvail()) - 2.f*padding,
-                min, max);
+		points.remove(tmp.key);
+		points.remove(tmp.tangent_start);
+		points.remove(tmp.tangent_end);
 
-        drawList->AddLine((transformation * glm::vec3(min.x, 0, 1)).xy(), (transformation * glm::vec3(max.x, 0, 1)).xy(), grey);
-        drawList->AddLine((transformation * glm::vec3(0, min.y, 1)).xy(), (transformation * glm::vec3( 0, max.y, 1)).xy(), grey);
+		keyframes.remove(idx);
+		if (idx == keyframes.size()) {
+			points[keyframes.last().tangent_end] = points[keyframes.last().key];
+			return;
+		}
 
-        /// Labels along both axes
-        for (int dim = 0; dim < 2; ++dim) {
-            glm::vec2 t_val = min;
-            t_val[dim] = glm::round(t_val[dim]);
-            glm::vec2 t_px;
-            do {
-                t_px = (transformation * glm::vec3(t_val, 1)).xy();
-                drawList->AddCircleFilled(t_px, 2, grey);
-                t_px.y += 20.f * (dim - 1.f); // Offset y to ensure visibility of labels
-                drawList->AddText(t_px, grey, String().format("%.1f", t_val[dim]).begin());
-                ++t_val[dim];
-            } while (t_val[dim] < max[dim]);
-        }
+		for (int i = tmp.key; i < points.size() - 5; i += 3) {
+			auto tmp0 = points[i + 3];
+			auto tmp1 = points[i + 4];
+			auto tmp2 = points[i + 5];
 
-        /// Control point editor
-        glm::vec2 selected_pt_pos;
-        for (uint32_t i = 0; i < x.size(); ++i) {
-            glm::vec2 px = (transformation * glm::vec3(x[i], y[i], 1)).xy();
-            if (selected_pt_idx == ~0u) {
-                glm::vec2 delta = mousePos - px;
-                if (glm::length(delta) < 10.f) {
-                    drawList->AddCircle(px, 10, yellow);
-                    drawList->AddText(px + glm::vec2(5,-20), yellow, String().format("(%.1f, %.1f)", x[i], y[i]).begin());
-                    if (ImGui::IsMouseDoubleClicked(0)) {
-                        x.insert(x.begin() + i, x[i]);
-                        y.insert(y.begin() + i, y[i] + FLT_EPSILON);
-                        selected_pt_idx = i;
-                        selected_pt_pos = {x[i], y[i]};
-                    } else if (ImGui::IsMouseClicked(0)) {
-                        selected_pt_idx = i;
-                        selected_pt_pos = {x[i], y[i]};
-                    } else if (ImGui::IsMouseClicked(1)) {
-                        x.erase(x.begin() + i);
-                        y.erase(y.begin() + i);
-                        --i;
-                    }
-                }
-                drawList->AddCircleFilled(px, 5, white);
-            } else if (selected_pt_idx == i) {
-                if (!ImGui::IsKeyDown(GLFW_KEY_LEFT_SHIFT)) px.y = mousePos.y;
-                if (!ImGui::IsKeyDown(GLFW_KEY_LEFT_CONTROL)) {
-                    float next_x = (i < x.size() - 1) ? (transformation * glm::vec3(x[i + 1], 0, 1)).x : INFINITY;
-                    float prv_x = (i > 0) ? (transformation * glm::vec3(x[i - 1], 0, 1)).x : -INFINITY;
-                    px.x = glm::clamp(mousePos.x, prv_x, next_x);
-                }
-                selected_pt_pos = (glm::inverse(transformation) * glm::vec3(px, 1));
-                drawList->AddCircleFilled(px, 5, yellow);
-                if (ImGui::IsMouseReleased(0)) {
-                    selected_pt_idx = ~0u;
-                    x[i] = selected_pt_pos.x;
-                    y[i] = selected_pt_pos.y;
-                }
-            } else {
-                drawList->AddCircleFilled(px, 5, grey);
-            }
-        }
+			points[i + 3] = points[i];
+			points[i + 4] = points[i + 1];
+			points[i + 5] = points[i + 2];
 
-        /// Drawing the spline itself
+			points[i]     = tmp0;
+			points[i + 1] = tmp1;
+			points[i + 2] = tmp2;
+		}
 
-        if(x.size() > 3) {
-            glm::vec2 segment_data[4];
-            for (uint32_t i = 0; i < x.size(); ++i) {
-                segment_data[0] = segment_data[1];
-                segment_data[1] = segment_data[2];
-                segment_data[2] = segment_data[3];
-                if(i == selected_pt_idx) {
-                    segment_data[3] = selected_pt_pos;
-                } else {
-                    segment_data[3] = {x[i], y[i]};
-                }
-                if(i > 2) {
-                    draw_2d_segment(transformation, drawList, segment_data[0], segment_data[1], segment_data[2], segment_data[3], white, segments);
-                }
-            }
-        }
-    }
-    ImGui::End();
+		keyframes[idx].key -= 3;
+		keyframes[idx].tangent_start -= 3;
+		keyframes[idx].tangent_end -= 3;
+		for (int i = idx; i < keyframes.size() - 1; ++i) {
+			auto tmp = keyframes[i + 1];
+			tmp.key -= 3;
+			tmp.tangent_start -= 3;
+			tmp.tangent_end -= 3;
+
+			keyframes[i + 1] = keyframes[i];
+			keyframes[i] = tmp;
+		}
+
+		if (idx == 0) {
+			points[1] = points[0];
+		}
+	}
+
+	void insert(size_t idx)
+	{
+		Keyframe  k = keyframes[idx];
+		glm::vec2 p = points[idx * 3];
+		points.insert(idx * 3, p);
+		points.insert(idx * 3, p);
+		points.insert(idx * 3, p);
+		keyframes.insert(idx, k);
+
+		for (int i = idx + 1; i < keyframes.size(); ++i) {
+			keyframes[i].key += 3;
+			keyframes[i].tangent_start += 3;
+			keyframes[i].tangent_end += 3;
+		}
+	}
+
+	float eval(float t) const
+	{
+		size_t s   = 0;
+		size_t e   = keyframes.size();
+		size_t idx = s;
+		float  x   = relative_t(t);
+		while (true) {
+			if ((e - s) <= 1) {
+				idx = s;
+				break;
+			}
+			idx = int(s + (e - s) * 0.5f);
+			if (x > (points[keyframes[idx].key].x - start())) {
+				s = idx;
+			} else {
+				e = idx;
+			}
+		}
+
+		Curve c;
+		c.p0 = points[keyframes[idx].key];
+		c.p1 = points[keyframes[idx].tangent_end];
+		c.p2 = points[keyframes[idx + 1].tangent_start];
+		c.p3 = points[keyframes[idx + 1].key];
+
+		return bezier_segment(c, (x + start() - c.p0.x) / (c.p3.x - c.p0.x)).y;
+	}
+
+	float start() const
+	{
+		if (points.empty()) return 0;
+		return points[keyframes[0].key].x;
+	}
+
+	float end() const
+	{
+		if (points.empty()) return 0;
+		return points[keyframes.last().key].x;
+	}
+
+	float relative_t(float t_abs) const
+	{
+		if (keyframes.size() < 2) return t_abs;
+		if (abs(end() - start()) < FLT_EPSILON) return 0;
+		return fmodf(t_abs - start(), end() - start());
+	}
+
+	Array<Keyframe>  keyframes;
+	Array<glm::vec2> points;
+	String           name;
+};
+
+using AnimationData = Array<Animation>;
+
+void draw_bezier_segment(glm::mat3 &  projection,
+                         const Curve &curve,
+                         ImColor      color    = IM_COL32(255, 255, 255, 255),
+                         uint32_t     segments = 16)
+{
+	auto drawList = ImGui::GetWindowDrawList();
+	glm::vec2 a = projection * glm::vec3(curve.p0, 1);
+	glm::vec2 b;
+	float     step = 1.f / float(segments);
+	for (uint32_t i = 1; i <= segments; ++i) {
+		b = projection *
+		    glm::vec3(bezier_segment(curve, float(i) * step), 1);
+		drawList->AddLine(a, b, color);
+		a = b;
+	}
 }
 
-/// Evaluates a 2d spline at the given time
-float evaluate_2d_spline(float t, std::vector<float> const& keys, std::vector<float> const& values) {
-    if(keys.size() < 3) return 0;
-    auto next = std::upper_bound(keys.begin(), keys.end(), t);
+void draw_control_points(Animation &anim,
+                         glm::mat3  transformation,
+                         uint32_t & selected_pt_idx,
+						 glm::vec2 &min,
+						 glm::vec2 &max)
+{
+	static auto     yellow         = IM_COL32(255, 255, 0, 255);
+	static auto     grey           = IM_COL32(150, 150, 150, 255);
+	static auto     selected_color = IM_COL32(200, 200, 255, 255);
+	static auto     default_color  = IM_COL32(200, 200, 200, 255);
+	static uint32_t clicked_pt_idx = ~0u;
 
-    size_t next_idx = next - keys.begin();
-    if(next_idx < 2) return 0;
+	auto drawList = ImGui::GetWindowDrawList();
+	auto mousePos = glm::vec2(ImGui::GetMousePos());
+	static glm::vec2 lastMousePos;
 
-    float local_t = (keys[next_idx] - t) / (keys[next_idx] - keys[next_idx - 1]);
+	if (clicked_pt_idx < ~0u) {
+		auto offset = (glm::inverse(transformation) *
+		               glm::vec3(mousePos - lastMousePos, 0))
+		                  .xy();
 
-    return catmull_rom_segment(
-            {keys[next_idx - 2], values[next_idx - 2]},
-            {keys[next_idx - 1], values[next_idx - 1]},
-            {keys[next_idx], values[next_idx]},
-            {keys[next_idx + 1], values[next_idx + 1]},
-            local_t
-    ).y;
+		anim.points[clicked_pt_idx] += offset;
+
+		bool is_point_on_spline = (clicked_pt_idx % 3) == 0;
+		if (is_point_on_spline) {
+			const auto &keyframe = anim.keyframes[clicked_pt_idx / 3];
+			anim.points[keyframe.tangent_start] += offset;
+			anim.points[keyframe.tangent_end] += offset;
+		} else {
+			const auto &keyframe = anim.keyframes[clicked_pt_idx / 3];
+			uint32_t other_point = keyframe.tangent_end;
+			if (clicked_pt_idx == keyframe.tangent_end)
+				other_point = keyframe.tangent_start;
+
+			auto delta =
+			    anim.points[keyframe.key] - anim.points[clicked_pt_idx];
+			switch (keyframe.mode) {
+			case Keyframe::SYMMETRIC:
+				anim.points[other_point] = anim.points[keyframe.key] + delta;
+				break;
+			case Keyframe::LINE: {
+				auto old_distance = glm::distance(anim.points[keyframe.key],
+				                                  anim.points[other_point]);
+				anim.points[other_point] = anim.points[keyframe.key] +
+				                           glm::normalize(delta) * old_distance;
+				break;
+			}
+			default: break;
+			}
+		}
+	}
+	lastMousePos = mousePos;
+
+	//draw tangents
+	for (int i = 0; i < anim.keyframes.size(); ++i) {
+		const auto &keyframe = anim.keyframes[i];
+		auto t_start = anim.points[keyframe.tangent_start];
+		auto t_end = anim.points[keyframe.tangent_end];
+		auto p = anim.points[keyframe.key];
+		drawList->AddLine((transformation * glm::vec3(t_start, 1)).xy(),
+							(transformation * glm::vec3(p, 1)).xy(),
+							default_color);
+		drawList->AddLine((transformation * glm::vec3(p, 1)).xy(),
+							(transformation * glm::vec3(t_end, 1)).xy(),
+							default_color);
+	}
+
+	for (uint32_t i = 0; i < anim.points.size(); ++i) {
+		auto &    p  = anim.points[i];
+		glm::vec2 px = (transformation * glm::vec3(p, 1)).xy();
+		glm::vec2 delta = mousePos - px;
+		bool hovered = glm::length(delta) < 10.f;
+		bool is_point_on_spline = (i % 3) == 0;
+		int point_size = is_point_on_spline ? 5 : 2;
+		if (clicked_pt_idx == ~0u) {
+			if (hovered) {
+				drawList->AddCircle(px, point_size, yellow);
+				drawList->AddText(
+				    px + glm::vec2(5, -20),
+				    yellow,
+				    String().format("(%.1f, %.1f)", p.x, p.y).begin());
+				if (ImGui::IsMouseDoubleClicked(0)) {
+					anim.insert(i / 3);
+					clicked_pt_idx = i;
+				} else if (ImGui::IsMouseClicked(0)) {
+					clicked_pt_idx = i;
+				} else if (ImGui::IsMouseClicked(1)) {
+					anim.remove(i / 3);
+					--i;
+				}
+			}
+			drawList->AddCircleFilled(
+			    px,
+			    point_size,
+			    i == selected_pt_idx ? selected_color : default_color);
+		} else if (clicked_pt_idx == i) {
+			drawList->AddCircleFilled(px, point_size, yellow);
+			if (ImGui::IsMouseReleased(0)) {
+				selected_pt_idx = (clicked_pt_idx / 3) * 3 + 1;
+				clicked_pt_idx = ~0u;
+
+				if (anim.keyframes.size() > 1 &&
+				    abs(anim.end() - anim.start()) > 1.f) {
+					min.x = anim.start() - 1;
+					max.x = anim.end() + 1;
+				}
+			}
+		} else {
+			drawList->AddCircleFilled(px, point_size, grey);
+		}
+	}
+
+	if (anim.points.empty() && ImGui::IsMouseDoubleClicked(0)) {
+		glm::vec2 p =
+		    (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
+		anim.add(p.x, p.y);
+		clicked_pt_idx = 0;
+	}
 }
 
+void plot_2d_spline(Animation &anim, float time, uint32_t segments = 16)
+{
+	static auto     grey            = IM_COL32(255, 255, 255, 64);
+	static auto     padding         = glm::vec2(15);
+	static uint32_t selected_pt_idx = ~0u;
+
+	if (ImGui::BeginChild("Data points", ImVec2(300, 0))) {
+		if (ImGui::Button("Sharp") && selected_pt_idx < ~0u) {
+			const auto &keyframe = anim.keyframes[selected_pt_idx / 3];
+			const auto &p = anim.points[keyframe.key];
+			anim.points[keyframe.tangent_start] = p;
+			anim.points[keyframe.tangent_end] = p;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Smooth") && selected_pt_idx < ~0u) {
+			size_t keyframe_idx = selected_pt_idx / 3;
+			const auto &keyframe = anim.keyframes[keyframe_idx];
+			const auto &p = anim.points[keyframe.key];
+			if (keyframe_idx > 0) {
+				anim.points[keyframe.tangent_start] = p - glm::vec2(.5, 0);
+			}
+
+			if (keyframe_idx < anim.keyframes.size() - 1) {
+				anim.points[keyframe.tangent_end] = p + glm::vec2(.5, 0);
+			}
+		}
+
+		static const char * tangent_types[] = {"Free", "Symmetric", "Line"};
+		int tangent_type_cnt = 0;
+		int current_tangent_type = 0;
+		if (selected_pt_idx < ~0u) {
+			size_t      keyframe_idx = selected_pt_idx / 3;
+			const auto &keyframe     = anim.keyframes[keyframe_idx];
+			tangent_type_cnt         = 3;
+			current_tangent_type     = keyframe.mode;
+		}
+
+		if (ImGui::Combo("Tangent Type",
+		                 &current_tangent_type,
+		                 tangent_types,
+		                 tangent_type_cnt)) {
+			size_t keyframe_idx = selected_pt_idx / 3;
+			auto &keyframe = anim.keyframes[keyframe_idx];
+			keyframe.mode = (Keyframe::TangentMode)current_tangent_type;
+		}
+
+		for (uint32_t i = 0; i < anim.points.size(); ++i) {
+			ImGui::Text("%.1fs %.1f", anim.points[i].x, anim.points[i].y);
+		}
+		ImGui::Separator();
+		ImGui::TextWrapped(
+		    "Shortcuts:\nShift: Snap horizontally\nCtrl: Snap vertically\nM2: "
+		    "Delete control point\nDoubleclick M1: Create new control point "
+		    "before.");
+	}
+	ImGui::End();
+
+	ImGui::SameLine(310);
+	if (ImGui::BeginChild("Plot", ImVec2(0, 0), true)) {
+		auto drawList = ImGui::GetWindowDrawList();
+
+		static glm::vec2 min(0);
+		static glm::vec2 max(10);
+
+		auto transformation = pixel_transformation(
+		    glm::vec2(ImGui::GetCurrentWindow()->Pos) +
+		        glm::vec2(ImGui::GetWindowContentRegionMin()) + padding,
+		    glm::vec2(ImGui::GetContentRegionAvail()) - 2.f * padding,
+		    min,
+		    max);
+
+		//axis
+		drawList->AddLine((transformation * glm::vec3(min.x, 0, 1)).xy(),
+		                  (transformation * glm::vec3(max.x, 0, 1)).xy(),
+		                  grey);
+		drawList->AddLine((transformation * glm::vec3(0, min.y, 1)).xy(),
+		                  (transformation * glm::vec3(0, max.y, 1)).xy(),
+		                  grey);
+
+		/// Labels along both axes
+		for (int dim = 0; dim < 2; ++dim) {
+			glm::vec2 t_val = min;
+			t_val[dim]      = glm::round(t_val[dim]);
+			glm::vec2 t_px;
+			do {
+				t_px = (transformation * glm::vec3(t_val, 1)).xy();
+				drawList->AddCircleFilled(t_px, 2, grey);
+				t_px.y +=
+				    20.f *
+				    (dim - 1.f);  // Offset y to ensure visibility of labels
+				drawList->AddText(
+				    t_px, grey, String().format("%.1f", t_val[dim]).begin());
+				++t_val[dim];
+			} while (t_val[dim] < max[dim]);
+		}
+
+		for (uint32_t i = 0;
+		     !anim.keyframes.empty() && i < (anim.keyframes.size() - 1);
+		     ++i) {
+			const Keyframe &k  = anim.keyframes[i];
+			const Keyframe &nk = anim.keyframes[i + 1];
+			Curve c;
+			c.p0 = anim.points[k.key];
+			c.p1 = anim.points[k.tangent_end];
+			c.p2 = anim.points[nk.tangent_start];
+			c.p3 = anim.points[nk.key];
+
+			draw_bezier_segment(transformation, c, IM_COL32_WHITE, segments);
+		}
+
+		draw_control_points(anim, transformation, selected_pt_idx, min, max);
+
+		float relative_time = anim.relative_t(time);
+		drawList->AddLine(
+		    (transformation * glm::vec3(anim.start() + relative_time, 0, 1)).xy(),
+		    (transformation * glm::vec3(anim.start() + relative_time, max.y, 1))
+		        .xy(),
+		    IM_COL32(200, 255, 200, 255));
+	}
+	ImGui::End();
+}
 
 void init(App &               app,
           GLFWwindow *        window,
@@ -215,18 +471,30 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-    app.windows.add("Animation");
+	app.windows.add("Animation");
 }
 
-struct Spline {
-    std::vector<float> key_times;
-    std::vector<float> key_values;
-};
+void track_selector(const AnimationData &animations, uint32_t *selected_spline)
+{
+	ImGui::PushItemWidth(300);
+	ImGui::PushID("TrackSelector");
+	if (ImGui::BeginCombo("", animations[*selected_spline].name.begin())) {
+		for (uint32_t i = 0; i < animations.size(); ++i) {
+			const auto &anim = animations[i];
+			if (ImGui::Selectable(anim.name.begin(), *selected_spline == i)) {
+				*selected_spline = i;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	ImGui::PopID();
+	ImGui::PopItemWidth();
+}
 
-typedef struct {
-    std::vector<String> names;
-    std::vector<Spline> data;
-} SplineTracks;
+void animate(const Animation &anim, float t, float *value)
+{
+	if (anim.keyframes.size() > 1) *value = anim.eval(t);
+}
 
 void update(App &               app,
             RenderGraph::Graph &graph,
@@ -234,45 +502,30 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-    auto &experiment = app.experiments.get("spline_animation");
-    if (experiment.settings.empty()) {
-        experiment.settings.add(SplineTracks{});
-    }
+	auto &experiment = app.experiments.get("spline_animation");
+	if (experiment.settings.empty()) {
+		experiment.settings.add(AnimationData());
+	}
 
-    auto &tracks = cast<SplineTracks>(experiment.settings[0]);
-    if (tracks.data.empty()) {
-        std::vector<float> time, value;
-        time.resize(32);
-        value = time;
-        for(int i = 0; i < time.size(); ++i) {
-            time[i] = float(i) / 5.f;
-            value[i] = glm::sin(time[i]);
-        }
-        tracks.data = {{time, value}, {time, value}, {time, value}};
-        tracks.names = {"Translate X", "Translate Y", "Translate Z"};
-    }
+	auto &animationData = cast<AnimationData>(experiment.settings[0]);
+	if (animationData.empty()) {
+		Animation anim;
+		anim.name = "test";
+		animationData.add(anim);
+	}
 
-    static uint32_t selected_spline = 0;
-    static uint32_t selected_pt = ~0u;
-    if(ImGui::Begin("Animation")) {
-        ImGui::PushItemWidth(300);
-        ImGui::PushID("TrackSelector");
-        if(ImGui::BeginCombo("", tracks.names[selected_spline].begin())) {
-            for(uint32_t i = 0; i < tracks.names.size(); ++i) {
+	static float time = 0;
+	if (ImGui::Begin("Animation")) {
+		uint32_t selected_spline = 0;
+		track_selector(animationData, &selected_spline);
+		plot_2d_spline(animationData[0], time);
+	}
 
-                if(ImGui::Selectable(tracks.names[i].begin(), selected_spline == i)) {
-                    selected_spline = i;
-                }
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::PopID();
-        ImGui::PopItemWidth();
+	static float testvalue = 0;
+	ImGui::Text("Test Animation: %f", testvalue);
+	animate(animationData[0], time, &testvalue);
+	ImGui::End();
 
-        auto & spline = tracks.data[selected_spline];
-        plot_2d_spline("Test Data", spline.key_times, spline.key_values, selected_pt);
-    }
-    ImGui::End();
-
+	time += delta;
 }
 }
