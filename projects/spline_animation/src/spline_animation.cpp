@@ -65,8 +65,8 @@ glm::vec2 bezier_segment(const Curve &c, float t)
 	auto p12 = glm::mix(c.p1, c.p2, t);
 	auto p23 = glm::mix(c.p2, c.p3, t);
 
-	auto p01_12 = glm::mix(p01, p12, t);
-	auto p12_23 = glm::mix(p12, p23, t);
+	auto p01_12 = mix(p01, p12, t);
+	auto p12_23 = mix(p12, p23, t);
 
 	return glm::mix(p01_12, p12_23, t);
 }
@@ -176,7 +176,9 @@ struct Animation
 		c.p2 = points[keyframes[idx + 1].tangent_start];
 		c.p3 = points[keyframes[idx + 1].key];
 
-		return bezier_segment(c, (x + start() - c.p0.x) / (c.p3.x - c.p0.x)).y;
+		t = (x + start() - c.p0.x) / (c.p3.x - c.p0.x);
+		// return bezier_segment(c, t).y;
+		return glm::mix(c.p0, c.p3, t).y;
 	}
 
 	float start() const
@@ -205,18 +207,18 @@ struct Animation
 
 using AnimationData = Array<Animation>;
 
-void draw_bezier_segment(glm::mat3 &  projection,
-                         const Curve &curve,
-                         ImColor      color    = IM_COL32(255, 255, 255, 255),
-                         uint32_t     segments = 16)
+void draw_bezier_segment(const glm::mat3 &xform,
+                         const Curve &    curve,
+                         ImColor          color,
+                         uint32_t         segments)
 {
 	auto drawList = ImGui::GetWindowDrawList();
-	glm::vec2 a = projection * glm::vec3(curve.p0, 1);
+	glm::vec2 a = (xform * glm::vec3(curve.p0, 1)).xy();
 	glm::vec2 b;
 	float     step = 1.f / float(segments);
 	for (uint32_t i = 1; i <= segments; ++i) {
-		b = projection *
-		    glm::vec3(bezier_segment(curve, float(i) * step), 1);
+		float t = float(i) * step;
+		b = (xform * glm::vec3(bezier_segment(curve, t), 1)).xy();
 		drawList->AddLine(a, b, color);
 		a = b;
 	}
@@ -243,6 +245,13 @@ void draw_control_points(Animation &anim,
 		               glm::vec3(mousePos - lastMousePos, 0))
 		                  .xy();
 
+		ImGuiIO io = ImGui::GetIO();
+		if (io.KeyCtrl) {
+			offset.x = 0;
+		}
+		if (io.KeyShift) {
+			offset.y = 0;
+		}
 		anim.points[clicked_pt_idx] += offset;
 
 		bool is_point_on_spline = (clicked_pt_idx % 3) == 0;
@@ -256,21 +265,30 @@ void draw_control_points(Animation &anim,
 			if (clicked_pt_idx == keyframe.tangent_end)
 				other_point = keyframe.tangent_start;
 
-			auto delta =
-			    anim.points[keyframe.key] - anim.points[clicked_pt_idx];
+			auto &p = anim.points[clicked_pt_idx];
+			auto &kp = anim.points[keyframe.key];
+
+			auto delta = kp - p;
 			switch (keyframe.mode) {
 			case Keyframe::SYMMETRIC:
-				anim.points[other_point] = anim.points[keyframe.key] + delta;
+				anim.points[other_point] = kp + delta;
 				break;
 			case Keyframe::LINE: {
-				auto old_distance = glm::distance(anim.points[keyframe.key],
-				                                  anim.points[other_point]);
-				anim.points[other_point] = anim.points[keyframe.key] +
-				                           glm::normalize(delta) * old_distance;
+				auto old_distance = glm::distance(kp, anim.points[other_point]);
+				anim.points[other_point] =
+				    kp + glm::normalize(delta) * old_distance;
 				break;
 			}
 			default: break;
 			}
+
+			if (clicked_pt_idx == keyframe.tangent_end) {
+				p.x = std::max(kp.x, p.x);
+			}
+			else if (clicked_pt_idx == keyframe.tangent_start){
+				p.x = std::min(kp.x, p.x);
+			}
+				   
 		}
 	}
 	lastMousePos = mousePos;
@@ -287,6 +305,15 @@ void draw_control_points(Animation &anim,
 		drawList->AddLine((transformation * glm::vec3(p, 1)).xy(),
 							(transformation * glm::vec3(t_end, 1)).xy(),
 							default_color);
+	}
+
+	glm::vec2 localMousePos = (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
+	if (localMousePos.x > anim.start() && localMousePos.x < anim.end()) {
+		glm::vec2 pOnCurve = glm::vec2(localMousePos.x, anim.eval(localMousePos.x));
+		drawList->AddCircleFilled(
+			(transformation * glm::vec3(pOnCurve, 1)).xy(),
+			5,
+		    IM_COL32(150, 255, 150, 255));
 	}
 
 	for (uint32_t i = 0; i < anim.points.size(); ++i) {
@@ -342,7 +369,7 @@ void draw_control_points(Animation &anim,
 	}
 }
 
-void plot_2d_spline(Animation &anim, float time, uint32_t segments = 16)
+void plot_2d_spline(Animation &anim, float time, uint32_t segments = 32)
 {
 	static auto     grey            = IM_COL32(255, 255, 255, 64);
 	static auto     padding         = glm::vec2(15);
@@ -508,22 +535,33 @@ void update(App &               app,
 	}
 
 	auto &animationData = cast<AnimationData>(experiment.settings[0]);
-	if (animationData.empty()) {
-		Animation anim;
-		anim.name = "test";
-		animationData.add(anim);
-	}
 
 	static float time = 0;
+	static uint32_t selected_spline = 0;
 	if (ImGui::Begin("Animation")) {
-		uint32_t selected_spline = 0;
-		track_selector(animationData, &selected_spline);
-		plot_2d_spline(animationData[0], time);
+		static String name;
+		if (ImGui::InputText("Curve Name", name.begin(), name.capacity())) {
+			name.updateSize();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Add Curve")) {
+			Animation anim;
+			anim.name = name;
+			name = "";
+			animationData.add(anim);
+		}
+		if (!animationData.empty()) {
+			track_selector(animationData, &selected_spline);
+			plot_2d_spline(animationData[selected_spline], time);
+		}
 	}
 
 	static float testvalue = 0;
 	ImGui::Text("Test Animation: %f", testvalue);
-	animate(animationData[0], time, &testvalue);
+	if (!animationData.empty()) {
+		animate(animationData[selected_spline], time, &testvalue);
+	}
+	
 	ImGui::End();
 
 	time += delta;
