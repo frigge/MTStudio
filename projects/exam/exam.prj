@@ -1,0 +1,3 @@
+[Project]
+	modules = exam;
+	rendergraph = rendergraphs/exam.rg;

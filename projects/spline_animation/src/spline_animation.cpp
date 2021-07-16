@@ -1,8 +1,10 @@
-#include "glm_include.h"
+
 #include "rendergraph.h"
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+
+#include "spline_animation.h"
 
 namespace
 {
@@ -36,21 +38,6 @@ glm::mat3 pixel_transformation(glm::vec2 draw_offset,
 	return t;
 }
 
-struct Keyframe
-{
-	enum TangentMode
-	{
-		FREE,
-		SYMMETRIC,
-		LINE
-	};
-
-	uint32_t key;
-	uint32_t tangent_start;
-	uint32_t tangent_end;
-	TangentMode mode{FREE};
-};
-
 struct Curve
 {
 	glm::vec2 p0;
@@ -59,153 +46,179 @@ struct Curve
 	glm::vec2 p3;
 };
 
-glm::vec2 bezier_segment(const Curve &c, float t)
+glm::vec2 bezier_segment(Curve c, float t)
 {
+	//limit tangents
+	c.p2.x = std::max(c.p2.x, c.p0.x);
+	c.p1.x = std::min(c.p1.x, c.p3.x);
+
 	auto p01 = glm::mix(c.p0, c.p1, t);
 	auto p12 = glm::mix(c.p1, c.p2, t);
 	auto p23 = glm::mix(c.p2, c.p3, t);
 
-	auto p01_12 = mix(p01, p12, t);
-	auto p12_23 = mix(p12, p23, t);
-
-	return glm::mix(p01_12, p12_23, t);
+	return glm::mix(glm::mix(p01, p12, t), glm::mix(p12, p23, t), t);
 }
 
-struct Animation
+void Animation::add(float t, float v)
 {
-	void add(float t, float v)
-	{
-		size_t idx = points.size();
-		Keyframe keyframe;
-		glm::vec2 keyframe_point(t, v);
+	size_t    idx = points.size();
+	Keyframe  keyframe;
+	glm::vec2 keyframe_point(t, v);
 
-		keyframe.key           = idx;
-		keyframe.tangent_start = idx + 1;
-		keyframe.tangent_end   = idx + 2;
+	keyframe.key           = idx;
+	keyframe.tangent_start = idx + 1;
+	keyframe.tangent_end   = idx + 2;
 
-		points.add(keyframe_point);
-		points.add(keyframe_point);
-		points.add(keyframe_point);
-		keyframes.add(keyframe);
+	points.add(keyframe_point);
+	points.add(keyframe_point);
+	points.add(keyframe_point);
+	keyframes.add(keyframe);
+}
+
+void Animation::remove(size_t idx)
+{
+	Keyframe tmp = keyframes[idx];
+
+	points.remove(tmp.key);
+	points.remove(tmp.tangent_start);
+	points.remove(tmp.tangent_end);
+
+	keyframes.remove(idx);
+	if (idx == keyframes.size()) {
+		points[keyframes.last().tangent_end] = points[keyframes.last().key];
+		return;
 	}
 
-	void remove(size_t idx)
-	{
-		Keyframe tmp = keyframes[idx];
+	for (int i = tmp.key; i < points.size() - 5; i += 3) {
+		auto tmp0 = points[i + 3];
+		auto tmp1 = points[i + 4];
+		auto tmp2 = points[i + 5];
 
-		points.remove(tmp.key);
-		points.remove(tmp.tangent_start);
-		points.remove(tmp.tangent_end);
+		points[i + 3] = points[i];
+		points[i + 4] = points[i + 1];
+		points[i + 5] = points[i + 2];
 
-		keyframes.remove(idx);
-		if (idx == keyframes.size()) {
-			points[keyframes.last().tangent_end] = points[keyframes.last().key];
-			return;
+		points[i]     = tmp0;
+		points[i + 1] = tmp1;
+		points[i + 2] = tmp2;
+	}
+
+	keyframes[idx].key -= 3;
+	keyframes[idx].tangent_start -= 3;
+	keyframes[idx].tangent_end -= 3;
+	for (int i = idx; i < keyframes.size() - 1; ++i) {
+		auto tmp = keyframes[i + 1];
+		tmp.key -= 3;
+		tmp.tangent_start -= 3;
+		tmp.tangent_end -= 3;
+
+		keyframes[i + 1] = keyframes[i];
+		keyframes[i]     = tmp;
+	}
+
+	if (idx == 0) { points[1] = points[0]; }
+}
+
+void Animation::insert(glm::vec2 p)
+{
+	size_t s   = 0;
+	size_t e   = keyframes.size();
+	size_t idx = s;
+	float  x   = relative_t(p.x) + start();
+	while (true) {
+		if ((e - s) <= 1) {
+			idx = s;
+			break;
 		}
-
-		for (int i = tmp.key; i < points.size() - 5; i += 3) {
-			auto tmp0 = points[i + 3];
-			auto tmp1 = points[i + 4];
-			auto tmp2 = points[i + 5];
-
-			points[i + 3] = points[i];
-			points[i + 4] = points[i + 1];
-			points[i + 5] = points[i + 2];
-
-			points[i]     = tmp0;
-			points[i + 1] = tmp1;
-			points[i + 2] = tmp2;
-		}
-
-		keyframes[idx].key -= 3;
-		keyframes[idx].tangent_start -= 3;
-		keyframes[idx].tangent_end -= 3;
-		for (int i = idx; i < keyframes.size() - 1; ++i) {
-			auto tmp = keyframes[i + 1];
-			tmp.key -= 3;
-			tmp.tangent_start -= 3;
-			tmp.tangent_end -= 3;
-
-			keyframes[i + 1] = keyframes[i];
-			keyframes[i] = tmp;
-		}
-
-		if (idx == 0) {
-			points[1] = points[0];
+		idx = int(s + (e - s) * 0.5f);
+		if (x > (points[keyframes[idx].key].x)) {
+			s = idx;
+		} else {
+			e = idx;
 		}
 	}
+	Keyframe k = keyframes[idx];
+	points.insert(idx * 3, p);
+	points.insert(idx * 3, p);
+	points.insert(idx * 3, p);
+	keyframes.insert(idx, k);
 
-	void insert(size_t idx)
-	{
-		Keyframe  k = keyframes[idx];
-		glm::vec2 p = points[idx * 3];
-		points.insert(idx * 3, p);
-		points.insert(idx * 3, p);
-		points.insert(idx * 3, p);
-		keyframes.insert(idx, k);
+	for (int i = idx + 1; i < keyframes.size(); ++i) {
+		keyframes[i].key += 3;
+		keyframes[i].tangent_start += 3;
+		keyframes[i].tangent_end += 3;
+	}
+}
 
-		for (int i = idx + 1; i < keyframes.size(); ++i) {
-			keyframes[i].key += 3;
-			keyframes[i].tangent_start += 3;
-			keyframes[i].tangent_end += 3;
+float Animation::eval(float time) const
+{
+	size_t s   = 0;
+	size_t e   = keyframes.size();
+	size_t idx = s;
+	float  x   = relative_t(time) + start();
+	while (true) {
+		if ((e - s) <= 1) {
+			idx = s;
+			break;
+		}
+		idx = int(s + (e - s) * 0.5f);
+		if (x > (points[keyframes[idx].key].x)) {
+			s = idx;
+		} else {
+			e = idx;
 		}
 	}
 
-	float eval(float t) const
-	{
-		size_t s   = 0;
-		size_t e   = keyframes.size();
-		size_t idx = s;
-		float  x   = relative_t(t);
-		while (true) {
-			if ((e - s) <= 1) {
-				idx = s;
-				break;
-			}
-			idx = int(s + (e - s) * 0.5f);
-			if (x > (points[keyframes[idx].key].x - start())) {
-				s = idx;
-			} else {
-				e = idx;
-			}
+	Curve c;
+	c.p0 = points[keyframes[idx].key];
+	c.p1 = points[keyframes[idx].tangent_end];
+	c.p2 = points[keyframes[idx + 1].tangent_start];
+	c.p3 = points[keyframes[idx + 1].key];
+
+	float     t = (x - c.p0.x) / abs(c.p3.x - c.p0.x);
+	glm::vec2 b = bezier_segment(c, t);
+	for (int i = 0; i < 128 && (abs(b.x - time) > .0001f); ++i) {
+		Curve newc = c;
+		if (b.x > time) {
+			newc.p0 = c.p0;
+			newc.p1 = glm::mix(c.p0, c.p1, t);
+			newc.p2 = glm::mix(newc.p1, glm::mix(c.p1, c.p2, t), t);
+			newc.p3 = b;
+		} else {
+			newc.p3 = c.p3;
+			newc.p2 = glm::mix(c.p2, c.p3, t);
+			newc.p1 = glm::mix(glm::mix(c.p1, c.p2, t), newc.p2, t);
+			newc.p0 = b;
 		}
-
-		Curve c;
-		c.p0 = points[keyframes[idx].key];
-		c.p1 = points[keyframes[idx].tangent_end];
-		c.p2 = points[keyframes[idx + 1].tangent_start];
-		c.p3 = points[keyframes[idx + 1].key];
-
-		t = (x + start() - c.p0.x) / (c.p3.x - c.p0.x);
-		// return bezier_segment(c, t).y;
-		return glm::mix(c.p0, c.p3, t).y;
+		c = newc;
+		if (abs(c.p3.x - c.p0.x) < .0001f) {
+			b = c.p0;
+			break;
+		}
+		t = (x - c.p0.x) / abs(c.p3.x - c.p0.x);
+		b = bezier_segment(c, t);
 	}
+	return b.y;
+}
 
-	float start() const
-	{
-		if (points.empty()) return 0;
-		return points[keyframes[0].key].x;
-	}
+float Animation::start() const
+{
+	if (points.empty()) return 0;
+	return points[keyframes[0].key].x;
+}
 
-	float end() const
-	{
-		if (points.empty()) return 0;
-		return points[keyframes.last().key].x;
-	}
+float Animation::end() const
+{
+	if (points.empty()) return 0;
+	return points[keyframes.last().key].x;
+}
 
-	float relative_t(float t_abs) const
-	{
-		if (keyframes.size() < 2) return t_abs;
-		if (abs(end() - start()) < FLT_EPSILON) return 0;
-		return fmodf(t_abs - start(), end() - start());
-	}
-
-	Array<Keyframe>  keyframes;
-	Array<glm::vec2> points;
-	String           name;
-};
-
-using AnimationData = Array<Animation>;
+float Animation::relative_t(float t_abs) const
+{
+	if (keyframes.size() < 2) return t_abs;
+	if (abs(end() - start()) < FLT_EPSILON) return 0;
+	return fmodf(t_abs - start(), end() - start());
+}
 
 void draw_bezier_segment(const glm::mat3 &xform,
                          const Curve &    curve,
@@ -214,11 +227,10 @@ void draw_bezier_segment(const glm::mat3 &xform,
 {
 	auto drawList = ImGui::GetWindowDrawList();
 	glm::vec2 a = (xform * glm::vec3(curve.p0, 1)).xy();
-	glm::vec2 b;
 	float     step = 1.f / float(segments);
 	for (uint32_t i = 1; i <= segments; ++i) {
 		float t = float(i) * step;
-		b = (xform * glm::vec3(bezier_segment(curve, t), 1)).xy();
+		glm::vec2 b = (xform * glm::vec3(bezier_segment(curve, t), 1)).xy();
 		drawList->AddLine(a, b, color);
 		a = b;
 	}
@@ -254,19 +266,54 @@ void draw_control_points(Animation &anim,
 		}
 		anim.points[clicked_pt_idx] += offset;
 
-		bool is_point_on_spline = (clicked_pt_idx % 3) == 0;
+		bool        is_point_on_spline = (clicked_pt_idx % 3) == 0;
+		size_t      kidx               = clicked_pt_idx / 3;
+		const auto &keyframe           = anim.keyframes[kidx];
+		auto &      kp                 = anim.points[keyframe.key];
+		auto &      p                  = anim.points[clicked_pt_idx];
 		if (is_point_on_spline) {
-			const auto &keyframe = anim.keyframes[clicked_pt_idx / 3];
 			anim.points[keyframe.tangent_start] += offset;
 			anim.points[keyframe.tangent_end] += offset;
+
+			if (kidx < anim.keyframes.size() - 1) {
+				const auto &nk = anim.keyframes[kidx + 1];
+				if (p.x > anim.points[nk.key].x) {
+					//swap next and current
+					auto tmp                  = anim.points[nk.key];
+					anim.points[nk.key]       = anim.points[keyframe.key];
+					anim.points[keyframe.key] = tmp;
+					tmp                       = anim.points[nk.tangent_start];
+					anim.points[nk.tangent_start] =
+					    anim.points[keyframe.tangent_start];
+					anim.points[keyframe.tangent_start] = tmp;
+					tmp = anim.points[nk.tangent_end];
+					anim.points[nk.tangent_end] =
+					    anim.points[keyframe.tangent_end];
+					anim.points[keyframe.tangent_end] = tmp;
+
+					clicked_pt_idx += 3;
+				}
+			} if (kidx > 0) {
+				const auto &pk = anim.keyframes[kidx - 1];
+				if (p.x < anim.points[pk.key].x) {
+					//swap last and current
+					auto tmp                  = anim.points[pk.key];
+					anim.points[pk.key]       = anim.points[keyframe.key];
+					anim.points[keyframe.key] = tmp;
+					tmp                       = anim.points[pk.tangent_start];
+					anim.points[pk.tangent_start] =
+					    anim.points[keyframe.tangent_start];
+					anim.points[keyframe.tangent_start] = tmp;
+					tmp = anim.points[pk.tangent_end];
+					anim.points[pk.tangent_end] =
+					    anim.points[keyframe.tangent_end];
+					anim.points[keyframe.tangent_end] = tmp;
+				}
+			}
 		} else {
-			const auto &keyframe = anim.keyframes[clicked_pt_idx / 3];
 			uint32_t other_point = keyframe.tangent_end;
 			if (clicked_pt_idx == keyframe.tangent_end)
 				other_point = keyframe.tangent_start;
-
-			auto &p = anim.points[clicked_pt_idx];
-			auto &kp = anim.points[keyframe.key];
 
 			auto delta = kp - p;
 			switch (keyframe.mode) {
@@ -288,7 +335,6 @@ void draw_control_points(Animation &anim,
 			else if (clicked_pt_idx == keyframe.tangent_start){
 				p.x = std::min(kp.x, p.x);
 			}
-				   
 		}
 	}
 	lastMousePos = mousePos;
@@ -310,6 +356,9 @@ void draw_control_points(Animation &anim,
 	glm::vec2 localMousePos = (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
 	if (localMousePos.x > anim.start() && localMousePos.x < anim.end()) {
 		glm::vec2 pOnCurve = glm::vec2(localMousePos.x, anim.eval(localMousePos.x));
+		if (ImGui::IsMouseDoubleClicked(0)) {
+			anim.insert(pOnCurve);
+		}
 		drawList->AddCircleFilled(
 			(transformation * glm::vec3(pOnCurve, 1)).xy(),
 			5,
@@ -330,10 +379,7 @@ void draw_control_points(Animation &anim,
 				    px + glm::vec2(5, -20),
 				    yellow,
 				    String().format("(%.1f, %.1f)", p.x, p.y).begin());
-				if (ImGui::IsMouseDoubleClicked(0)) {
-					anim.insert(i / 3);
-					clicked_pt_idx = i;
-				} else if (ImGui::IsMouseClicked(0)) {
+				if (ImGui::IsMouseClicked(0)) {
 					clicked_pt_idx = i;
 				} else if (ImGui::IsMouseClicked(1)) {
 					anim.remove(i / 3);
@@ -361,11 +407,16 @@ void draw_control_points(Animation &anim,
 		}
 	}
 
-	if (anim.points.empty() && ImGui::IsMouseDoubleClicked(0)) {
-		glm::vec2 p =
-		    (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
-		anim.add(p.x, p.y);
-		clicked_pt_idx = 0;
+	if (ImGui::IsMouseDoubleClicked(0)) {
+			glm::vec2 p =
+			    (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
+			if (anim.points.empty()) {
+				anim.add(p.x, p.y);
+				clicked_pt_idx = 0;
+			} else if (p.x < anim.points[0].x || p.x > anim.points.last().x) {
+			    clicked_pt_idx = p.x > anim.points[0].x ? 3 : 0;
+			    anim.insert(p);
+		    }
 	}
 }
 
@@ -424,7 +475,7 @@ void plot_2d_spline(Animation &anim, float time, uint32_t segments = 32)
 		    "Delete control point\nDoubleclick M1: Create new control point "
 		    "before.");
 	}
-	ImGui::End();
+	ImGui::EndChild();
 
 	ImGui::SameLine(310);
 	if (ImGui::BeginChild("Plot", ImVec2(0, 0), true)) {
@@ -488,7 +539,7 @@ void plot_2d_spline(Animation &anim, float time, uint32_t segments = 32)
 		        .xy(),
 		    IM_COL32(200, 255, 200, 255));
 	}
-	ImGui::End();
+	ImGui::EndChild();
 }
 
 void init(App &               app,
@@ -561,7 +612,7 @@ void update(App &               app,
 	if (!animationData.empty()) {
 		animate(animationData[selected_spline], time, &testvalue);
 	}
-	
+
 	ImGui::End();
 
 	time += delta;

@@ -716,106 +716,107 @@ void center_view()
 void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer)
 {
 	if (!app.windows.set.contains("RenderGraph")) return;
-	ImGui::Begin("RenderGraph", nullptr, ImGuiWindowFlags_NoFocusOnAppearing);
-	if (ImGui::Button("Recenter View")) {
-		center_view();
-	}
-	float buttonHeight = ImGui::GetItemRectSize().x;
-	ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
-	if (!ImGui::IsItemVisible()) {
+	if (!ImGui::Begin(
+	        "RenderGraph", nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) {
 		ImGui::End();
 		return;
 	}
 
-	if (renderGraphView.nodes.empty()) {
-		layout_nodes(graph);
-		center_view();
-	}
+	if (ImGui::Button("Recenter View")) { center_view(); }
+	if (ImGui::BeginChild("Node Editor")) {
+		float buttonHeight = ImGui::GetItemRectSize().x;
+		ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
 
-	if (!renderGraphView.initialized) {
-		renderGraphView.initialized = true;
-		renderGraphView.view        = {ImGui::GetWindowPos(),
-                                ImGui::GetWindowPos() + ImGui::GetWindowSize()};
-		center_view();
-	}
-
-	Vec2f window_size = ImGui::GetWindowSize();
-	float window_aspect = window_size.x / window_size.y;
-	float view_aspect = renderGraphView.view.aspect();
-
-	renderGraphView.view.br.x *= window_aspect / view_aspect;
-
-	static bool  was_pressed  = false;
-	static bool  dragging     = false;
-	bool         was_dragging = dragging;
-	bool         mouseDown = ImGui::IsMouseDown(0) && ImGui::IsWindowHovered();
-	bool         pressed   = !was_pressed && mouseDown;
-	bool         released  = was_pressed && !mouseDown;
-	static Vec2f mousePressStart;
-
-	Vec2f dragDelta{0};
-	if (pressed) {
-		was_pressed = true;
-		mousePressStart = ImGui::GetMousePos();
-	}
-
-	Vec2f delta = ImGui::GetMousePos() - mousePressStart;
-	if (released) {
-		was_pressed = false;
-		was_dragging = false;
-		dragging = false;
-		delta = Vec2f{0, 0};
-	}
-
-	if (mouseDown && !dragging) {
-		dragging = !pressed && mouseDown && dot(delta, delta) > 4;
-	}
-	if (dragging) {
-		dragDelta = delta;
-		mousePressStart = ImGui::GetMousePos();
-	}
-
-	ImGuiIO &io = ImGui::GetIO();
-	if (io.MouseWheel != 0 && ImGui::IsWindowHovered()) {
-		Vec2f mpos = get_graph_cursor_pos();
-		Rect  view = renderGraphView.view;
-		view -= mpos;
-
-		//scale view
-		static constexpr float scale_speed = 1.1f;
-		float new_scale = 1.f;
-		if (io.MouseWheel > 0) {
-			new_scale *= io.MouseWheel * scale_speed;
-		} else {
-			new_scale /= abs(io.MouseWheel) * scale_speed;
+		if (renderGraphView.nodes.empty()) {
+			layout_nodes(graph);
+			center_view();
 		}
-		view *= new_scale;
-		view += mpos;
-		renderGraphView.view = view;
-	}
-	dragDelta *= (renderGraphView.view.size()) / ImGui::GetWindowSize();
 
-	renderGraphView.view -= dragDelta;
-
-	static bool any_node_hovered = false;
-	for (auto &link : renderGraphView.links) {
-		auto *drawList = ImGui::GetWindowDrawList();
-		Rect startRect = renderGraphView.nodes[link.start].rect;
-		Rect endRect = renderGraphView.nodes[link.end].rect;
-		Vec2f start = startRect.center();
-		Vec2f end = endRect.center();
-		if (!any_node_hovered) {
-			link.color.col_int = ~0u;
+		if (!renderGraphView.initialized) {
+			renderGraphView.initialized = true;
+			renderGraphView.view        = {
+                ImGui::GetWindowPos(),
+                ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+			center_view();
 		}
-		drawList->AddLine(graph_to_screen_coords(start),
-		                  graph_to_screen_coords(end),
-		                  link.color.col_int,
-		                  2.f);
+
+		Vec2f window_size   = ImGui::GetWindowSize();
+		float window_aspect = window_size.x / window_size.y;
+		float view_aspect   = renderGraphView.view.aspect();
+
+		renderGraphView.view.br.x *= window_aspect / view_aspect;
+
+		static bool was_pressed  = false;
+		static bool dragging     = false;
+		bool        was_dragging = dragging;
+		bool mouseDown = ImGui::IsMouseDown(0) && ImGui::IsWindowHovered();
+		bool pressed   = !was_pressed && mouseDown;
+		bool released  = was_pressed && !mouseDown;
+		static Vec2f mousePressStart;
+
+		Vec2f dragDelta{0};
+		if (pressed) {
+			was_pressed     = true;
+			mousePressStart = ImGui::GetMousePos();
+		}
+
+		Vec2f delta = ImGui::GetMousePos() - mousePressStart;
+		if (released) {
+			was_pressed  = false;
+			was_dragging = false;
+			dragging     = false;
+			delta        = Vec2f{0, 0};
+		}
+
+		if (mouseDown && !dragging) {
+			dragging = !pressed && mouseDown && dot(delta, delta) > 4;
+		}
+		if (dragging) {
+			dragDelta       = delta;
+			mousePressStart = ImGui::GetMousePos();
+		}
+
+		ImGuiIO &io = ImGui::GetIO();
+		if (io.MouseWheel != 0 && ImGui::IsWindowHovered()) {
+			Vec2f mpos = get_graph_cursor_pos();
+			Rect  view = renderGraphView.view;
+			view -= mpos;
+
+			// scale view
+			static constexpr float scale_speed = 1.1f;
+			float                  new_scale   = 1.f;
+			if (io.MouseWheel > 0) {
+				new_scale *= io.MouseWheel * scale_speed;
+			} else {
+				new_scale /= abs(io.MouseWheel) * scale_speed;
+			}
+			view *= new_scale;
+			view += mpos;
+			renderGraphView.view = view;
+		}
+		dragDelta *= (renderGraphView.view.size()) / ImGui::GetWindowSize();
+
+		renderGraphView.view -= dragDelta;
+
+		static bool any_node_hovered = false;
+		for (auto &link : renderGraphView.links) {
+			auto *drawList  = ImGui::GetWindowDrawList();
+			Rect  startRect = renderGraphView.nodes[link.start].rect;
+			Rect  endRect   = renderGraphView.nodes[link.end].rect;
+			Vec2f start     = startRect.center();
+			Vec2f end       = endRect.center();
+			if (!any_node_hovered) { link.color.col_int = ~0u; }
+			drawList->AddLine(graph_to_screen_coords(start),
+			                  graph_to_screen_coords(end),
+			                  link.color.col_int,
+			                  2.f);
+		}
+
+		// draw_overview();
+		any_node_hovered = draw_nodes(graph, renderer);
 	}
-
-	// draw_overview();
-	any_node_hovered = draw_nodes(graph, renderer);
-
+	ImGui::EndChild();
+	//Window
 	ImGui::End();
 }
 

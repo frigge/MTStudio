@@ -187,7 +187,7 @@ uint64_t Experiment::last_written()
 	}
 }
 
-void Experiment::checkAndReload()
+bool Experiment::checkAndReload()
 {
 	if (!handle || load_time != last_written()) {
 		printf("handle changed, need to reload\n");
@@ -197,11 +197,14 @@ void Experiment::checkAndReload()
 		if (handle) {
 			if (old_handle) {
 				printf("successfully reloaded module\n");
+				return true;
 			} else {
 				printf("successfully loaded module\n");
+				return true;
 			}
 		}
 	}
+	return false;
 }
 
 extern "C" {

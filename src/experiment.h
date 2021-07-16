@@ -59,7 +59,7 @@ struct MT_DLL_EXPORT Experiment
 
 	void     try_load();
 	uint64_t last_written();
-	void     checkAndReload();
+	bool     checkAndReload();
 
 	String        name;
 	String        filename;
