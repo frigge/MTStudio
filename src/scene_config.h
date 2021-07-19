@@ -67,12 +67,6 @@ enum class GuiCallbackType
 	PROPERTIES
 };
 
-struct MT_DLL_EXPORT GuiCallback
-{
-	std::function<bool()> cb;
-	GuiCallbackType type;
-};
-
 enum class MT_DLL_EXPORT TransformationMode {
 	Translation,
 	Rotation,
