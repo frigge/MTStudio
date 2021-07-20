@@ -205,6 +205,35 @@ float ggx_probability(vec3 l, vec3 n, vec3 v, vec3 h, float roughness)
 	return ggx(l, n, v, roughness) * abs(dot(h, n));
 }
 
+vec3 sample_ggx(
+    vec3 eye, vec3 n, vec2 xi, float roughness, out float probability)
+{
+	vec3 reflection = reflect(eye, n);
+	probability     = 1.f;
+	if (roughness > 0.0001f) {
+		float a = roughness;
+		a *= a;
+		float phi      = 2 * PI * xi.x;
+		float cosTheta = sqrt((1 - xi.y) / (1 + (a * a - 1) * xi.y));
+		float sinTheta = sqrt(1.f - cosTheta * cosTheta);
+		vec3  h     = vec3(sinTheta * cos(phi), cosTheta, sinTheta * sin(phi));
+		mat3  local = localCoords(n, eye);
+		h           = local * h;
+		reflection  = eye - (2.f * (dot(eye, h)) * h);
+		probability = ggx_probability(reflection, n, -eye, h, roughness);
+	}
+	return reflection;
+}
+
+struct PBRMaterial
+{
+	vec3  albedo;
+	float specular;
+	float roughness;
+	float metalness;
+	float occlusion;
+};
+
 // float pbr_probability(Scene scene, const HitInfo &hit, vec3 eye, vec3 dir)
 // {
 // 	int   i                  = blockDim.x * blockIdx.x + threadIdx.x;
@@ -234,26 +263,6 @@ float ggx_probability(vec3 l, vec3 n, vec3 v, vec3 h, float roughness)
 // 	return diffuse_probability(hit, dir) * (1.f - brdf_selection_prob) +
 // 	       ggx_probability(scene, hit, h) * brdf_selection_prob;
 // }
-
-vec3 sample_ggx(
-    vec3 eye, vec3 n, vec2 xi, float roughness, out float probability)
-{
-	vec3 reflection = reflect(eye, n);
-	probability     = 1.f;
-	if (roughness > 0.0001f) {
-		float a = roughness;
-		a *= a;
-		float phi      = 2 * PI * xi.x;
-		float cosTheta = sqrt((1 - xi.y) / (1 + (a * a - 1) * xi.y));
-		float sinTheta = sqrt(1.f - cosTheta * cosTheta);
-		vec3  h     = vec3(sinTheta * cos(phi), cosTheta, sinTheta * sin(phi));
-		mat3  local = localCoords(n, eye);
-		h           = local * h;
-		reflection  = eye - (2.f * (dot(eye, h)) * h);
-		probability = ggx_probability(reflection, n, -eye, h, roughness);
-	}
-	return reflection;
-}
 
 // vec3 sample_pbr(const uint32_t      s,
 //                 const vec3          eye,

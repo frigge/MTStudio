@@ -23,6 +23,23 @@ layout (local_size_x = 64) in;
 #include "modules/material_inputs.glsl"
 
 
+vec3 compute_shading(PBRMaterial mat, vec3 light, vec3 eye, vec3 n)
+{
+	vec3 h = normalize(-eye + -light);
+
+	float specular = cook_torrance(light, n, eye, mat.roughness).r;
+
+	float diffuse = lambert(light, n);
+
+	vec3 dielectric_fres = fresnel(h, -eye, vec3(mat.specular));
+	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * mat.albedo + specular * dielectric_fres;
+	vec3 electric_fres = fresnel(h, -eye, mat.albedo);
+	vec3 electric_shading = specular * electric_fres;
+
+	vec3 shading = mix(dielectric_shading, electric_shading, mat.metalness);
+	return shading;
+}
+
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
