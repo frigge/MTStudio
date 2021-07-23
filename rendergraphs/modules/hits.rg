@@ -29,7 +29,7 @@
 	                tangent:all
 	                uv:all
 	                depth:all
-	                objectidx;
+	                objectidx:all;
 
 [DescriptorSet:desc_read_only]
 	textures = position:all
