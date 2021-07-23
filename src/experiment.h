@@ -48,11 +48,20 @@ struct MT_DLL_EXPORT Experiment
 	template<typename F>
 	F get_proc_addr(String str)
 	{
+		F ret = nullptr;
 #if defined(linux) || defined(__APPLE__)
-		return (F)dlsym(handle, str.begin());
+		ret = (F)dlsym(handle, str.begin());
 #elif defined(WIN32)
-		return (F)GetProcAddress((HMODULE)handle, str.begin());
+		ret = (F)GetProcAddress((HMODULE)handle, str.begin());
 #endif
+		if (!ret) {
+			fprintf(stderr,
+			        "ERROR: Experiment \"%s\" does not export a function "
+			        "called \"%s\"\n",
+			        name.begin(),
+			        str.begin());
+		}
+		return ret;
 	}
 
 	void     try_load();
