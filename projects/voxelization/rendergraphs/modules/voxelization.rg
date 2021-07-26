@@ -25,7 +25,7 @@
 	textures = position:allgraphics;
 
 [DescriptorSet:output_position_pyramid]
-	textures = position_pyramid:allgraphics;
+	textures = depth_pyramid:allgraphics;
 	sampler  = nearest;
 
 #need a separate desc set because of the orthographic cam which must not be overridden

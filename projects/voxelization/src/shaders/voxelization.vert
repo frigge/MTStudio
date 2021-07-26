@@ -10,6 +10,8 @@ layout (binding = 0) uniform UniformBufferObject {
 } vp;
 
 layout (binding = 1) uniform Settings {
+	vec4 bbmin;
+	vec4 bbmax;
 	int n_voxels;
 } settings;
 
@@ -26,5 +28,9 @@ void main()
 	int voxels = int(pow(4.f, float(settings.n_voxels)));
 	int width = int(sqrt(voxels));
 	ivec2 cell_idx = ivec2(gl_InstanceIndex % width, gl_InstanceIndex / width);
-	gl_Position = vp.proj * vp.view * vec4(inPosition + vec3(cell_idx, 0), 1);
+	gl_Position    = vp.proj * vp.view *
+	              vec4(settings.bbmin.xyz + inPosition +
+	                       vec3(cell_idx, 0) / float(width) *
+	                           vec3((settings.bbmax - settings.bbmin).xy, 0) * 0.5,
+	                   1);
 }

@@ -8,6 +8,8 @@ namespace
 {
 struct
 {
+	glm::vec4 bbmin;
+	glm::vec4 bbmax;
 	int n_voxels{4};
 } settings;
 }  // namespace
@@ -73,6 +75,8 @@ void init(App &               app,
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
 		std::memcpy(&((glm::mat4 *)mapper.data)[1], &proj, sizeof(glm::mat4));
 	}
+	settings.bbmin = glm::vec4(sceneBBox.bbmin.x, sceneBBox.bbmin.y, sceneBBox.bbmin.z, 1);
+	settings.bbmax = glm::vec4(sceneBBox.bbmax.x, sceneBBox.bbmax.y, sceneBBox.bbmax.z, 1);
 	
 	auto &indexBufferNode = graph.getBufferNode("voxel_front_indices");
 	indexBufferNode.size = 6 * sizeof(uint32_t);

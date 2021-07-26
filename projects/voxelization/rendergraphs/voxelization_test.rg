@@ -25,7 +25,7 @@
 [DescriptorSet:voxel_desc]
 	ubos     = scene_geometry/vp:allgraphics
 	           voxelize/settings:allgraphics;
-	textures = voxelize/position_pyramid:allgraphics;
+	textures = voxelize/depth_pyramid:allgraphics;
 	
 [Pipeline:voxel_fronts]
 	type           = graphics;
