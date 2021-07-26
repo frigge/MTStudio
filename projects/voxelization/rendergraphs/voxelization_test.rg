@@ -4,7 +4,7 @@
 	scene_geometry = scene_geometry;
 
 # voxel fronts >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-[Shader:constant_frag] path = shaders/constant.frag.spv;
+[Shader:constant_frag] path = shaders/voxeliztion.frag.spv;
 [Shader:voxel_pos_vert] path = shaders/voxelization.vert.spv;
 
 # #single quad
