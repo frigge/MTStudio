@@ -1,5 +1,4 @@
 [Shader:vert] path = shaders/forward_pos_only.vert.spv;
-[Shader:frag] path = shaders/voxelization.frag.spv;
 
 [Buffer:cam]
 	hostvisible = true;
@@ -21,10 +20,7 @@
 	format = r32;
 	levels = all;
 
-[DescriptorSet:output_position]
-	textures = position:allgraphics;
-
-[DescriptorSet:output_position_pyramid]
+[DescriptorSet:output_depth_pyramid]
 	textures = depth_pyramid:allgraphics;
 	sampler  = nearest;
 
@@ -38,8 +34,7 @@
 [Pipeline:raster_pipe]
 	assets         = scene_geometry/scene_pos_normal;
 	descriptorsets = common_state;
-	shaders        = vert:vertex:main
-	                 frag:fragment:main;
+	shaders        = vert:vertex:main;
 
 [RenderPass:raster]
 	inherit_swapchain_resolution = false;

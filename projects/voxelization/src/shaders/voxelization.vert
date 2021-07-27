@@ -18,6 +18,9 @@ layout (binding = 1) uniform Settings {
 
 layout (binding = 2) uniform sampler2D depthTx;
 
+#define VERTEX
+#include "modules/random.glsl"
+
 void main()
 {
 
@@ -26,22 +29,23 @@ void main()
 	ivec2 size = textureSize(depthTx, 0).xy;
 	vec2 pixel_size = grid_size / vec2(size);
 
-	int voxels = int(pow(4.f, float(settings.n_voxels)));
-	int width = int(sqrt(voxels));
-	int n_mip_levels = findMSB(size.x);
-	int mip_level = n_mip_levels - findMSB(width);
+	int   voxels       = int(pow(4.f, float(settings.n_voxels)));
+	ivec2 voxel_cnt    = ivec2(sqrt(voxels));
+	int   voxel_width  = size.x / voxel_cnt.x;
+	int   n_mip_levels = findMSB(size.x);
+	int   mip_level    = n_mip_levels - findMSB(voxel_width);
 
-	// ivec2 cell_idx = ivec2(gl_InstanceIndex % width, gl_InstanceIndex / width);
-	ivec2 cell_idx = ivec2(n_mip_levels, 0);
+	ivec2 cell_idx =
+	    ivec2(gl_InstanceIndex % voxel_cnt.x, gl_InstanceIndex / voxel_cnt.x);
 
-	float depth = texelFetch(depthTx, cell_idx, mip_level).r;
-	vec3 bbox_size = (settings.bbmax - settings.bbmin).xyz;
-	vec2 cell_size = vec2(width / bbox_size.x, width / bbox_size.y);
-	vec3  cell_pos = settings.bbmin.xyz + inPosition * vec3(cell_size, 1) +
-	                vec3(cell_idx, 0) / float(1) *
-	                    vec3(bbox_size.xy, 0);
+	float depth     = texelFetch(depthTx, cell_idx, mip_level).r;
+	vec3  bbox_size = (settings.bbmax - settings.bbmin).xyz;
+	vec2 cell_size = vec2(bbox_size.x / voxel_width, bbox_size.y / voxel_width);
+	vec3 pos       = (inPosition + vec3(1, 1, 0)) * 0.5f;
+	vec3  cell_pos =
+	    settings.bbmin.xyz + pos * vec3(cell_size * cell_idx * bbox_size.xy, 1);
 
 	gl_Position = vp.proj * vp.view * vec4(cell_pos, 1);
 
-	color = vec3(1, 0, 0);
+	color = randColor(uvec2(cell_idx));
 }

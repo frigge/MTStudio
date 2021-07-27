@@ -91,7 +91,6 @@ void init(App &               app,
 	auto &imgNode = graph.getImageNode("voxelize/position");
 
 	auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");
-	// voxelFrontAssetNode.objectCount = imgNode.width * imgNode.height;
 	voxelFrontAssetNode.objectCount = pow(4, settings.n_voxels);
 
 	auto &posBufferNode = graph.getBufferNode("voxel_pos");
@@ -117,13 +116,17 @@ void update(App &               app,
 			    ImGui::DragInt("N Voxels Exp", &settings.n_voxels, 1, 0, 10);
 			auto &imgNode      = graph.getImageNode("voxelize/position");
 			int voxels = pow(4, settings.n_voxels);
-			int width = sqrt(voxels);
+			glm::ivec2 voxelCnt(sqrt(voxels));
+			int voxel_width = imgNode.width / voxelCnt.x;
 			int n_mip_levels = log2(imgNode.width);
-			int mip_level = n_mip_levels - log2(width);
-			ImGui::Text("N Voxels: %i, image width: %i, mip level: %i",
+			int mip_level = n_mip_levels - log2(voxel_width);
+			ImGui::Text("N Voxels: %i, voxel cnt: (%i, %i)",
 			            voxels,
-			            width,
-			            mip_level);
+			            voxelCnt.x,
+			            voxelCnt.y);
+
+			ImGui::Text(
+			    "Voxel width: %i, mip level: %i", voxel_width, mip_level);
 
 			if (changed) {
 				auto &voxelFrontAssetNode = graph.getAssetNode("voxel_pos");

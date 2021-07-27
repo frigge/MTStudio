@@ -4,7 +4,7 @@
 	scene_geometry = scene_geometry;
 
 # voxel fronts >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-[Shader:constant_frag] path = shaders/voxeliztion.frag.spv;
+[Shader:constant_frag] path = shaders/voxelization.frag.spv;
 [Shader:voxel_pos_vert] path = shaders/voxelization.vert.spv;
 
 # #single quad
@@ -45,12 +45,9 @@
 	lights         = lights;
 
 	[RenderPass:forward/rp]
-		# pipelines = forward/pipeline;
 		pipelines = voxel_fronts forward/pipeline;
-	# 	# pipelines = voxel_fronts;
 
 ######## Imgui output
 ## Buffers for the GUI itself
 [Include:imgui] path = modules/imgui.rg;
-	# final_pass = voxelize/voxelize/rp;
 	final_pass = forward/rp;

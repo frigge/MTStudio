@@ -192,44 +192,52 @@ void update(App &               app,
 
 			Array<glm::vec2> points;
 			points.add({0, 0});
-			points.add({1, 0});
+			points.add({1, 1});
 			points.add({0, 1});
+			//assume screen_xform is a mat3
 			draw_shape("original", screen_xform, points, IM_COL32(0, 0, 0, 255));
 
 			char label[] = "a)";
+
 			draw_shape(label,
 			           screen_xform * translate({0, 2}) * rotate(PI * 0.5f),
 			           points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * translate({2, 0}) * scale({2, 1}) * rotate(PI),
+			    screen_xform * translate({1, 0}) * scale({2, 2}) * rotate(-PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
 			    screen_xform * scale({2, 1}) * translate({2, 0}) * rotate(PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * scale({2, 1}) * translate({2, 2}) * rotate(-PI * 0.5) * scale({1.0, 1.5}),
+			    screen_xform * scale({2, 1}) * translate({2, 1}) * rotate(PI * 0.5) * scale({1.5, 1.0}),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * translate({3, -1}) * scale({-2, 1}) * rotate(PI),
+			    screen_xform * translate({2, -1}) * scale({-2, 1}) * rotate(PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
 			    screen_xform * scale({2, 1}) * translate({2, 2}) * rotate(PI * 0.5) * scale({1.5, 1.0}),
 			    points);
+
 			++label[0];
 
 			ImGui::EndChild();
