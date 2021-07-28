@@ -22,4 +22,6 @@
 	center   = 0 1 0;
 	# res      = 1024 1024;
 
+[Object:bbox_control]
+
 [Log2Execution] pass = voxelize/voxelize/rp;

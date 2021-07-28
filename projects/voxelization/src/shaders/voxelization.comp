@@ -26,8 +26,11 @@ void main()
 		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(1, 1))
 		        .x);
 
-		imageStore(depth_pyramid[invocation],
-		           coord,
-		           vec4(min(pos.x, min(pos.y, min(pos.z, pos.w)))));
+#ifdef MIN
+		float out_ = min(pos.x, min(pos.y, min(pos.z, pos.w)));
+#else
+		float out_ = max(pos.x, max(pos.y, max(pos.z, pos.w)));
+#endif
+		imageStore(depth_pyramid[invocation], coord, vec4(out_));
 	}
 }

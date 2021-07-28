@@ -3,6 +3,11 @@
 
 namespace
 {
+	struct Object
+	{
+		String name;
+	};
+
 	struct TextureIdx
 	{
 		uint32_t albedo;
@@ -315,9 +320,9 @@ void parse_options(App &               app,
                            geometryFile,
                            recenter,
                            scale);
-        } else if (node.type_string == "PointLight") {
-            has_light = true;
-            glm::vec3 pos{0};
+		} else if (node.type_string == "PointLight") {
+			has_light = true;
+			glm::vec3 pos{0};
             glm::vec3 color{1};
             for (auto kv : node.settings) {
                 if (kv.key == "position") {
@@ -339,8 +344,8 @@ void parse_options(App &               app,
                 }
             }
             light = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
-        } else if (node.type_string == "Camera") {
-            ++camIdx;
+		} else if (node.type_string == "Camera") {
+			++camIdx;
             // In case of an additional camera being created, add default properties accordingly.
             if(camIdx == cams.size()) {
                 cams.add(Camera());
@@ -413,10 +418,10 @@ void parse_options(App &               app,
             }
             camTrans[camIdx] =
                     glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
-        } else if (node.type_string == "Object") {
-            objects.add(i);
-        }
-    }
+		} else if (node.type_string == "Object") {
+			objects.add(i);
+		}
+	}
 
     if (has_scene) {
         auto &scene = app.scenes.sub(sceneIdx);
@@ -436,7 +441,9 @@ void parse_options(App &               app,
 
             for (uint32_t i : objects) {
                 const auto &node = cfg.nodes[i];
-                if (!scene.objectMap.contains(node.name)) continue;
+                if (!scene.objectMap.contains(node.name)) {
+					add_object(scene, node.name, SceneObjectType::OBJECT);
+				}
                 uint32_t objIdx = scene.objectMap[node.name];
                 auto &   obj    = scene.objects[objIdx];
 
@@ -464,9 +471,9 @@ void parse_options(App &               app,
                         trans[2] *= scale;
                     }
                 }
-                data[obj.dataIdx]                            = trans;
-                scene.transformations[obj.transformationIdx] = trans;
-            }
+				if (obj.dataIdx < ~0u) data[obj.dataIdx] = trans;
+				scene.transformations[obj.transformationIdx] = trans;
+			}
         }
     } else {
         cfg::report_error_and_exit("You need a scene for a Light or a Camera");
