@@ -1,0 +1,3 @@
+[Project]
+	modules     = fresnel_zones shader_watcher viewport_picker pipelines;
+	rendergraph = rendergraphs/mesh_fresnel_zone_test.rg;

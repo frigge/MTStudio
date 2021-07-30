@@ -45,17 +45,20 @@ void update(App &               app,
             float               delta)
 {
 	if (ImGui::Begin("Properties")) {
-		app.reset |= ImGui::DragFloat("Depth",
-		                              &settings.depth,
-		                              settings.wavelength * 0.25f,
-		                              settings.wavelength,
-		                              settings.wavelength * 100.f);
-		app.reset |= ImGui::DragFloat("wavelength", &settings.wavelength, .01f);
-		app.reset |= ImGui::DragFloat("plate_size",
-		                              &settings.plate_size,
-		                              settings.wavelength * 0.25f,
-		                              settings.wavelength,
-		                              settings.wavelength * 100.f);
+		if (ImGui::CollapsingHeader("Fresnel Zones")) {
+			app.reset |= ImGui::DragFloat("Depth",
+			                              &settings.depth,
+			                              settings.wavelength * 0.25f,
+			                              settings.wavelength,
+			                              settings.wavelength * 100.f);
+			app.reset |=
+			    ImGui::DragFloat("wavelength", &settings.wavelength, .01f);
+			app.reset |= ImGui::DragFloat("plate_size",
+			                              &settings.plate_size,
+			                              settings.wavelength * 0.25f,
+			                              settings.wavelength,
+			                              settings.wavelength * 100.f);
+		}
 	}
 	ImGui::End();
 
