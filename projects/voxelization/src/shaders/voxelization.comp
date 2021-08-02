@@ -19,7 +19,7 @@ void main()
 	if (invocation == 0) {
 		imageStore(depth_pyramid[0], coord, vec4(texelFetch(depth, coord, 0).r));
 	} else {
-		vec4 pos = vec4(
+		vec4 d = vec4(
 		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(0, 0)).x,
 		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(1, 0)).x,
 		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(0, 1)).x,
@@ -27,9 +27,13 @@ void main()
 		        .x);
 
 #ifdef MIN
-		float out_ = min(pos.x, min(pos.y, min(pos.z, pos.w)));
+		float out_ = min(d.x, min(d.y, min(d.z, d.w)));
 #else
-		float out_ = max(pos.x, max(pos.y, max(pos.z, pos.w)));
+		float out_ = 0.f;
+		out_ = d[0] < 1.f ? max(out_, d[0]) : out_;
+		out_ = d[1] < 1.f ? max(out_, d[1]) : out_;
+		out_ = d[2] < 1.f ? max(out_, d[2]) : out_;
+		out_ = d[3] < 1.f ? max(out_, d[3]) : out_;
 #endif
 		imageStore(depth_pyramid[invocation], coord, vec4(out_));
 	}

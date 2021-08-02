@@ -30,6 +30,7 @@ add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
 # https://stackoverflow.com/a/51190178
 add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
+add_compile_options("-fno-exceptions")
 
 if (APPLE)
   include_directories(/usr/local/include)

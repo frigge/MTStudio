@@ -178,13 +178,8 @@ void Experiment::try_load()
 
 uint64_t Experiment::last_written()
 {
-	try {
-		auto ftime = fs::last_write_time(filename.begin());
-		return ftime.time_since_epoch().count();
-	} catch (fs::filesystem_error &e) {
-		printf("could not read file modify date\n");
-		return load_time;
-	}
+	auto ftime = fs::last_write_time(filename.begin());
+	return ftime.time_since_epoch().count();
 }
 
 bool Experiment::checkAndReload()

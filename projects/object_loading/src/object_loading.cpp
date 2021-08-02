@@ -1,4 +1,5 @@
 
+#include "parser_base.h"
 #include "scene_config_parser.h"
 
 namespace
@@ -465,10 +466,25 @@ void parse_options(App &               app,
                         auto token = cfg::parse_next_token(kv.value_parser);
                         cfg::assert_token_type(
                                 kv.value_parser, token, cfg::Token::Type::Number);
-                        float scale = cfg::parse_float(token.str);
-                        trans[0] *= scale;
-                        trans[1] *= scale;
-                        trans[2] *= scale;
+
+						glm::vec3 scale(1);
+                        scale.x = cfg::parse_float(token.str);
+						if (cfg::peek_next_token(kv.value_parser).type ==
+						    cfg::Token::Type::Number) {
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+									kv.value_parser, token, cfg::Token::Type::Number);
+							scale.y = cfg::parse_float(token.str);
+
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+									kv.value_parser, token, cfg::Token::Type::Number);
+							scale.z = cfg::parse_float(token.str);
+						}
+
+						trans[0] *= scale.x;
+                        trans[1] *= scale.y;
+                        trans[2] *= scale.z;
                     }
                 }
 				if (obj.dataIdx < ~0u) data[obj.dataIdx] = trans;

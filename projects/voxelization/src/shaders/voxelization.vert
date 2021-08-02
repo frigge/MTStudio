@@ -44,12 +44,13 @@ void main()
 
 	ivec2 mipSize = textureSize(depthFrontTx, mip_level);
 	ivec2 coord = ivec2(cell_idx.x, mipSize.y - cell_idx.y - 1);
-	float depth     = texelFetch(depthFrontTx, coord, mip_level).r;
-	vec3  bbox_size = (settings.bbmax - settings.bbmin).xyz;
+	vec3  bbox_size  = (settings.bbmax - settings.bbmin).xyz;
+	float depth      = (1.f - texelFetch(depthFrontTx, coord, mip_level).r) * bbox_size.z;
+	float depth_back = (1.f - texelFetch(depthBackTx, coord, mip_level).r) * bbox_size.z;
 	vec2 cell_size = bbox_size.xy / vec2(voxel_cnt);
-	vec3 pos       = (inPosition + vec3(1, 1, 0)) * 0.5f;
-	vec3 cell_pos = pos * vec3(cell_size, 1);
-	vec3 offset = vec3(cell_size * vec2(cell_idx), (1.f - depth) * bbox_size.z);
+	vec3 pos       = (inPosition + vec3(1)) * 0.5f;
+	vec3 cell_pos = pos * vec3(cell_size, depth_back - depth);
+	vec3 offset = vec3(cell_size * vec2(cell_idx), depth);
 
 	gl_Position = vp.proj * vp.view * vec4(settings.bbmin.xyz + cell_pos + offset, 1);
 
