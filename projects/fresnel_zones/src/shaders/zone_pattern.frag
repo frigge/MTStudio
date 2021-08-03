@@ -1,9 +1,9 @@
 #version 460
 
 // layout(location = 0) in vec3 inPosition;
-layout(location = 0) out vec4 color;
+layout(location = 0) out vec2 wavefront;
 
 void main()
 {
-	color = vec4(1);
+	wavefront = vec2(1, 0);
 }

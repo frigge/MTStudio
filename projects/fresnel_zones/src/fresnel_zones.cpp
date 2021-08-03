@@ -8,7 +8,8 @@ namespace
 {
 struct
 {
-	float depth      = .65f;
+	float min_depth  = .65f;
+	float max_depth  = .65f;
 	float wavelength = .65f;
 	float plate_size = .65f;
 } settings;
@@ -46,10 +47,15 @@ void update(App &               app,
 {
 	if (ImGui::Begin("Properties")) {
 		if (ImGui::CollapsingHeader("Fresnel Zones")) {
-			app.reset |= ImGui::DragFloat("Depth",
-			                              &settings.depth,
+			app.reset |= ImGui::DragFloat("Min Depth",
+			                              &settings.min_depth,
 			                              settings.wavelength * 0.25f,
 			                              settings.wavelength,
+			                              settings.max_depth);
+			app.reset |= ImGui::DragFloat("Max Depth",
+			                              &settings.max_depth,
+			                              settings.wavelength * 0.25f,
+			                              settings.min_depth,
 			                              settings.wavelength * 100.f);
 			app.reset |=
 			    ImGui::DragFloat("wavelength", &settings.wavelength, .01f);

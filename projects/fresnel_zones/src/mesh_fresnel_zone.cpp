@@ -6,12 +6,6 @@
 
 namespace
 {
-struct
-{
-	float depth      = .65f;
-	float wavelength = .65f;
-	float plate_size = .65f;
-} settings;
 }  // namespace
 
 extern "C" {
@@ -34,9 +28,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &bufferNode = graph.getBufferNode("parameters");
-	bufferNode.size = sizeof(settings);
-
 	auto &posBufferNode   = graph.getBufferNode("zone_positions");
 	auto &indexBufferNode = graph.getBufferNode("zone_indices");
 
@@ -55,19 +46,7 @@ void update(App &               app,
             float               delta)
 {
 	if (ImGui::Begin("Properties")) {
-		if (ImGui::CollapsingHeader("Fresnel Zones")) {
-			app.reset |= ImGui::DragFloat("Depth",
-			                              &settings.depth,
-			                              settings.wavelength * 0.25f,
-			                              settings.wavelength,
-			                              settings.wavelength * 100.f);
-			app.reset |=
-			    ImGui::DragFloat("wavelength", &settings.wavelength, .01f);
-			app.reset |= ImGui::DragFloat("plate_size",
-			                              &settings.plate_size,
-			                              settings.wavelength * 0.25f,
-			                              settings.wavelength,
-			                              settings.wavelength * 100.f);
+		if (ImGui::CollapsingHeader("Mesh Fresnel Zones")) {
 		}
 	}
 	ImGui::End();
@@ -97,9 +76,5 @@ void update(App &               app,
 			data[i * 3 + 2] = ((i + 1) % numSegments) + 1;
 		}
 	}
-
-	auto &bufferNode = graph.getBufferNode("parameters");
-	BufferMapper mapper(bufferNode.buffers[idx]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
 }
 }

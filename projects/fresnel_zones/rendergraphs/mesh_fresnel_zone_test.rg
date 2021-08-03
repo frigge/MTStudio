@@ -13,8 +13,25 @@
 	hostvisible         = true;
 	per_swapchain_image = true;
 
+[Buffer:zone_plates] hostvisible = true;
+
 [DescriptorSet:zone_desc]
-	ubos = parameters:allgraphics;
+	ubos           = parameters:allgraphics;
+	storagebuffers = zone_plates:allgraphics;
+
+[Image:lookup_table]
+	size = 1024 1024;
+	format = rg32;
+
+[Include:lookup_table] path = modules/compute.rg;
+	shaderpath = shaders/fresnel_zone_plates.comp.spv;
+
+	[RenderPass:lookup_table/rp]
+		size = 1024 1024;
+
+	[DescriptorSet:lookup_table/desc]
+		ubos          = parameters:compute;
+		storageimages = lookup_table:compute;
 
 [Shader:zone_pos_vert]
 	path = shaders/zone_pos.vert.spv;
@@ -33,10 +50,15 @@
 	size   = 1024 1024;
 	format = rg32;
 
+[DescriptorSet:output_wavefront]
+	textures = wavefront:allgraphics;
+
 [RenderPass:forward]
+	dependencies = 
 	pipelines  = zones;
 	clearcolor = 0 0 0 0;
-	outputs    = imgui/output;
+	outputs    = wavefront;
+	size       = 1024 1024;
 
 [Include:fresnel_zone_plates] path = modules/compute.rg;
 	shaderpath = shaders/fresnel_zone_plates.comp.spv;
