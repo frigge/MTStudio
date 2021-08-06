@@ -1,5 +1,6 @@
 [Project:hologram]
 	modules     = object_loading
+	              gui
 				  cdf_computation
 	              shader_watcher
 	              viewport_picker

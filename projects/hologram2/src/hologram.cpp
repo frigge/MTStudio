@@ -133,7 +133,7 @@ void update(App &               app,
 	ImGui::End();
 
 	{
-		BufferMapper mapper(settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[0]);
 		std::memcpy((char *)mapper.data + sizeof(SpectralSettings),
 		            &settings,
 		            sizeof(settings));

@@ -4,15 +4,11 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#include "fresnel_zones.h"
+
 namespace
 {
-struct
-{
-	float min_depth  = .65f;
-	float max_depth  = .65f;
-	float wavelength = .65f;
-	float plate_size = .65f;
-} settings;
+	ZoneSettings settings;
 }  // namespace
 
 extern "C" {

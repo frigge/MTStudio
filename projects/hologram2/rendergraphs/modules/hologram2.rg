@@ -45,11 +45,11 @@
 	dependency = cdf_computation/cdf_v/rp;
 
 	[Pipeline:speckle/pipe]
-		descriptorsets = speckle/desc hits/hits_read_only cdf_images/cdf_images;
+		descriptorsets = speckle/desc hits/desc_read_only cdf_images/cdf_images;
 
 	[DescriptorSet:speckle/desc]
 		ubos           = $scene_geometry/vp:compute #0
-		                 $common_state:compute
+		                 $scene_geometry/common_state:compute
 		                 $spectral_settings/waveoptic_settings:compute;
 		storagebuffers = $lights:compute
 		                 $spectral_settings/spectral_lights:compute

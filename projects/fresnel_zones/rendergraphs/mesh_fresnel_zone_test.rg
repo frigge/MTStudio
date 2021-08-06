@@ -18,10 +18,14 @@
 [DescriptorSet:zone_desc]
 	ubos           = parameters:allgraphics;
 	storagebuffers = zone_plates:allgraphics;
+	textures       = lookup_table:fragment;
 
 [Image:lookup_table]
 	size = 1024 1024;
 	format = rg32;
+
+[DescriptorSet:output_lookup_table]
+	textures = lookup_table:allgraphics;
 
 [Include:lookup_table] path = modules/compute.rg;
 	shaderpath = shaders/fresnel_zone_plates.comp.spv;
@@ -40,11 +44,12 @@
 	path = shaders/zone_pattern.frag.spv;
 
 [Pipeline:zones]
-	type           = graphics;
-	assets         = zones;
-	descriptorsets = zone_desc;
-	shaders        = zone_pos_vert:vertex:main
-	                 zone_pattern_frag:fragment:main;
+	type                = graphics;
+	assets              = zones;
+	color_blend_factors = one one;
+	descriptorsets      = zone_desc;
+	shaders             = zone_pos_vert:vertex:main
+	                      zone_pattern_frag:fragment:main;
 
 [Image:wavefront]
 	size   = 1024 1024;
@@ -54,11 +59,11 @@
 	textures = wavefront:allgraphics;
 
 [RenderPass:forward]
-	dependencies = 
-	pipelines  = zones;
-	clearcolor = 0 0 0 0;
-	outputs    = wavefront;
-	size       = 1024 1024;
+	dependencies = lookup_table/rp;
+	pipelines    = zones;
+	clearcolor   = 0 0 0 0;
+	outputs      = wavefront;
+	size         = 1024 1024;
 
 [Include:fresnel_zone_plates] path = modules/compute.rg;
 	shaderpath = shaders/fresnel_zone_plates.comp.spv;

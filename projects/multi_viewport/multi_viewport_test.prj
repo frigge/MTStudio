@@ -1,10 +1,10 @@
 [Project]
 	rendergraph = rendergraphs/multi_viewport.rg;
 	modules     = object_loading
-	              deferred_rendering
+	              materials
 				  light_ui
 				  gui
-	              raytracing #no actual raytracing, just for the search paths to the rt_rays image module, so that we can reuse the normal deferred_rendering
+	              raytracing 
 				  multi_viewport
 				  pipelines;
 

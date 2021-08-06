@@ -150,7 +150,7 @@ void update(App &               app,
 	auto &settingsNode =
 	    graph.getBufferNode("spectral_settings/waveoptic_settings");
 	if (!settingsNode.buffers.empty()) {
-		BufferMapper mapper(settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[0]);
 		std::memcpy(mapper.data, &settings, sizeof(settings.gpu));
 	}
 }
