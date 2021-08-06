@@ -3,9 +3,85 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-#include "cdf_computation.h"
-
 using namespace RenderGraph;
+
+void copy_image(vk::CommandBuffer cmd,
+                       vk::Image &       src,
+                       vk::Image &       dst,
+                       uint32_t          width,
+                       uint32_t          height,
+                       vk::ImageLayout   oldLayout,
+                       vk::ImageLayout newLayout = vk::ImageLayout::eUndefined)
+{
+	using StageFlags  = vk::PipelineStageFlagBits;
+	using AccessFlags = vk::AccessFlagBits;
+
+	if (newLayout == vk::ImageLayout::eUndefined) newLayout = oldLayout;
+
+	auto srcBarrier = Image::getMemoryBarrier(src, 1);
+	srcBarrier.setSrcAccessMask(AccessFlags::eMemoryWrite)
+	    .setDstAccessMask(AccessFlags::eTransferRead)
+	    .setOldLayout(oldLayout)
+	    .setNewLayout(vk::ImageLayout::eTransferSrcOptimal);
+
+	cmd.pipelineBarrier(StageFlags::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	auto dstBarrier = Image::getMemoryBarrier(dst, 1);
+	dstBarrier
+	    .setSrcAccessMask(AccessFlags::eMemoryWrite | AccessFlags::eMemoryRead)
+	    .setDstAccessMask(AccessFlags::eTransferWrite)
+	    .setOldLayout(vk::ImageLayout::eUndefined)
+	    .setNewLayout(vk::ImageLayout::eTransferDstOptimal);
+
+	cmd.pipelineBarrier(StageFlags::eAllCommands,
+	                    StageFlags::eTransfer,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+
+	vk::ImageCopy region;
+	region.setExtent({width, height, 1});
+	region.srcSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	region.dstSubresource.setLayerCount(1).setAspectMask(
+	    vk::ImageAspectFlagBits::eColor);
+	cmd.copyImage(src,
+	              vk::ImageLayout::eTransferSrcOptimal,
+	              dst,
+	              vk::ImageLayout::eTransferDstOptimal,
+	              1,
+	              &region);
+
+	srcBarrier.setOldLayout(vk::ImageLayout::eTransferSrcOptimal)
+	    .setNewLayout(oldLayout)
+	    .setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    StageFlags::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {srcBarrier});
+
+	dstBarrier.setSrcAccessMask(AccessFlags::eTransferWrite)
+	    .setDstAccessMask(AccessFlags::eShaderRead)
+	    .setOldLayout(vk::ImageLayout::eTransferDstOptimal)
+	    .setNewLayout(newLayout);
+
+	cmd.pipelineBarrier(StageFlags::eTransfer,
+	                    StageFlags::eAllCommands,
+	                    {},
+	                    {},
+	                    {},
+	                    {dstBarrier});
+}
 
 void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 {
@@ -37,7 +113,6 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 			auto &cdfPipelineNode =
 			    graph.pipelineNodes[cdfuRenderPassNode.pipelines[0]];
 			auto &cdfRenderPass = renderer.passes[cdfUIdx];
-			cdfuRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
@@ -69,7 +144,6 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 			uint32_t threadCnt = dstImage.width + 64;
 			cdfPipelineNode.compute_threads = threadCnt;
 			auto &cdfRenderPass = renderer.passes[cdfVIdx];
-			cdfvRenderPassNode.customDraw = true;
 			auto     cmd = cdfRenderPass.beginSubCommandBuffer(idx);
 			Deferred destroy_cmd([&cmd]() { cmd.end(); });
 
@@ -96,8 +170,9 @@ void compute_cdf_2d(Graph &graph, Renderer &renderer, uint32_t cdfVIdx)
 	}
 }
 
-void init_cdf_computation_commandbuffers(Graph &graph, Renderer &renderer)
+void init_cdf_computation_commandbuffers(App &app, Graph &graph, Renderer &renderer)
 {
+
 	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
 		if (graph.renderPassNodes[i].name.contains("cdf_v/rp")) {
 			compute_cdf_2d(graph, renderer, i);
@@ -168,7 +243,7 @@ void update(App &               app,
 	static bool initialized = false;
 	if (!initialized) {
 		initialized = true;
-		init_cdf_computation_commandbuffers(graph, renderer);
+		init_cdf_computation_commandbuffers(app, graph, renderer);
 	}
 }
 }

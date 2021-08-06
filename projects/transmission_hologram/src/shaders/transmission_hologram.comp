@@ -5,7 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
-#include "modules/shading.glsl"
+#include "modules/lights.glsl"
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
@@ -45,43 +45,6 @@ layout (set = 2, binding = 4) buffer Apertures {
 layout(set = 2, binding = 5, rgba16f) uniform image2D phase_accumbuffer[MAX_PHASE_BINS];
 layout(set = 2, binding = 6, rgba32f) uniform image2D output_image;
 layout(set = 2, binding = 7)          uniform sampler2D aperture;
-
-vec2 to_polar(vec3 dir)
-{
-	vec2 uv;
-	uv.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
-	uv.t = max(0.f, min(1.f, acos(dir.y) / PI));
-	// uv.t = 1.f - uv.t;
-	return uv;
-}
-
-vec2 sample_hologram(vec3 p, vec3 n, vec3 t, vec3 eye, vec2 uv)
-{
-	ivec2 tile_idx = ivec2(uv * filter_settings.tiling);
-	vec2 tile_frac = uv * filter_settings.tiling - vec2(tile_idx);
-	vec2 tuv = tile_uv(uv, filter_settings.tiling);
-
-	mat3 tangentCoords = mat3(t, n, cross(t, n));
-	vec2 dir_uv = to_polar(inverse(tangentCoords) * -eye);
-
-	//bilinear interpolation
-	float weight[] = {(1.f - tile_frac.x) * (1.f - tile_frac.y),
-	                  tile_frac.x * (1.f - tile_frac.y),
-	                  (1.f - tile_frac.x) * tile_frac.y,
-	                  tile_frac.x * tile_frac.y};
-
-	vec2 global_dir_uv[] = {
-	    (vec2(tile_idx + ivec2(0, 0)) + dir_uv) / vec2(filter_settings.tiling),
-	    (vec2(tile_idx + ivec2(1, 0)) + dir_uv) / vec2(filter_settings.tiling),
-	    (vec2(tile_idx + ivec2(0, 1)) + dir_uv) / vec2(filter_settings.tiling),
-	    (vec2(tile_idx + ivec2(1, 1)) + dir_uv) / vec2(filter_settings.tiling)};
-
-	// return texture(aperture, global_dir_uv).rg;
-	return texture(aperture, global_dir_uv[0]).rg * weight[0] +
-	       texture(aperture, global_dir_uv[1]).rg * weight[1] +
-	       texture(aperture, global_dir_uv[2]).rg * weight[2] +
-	       texture(aperture, global_dir_uv[3]).rg * weight[3];
-}
 
 void main()
 {
@@ -135,7 +98,12 @@ void main()
 		wavelength *= wavelength_scale;
 
 		float value = 0.f;
-		vec2  new_cx = sample_hologram(p.xyz, n, t, eye, uv);
+
+		vec2 new_cx = sample_lightfield(aperture,
+		                                mat3(t, n, cross(t, n)) * -eye,
+		                                uv,
+		                                filter_settings.tiling)
+		                  .rg;
 		value         = dot(new_cx, new_cx);
 		new_color.rgb = value * point_light.color.xyz;
 		vec4 old = imageLoad(output_image, coord);

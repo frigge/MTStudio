@@ -1,0 +1,59 @@
+[Project:hologram]
+	modules     = object_loading
+	              shader_watcher
+	              viewport_picker
+				  raytracing
+	              deferred_rendering
+				  multi_viewport
+	              hologram
+	              spectral
+				  tx_minmax
+	              aperture;
+
+	rendergraph = rendergraphs/hologram_test.rg;
+
+# scene:
+# x geometry
+#  \
+#   \   l point light
+#    \ /
+#     h hologram plane
+
+#object loading
+[Camera]
+	position = 0 0.031 0.08;
+	center   = 0 0.031 0;
+	near     = 0.0;
+	far      = 0.1;
+	speed    = 5;
+	res      = 1024 1024;
+
+[OrthoCamera]
+	left     	  = -0.035;
+	right    	  =  0.035;
+	top    	 	  =  0.035;
+	bottom 	 	  = -0.035;
+
+	holo_offset_x =  0.08; # ~ 45° exiting angle
+	holo_offset_y =	 0.0;
+
+[PointLight]
+	position = 0.11 0.031 0.05; # ~45° incidence angle
+	color    = 1 1 1;
+
+[Scene:hologram]
+	# assumes that this is roughly centered at (0, ., 0)
+	geometry = ../projects/transmission_hologram/resources/shared/nanosuit_openholo/input/nanosuit/nanosuit_scaled.obj;
+	recenter = true;
+	# geometry = ../projects/transmission_hologram/resources/shared/small_sphere.obj;
+	# recenter = true;
+
+[MultiViewport]
+	gbuffer_path        = hologram/gbuffer;
+    num_viewports       = 1;
+    viewport_resolution = 1024;
+	grid_size           = 0.0;
+
+[Aperture]
+	size                = 1000;
+	importance_sampling = false;

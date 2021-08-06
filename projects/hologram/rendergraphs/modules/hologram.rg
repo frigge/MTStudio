@@ -1,7 +1,9 @@
-[Module:rays]    path = modules/rt_rays.rg;
-[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
+[Include:rays] path = modules/rt_rays.rg;
+[Include:hits] path = modules/hits.rg;
+[Include:gbuffer] path = modules/multi_viewport_gbuffer.rg;
 	asset = scene_geometry/scene;
 	rays  = rays;
+	hits  = hits;
 
 	[Pipeline:gbuffer/pipeline]
 	    descriptorsets = $scene_geometry/common_state
@@ -11,7 +13,11 @@
         storagebuffers = gbuffer/viewports:allgraphics
       	                 scene_geometry/transformations:allgraphics;
 
-[Module:speckle] path = modules/compute.rg;
+	[Image:hits/normal]   format = rgba32;
+	[Image:hits/position] format = rgba32;
+
+#TODO could be cleaned up as well
+[Include:speckle] path = modules/compute.rg;
 	shaderpath = shaders/hologram_speckle_accumulation.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -22,6 +28,6 @@
 		storagebuffers = $lights:compute
 		                 $spectral_settings/spectral_lights:compute
 						 $spectral_settings/aperture_settings:compute; #5
-		textures	   = gbuffer/position:compute
-		                 gbuffer/normal:compute; # 7
+		textures	   = hits/position:compute
+		                 hits/normal:compute; # 7
 		storageimages  = $speckle_accumulation:compute; # 8

@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -23,19 +22,18 @@ layout (set = 2, binding = 0) buffer Transformation {
 
 void main()
 {
-	outDrawID   = gl_DrawIDARB;
+	outDrawID   = gl_DrawID;
 
 	uint seed = wang_hash(commonState.s);
 
 	mat4 viewproj = vp.proj * vp.view;
-	mat4 model    = trans[gl_DrawIDARB];
+	mat4 model    = trans[gl_DrawID];
 
 	outPosition = model * vec4(inPosition, 1);
 	vec4 pos = viewproj * outPosition;
 
 	vec2 jitter = (vec2(haltonFloat(0, commonState.s), haltonFloat(1, commonState.s)) - vec2(0.5)) * pos.w /
 	              vec2(commonState.size);
-	// vec2 jitter = vec2(0);
 	vec4 finalPosition = pos + vec4(jitter, vec2(0));
 	gl_Position = finalPosition;
 

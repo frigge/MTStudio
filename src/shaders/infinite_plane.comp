@@ -5,7 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
-#include "modules/shading.glsl"
+#include "modules/lights.glsl"
 #include "modules/wave_optics.glsl"
 
 layout(binding = 0) uniform UniformBufferObject

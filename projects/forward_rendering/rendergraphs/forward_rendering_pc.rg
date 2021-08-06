@@ -1,4 +1,4 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Shader:vert] path = shaders/forward_pc.vert.spv;
 [Shader:frag] path = shaders/forward.frag.spv;
@@ -19,14 +19,17 @@
 	shaders        = vert:vertex:main
 	                 frag:fragment:main;
 
+[Image:depth] format = d32;
+
 [RenderPass:forward]
 	pipelines  = pipeline;
 	depth      = true;
+	depthimage = depth;
 	clearcolor = 0 0 0 0;
 	cleardepth = 1;
 	outputs    = imgui/output;
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = forward;

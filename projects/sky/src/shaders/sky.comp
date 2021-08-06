@@ -1,0 +1,90 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/common_inputs.glsl"
+
+layout(set = 1, binding = 0, rgba32f) uniform image2D output_sky;
+layout(set = 1, binding = 1) uniform sampler2D sky;
+
+#ifdef AO
+layout(set = 1, binding = 2) uniform sampler2D ssao_image;
+#endif
+
+#define MATERIAL_INPUTS_BINDING_SET 2
+#include "modules/material_inputs.glsl"
+#include "modules/shading.glsl"
+
+#define GBUFFER_BINDING_SET 3
+#include "modules/gbuffer.glsl"
+
+vec3 lookup_envmap(vec3 dir, float roughness)
+{
+	vec2 skyUV;
+	skyUV.s = (atan(dir.x, dir.z) + PI) / (2 * PI);
+	skyUV.t = max(0.f, min(1.f, acos(dir.y) / PI));
+	return pow(textureLod(sky, skyUV, roughness * 12.f).rgb, vec3(2.2));
+}
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(output_sky).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2  uv    = vec2(coord) / vec2(size);
+
+	if (uv.x > 1.f || uv.y > 1.f) {
+		imageStore(output_sky, coord, vec4(0));
+		return;
+	}
+
+	mat4 normalMat = transpose(inverse(vp.view));
+	mat4 invView   = inverse(normalMat);
+	vec3 normal    = texture(normalTx, uv).xyz;
+	vec3 tangent   = texture(tangentTx, uv).xyz;
+	vec4 pos       = texture(positionTx, uv);
+	vec2 txUV      = texture(uvTx, uv).xy;
+
+	if (pos.a < .5) {
+		Ray ray = createCameraRay(
+		    vec2(coord) + 0.5f, size, inverse(vp.view), inverse(vp.proj));
+			imageStore(output_sky, coord, vec4(lookup_envmap(ray.dir, 0), 1));
+		return;
+	}
+
+	mat3 tSpace = get_tangent_space(tangent, normal);
+
+	vec3 world_pos = pos.xyz;
+	pos            = vp.view * pos;
+	vec3 eye       = normalize(pos.xyz);
+
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	float lod_bias = log2(-pos.z) * dot(-eye, normal);
+	vec3 ntx = textureLod(textures[textureIdx[materialIdx].normal], txUV, lod_bias).yxz;
+	ntx = normalize(ntx * 2.f - 1.f)* -1.f;
+	normal = tSpace * ntx;
+
+	vec3 world_normal = normal;
+	vec3 world_eye = (invView * vec4(eye, 0)).xyz;
+	normal = (normalMat * vec4(normal, 0)).xyz;
+
+	PBRMaterial mat = get_pbr_material(txUV, materialIdx, lod_bias);
+
+	vec3 diffuse_env = lookup_envmap(reflect(world_eye, world_normal), 1);
+	vec3 specular_env = lookup_envmap(reflect(world_eye, world_normal), mat.roughness);
+
+	vec3 dielectric_fres    = fresnel(normal, -eye, vec3(mat.specular));
+	vec3 dielectric_shading =
+	    (1.f - dielectric_fres) * mat.albedo.rgb * diffuse_env +
+	    dielectric_fres * specular_env;
+	vec3 electric_fres    = fresnel(normal, -eye, mat.albedo.rgb);
+	vec3 electric_shading = electric_fres * specular_env;
+	vec3 sky = mix(dielectric_shading, electric_shading, mat.metalness);
+
+#ifdef AO
+	sky *= texture(ssao_image, uv).r;
+#endif
+
+	imageStore(output_sky, coord, vec4(sky, 1));
+}

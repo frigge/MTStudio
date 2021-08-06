@@ -1,0 +1,11 @@
+[Project]
+	modules     = object_loading materials gui sky ssao shader_watcher pipelines;
+	rendergraph = rendergraphs/sky_test.rg;
+
+[Scene]
+	# geometry = ../resources/cornell/cornell_box.obj;
+	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	recenter = true;
+
+[Sky]
+	path = ../resources/bistro/Bistro_Exterior.hdr;

@@ -15,16 +15,13 @@ layout(binding = 1) buffer AreaLights {
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 3
-#include "modules/rt_hits.glsl"
+#include "modules/hits_rw.glsl"
 
-#define RT_RAYS_BINDING_SET 4
-#include "modules/rt_rays.glsl"
-
-#define SD_HITS_BINDING_SET 5
+#define SD_HITS_BINDING_SET 4
 #include "modules/sd_hits.glsl"
 
-#define SD_RAYS_BINDING_SET 6
-#include "modules/sd_rays.glsl"
+#define RAYS_BINDING_SET 5
+#include "modules/rays_rw.glsl"
 
 void main()
 {
@@ -36,15 +33,16 @@ void main()
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
 
-	float depth = imageLoad(depth_image, coord).x;
-//	if (depth > 9999) path_length = max_length;
+	HitInfo hitInfo = get_hitinfo(coord);
+//	if (hitInfo.depth > 9999) path_length = max_length;
 
 	vec4 accumulation = imageLoad(accumulation_image, coord);
 
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
-	Ray ray = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+	Ray ray = get_ray(coord);
 	AreaLight light = AreaLight(vec4(0), vec4(0), vec4(0), vec4(0), 0);
+	float depth = hitInfo.depth;
 	for (uint l = 0; l < commonState.numAreaLights; ++l) {
 		float t = area_light_intersect(area_lights[l], ray);
 		if (t > 0.0) {
@@ -69,8 +67,6 @@ void main()
 	float max_throuput = max(max(throughput_brdf.r, throughput_brdf.g), throughput_brdf.b);
 	if (max_throuput < randFloat(ptSeed(size, path_length, 10))) {
 		path_length = max_length;
-		imageStore(ray_origin, coord, vec4(0));
-		imageStore(shadow_origin, coord, vec4(0));
 	} else {
 		throughput_brdf / max_throuput;
 	}

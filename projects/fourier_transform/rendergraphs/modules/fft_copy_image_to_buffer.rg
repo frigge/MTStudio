@@ -1,4 +1,4 @@
-[Module:fft_in] path = compute.rg;
+[Include:fft_in] path = compute.rg;
 	shaderpath = shaders/fft_copy_to_io.comp.spv;
 	dependency = $dependency;
 

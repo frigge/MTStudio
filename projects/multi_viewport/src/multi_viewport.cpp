@@ -61,7 +61,13 @@ void init_viewports_and_scissors(RenderGraph::Graph &graph,
 	viewports.resize(numViewports);
 	scissors.resize(numViewports);
 
-    // Generate viewports
+	for (auto &node : graph.pipelineNodes) {
+		if (node.name.endsWith("viewport_generation/pipe")) {
+			node.compute_threads = numViewports + 64;
+		}
+	}
+
+	// Generate viewports
 	glm::uvec2 viewportExtent{pass.width / settings.viewportCount.x,
 	                          pass.height / settings.viewportCount.y};
 	uint32_t viewportIdx = 0;
@@ -90,6 +96,36 @@ void init_viewports_and_scissors(RenderGraph::Graph &graph,
 			graphicsPipeline.viewports = viewports;
 		}
 	}
+}
+// TODO duplicate code, see pipelines.cpp
+void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
+                             RenderGraph::Graph *graph,
+                             Renderer *renderer,
+                             uint32_t i,
+                             vk::CommandBuffer cmd) {
+    // Bind the descriptor sets
+    pipeline.bindDescriptorSets(graph, renderer, i, cmd);
+
+    // Bind and draw the geometry data
+    for (auto assetIdx : pipeline.assets) {
+        auto &assetNode = graph->assetNodes[assetIdx];
+        assetNode.bindAttributes(graph, renderer, i, cmd);
+
+        auto & indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
+        auto &indexBuffer = indexBufferNode.buffers[0];
+
+        auto &indirectBuffer = graph->bufferNodes[assetNode.indirectBufferIdx];
+
+        if (indirectBuffer.bufferRefs[i].vkbuffer) {
+            cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+                                    0,
+                                    assetNode.objectCount,
+                                    sizeof(VkDrawIndexedIndirectCommand));
+        } else if (indexBuffer.ref.vkbuffer) {
+            cmd.drawIndexed(
+                    indexBuffer.ref.size / sizeof(uint32_t), 1, 0, 0, 0);
+        }
+    }
 }
 
 void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
@@ -126,7 +162,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 			                  0,
 			                  sizeof(uint32_t),
 			                  &pipeline.viewportOffset);
-			pipelineNode.executeGraphics(graph, renderer, i, cmd);
+            executeGraphicsPipeline(pipelineNode, graph, renderer, i, cmd);
 			for (uint32_t idx : pipelineNode.descriptorSets) {
 				auto &descNode = graph->descriptorSetNodes[idx];
 				for (const auto &descriptor : descNode.descriptors) {
@@ -339,6 +375,11 @@ void update(App &               app,
 					recreateViewportBuffer(
 					    settingsBufferNode, graph, &renderer, requiredSize);
 				}
+				auto &pass =
+				    renderer.passes
+				        [graph.renderPassNodeMap[(host_settings.gbuffer_path +
+				                                  "/viewport_generation/rp")
+				                                     .build()]];
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 					fillCommandBuffer(rpNode, &graph, &renderer, i);
 					// TODO should these remain hardcoded?
@@ -347,11 +388,8 @@ void update(App &               app,
 					// E.g. in the .scn file, with sane defaults.
 					// graph.getRenderPassNode("deferred_compute/rp")
 					//     .fillCommandBuffer(&graph, &renderer, i);
-					graph
-					    .getRenderPassNode((host_settings.gbuffer_path +
-					                        "/viewport_generation/rp")
-					                           .build())
-					    .fillCommandBuffer(&graph, &renderer, i);
+
+                    pass.commandBuffers[i].reset();
 				}
 			}
 		}

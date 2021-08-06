@@ -1,10 +1,10 @@
-[Module:scene_geometry] path = modules/geometry.rg;
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Module:rt_hits] path = modules/rt_hits.rg;
-[Module:rt_rays] path = modules/rt_rays.rg;
-[Module:sd_hits] path = modules/sd_hits.rg;
-[Module:sd_rays] path = modules/sd_rays.rg;
+[Include:rt_rays_closesthit] path = modules/rt_rays.rg;
+[Include:rt_rays_anyhit] path = modules/rt_rays.rg;
+[Include:rt_hits] path = modules/hits.rg;
+[Include:sd_hits] path = modules/sd_hits.rg;
 
 [Buffer:instancedata]
 	transfer_destination = true;
@@ -58,7 +58,7 @@
 	storagebuffers = settings:compute;
 
 
-[Module:init] path = modules/compute.rg;
+[Include:init] path = modules/compute.rg;
 	shaderpath = shaders/pt_init.comp.spv;
 
 	[DescriptorSet:init/desc]
@@ -68,7 +68,7 @@
 		storagebuffers = settings:compute;
 
 
-[Module:ray_generation] path = modules/compute.rg;
+[Include:ray_generation] path = modules/compute.rg;
 	shaderpath = shaders/primary_rays.comp.spv;
 	dependency = init/rp;
 
@@ -77,28 +77,18 @@
 
 	[Pipeline:ray_generation/pipe]
 		descriptorsets = ray_generation/desc
-		                 rt_rays/desc;
+		                 rt_rays_closesthit/desc_read_only;
 
-[Module:raytracing] path = modules/raytracing.rg;
+[Include:raytracing] path = modules/raytracing.rg;
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
+	rays         = rt_rays_anyhit;
 	hits         = rt_hits;
-	rays         = rt_rays;
 
+[Include:extension] path = modules/pt_extension.rg;
 
-#[Module:extension1] path = modules/pt_extension.rg;
-#	dependency        = raytracing/rp;
-#
-#[Module:extension2] path = modules/pt_extension.rg;
-#	dependency        = extension1/post/rp;
-#
-#[Module:extension3] path = modules/pt_extension.rg;
-#	dependency        = extension2/post/rp;
-
-[Module:extension] path = modules/pt_extension.rg;
-
-#[Module:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
+#[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;
 #	input_radiance = path_accumulator;
 #	output         = imgui/output;
@@ -112,23 +102,19 @@
 	format                       = rgba32;
 	transfer_source              = true;
 
-[Module:accumulation] path = modules/accumulation.rg;
-#	dependency = extension1/post/rp;
-#	dependency = extension2/post/rp;
-#	dependency = extension3/post/rp;
-
+[Include:accumulation] path = modules/accumulation.rg;
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
 		storageimages = path_accumulator:compute
 		                total_accumulator:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
 		textures = total_accumulator:compute;
 		storageimages = imgui/output:compute;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 #	final_pass = accumulation_tonemapping/overlay/rp;
 	final_pass = tonemapping/compute/rp;

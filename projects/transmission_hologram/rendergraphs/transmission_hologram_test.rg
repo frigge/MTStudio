@@ -1,5 +1,5 @@
 ######################################### Common Resources
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
 [Buffer:common_state] hostvisible = true;
 [Buffer:lights]       hostvisible = true;
@@ -10,19 +10,19 @@
 
 ################################################ End Common Resources
 
-[Module:aperture_to_cx] path = modules/compute.rg;
+[Include:aperture_to_cx] path = modules/compute.rg;
 	shaderpath = shaders/ias_init.comp.spv;
 
 	[DescriptorSet:aperture_to_cx/desc]
-		textures      = aperture/aperture:compute;
+		textures      = aperture/img:compute;
 		storageimages = aperture_cx:compute;
 
-[Module:spectral_settings] path = modules/spectral_settings.rg;
+[Include:spectral_settings] path = modules/spectral_settings.rg;
 
 ################################################ deferred rendering for all the basic objects
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
 
 	[Pipeline:gbuffer/pipeline]
@@ -39,7 +39,7 @@
 	[Shader:gbuffer/frag]
 		path = shaders/gbuffer_no_textures.frag.spv;
 
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
@@ -55,7 +55,7 @@
 
 ################################################### separate pass for the hologram
 ####### Waveoptics Resources
-[Module:hologram_geometry] path = modules/geometry.rg;
+[Include:hologram_geometry] path = modules/geometry.rg;
 	[Asset:hologram_geometry/scene]
 		index_buffer    = scene_geometry/indices;
 		attributes      = scene_geometry/position
@@ -69,8 +69,8 @@
 	per_swapchain_image          = false;
 	format                       = rgba16;
 
-[Module:aperture] path = modules/paintable_aperture.rg;
-	[Image:aperture/aperture]
+[Include:aperture] path = modules/paintable.rg;
+	[Image:aperture/img]
 		size            = 4096 4096;
 		transfer_source = true;
 
@@ -99,10 +99,10 @@
 [DescriptorSet:output_debug]
 	textures = debug:allgraphics;
 
-[Module:cx_convolution] path = modules/cx_convolution.rg;
+[Include:cx_convolution] path = modules/cx_convolution.rg;
 	dependency         = aperture_to_cx/rp;
 	size               = 4096;
-	cx                 = aperture_cx:compute;
+	cx                 = aperture_cx;
 	cx_filtered        = aperture_cx_filtered;
 	waveoptic_settings = spectral_settings/waveoptic_settings;
 	spectral_lights    = spectral_settings/spectral_lights;
@@ -113,7 +113,7 @@
 	[Pipeline:cx_convolution/kernel/pipe]
 		descriptorsets = cx_convolution/kernel/desc debug;
 
-[Module:hologram_gbuffer] path = modules/gbuffer.rg;
+[Include:hologram_gbuffer] path = modules/gbuffer.rg;
 	asset = hologram_geometry/scene;
 
 	[RenderPass:hologram_gbuffer/gbuffer]
@@ -135,7 +135,7 @@
 		                 pbr_materials/materials
 						 hologram_gbuffer/desc;
 
-[Module:transmission_hologram] path = modules/compute.rg;
+[Include:transmission_hologram] path = modules/compute.rg;
 	shaderpath = shaders/transmission_hologram.comp.spv;
 
 	[Pipeline:transmission_hologram/pipe]
@@ -160,7 +160,7 @@
 		textures       = aperture_cx_filtered:compute;
 
 ######### Output
-[Module:output] path = modules/accumulation_tonemapping.rg;
+[Include:output] path = modules/accumulation_tonemapping.rg;
     render_after   = transmission_hologram/rp;
 	input_radiance = radiance;
 	output         = imgui/output;
@@ -169,5 +169,5 @@
 	scene_module   = scene_geometry;
 
 ######## Imgui output
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = output/overlay/rp;

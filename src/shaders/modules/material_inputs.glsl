@@ -5,78 +5,81 @@
 #define MATERIAL_INPUTS_BINDING_SET 0
 #endif
 
-#include "modules/shading.glsl"
+#include "materials.glsl"
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer MatType {
-	uint mat_type[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
+	vec4 albedo[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Albedo {
-	vec4 albedo[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Roughness {
+	float roughness[];
 };
 
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
 	float specular[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Roughness {
-	float roughness[];
-};
-
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer Metalness {
-	float metalness[];
-};
-
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 5) buffer Occlusion {
-	float occlusion[];
-};
-
 struct TextureIdx
 {
 	uint albedo;
 	uint specular;
+	uint roughness;
+	uint normal;
+	uint emit;
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 6) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 7)  uniform sampler2D albedoTx[256];
-layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 8) uniform sampler2D specularTx[256];
+layout(constant_id = 0) const int TEXTURE_ARRAY_SIZE = 512;
+layout(set     = MATERIAL_INPUTS_BINDING_SET,
+       binding = 4) uniform sampler2D textures[TEXTURE_ARRAY_SIZE];
 
-struct Material
+PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx, float lod)
 {
-	vec3  albedo;
-	float roughness;
-};
+	PBRMaterial mat;
+	mat.albedo = vec4(albedo[materialIdx].rgb, 1);
+	TextureIdx txIdx = textureIdx[materialIdx];
+	if (txIdx.albedo < ~0u)
+		mat.albedo = pow(textureLod(textures[txIdx.albedo], txUV, lod),
+		                 vec4(vec3(2.2), 1));
 
-Material get_material(uint idx)
-{
-	return Material(albedo[idx].rgb, roughness[idx]);
+	mat.specular  = pow(specular[materialIdx], 2.2);
+	mat.roughness = roughness[materialIdx];
+	mat.metalness = 0;
+	mat.occlusion = 0.f;
+	if (txIdx.specular < ~0) {
+		vec4 pbr = textureLod(textures[txIdx.specular], txUV, lod);
+		mat.occlusion = pbr.r;
+		mat.roughness = pbr.g;
+		mat.metalness = pbr.b;
+	}
+
+	return mat;
 }
 
 PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx)
 {
-	Material mat = get_material(materialIdx);
-	PBRMaterial pbr_mat;
-	pbr_mat.albedo = mat.albedo;
+	PBRMaterial mat;
+	mat.albedo = vec4(albedo[materialIdx].rgb, 1);
 
 	TextureIdx txIdx = textureIdx[materialIdx];
 	if (txIdx.albedo < ~0u)
-		pbr_mat.albedo = pow(texture(albedoTx[txIdx.albedo], txUV).rgb, vec3(2.2));
+		mat.albedo = pow(texture(textures[txIdx.albedo], txUV), vec4(vec3(2.2), 1));
 
-	pbr_mat.specular  = specular[materialIdx];
-	pbr_mat.roughness = mat.roughness;
-	pbr_mat.metalness = metalness[materialIdx];
-	pbr_mat.occlusion = occlusion[materialIdx];
+	mat.specular  = pow(specular[materialIdx], 2.2);
+	mat.roughness     = roughness[materialIdx];
+	mat.metalness = 0;
+	mat.occlusion = 0.f;
 	if (txIdx.specular < ~0) {
-		vec4 pbr = texture(specularTx[txIdx.specular], txUV);
-		pbr_mat.occlusion = pbr.r;
-		pbr_mat.roughness = pbr.g;
-		pbr_mat.metalness = pbr.b;
+		vec4 pbr = texture(textures[txIdx.specular], txUV);
+		mat.occlusion = pbr.r;
+		mat.roughness = pbr.g;
+		mat.metalness = pbr.b;
 	}
 
-	return pbr_mat;
+	return mat;
 }
 
 #endif //MATERIAL_INPUTS_MODULE

@@ -1,0 +1,15 @@
+[Project]
+	modules     = paintable
+	              mipmaps
+				  shader_watcher
+				  viewport_picker
+				  log2_execution
+				  wavelet_transform
+				  pipelines;
+	rendergraph = rendergraphs/wavelet_transform_test.rg;
+
+[Log2Execution]
+	pass = wavelet/wavelet/rp;
+
+[Paintable]
+	name_suffix = paintable/img;

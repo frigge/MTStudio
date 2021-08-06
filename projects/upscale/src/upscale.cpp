@@ -104,33 +104,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	for (int i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &rpNode = graph.renderPassNodes[i];
-		if (rpNode.name.endsWith("upscale")) {
-			rpNode.customDraw = true;
-			break;
-		}
-	}
-
-	app.gui_callbacks.push_back(
-	    {[&app]() {
-		     if (ImGui::CollapsingHeader("Upscale")) {
-			     if (app.experimentMap.contains("zero_padding")) {
-				     auto &experiment =
-				         app.experiments[app.experimentMap["zero_padding"]];
-				     auto &zp_settings = cast<Settings>(experiment.settings[0]);
-				     ImGui::Text("Scale Power: %i", settings.scaleExp);
-			     } else {
-				     if (ImGui::DragInt(
-				             "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
-					     app.reset            = true;
-					     settings.initialized = false;
-				     }
-			     }
-		     }
-		     return false;
-	     },
-	     GuiCallbackType::PROPERTIES});
 }
 
 App *app_ = nullptr;
@@ -141,8 +114,25 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	if (app.experimentMap.contains("zero_padding")) {
-		auto &experiment = app.experiments[app.experimentMap["zero_padding"]];
+	ImGui::Begin("Properties");
+	if (ImGui::CollapsingHeader("Upscale")) {
+		if (app.experiments.contains("zero_padding")) {
+			auto &experiment =
+			    app.experiments.get("zero_padding");
+			auto &zp_settings = cast<Settings>(experiment.settings[0]);
+			ImGui::Text("Scale Power: %i", settings.scaleExp);
+		} else {
+			if (ImGui::DragInt(
+			        "Factor (2^N)", &settings.scaleExp, 1, -10, -1)) {
+				app.reset            = true;
+				settings.initialized = false;
+			}
+		}
+	}
+	ImGui::End();
+
+	if (app.experiments.contains("zero_padding")) {
+		auto &experiment = app.experiments.get("zero_padding");
 		auto &zp_settings = cast<Settings>(experiment.settings[0]);
 		settings.initialized = settings.scaleExp == zp_settings.scaleExp;
 		settings.scaleExp    = zp_settings.scaleExp;

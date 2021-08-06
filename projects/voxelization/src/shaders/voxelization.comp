@@ -1,0 +1,33 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform sampler2D depth;
+layout (binding = 1, r32f) uniform image2D depth_pyramid[10];
+
+layout (push_constant) uniform Invocation {int invocation; };
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(depth_pyramid[invocation]).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	ivec2 pcoord = coord << 1;
+
+	if (invocation == 0) {
+		imageStore(depth_pyramid[0], coord, vec4(texelFetch(depth, coord, 0).r));
+	} else {
+		vec4 pos = vec4(
+		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(0, 0)).x,
+		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(1, 0)).x,
+		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(0, 1)).x,
+		    imageLoad(depth_pyramid[invocation - 1], pcoord + ivec2(1, 1))
+		        .x);
+
+		imageStore(depth_pyramid[invocation],
+		           coord,
+		           vec4(min(pos.x, min(pos.y, min(pos.z, pos.w)))));
+	}
+}

@@ -1,0 +1,22 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/common_inputs.glsl"
+
+layout (binding = 2, rgba32f) uniform image2D new_value;
+layout (binding = 3, rgba32f) uniform image2D accumulation;
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(new_value).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	vec4 new_color = imageLoad(new_value, coord);
+	vec4 old = imageLoad(accumulation, coord);
+	if (commonState.s == 0 || any(isnan(old)) || any(isinf(old))) old = vec4(0);
+	new_color = (old * commonState.s + new_color) / (commonState.s + 1.f);
+	imageStore(accumulation, coord, new_color);
+}

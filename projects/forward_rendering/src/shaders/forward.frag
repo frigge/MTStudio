@@ -33,9 +33,11 @@ void main()
 	//     vec3(max(0, dot(normalMat * normal, vec4(0, 0, 1, 0)))) * 0.1, 1);
 	// outdiffuse = viewLight;
 	for (int i = 0; i < commonState.numLights; ++i) {
-		vec3 lightDir = (normalMat * normalize(lights[i].pos - vec4(inPosition, 1))).xyz;
+		vec3 lightDir = (normalMat * normalize(vec4(lights[i].pos.xyz, 1) -
+		                                       vec4(inPosition, 1)))
+		                    .xyz;
 		vec4 directionalLight =
-			vec4(vec3(max(0, dot((normalMat * normal).xyz, lightDir))), 0);
+		    vec4(vec3(max(0, dot((normalMat * normal).xyz, lightDir))), 0);
 		outdiffuse += directionalLight;
 	}
 	//<==

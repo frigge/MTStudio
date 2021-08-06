@@ -1,2 +1,3 @@
-add_experiment(materials
-        src/init_materials.cpp)
+add_module(materials
+ src/materials.cpp
+)

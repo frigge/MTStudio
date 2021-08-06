@@ -1,0 +1,3 @@
+[Project]
+	rendergraph = rendergraphs/paintable_test.rg;
+	modules     = paintable;

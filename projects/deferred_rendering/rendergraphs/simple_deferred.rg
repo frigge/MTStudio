@@ -1,7 +1,9 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:gbuffer] path = modules/gbuffer.rg;
+[Include:hits] path = modules/hits.rg;
+[Include:gbuffer] path = modules/gbuffer.rg;
 	asset = scene_geometry/scene;
+	hits  = hits;
 
 	[Shader:gbuffer/vert] path = shaders/gbuffer_jittered.vert.spv;
 
@@ -13,7 +15,7 @@
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics;
 
-[Module:pbr_materials] path = modules/materials.rg;
+[Include:pbr_materials] path = modules/materials.rg;
 
 [Buffer:lights] hostvisible = true;
 [Image:raw_image]
@@ -23,42 +25,71 @@
 [Image:accumulation]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
-	
-[Module:deferred_compute] path = modules/compute.rg;
-	shaderpath = shaders/pbr_deferred.comp.spv;
-	dependency = gbuffer/gbuffer;
+
+[Include:shadow] path = modules/shadow_pass.rg;
+	scene_geometry = scene_geometry;
+	size           = 1024;
+
+	[Shader:shadow/vert] path = shaders/forward_jittered.vert.spv;
+
+[Include:sky] path = modules/sky.rg;
+	dependency     = gbuffer/gbuffer;
+	scene_geometry = scene_geometry;
+	materials      = pbr_materials;
+	gbuffer        = hits/desc_read_only;
+
+	[Shader:sky/sky/shader]
+		path = shaders/sky.comp.spv;
+
+[Include:deferred_compute] path = modules/compute.rg;
+	shaderpath = shaders/pbr_deferred_shadows.comp.spv;
+	dependency = shadow/rp gbuffer/gbuffer sky/sky/rp;
 
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
-						 gbuffer/gbuffer
-						 deferred_compute/desc;
+						 hits/desc_read_only
+						 deferred_compute/desc
+						 shadow/shadow;
 	
 	[DescriptorSet:deferred_compute/desc]
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 
-[Module:accumulation] path = modules/xma.rg;
+[Image:radiance]
+	format                       = rgba32;
+	inherit_swapchain_resolution = true;
+
+[Include:add_sky] path = modules/compute.rg;
+	shaderpath = shaders/add.comp.spv;
 	dependency = deferred_compute/rp;
+
+	[DescriptorSet:add_sky/desc]
+		textures      = sky/sky_out:compute raw_image:compute;
+		storageimages = radiance:compute;
+
+[Include:accumulation] path = modules/xma.rg;
+	dependency = add_sky/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
-		storageimages = raw_image:compute accumulation:compute;
+		storageimages = radiance:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute imgui/output:compute;
+		textures      = accumulation:compute;
+		storageimages = imgui/output:compute;
 
-[Module:overlay] path = modules/compute.rg;
+[Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		textures      = hits/position:compute hits/normal:compute;
+		storageimages = imgui/output:compute hits/objectidx:compute;
 
-[Module:imgui] path = ../rendergraphs/modules/imgui.rg;
+[Include:imgui] path = ../rendergraphs/modules/imgui.rg;
 	final_pass = overlay/rp;

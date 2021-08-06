@@ -44,7 +44,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &exp = app.experiments[app.experimentMap["fourier_transform"]];
+	auto &exp = app.experiments.get("fourier_transform");
 	auto &settings = cast<FFTSettings>(exp.settings[0]);
 
 	{

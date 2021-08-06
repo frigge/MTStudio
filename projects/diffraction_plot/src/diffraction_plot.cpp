@@ -89,23 +89,9 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &experiment = app.experiments[app.experimentMap["imgui_plot"]];
+	auto &experiment = app.experiments.get("imgui_plot");
     plot_curves = experiment.get_proc_addr<plot_curves_fn>("plot_curves");
     recalc();
-	app.gui_callbacks.push_back({
-        []() {
-        bool changed = false;
-          changed |= ImGui::SliderFloat("Wavelength", &wavelength, 0.0001, 1);
-          changed |= ImGui::SliderFloat("Plane Distance", &distance_plane, 0.0001, 1);
-          changed |= ImGui::SliderFloat("Sample Distance", &distance_samples, 0.0001, 1);
-          changed |= ImGui::SliderInt("Resolution", &steps,32, 512);
-          changed |= ImGui::SliderFloat("Amplitude", &amplitude, 0.0001, 1);
-		  if(changed) recalc();
-		  return changed;
-	    },
-	   GuiCallbackType::PROPERTIES
-	});
-
 }
 
 
@@ -115,7 +101,18 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	ImGui::SetNextWindowDockID(app.dockspace_id);
+	ImGui::Begin("Properties");
+	bool changed = false;
+	changed |= ImGui::SliderFloat("Wavelength", &wavelength, 0.0001, 1);
+	changed |= ImGui::SliderFloat("Plane Distance", &distance_plane, 0.0001, 1);
+	changed |=
+	    ImGui::SliderFloat("Sample Distance", &distance_samples, 0.0001, 1);
+	changed |= ImGui::SliderInt("Resolution", &steps, 32, 512);
+	changed |= ImGui::SliderFloat("Amplitude", &amplitude, 0.0001, 1);
+	if (changed) recalc();
+	app.reset |= changed;
+	ImGui::End();
+
 	if (ImGui::Begin("Diffraction Plot")) {
 		glm::vec2 plot_size = ImVec2(0, ImGui::GetContentRegionAvail().x);
 		ImGui::Dummy({ImGui::CalcItemWidth(), ImGui::CalcItemWidth()});

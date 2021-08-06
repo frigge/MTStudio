@@ -13,6 +13,7 @@ struct FilterSettings
 	glm::ivec2 tiling                  = glm::ivec2(2);
 	uint32_t   kernel_size             = 7;
 	uint32_t   max_steps               = 1;
+	uint32_t   mipmap_level            = 0;
 	float      subsampling             = 1.0f;
 	float      sampling_radius         = 0.01f;
 	float      hemisphere_radius_scale = 10.f;
@@ -25,6 +26,24 @@ struct Info
 	glm::ivec2 output_res;
 };
 
+enum OutputFormat {
+	OUTPUT_FORMAT_HEMISPHERE = 0,
+	OUTPUT_FORMAT_PLANE
+};
+
+enum Model {
+	MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD = 0,
+	MODEL_FRESNEL_KIRCHHOF,
+	MODEL_RAYLEIGH_SOMMERFELD,
+	MODEL_FRAUENHOFER
+};
+
+struct HostSettings
+{
+	OutputFormat output_format;
+	Model        model;
+} host_settings;
+
 }  // namespace
 
 void init_cx_convolution(App &               app,
@@ -33,7 +52,7 @@ void init_cx_convolution(App &               app,
                          Renderer &          renderer,
                          const SceneConfig & cfg)
 {
-	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	auto &experiment = app.experiments.get("cx_convolution");
 	if (experiment.settings.empty()) {
 		experiment.settings.add(Info{});
 	}
@@ -47,7 +66,7 @@ void init_cx_convolution(App &               app,
 			if (kv.key == "image") {
 				//TODO parse image
 				Texture tx;
-				tx.load(kv.value, 1);
+				tx.load(kv.value, 0);
 
 				auto &apertureImageNode = graph.getImageNode("aperture/aperture");
 				apertureImageNode.width  = tx.width();
@@ -85,6 +104,10 @@ void init_cx_convolution(App &               app,
 
 	//run once per output pixel
 	pNode.compute_threads = out_w * out_h + 64;
+
+	pNode.shaders[0].specializationInfo.dataSize = sizeof(host_settings.output_format);
+	pNode.shaders[0].specializationInfo.pData = &host_settings.output_format;
+	pNode.shaders[0].specializationMap.add({0, 0, sizeof(host_settings.output_format)});
 
 	// graph.getPipelineNode("cx_convolution/upsample/pipe").compute_threads =
 	//     imgNode.width * imgNode.height + 64;
@@ -144,7 +167,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &experiment = app.experiments[app.experimentMap["cx_convolution"]];
+	auto &experiment = app.experiments.get("cx_convolution");
 	auto &info = cast<Info>(experiment.settings[0]);
 
 	ImGui::Begin("Properties");
@@ -155,6 +178,8 @@ void update(App &               app,
 		    "Kernel Size", (int *)&settings.kernel_size, 1, 1, 32);
 		app.reset |= ImGui::DragInt(
 		    "Max Steps Size", (int *)&settings.max_steps, 1, 1, 32);
+		app.reset |= ImGui::DragInt(
+		    "Mipmap level", (int *)&settings.mipmap_level, 1, 1, 32);
 		app.reset |= ImGui::DragFloat(
 		    "Subsampling", &settings.subsampling, 0.01, 0.01f, 10.0f);
 		app.reset |= ImGui::DragFloat(
@@ -184,6 +209,10 @@ void update(App &               app,
 		float hemisphere_radius =
 		    glm::length(tile_size) * settings.hemisphere_radius_scale;
 
+		glm::ivec2 input_res;
+		input_res.x = info.input_res.x >> settings.mipmap_level;
+		input_res.y = info.input_res.x >> settings.mipmap_level;
+
 		glm::ivec2 hemisphere_res = info.output_res / settings.tiling;
 
 		static float maxItemWidth = 0;
@@ -193,8 +222,8 @@ void update(App &               app,
 		aligned_text(maxItemWidth, "kernel_radius:", "(%f, %f) micron", radius.x, radius.y);
 		aligned_text(maxItemWidth, "Hemisphere radius:", "%f micron", hemisphere_radius);
 		aligned_text(maxItemWidth, "Tile Size:", "(%f, %f) micron", tile_size.x, tile_size.y);
-		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / info.input_res.x);
-		glm::ivec2 texels_per_tile = info.input_res / settings.tiling;
+		aligned_text(maxItemWidth, "Texel Size:", "%f micron", aperture_size.x / input_res.x);
+		glm::ivec2 texels_per_tile = input_res / settings.tiling;
 		aligned_text(maxItemWidth,
 		             "Num Texels Per Tile:",
 		             "(%i, %i)",
@@ -233,6 +262,24 @@ void update(App &               app,
 		float max_phase_coverage = max_phase_end - max_phase_start;
 		aligned_text(maxItemWidth, "Phase Range:", "[%f .. %f]", min_phase_coverage, max_phase_coverage);
 		ImGui::Unindent();
+
+		auto old_format = host_settings.output_format;
+		ImGui::RadioButton("Output Hemisphere", (int*)&host_settings.output_format, OUTPUT_FORMAT_HEMISPHERE);
+		ImGui::RadioButton("Output Plane", (int*)&host_settings.output_format, OUTPUT_FORMAT_PLANE);
+
+		ImGui::RadioButton("Fresnel-Kirchhof", (int*)&host_settings.model, MODEL_FRESNEL_KIRCHHOF);
+		ImGui::RadioButton("Rayleigh-Sommerfeld", (int*)&host_settings.model, MODEL_RAYLEIGH_SOMMERFELD);
+		ImGui::RadioButton("Frauenhofer", (int*)&host_settings.model, MODEL_FRAUENHOFER);
+
+		if (old_format != host_settings.output_format) {
+			app.reset = true;
+			auto &pNode = graph.getPipelineNode("cx_convolution/kernel/pipe");
+			renderer.ctx.dev.waitIdle();
+			pNode.create(&graph, &renderer);
+            for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+                renderer.passes[pNode.renderPassIdx].commandBuffers[i].reset();
+            }
+		}
 	}
 
 	auto s = app.commonGPUState.s;

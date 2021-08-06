@@ -24,18 +24,22 @@ void main()
 		// get surrounding interpolated values;
 		vec2 px =
 		    cx_texture(input_image,
-		               vec2(output_coord + ivec2(-1, 0)) / vec2(output_size));
+		               vec2(output_coord + ivec2(-1, 0)) / vec2(output_size),
+		               0);
 		vec2 nx =
 		    cx_texture(input_image,
-		               vec2(output_coord + ivec2(1, 0)) / vec2(output_size))
+		               vec2(output_coord + ivec2(1, 0)) / vec2(output_size),
+		               0)
 		        .rg;
 		vec2 py =
 		    cx_texture(input_image,
-		               vec2(output_coord + ivec2(0, -1)) / vec2(output_size))
+		               vec2(output_coord + ivec2(0, -1)) / vec2(output_size),
+		               0)
 		        .rg;
 		vec2 ny =
 		    cx_texture(input_image,
-		               vec2(output_coord + ivec2(0, 1)) / vec2(output_size))
+		               vec2(output_coord + ivec2(0, 1)) / vec2(output_size),
+		               0)
 		        .rg;
 
 		vec2 x = cx_interpolate(px, nx, 0.5f);
@@ -43,7 +47,7 @@ void main()
 		value = cx_interpolate(x, y, 0.5f);
 	} else {
 		//load interpolated from surrounding
-		value = cx_texture(input_image, uv).rg;
+		value = cx_texture(input_image, uv, 0).rg;
 	}
 
 	imageStore(output_image, output_coord, vec4(value, vec2(0)));

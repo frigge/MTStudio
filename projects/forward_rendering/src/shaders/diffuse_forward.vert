@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
@@ -21,7 +20,7 @@ void main()
 {
 	mat4 viewproj = vp.proj * vp.view;
 
-	mat4 model = trans[gl_DrawIDARB];
+	mat4 model = trans[gl_DrawID];
 	outPosition   = model * vec4(inPosition, 1);
 	outNormal     = vec4(inNormal, 0);
 	gl_Position   = viewproj * outPosition;

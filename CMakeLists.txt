@@ -18,7 +18,7 @@ endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(add_glsl_shader)
-include(add_experiment)
+include(add_module)
 include(add_hlsl_shader_module)
 
 # TODO: export targets: https://pabloariasal.github.io/2018/02/19/its-time-to-do-cmake-right/
@@ -96,9 +96,6 @@ set(shader_src
   ${CMAKE_SOURCE_DIR}/src/shaders/sobel.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/intersect_occlusion_rays.rgen
   ${CMAKE_SOURCE_DIR}/src/shaders/occlusion_ray_directions.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/tonemapping.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/accumulation.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/xma.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
@@ -155,6 +152,11 @@ if(WIN32)
   to_define_win_path(${mt_modules} mt_modules)
   message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
   target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
+
+  set(MT_PATH_DEBUG_RELEASE_OVERRIDE "ignored" CACHE STRING "Relative to the working directory, where are module files? Default: Debug/Release")
+  if(NOT "${MT_PATH_DEBUG_RELEASE_OVERRIDE}" STREQUAL "ignored")
+      target_compile_definitions(mtstudio_core PRIVATE "MT_DLL_PATH_DEBUG_OR_RELEASE=${MT_PATH_DEBUG_RELEASE_OVERRIDE}")
+  endif()
 endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
@@ -202,20 +204,12 @@ target_include_directories(mtstudio PUBLIC
   lib/imgui
   lib/ImGuizmo/)
 
-#EXPERIMENTS GO HERE
 #=============================================================================
 file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
   add_subdirectory(${project})
 endforeach()
-
-add_experiment(rt_deferred_shadows
-  src/rt_deferred_shadows_experiment.cpp)
-
-add_experiment(simple_raymarcher
-  src/simple_raymarcher_experiment.cpp
-  ${CMAKE_SOURCE_DIR}/src/shaders/raymarcher.comp)
 
 if (EXCLUSIVE_EXPERIMENT)
   set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)

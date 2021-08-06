@@ -1,18 +1,22 @@
 [Buffer:vp]
-	hostvisible = true;
+	hostvisible         = true;
+	per_swapchain_image = true;
+
+[Buffer:common_state]
+	per_swapchain_image = true;
+    hostvisible         = true;
 
 [Buffer:position] transfer_destination = true;
 [Buffer:normal]   transfer_destination = true;
 [Buffer:tangent]  transfer_destination = true;
 [Buffer:uv]       transfer_destination = true;
 
+[Buffer:indices] transfer_destination = true;
+
 [Buffer:objectIdxMap]
+	hostvisible = true;
 
-[Buffer:indices]
 [Buffer:indirect] hostvisible = true;
-
-[Buffer:common_state]
-    hostvisible = true;
 
 [Buffer:transformations]
 	hostvisible = true;
@@ -45,7 +49,7 @@
 	attributes      = position normal tangent;
 	transformations = transformations;
 
-[Asset:scene_no_tangent_no_uv]
+[Asset:scene_pos_normal]
 	index_buffer    = indices;
 	indirect_buffer = indirect;
 	attributes      = position normal;

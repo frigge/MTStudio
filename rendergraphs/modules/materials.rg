@@ -1,22 +1,19 @@
-[Buffer:mat_type]    hostvisible = true;
 [Buffer:albedo]      hostvisible = true;
-[Buffer:specular]    hostvisible = true;
+[Buffer:specularity] hostvisible = true;
 [Buffer:roughness]   hostvisible = true;
-[Buffer:metalness]   hostvisible = true;
-[Buffer:occlusion]   hostvisible = true;
 
-[Image:albedo_textures]   arraysize = 256;
-[Image:specular_textures] arraysize = 256;
+[Image:textures]
+	size   = 4 4;
+	format = rgba8;
+	transfer_destination = true;
 
-[Buffer:texture_indices] hostvisible = true;
+[Buffer:texture_indices]
+	hostvisible = true;
 
 [DescriptorSet:materials]
-	storagebuffers = mat_type:all
-	                 albedo:all
-	                 specular:all
+	storagebuffers = albedo:all
+	                 specularity:all
 	                 roughness:all
-	                 metalness:all
-	                 occlusion:all
 	                 texture_indices:all;
-	textures = albedo_textures:all
-	           specular_textures:all;
+
+	textures = textures:all;

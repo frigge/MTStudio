@@ -1,0 +1,23 @@
+[Project]
+	modules = cdf_computation
+	          mipmaps
+	          # style_editor
+			  object_loading #for PointLight
+	          shader_watcher
+			  viewport_picker
+	          spectral
+	          paintable
+	          aperture
+	          cx_convolution;
+
+	rendergraph = rendergraphs/cx_convolution_test.rg;
+
+[PointLight]
+	position = 0.05 0.0265 0.05;
+	color    = 1 1 1;
+
+[Scene]
+
+[Hologram]
+	# image = ../projects/transmission_hologram/resources/shared/hologram_1000micron.hdr;
+	# image = hologram_100micron.png;

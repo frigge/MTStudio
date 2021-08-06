@@ -5,6 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
+#include "modules/sampling.glsl"
 
 #define PT_COMMON_BINDING_SET 0
 #define COMMON_INPUTS_BINDING_SET 1
@@ -23,23 +24,6 @@ layout (local_size_x = 64) in;
 #include "modules/material_inputs.glsl"
 
 
-vec3 compute_shading(PBRMaterial mat, vec3 light, vec3 eye, vec3 n)
-{
-	vec3 h = normalize(-eye + -light);
-
-	float specular = cook_torrance(light, n, eye, mat.roughness).r;
-
-	float diffuse = lambert(light, n);
-
-	vec3 dielectric_fres = fresnel(h, -eye, vec3(mat.specular));
-	vec3 dielectric_shading = (1.f - dielectric_fres) * diffuse * mat.albedo + specular * dielectric_fres;
-	vec3 electric_fres = fresnel(h, -eye, mat.albedo);
-	vec3 electric_shading = specular * electric_fres;
-
-	vec3 shading = mix(dielectric_shading, electric_shading, mat.metalness);
-	return shading;
-}
-
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
@@ -51,7 +35,7 @@ void main()
 	if (path_length >= max_length) return;
 
 	uint object = imageLoad(objectIdx, coord).r - 1;
-	if (mat_type[object] != 0) return;
+//	if (mat_type[object] != 0) return;
 
 
 	vec3 position = imageLoad(position_image, coord).rgb;
@@ -68,12 +52,12 @@ void main()
 
 
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
-	vec3 in_direction = cosineHemisphere(normal, -out_direction, xi);
-	throughput_brdf *= vec4(compute_shading(mat, -in_direction, out_direction, normal), 1);
+	vec3 in_direction = cosineHemisphere(/*normal, -out_direction,*/ xi);
+	throughput_brdf *= vec4(/*compute_shading(mat, -in_direction, out_direction, normal),*/ 1);
 	probability_brdf = max(FLT_EPS, dot(in_direction, normal)) / PI;
 
 
-	throughput_light *= vec4(compute_shading(mat, light_direction, out_direction, normal), 1);
+	throughput_light *= vec4(/*compute_shading(mat, light_direction, out_direction, normal),*/ 1);
 	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
 
 

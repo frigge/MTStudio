@@ -1,0 +1,18 @@
+[Project]
+	rendergraph = rendergraphs/asm.rg;
+
+#fourier transform
+[Project]
+	modules = zero_padding
+	          fourier_transform
+	          paintable
+	          fft_copy_image
+	          angular_spectrum_method;
+
+#default/debug stuff
+[Project]
+	modules = shader_watcher
+	          pipelines;
+
+[FourierTransform]
+	tilesize = 1024 1024;

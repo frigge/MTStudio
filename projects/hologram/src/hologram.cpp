@@ -11,7 +11,9 @@ namespace
 {
 struct
 {
-	int n_hologram_points{0};
+	int n_hologram_points = 0;
+	float gbuffer_area = 0;
+	glm::vec2 holo_offset = glm::vec2(0, 0);
 } settings;
 struct
 {
@@ -33,9 +35,10 @@ void init_hologram(App &               app,
 
 
 	// set correct number of threads for the whole hologram
-	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h;
+	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("hologram_reference_wave_scaling/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h + 64;
+	graph.getPipelineNode("cx_to_phase_amplitude/pipe").compute_threads = w * h + 64;
 }
 
 extern "C" {
@@ -135,6 +138,20 @@ void init(App &               app,
 						cfg::Token::Type::Number);
 					ortho_camera.top = cfg::parse_float(parse_next_token(kv.value_parser).str);
 				}
+				else if(kv.key == "holo_offset_x"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					settings.holo_offset.x = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
+				else if(kv.key == "holo_offset_y"){
+					cfg::assert_token_type(
+						kv.value_parser,
+						cfg::peek_next_token(kv.value_parser),
+						cfg::Token::Type::Number);
+					settings.holo_offset.y = cfg::parse_float(parse_next_token(kv.value_parser).str);
+				}
 			}
 		}
 	}
@@ -142,16 +159,14 @@ void init(App &               app,
 	gbufferRPNode.width *= count.x;
 	gbufferRPNode.height *= count.y;
 
-	auto &settingsNode =
-	    graph.getBufferNode("spectral_settings/waveoptic_settings");
+	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings"); 
 	settingsNode.size += sizeof(settings);
 
 	// auto &cam   = app.cameras[scene.camIdx];
 	// cam.res     = glm::ivec2(apertureImageNode.width,
 	// apertureImageNode.height); auto &obj = scene.objects[cam.objIdx];
 	// scene.transformations[obj.transformationIdx] =
-	// glm::inverse(glm::lookAt(
-	//     glm::vec3(0, 0.0, -3.0f), glm::vec3(0), glm::vec3(0, 1, 0)));
+	// glm::inverse(glm::lookAt(glm::vec3(0, 0.0, -3.0f), glm::vec3(0), glm::vec3(0, 1, 0)));
 }
 
 void update(App &               app,
@@ -168,19 +183,25 @@ void update(App &               app,
 		                            1,
 		                            0,
 		                            MAX_HOLOGRAM_POINTS);
+									
+		app.reset |= ImGui::DragFloat2("Holo Offset", glm::value_ptr(settings.holo_offset), 0.001f, -5.0f, 5.0f);
 	}
 	if(ImGui::CollapsingHeader("OrthoCamera")){
-		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   1.0f, -1.0f, 0.0f);
-		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  1.0f,  0.0f, 1.0f);
-		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 1.0f, -1.0f, 0.0f);
-		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    1.0f,  0.0f, 1.0f);
+		app.reset |= ImGui::DragFloat("left",   &ortho_camera.left,   0.01f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("right",  &ortho_camera.right,  0.01f,  0.0f, 1.0f);
+		app.reset |= ImGui::DragFloat("bottom", &ortho_camera.bottom, 0.01f, -1.0f, 0.0f);
+		app.reset |= ImGui::DragFloat("top",    &ortho_camera.top,    0.01f,  0.0f, 1.0f);
 	}
 	ImGui::End();
 
 	{
+		settings.gbuffer_area = (ortho_camera.right - ortho_camera.left) * (ortho_camera.top - ortho_camera.bottom);
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy((char*)mapper.data + sizeof(SpectralSettings), &settings, sizeof(settings));
 	}
+
+	// enable normalization render pass only all 100 steps
+	// RenderGraph::enable_renderpass(graph, renderer, "normalize_radiance/normalize/rp", app.commonGPUState.s % 100 == 0);
 
 	// overwrite projection matrix
 	if(app.scenes.list.empty()) return;

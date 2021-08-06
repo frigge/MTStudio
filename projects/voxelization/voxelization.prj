@@ -1,0 +1,25 @@
+[Project]
+	modules     = object_loading
+	              light_ui
+				  gui
+				  log2_execution
+				  voxelization
+				  forward_rendering
+				  shader_watcher
+				  pipelines;
+
+	rendergraph = rendergraphs/voxelization_test.rg;
+
+[Scene]
+	# geometry          = ../resources/cornell/cornell_box.obj;
+	geometry          = ../resources/bunny.obj;
+	asset_module_path = scene_geometry;
+	asset             = scene_pos_normal;
+	recenter          = true;
+
+[Camera:bla]
+	position = 0 0 -10;
+	center   = 0 1 0;
+	# res      = 1024 1024;
+
+[Log2Execution] pass = voxelize/voxelize/rp;

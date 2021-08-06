@@ -31,7 +31,7 @@ void main() {
 	    (coord.tile * ivec2(settings.tile_size) + coord.tile_local) / vec2(size);
 
 	// float lod = float(findMSB(textureSize(input_image, 0).x) - findMSB(int(settings.size.x)));
-	vec2 value = textureLod(input_image, co, 1).rg;
+	vec2 value = texture(input_image, co).rg;
 
 	fft_input[coord.idx] = value;
 }

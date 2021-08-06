@@ -1,5 +1,7 @@
 
 #include <filesystem>
+namespace fs = std::filesystem;
+
 #ifdef WIN32
 #include <strsafe.h>
 #else
@@ -19,50 +21,13 @@ typedef void (*init_fn_t)(App &               app,
                           Renderer &          renderer,
                           const SceneConfig & cfg);
 
-Experiment::Experiment(const String &name_) :
-    name(name_)
+Experiment::Experiment(const String &name_, const String &filename_) :
+    name(name_), filename(filename_)
 {
-	static int exp_filename_idx{-1};
-
-#ifdef WIN32
-	const char *lib_pref = "";
-	const char *lib_ext  = ".dll";
-
-	// needs full path and '\' separator to work
-	// as per: https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
-	#ifndef MT_MODULE_DIR
-	#define MT_MODULE_DIR "modules\\"
-	#endif
-
-	#ifdef DEBUG
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
-	#else
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
-	#endif
-#else
-	const char *lib_pref = "lib";
-	const char *lib_ext = ".so";
-
-	#ifndef MT_MODULE_DIR
-	#define MT_MODULE_DIR "./modules/"
-	#endif
-
-	#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
-#endif
-
-	StringBuilder builder;
-	builder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
-	builder.add(lib_pref);
-	builder.add(name);
-	if (!name.contains("_experiment")) builder.add("_experiment");
-	builder.add(lib_ext);
-
-	filename = builder.build();
-
 	try_load();
 	if (!handle) {
-		fprintf(stderr, "ERROR: could not load experiment\n");
- 		assert(false);
+		fprintf(stderr, "ERROR: could not load module: %s\n", name.begin());
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 }
@@ -213,11 +178,6 @@ void Experiment::try_load()
 
 uint64_t Experiment::last_written()
 {
-// #ifdef WIN32
-	namespace fs = std::filesystem;
-// #else
-	// namespace fs = std::experimental::filesystem;
-// #endif
 	try {
 		auto ftime = fs::last_write_time(filename.begin());
 		return ftime.time_since_epoch().count();
@@ -227,7 +187,7 @@ uint64_t Experiment::last_written()
 	}
 }
 
-void Experiment::checkAndReload()
+bool Experiment::checkAndReload()
 {
 	if (!handle || load_time != last_written()) {
 		printf("handle changed, need to reload\n");
@@ -237,11 +197,14 @@ void Experiment::checkAndReload()
 		if (handle) {
 			if (old_handle) {
 				printf("successfully reloaded module\n");
+				return true;
 			} else {
 				printf("successfully loaded module\n");
+				return true;
 			}
 		}
 	}
+	return false;
 }
 
 extern "C" {
@@ -258,34 +221,68 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 {
 
 	for (const auto &name : cfg.experiment_files) {
-		StringBuilder builder;
-		builder.add("../projects/");
-		builder.add(name);
-		builder.add("/");
-		searchpaths.add(builder.build());
-		builder.add("rendergraphs/");
-		searchpaths.add(builder.build());
-		builder.add("modules/");
-		searchpaths.add(builder.build());
+		StringBuilder rgSearchPathBuilder;
+		rgSearchPathBuilder.add("../projects/");
+		rgSearchPathBuilder.add(name);
+		rgSearchPathBuilder.add("/");
+		searchpaths.add(rgSearchPathBuilder.build());
+		rgSearchPathBuilder.add("rendergraphs/");
+		searchpaths.add(rgSearchPathBuilder.build());
+		rgSearchPathBuilder.add("modules/");
+		searchpaths.add(rgSearchPathBuilder.build());
 
-		if (!name.empty()) {
-			app.experimentMap.insert(name, app.experiments.size());
-			app.experiments.add(name);
+#ifdef WIN32
+		const char *lib_pref = "";
+		const char *lib_ext  = ".dll";
+
+// needs full path and '\' separator to work
+// as per:
+// https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
+#ifndef MT_MODULE_DIR
+#define MT_MODULE_DIR "modules\\"
+#endif
+
+#ifndef MT_DLL_PATH_DEBUG_OR_RELEASE
+#ifdef DEBUG
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+#else
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+#endif
+#endif
+#else
+		const char *lib_pref = "lib";
+		const char *lib_ext  = ".so";
+
+#ifndef MT_MODULE_DIR
+#define MT_MODULE_DIR "./modules/"
+#endif
+
+#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+#endif
+
+		StringBuilder moduleFilenameBuilder;
+		moduleFilenameBuilder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
+		moduleFilenameBuilder.add(lib_pref);
+		moduleFilenameBuilder.add(name);
+		moduleFilenameBuilder.add(lib_ext);
+
+		String filename = moduleFilenameBuilder.build();
+
+		if (fs::exists(filename.begin())) {
+			app.experiments.insert(name, {name, filename});
 		} else {
-			fprintf(stderr, "ERROR: could not find module: %s\n", name.begin());
-			exit(EXIT_FAILURE);
+			printf("INFO: module: %s is not a library\n", name.begin());
 		}
 	}
 }
 
 void init_experiments(App &               app,
-                      GLFWwindow *        window,
                       RenderGraph::Graph &graph,
                       Renderer &          renderer,
                       const SceneConfig & cfg)
 {
 #ifdef EXCLUSIVE_EXPERIMENT
-	init(app, window, graph, renderer, cfg);
+	init(app, app.pWindow, graph, renderer, cfg);
 	return;
 #endif
 
@@ -296,8 +293,8 @@ void init_experiments(App &               app,
 	}
 
 
-	for (auto &experiment : app.experiments) {
-		experiment.init(app, window, graph, renderer, cfg);
+	for (auto &experiment : app.experiments.list) {
+		experiment.init(app, app.pWindow, graph, renderer, cfg);
 	}
 	printf("\nDone Initializing Experiments\n\n");
 }

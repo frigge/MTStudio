@@ -11,7 +11,7 @@
     transfer_destination = true;
     sampled = true;
 
-[Module:normalize] path = tx_normalize.rg;
+[Include:normalize] path = tx_normalize.rg;
 	image_in = random_tex;
     buffer_image = evaluation_buffer;
 	image_out = normalized_result;
@@ -26,6 +26,5 @@
 [DescriptorSet:output_evaluation_buffer]
     textures = evaluation_buffer:allgraphics;
 
-
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
     final_pass = normalize/normalize/rp;

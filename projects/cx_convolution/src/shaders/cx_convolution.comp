@@ -4,7 +4,9 @@
 layout (local_size_x = 64) in;
 
 #include "modules/wave_optics.glsl"
-#include "modules/shading.glsl"
+#include "modules/lights.glsl"
+#include "modules/utils.glsl"
+
 layout(binding = 0) uniform CommonState
 {
 	ivec2 size;
@@ -18,9 +20,10 @@ layout (binding = 1) uniform FilterSettings {
 	ivec2 tiling;
 	int   kernel_size;
 	int   max_steps;
+	int   mipmap_level;
 	float subsampling;
 	float sampling_radius;
-	float hemisphere_radius_scale;
+	float receiver_scale;
 	float jitter_radius;
 }
 filter_settings;
@@ -50,6 +53,17 @@ layout (binding = 9) buffer Apertures {
 
 layout (set = 1, binding = 0, rgba32f) uniform image2D debug;
 
+#define OUTPUT_FORMAT_HEMISPHERE 0
+#define OUTPUT_FORMAT_PLANE 1
+
+#define MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD 0
+#define MODEL_FRESNEL_KIRCHHOF 1
+#define MODEL_RAYLEIGH_SOMMERFELD 2
+#define MODEL_FRAUENHOFER 3
+
+layout(constant_id = 0) const int output_format = 0;
+layout(constant_id = 1) const int model = 0;
+
 float intersect_plane(Ray r, Plane p)
 {
 	return (dot(r.o, p.n) + dot(p.p, p.n)) / dot(r.dir, p.n);
@@ -75,13 +89,7 @@ float normal_mask(vec2 uv)
 	return mask_rect(Rect2D(vec2(0), vec2(1)), uv);
 }
 
-vec3 polar_to_cartesian(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
-{
-	return vec3(sinTheta * cosPhi, sinTheta * sinPhi, cosTheta);
-}
-
-vec3 hemisphere_subdiv(in ivec2 coord,
-                       in vec2  uv,
+vec3 hemisphere_subdiv(in vec2  uv,
                        in ivec2 size,
                        in ivec2 tiling,
 					   in vec2 scale)
@@ -89,29 +97,17 @@ vec3 hemisphere_subdiv(in ivec2 coord,
 	vec2 tuv = tile_uv(uv, vec2(tiling));
 	ivec2 tile_idx = ivec2(uv * tiling);
 
+	vec3 dir = lf_hemisphere_subdiv(tuv, tile_idx, size, tiling);
 	vec2 tileSize = scale / vec2(tiling);
-
-	//minimum radius should be 0.5 * diagonal of tile
-	float radius = 0.5f * length(tileSize) * filter_settings.hemisphere_radius_scale;
 	vec2 tile_center = (vec2(tile_idx) + vec2(0.5)) * tileSize;
-
-	//hologram plane is at z = 0 (local coords);
-	//hemispheres on top of this need to:
-	//  - have radius r (at least diagonal of tile/hogel)
-	//  - sample a square of radius s (< 1 means subsampling of hologram)
-	// => so dense UVs within each square
-
-	//this now is supposed to represent directions in a hemisphere;
-	ivec2 hemisphere_quantization = size / tiling;
-	ivec2 dir_idx = ivec2(tuv * hemisphere_quantization);
-	ivec2 global_dir_idx = dir_idx + tile_idx * hemisphere_quantization;
-
-	vec2 polar = vec2(dir_idx) / vec2(hemisphere_quantization) * vec2(PI, 2.f * PI);
-	// polar -= vec2(0, PI);
-	vec3 dir = polar_to_cartesian(cos(polar.x), sin(polar.x), cos(polar.y), sin(polar.y));
-	uint texel_idx = dir_idx.y * (hemisphere_quantization.x * tiling.x) + dir_idx.x;
-
+	float radius = 0.5f * length(tileSize) * filter_settings.receiver_scale;
 	return vec3(tile_center, 0) + dir * radius;
+}
+
+vec3 plane_subdiv(in vec2 uv, in ivec2 size, in ivec2 tiling, in vec2 scale)
+{
+	float s = scale.x * filter_settings.receiver_scale;
+	return vec3(uv, 1) * s;
 }
 
 vec4 sample_input(ivec2 coord,
@@ -119,7 +115,7 @@ vec4 sample_input(ivec2 coord,
                   uint  seed,
                   ivec2 size,
                   ivec2 tiling,
-                  vec3  pos_on_hemisphere,
+                  vec3  pos_on_receiver,
                   float wavelength,
                   vec2  aperture_scale,
                   float sampling_radius,
@@ -161,7 +157,7 @@ vec4 sample_input(ivec2 coord,
 	dbgOut      = mix(dbgOut, subsamplingDbg, 0.5);
 	dbgOut      = mix(dbgOut, filterRectDbg, 0.5);
 
-	imageStore(debug, dbg_coord, vec4(dbgOut, 1));
+	// imageStore(debug, dbg_coord, vec4(dbgOut, 1));
 
 	PointLight point_light = lights[0];
 	vec4 cx = vec4(0);
@@ -173,14 +169,19 @@ vec4 sample_input(ivec2 coord,
 			vec2 global_sampling_pos =
 			    (vec2(tile_idx) + sampling_pos) / vec2(tiling);
 
-			imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
+			// imageStore(debug, ivec2(imageSize(debug) * global_sampling_pos), vec4(1));
 
-			vec3 holo_to_hemi = pos_on_hemisphere - vec3(global_sampling_pos * aperture_scale, 0);
+			//is this correct?
+			vec3 point_on_holo = vec3(global_sampling_pos * aperture_scale, 0);
+			vec3 holo_to_hemi = pos_on_receiver - point_on_holo;
 			float d = length(holo_to_hemi);
 			// ? why is this complex? Isn't it just an amplitude hologram?
 			// this is not sampling the hologram, but the wavefront at the hologram plane
 			// this leaves room for preprocessing of the incomming wavefront (different light sources for example)
-			vec2  initialCx = cx_texture(input_image, global_sampling_pos).rg;
+			vec2 initialCx = cx_texture(input_image,
+			                            global_sampling_pos,
+			                            filter_settings.mipmap_level)
+			                     .rg;
 
 			float weight =
 			    gaussian(float(x) / float(filter_settings.kernel_size) - 0.5f,
@@ -188,17 +189,23 @@ vec4 sample_input(ivec2 coord,
 			    gaussian(float(y) / float(filter_settings.kernel_size) - 0.5f,
 			             0.5f);
 
-			// cx += vec4(cx_mul(initialCx.rg,
-			//                   obj_wavefront_fk(vec3(0, 1, 0),
-			//                                    holo_to_hemi,
-			//                                    vec3(0, 1, 0),
-			//                                    wavelength)),
-			//            0,
-			//            1);
-			cx += vec4(cx_mul(initialCx.rg,
-			                  compute_complex_intensity(wavelength, 0, vec3(0, 0, 1), holo_to_hemi)),
-			           0,
-			           1) * weight;
+			vec2 newCx = vec2(0);
+			if (model == MODEL_FRESNEL_KIRCHHOF) {
+				newCx = vec2(obj_wavefront_fk(
+				    vec3(0, 1, 0), holo_to_hemi, vec3(0, 0, 1), wavelength));
+			} else if (model == MODEL_SIMPLIFIED_RAYLEIGH_SOMMERFELD) {
+				newCx = compute_complex_intensity(
+				    wavelength, 0, vec3(0, 0, 1), holo_to_hemi);
+			} else if (model == MODEL_RAYLEIGH_SOMMERFELD) {
+				newCx = vec2(obj_wavefront_rs1(
+				    vec3(0, 1, 0), holo_to_hemi, vec3(0, 0, 1), wavelength));
+			} else if (model == MODEL_FRAUENHOFER) {
+				//assumes holo plane is z plane
+				newCx = cx_frauenhofer(
+				    holo_to_hemi, point_on_holo.xy, aperture_scale, wavelength);
+			}
+
+			cx += vec4(cx_mul(initialCx.rg, newCx.rg), 0, 1) * weight;
 		}
 	}
 
@@ -261,8 +268,14 @@ void main()
 
 	// int step_offset = int(filter_settings.kernel_size * -0.5);
 
-	vec3 point_on_hemisphere = hemisphere_subdiv(
-	    coord, uv, output_size, filter_settings.tiling, aperture_scale);
+	vec3 destination_point = vec3(0);
+	if (output_format == OUTPUT_FORMAT_HEMISPHERE) {
+		destination_point = hemisphere_subdiv(
+		    uv, output_size, filter_settings.tiling, aperture_scale);
+	} else if (output_format == OUTPUT_FORMAT_PLANE) {
+		destination_point = plane_subdiv(
+		    uv, output_size, filter_settings.tiling, aperture_scale);
+	}
 
 	// imageStore(debug, coord, vec4(destination_point, 1));
 	// imageStore(debug, coord, vec4(dbg, 1));
@@ -282,7 +295,7 @@ void main()
 		                 commonState.s * settings.light.wave_samples + i,
 		                 input_size,
 		                 filter_settings.tiling,
-		                 point_on_hemisphere,
+		                 destination_point,
 		                 wavelength,
 		                 aperture_scale,
 		                 filter_settings.sampling_radius,

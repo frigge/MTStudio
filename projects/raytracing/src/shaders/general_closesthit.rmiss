@@ -1,23 +1,15 @@
 #version 460
 #extension GL_NV_ray_tracing : require
 
-struct HitValue {
-	vec3 normal;
-	vec3 tangent;
-	vec3 bitangent;
-	vec2 uv;
-	float depth;
-	int id;
-};
-
-layout(location = 0) rayPayloadInNV HitValue hitValue;
+#include "modules/hitinfo.glsl"
+layout(location = 0) rayPayloadNV HitInfo hitInfo;
 
 void main()
 {
-	hitValue.depth     = gl_RayTmaxNV;
-	hitValue.normal    = vec3(0);
-	hitValue.tangent   = vec3(0);
-	hitValue.bitangent = vec3(0);
-	hitValue.uv        = vec2(0);
-	hitValue.id        = 0;
+	hitInfo.pos      = vec3(0);
+	hitInfo.normal   = vec3(0);
+	hitInfo.tangent  = vec3(0);
+	hitInfo.uv       = vec2(0);
+	hitInfo.depth    = gl_RayTmaxNV;
+	hitInfo.objectId = -1;
 }

@@ -1,0 +1,41 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(binding = 0, rg32f) uniform image2D out_image;
+
+layout(binding = 1) buffer fft_buffer {
+	vec2 fft_output[];
+};
+
+layout(binding = 2) uniform Settings {
+	int  tile_size;
+	int  zero_padding;
+	vec2 size;
+}
+settings;
+
+#include "modules/tiling.glsl"
+
+void main() {
+	int idx = int(gl_GlobalInvocationID.x);
+	ivec2 size = imageSize(out_image).xy;
+	if(idx >= size.x * size.y) {
+		return;
+	}
+
+	TileCoordinate coord =
+	    tiled_coord(idx, size, settings.tile_size, bool(settings.zero_padding));
+	vec2 f = fft_output[coord.idx] / float(settings.tile_size * settings.tile_size);
+
+	// flip coords since, somehow, fft flips the image
+	coord.tile_local =
+	    ivec2((1.f - vec2(coord.tile_local) / vec2(settings.tile_size)) *
+	          settings.tile_size);
+
+	ivec2 co = tile_local_to_global(
+	    coord.tile, coord.tile_local, ivec2(settings.tile_size));
+
+	imageStore(out_image, co, vec4(f, vec2(0)));
+}

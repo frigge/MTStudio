@@ -1,3 +1,10 @@
+# Interface:
+#   dependency
+#   scene_module
+#   accel
+#   rays
+#   hits
+
 [Shader:raygen_shader]
 	path = shaders/general_closesthit.rgen.spv;
 
@@ -14,8 +21,8 @@
 	type              = raytracing;
 	assets            = $scene_module/scene;
 	descriptorsets    = desc
-	                    $hits/desc
 	                    $rays/desc
+	                    $hits/desc
 	                    $scene_module/desc;
 	shaders           = raygen_shader:raygen:main
 	                    closesthit_shader:closesthit:main

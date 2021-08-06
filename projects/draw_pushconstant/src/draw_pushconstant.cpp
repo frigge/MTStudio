@@ -31,15 +31,6 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	for (auto &rpNode : graph.renderPassNodes) {
-		for (auto &pipelineIdx : rpNode.pipelines) {
-			auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
-			if (pipelineNode.type == RenderGraph::PipelineType::Graphics) {
-				rpNode.customDraw = true;
-				break;
-			}
-		}
-	}
 }
 
 void update(App &               app,
@@ -48,94 +39,89 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	static bool initialized[] = {false, false};
-
-	if (!initialized[idx]) {
-		initialized[idx] = true;
-
-		for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
-			auto &rpNode = graph.renderPassNodes[rpIdx];
-			bool isGraphicsPass = false;
-			for (auto &pipelineIdx : rpNode.pipelines) {
+	for (int rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+		auto &rpNode         = graph.renderPassNodes[rpIdx];
+		bool  isGraphicsPass = false;
+		for (auto &pipelineIdx : rpNode.pipelines) {
+			auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
+			if (pipelineNode.type == RenderGraph::PipelineType::Graphics) {
+				isGraphicsPass = true;
+			}
+		}
+		if (isGraphicsPass) {
+			auto &pass = renderer.passes[rpIdx];
+			if (pass.commandBuffers[idx].initialized) continue;
+			auto cmd = pass.beginSubCommandBuffer(idx);
+			rpNode.preTransitions(&graph, &renderer, idx);
+			for (uint32_t pipelineIdx : rpNode.pipelines) {
 				auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
-				if (pipelineNode.type == RenderGraph::PipelineType::Graphics) {
-					isGraphicsPass = true;
-				}
-			}
-			if (isGraphicsPass) {
-				auto &pass = renderer.passes[rpIdx];
-				auto cmd = pass.beginSubCommandBuffer(idx);
-				rpNode.preTransitions(&graph, &renderer, idx);
-				for (uint32_t pipelineIdx : rpNode.pipelines) {
-					auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
-					auto &pipeline = renderer.graphicsPipelines[pipelineNode.idx];
+				auto &pipeline = renderer.graphicsPipelines[pipelineNode.idx];
 
-					if (!pipelineNode.enabled) return;
-					pipeline.bind(cmd, rpNode.width, rpNode.height);
-					int objIdx = 0;
+				if (!pipelineNode.enabled) return;
+				pipeline.bind(cmd, rpNode.width, rpNode.height);
+				int objIdx = 0;
 
-					pipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
-					for (auto assetIdx : pipelineNode.assets) {
-						auto &assetNode = graph.assetNodes[assetIdx];
-						pipelineNode.bindData(&graph, &renderer, assetNode, idx, cmd);
+				pipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
+				for (auto assetIdx : pipelineNode.assets) {
+					auto &assetNode = graph.assetNodes[assetIdx];
+					if (assetNode.name == "imgui/asset") continue;
+					assetNode.bindAttributes(&graph, &renderer, idx, cmd);
 
-						auto &indexBufferNode =
-						    graph.bufferNodes[assetNode.indexBufferIdx];
-						auto &indexBuffer = indexBufferNode.buffers[idx];
+					auto &indexBufferNode =
+					    graph.bufferNodes[assetNode.indexBufferIdx];
+					auto &indexBuffer = indexBufferNode.buffers[idx];
 
-						auto &indirectBuffer =
-						    graph.bufferNodes[assetNode.indirectBufferIdx];
+					auto &indirectBuffer =
+					    graph.bufferNodes[assetNode.indirectBufferIdx];
 
-						BufferMapper indirectMapper(indirectBuffer.buffers[0]);
-						auto *       indirectData =
-						    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
-						for (uint32_t objIdx = 0;
-						     objIdx < assetNode.objectCount;
-						     ++objIdx) {
-							cmd.pushConstants(*pipeline.pipelineLayout,
-							                  vk::ShaderStageFlagBits::eVertex,
-							                  0,
-							                  sizeof(uint32_t),
-							                  &objIdx);
-							if (indexBuffer.ref.vkbuffer) {
-								cmd.drawIndexed(indirectData[objIdx].indexCount,
-								                1,
-								                indirectData[objIdx].firstIndex,
-								                0,
-								                0);
-							}
-						}
-					}
-
-					for (uint32_t descIdx : pipelineNode.descriptorSets) {
-						auto &descNode = graph.descriptorSetNodes[descIdx];
-						for (const auto &descriptor : descNode.descriptors) {
-							if (descriptor.type ==
-							    vk::DescriptorType::eStorageBuffer) {
-								auto &bufferNode =
-								    graph.bufferNodes[descriptor.idx];
-								assert(!bufferNode.buffers.empty());
-								cmd.pipelineBarrier(
-								    vk::PipelineStageFlagBits::eBottomOfPipe,
-								    vk::PipelineStageFlagBits::eTopOfPipe,
-								    {},
-								    {vk::MemoryBarrier(
-								        vk::AccessFlagBits::eMemoryWrite,
-								        vk::AccessFlagBits::eMemoryRead |
-								            vk::AccessFlagBits::eMemoryWrite)},
-								    {},
-								    {});
-								// bufferNode
-								//     .buffers[std::min(size_t(i),
-								//     bufferNode.buffers.size() - 1)]
-								//     .memoryBarrier(cmd);
-							}
+					BufferMapper indirectMapper(indirectBuffer.buffers[0]);
+					auto *       indirectData =
+					    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
+					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
+					     ++objIdx) {
+						cmd.pushConstants(*pipeline.pipelineLayout,
+						                  vk::ShaderStageFlagBits::eVertex,
+						                  0,
+						                  sizeof(uint32_t),
+						                  &objIdx);
+						if (indexBuffer.ref.vkbuffer) {
+							cmd.drawIndexed(indirectData[objIdx].indexCount,
+							                1,
+							                indirectData[objIdx].firstIndex,
+							                0,
+							                0);
 						}
 					}
 				}
-				rpNode.postTransitions(&graph, &renderer, idx);
-				cmd.end();
+
+				for (uint32_t descIdx : pipelineNode.descriptorSets) {
+					auto &descNode = graph.descriptorSetNodes[descIdx];
+					for (const auto &descriptor : descNode.descriptors) {
+						if (descriptor.type ==
+						    vk::DescriptorType::eStorageBuffer) {
+							auto &bufferNode =
+							    graph.bufferNodes[descriptor.idx];
+							assert(!bufferNode.buffers.empty());
+							// cmd.pipelineBarrier(
+							//     vk::PipelineStageFlagBits::eBottomOfPipe,
+							//     vk::PipelineStageFlagBits::eTopOfPipe,
+							//     {},
+							//     {vk::MemoryBarrier(
+							//         vk::AccessFlagBits::eMemoryWrite,
+							//         vk::AccessFlagBits::eMemoryRead |
+							//             vk::AccessFlagBits::eMemoryWrite)},
+							//     {},
+							//     {});
+							bufferNode
+							    .buffers[std::min(
+							        size_t(idx), bufferNode.buffers.size() - 1)]
+							    .memoryBarrier(cmd);
+						}
+					}
+				}
 			}
+			rpNode.postTransitions(&graph, &renderer, idx);
+			cmd.end();
 		}
 	}
 }

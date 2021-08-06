@@ -11,6 +11,10 @@
 	storageimages = origin:all
 	                direction:all;
 
+[DescriptorSet:desc_read_only]
+	textures = origin:all
+	           direction:all;
+
 
 [DescriptorSet:output_rt_origin]
 	textures = origin:allgraphics;

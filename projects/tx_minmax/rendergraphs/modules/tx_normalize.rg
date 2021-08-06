@@ -3,7 +3,7 @@
 # Add [...]/normalize/rp to subsequent rp dependencies
 
 
-[Module:texture_eval] path = modules/compute.rg;
+[Include:texture_eval] path = modules/compute.rg;
     shaderpath = shaders/uniform_tex_operation.comp.spv;
 
     [DescriptorSet:texture_eval/desc]
@@ -17,7 +17,7 @@
     [RenderPass:texture_eval/rp]
         dependencies = $dependency;
 
-[Module:normalize] path = modules/compute.rg;
+[Include:normalize] path = modules/compute.rg;
     shaderpath = shaders/normalize_texture.comp.spv;
 	dependency = texture_eval/rp;
 

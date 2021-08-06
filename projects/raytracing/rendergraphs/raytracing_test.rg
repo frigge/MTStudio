@@ -1,12 +1,12 @@
-[Module:scene_geometry] path = modules/geometry.rg;
+[Include:scene_geometry] path = modules/geometry.rg;
 
-[Module:rays] path = modules/rt_rays.rg;
-[Module:hits] path = modules/rt_hits.rg;
+[Include:rays] path = modules/rt_rays.rg;
+[Include:hits] path = modules/rt_hits.rg;
 
 [Image:albedo_textures]   arraysize = 256;
 [Image:specular_textures] arraysize = 256;
 
-[Module:ray_generation] path = modules/compute.rg;
+[Include:ray_generation] path = modules/compute.rg;
 	shaderpath = shaders/primary_rays.comp.spv;
 
 	[DescriptorSet:ray_generation/desc]
@@ -14,13 +14,13 @@
 		storageimages = rays/origin:compute
 		                rays/direction:compute;
 
-[Module:raytracing] path = modules/raytracing.rg;
+[Include:raytracing] path = modules/raytracing.rg;
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
 	hits         = hits;
 	rays         = rays;
 
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 	
@@ -40,5 +40,5 @@
 		                 texture_indices:compute
 		                 lights:compute;
 
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = deferred_compute/rp;

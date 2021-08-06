@@ -130,13 +130,6 @@ void init(App &               app,
 			SpectralLight *data = (SpectralLight *)mapper.data;
 			for (int i = 0; i < MAX_LIGHTS; ++i) { data[i] = SpectralLight(); }
 		}
-		app.gui_callbacks.push_back(
-		    {[&renderer, &graph, &app, &lightBufferNode]() {
-			     spectral_gui(
-			         app, renderer, lightBufferNode, settings.gpu);
-			     return false;
-		     },
-		     GuiCallbackType::PROPERTIES});
 	}
 }
 
@@ -146,8 +139,17 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
-	{
+	if (graph.bufferNodeMap.contains("spectral_settings/spectral_lights")) {
+		auto &lightBufferNode = graph.getBufferNode("spectral_settings/spectral_lights");
+		if (ImGui::Begin("Properties")) {
+			spectral_gui(app, renderer, lightBufferNode, settings.gpu);
+		}
+		ImGui::End();
+	}
+
+	auto &settingsNode =
+	    graph.getBufferNode("spectral_settings/waveoptic_settings");
+	if (!settingsNode.buffers.empty()) {
 		BufferMapper mapper(settingsNode.buffers[idx]);
 		std::memcpy(mapper.data, &settings, sizeof(settings.gpu));
 	}
