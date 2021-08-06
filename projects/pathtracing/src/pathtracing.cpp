@@ -5,10 +5,16 @@
 #include "scene_config_parser.h"
 
 namespace {
-	struct Settings {
+	struct {
 		uint max_length;
 	} settings;
-}  // namespace
+
+    struct PtQueues
+    {
+	    uint32_t primaryIdx   = ~0u;
+	    uint32_t extensionIdx = ~0u;
+    } pt_queues;
+    }  // namespace
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -30,11 +36,13 @@ void init(App &               app,
           const SceneConfig & cfg)
 {
 	auto& settingsNode = graph.getBufferNode("settings");
-	settingsNode.size = sizeof(Settings);
+	settingsNode.size = sizeof(settings);
 	settingsNode.create(&graph, &renderer);
 	BufferMapper mapper(settingsNode.buffers[0]);
-	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	std::memcpy(mapper.data, &settings, sizeof(settings));
 	settings.max_length = 3;
+	pt_queues.primaryIdx   = graph.createRenderQueue("raytracing/rp");
+	pt_queues.extensionIdx = graph.createRenderQueue("extension/post/rp");
 }
 
 void update(App &               app,
@@ -45,7 +53,7 @@ void update(App &               app,
 {
 	auto& settingsNode = graph.getBufferNode("settings");
 	BufferMapper mapper(settingsNode.buffers[0]);
-	std::memcpy(mapper.data, &settings, sizeof(Settings));
+	std::memcpy(mapper.data, &settings, sizeof(settings));
 	
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Settings")) {
@@ -57,12 +65,10 @@ void update(App &               app,
 	                         renderer.ctx.commandPool,
 	                         renderer.ctx.graphicsQueue};
 
-	uint32_t primaryIdx = graph.createRenderQueue("raytracing/rp");
-	RenderQueueElement &primary = graph.queues[primaryIdx];
+	RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
 	renderer.executeQueue(cmd.cmd, primary);
 
-	uint32_t extensionIdx = graph.createRenderQueue("extension/post/rp");
-	RenderQueueElement &extension = graph.queues[extensionIdx];
+	RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
 	for (uint i = 0; i < settings.max_length; ++i) {
 		renderer.executeQueue(cmd.cmd, extension);
 	}

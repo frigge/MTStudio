@@ -260,17 +260,13 @@ void parse_options(App &               app,
                    SceneConfig const & cfg)
 {
 	Array<PointLight> lights;
-	uint32_t          numLights = ~0u;
-
 	Array<AreaLight>  areaLights;
-	uint32_t          numAreaLights = ~0u;
+	Array<glm::mat4>  camTrans;
+	Array<String>     camNames;
+	Array<Camera>     cams;
+	uint32_t          camIdx = ~0u;
 
-    Array<glm::mat4> camTrans;
-    Array<String>    camNames;
-    Array<Camera>    cams;
-    uint32_t         camIdx = ~0u;
-
-    // Add default camera data
+	// Add default camera data
     camTrans.add(glm::inverse(glm::lookAt(
             glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
     camNames.add("Camera");
@@ -319,7 +315,6 @@ void parse_options(App &               app,
                            recenter,
                            scale);
         } else if (node.type_string == "PointLight") {
-            ++numLights;
             glm::vec3 pos{0};
             glm::vec3 color{1};
             for (auto kv : node.settings) {
@@ -341,9 +336,8 @@ void parse_options(App &               app,
                     }
                 }
             }
-            lights[numLights] = PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)};
+            lights.add(PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)});
         } else if (node.type_string == "RectLight") {
-			++numAreaLights;
 	        glm::vec4 pos{0,0,0,1};
 	        glm::vec4 u{0};
 	        glm::vec4 v{0};
@@ -386,10 +380,10 @@ void parse_options(App &               app,
 			        }
 		        }
 	        }
-	        areaLights[numAreaLights] =
-		        AreaLight{pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)};
-        } else if (node.type_string == "Camera") {
-            ++camIdx;
+			areaLights.add(AreaLight{
+			    pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)});
+		} else if (node.type_string == "Camera") {
+			++camIdx;
             // In case of an additional camera being created, add default properties accordingly.
             if(camIdx == cams.size()) {
                 cams.add(Camera());
@@ -462,10 +456,10 @@ void parse_options(App &               app,
             }
             camTrans[camIdx] =
                     glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
-        } else if (node.type_string == "Object") {
-            objects.add(i);
-        }
-    }
+		} else if (node.type_string == "Object") {
+			objects.add(i);
+		}
+	}
 
     if (has_scene) {
 		auto &scene = app.scenes.sub(sceneIdx);
