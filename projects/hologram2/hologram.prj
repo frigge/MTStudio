@@ -5,7 +5,7 @@
 	              shader_watcher
 	              viewport_picker
 				  raytracing
-	              deferred_rendering
+	              materials
 				  multi_viewport
 	              hologram2
 	              spectral
