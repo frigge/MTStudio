@@ -20,7 +20,7 @@ GBUFFER_OBJECTID_BINDING objectIdTx;
 #ifndef GBUFFER_H
 #define GBUFFER_H
 #include "hitinfo.glsl"
-HitInfo get_hitinfo(ivec2 coord)
+HitInfo get_gbuffer(ivec2 coord)
 {
 	HitInfo ret;
 	ret.pos      = texelFetch(positionTx, coord, 0).xyz;
@@ -31,8 +31,8 @@ HitInfo get_hitinfo(ivec2 coord)
 	ret.objectId = imageLoad(objectIdTx, coord).r - 1;
 	return ret;
 }
+#undef GBUFFER_BINDING_SET
 #endif // GBUFFER_H
 #endif
 
 #undef GBUFFER_CUSTOM_NAMES
-#undef GBUFFER_BINDING_SET

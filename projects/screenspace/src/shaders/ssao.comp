@@ -58,7 +58,7 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = coord / vec2(size);
 
-	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	uint materialIdx = imageLoad(objectIdTx, coord).r - 1;
 
 	mat4 normalMat = transpose(inverse(vp.view));
 	mat4 invView   = inverse(normalMat);

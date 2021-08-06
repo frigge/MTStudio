@@ -60,7 +60,7 @@ void main()
 	pos            = vp.view * pos;
 	vec3 eye       = normalize(pos.xyz);
 
-	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+	uint materialIdx = imageLoad(objectIdTx, coord).r - 1;
 	float lod_bias = log2(-pos.z) * dot(-eye, normal);
 	vec3 ntx = textureLod(textures[textureIdx[materialIdx].normal], txUV, lod_bias).yxz;
 	ntx = normalize(ntx * 2.f - 1.f)* -1.f;
