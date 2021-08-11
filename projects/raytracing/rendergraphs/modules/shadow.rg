@@ -1,3 +1,10 @@
+# Interface:
+#   dependency
+#   scene_module
+#   accel
+#   rays
+#   hits
+
 [Shader:raygen_shader]
 	path = shaders/general_anyhit.rgen.spv;
 
@@ -14,7 +21,7 @@
 	type              = raytracing;
 	assets            = $scene_module/scene;
 	descriptorsets    = desc
-	                    $rays/desc
+	                    $rays/desc_read_only
 	                    $hits/desc;
 	shaders           = raygen_shader:raygen:main
 	                    anyhit_shader:anyhit:main

@@ -3,9 +3,11 @@
 	              materials
 	              raytracing
 #	              viewport_picker
+	              gui
 #	              shader_watcher
 	              light_ui
-	              pathtracing;
+	              pathtracing
+	              pipelines;
 	rendergraph = rendergraphs/pathtracing.rg;
 
 [Camera]

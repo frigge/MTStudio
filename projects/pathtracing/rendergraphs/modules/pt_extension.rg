@@ -10,9 +10,9 @@
 		descriptorsets = pre/desc
 		                 pt_common
 		                 scene_geometry/common_state
-		                 rt_hits/desc
-		                 rt_rays_closesthit/desc
-		                 rt_rays_anyhit/desc;
+		                 hits/desc
+		                 rays_closesthit/desc
+		                 rays_anyhit/desc;
 
 
 [Include:pt_diffuse] path = modules/compute.rg;
@@ -22,9 +22,9 @@
 	[Pipeline:pt_diffuse/pipe]
 		descriptorsets = pt_common
 		                 scene_geometry/common_state
-		                 rt_hits/desc
-		                 rt_rays_closesthit/desc
-		                 rt_rays_anyhit/desc;
+		                 hits/desc
+		                 rays_closesthit/desc
+		                 rays_anyhit/desc;
 #		                 pbr_materials/materials;
 
 #[Include:pt_pbr_material] path = modules/compute.rg;
@@ -36,7 +36,7 @@
 #		                 scene_geometry/common_state
 #		                 rt_rays/desc
 #		                 sd_rays/desc
-#		                 rt_hits/desc_read_only
+#		                 hits/desc_read_only
 #		                 pbr_materials/materials;
 
 
@@ -45,16 +45,16 @@
 #	               pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
-	rays         = rt_rays_closesthit;
-	hits         = rt_hits;
+	rays         = rays_closesthit;
+	hits         = hits;
 
 [Include:shadow] path = modules/shadow.rg;
 	dependency   = pt_diffuse/rp;
 #	               pt_pbr_material/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
-	rays         = rt_rays_anyhit;
-	hits         = sd_hits;
+	rays         = rays_anyhit;
+	hits         = miss;
 
 
 [Include:post] path = modules/compute.rg;
@@ -70,6 +70,6 @@
 		descriptorsets = post/desc
 		                 pt_common
 		                 scene_geometry/common_state
-		                 rt_hits/desc
-		                 sd_hits/desc
-		                 rt_rays_closesthit/desc_read_only;
+		                 hits/desc_read_only
+		                 miss/desc
+		                 rays_closesthit/desc_read_only;

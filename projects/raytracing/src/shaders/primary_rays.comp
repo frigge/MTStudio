@@ -23,7 +23,7 @@ void main()
 	const vec2 pixelCenter = coord + vec2(0.5);
 	const mat4 mvInverse = inverse(vp.view);
 	const mat4 projInverse = inverse(vp.proj);
-	Ray r = createCameraRay(pixelCenter, size, mvInverse, projInverse);
+	Ray r = createCameraRay(pixelCenter, size, mvInverse, projInverse, 0.001, FLT_MAX);
 
 	set_ray(coord, r);
 }

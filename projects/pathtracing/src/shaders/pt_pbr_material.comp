@@ -12,13 +12,21 @@ layout (local_size_x = 64) in;
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 2
-#include "modules/rt_hits.glsl"
+#include "modules/hits_rw.glsl"
 
-#define RT_RAYS_BINDING_SET 3
-#include "modules/rt_rays.glsl"
+#define RAYS_BINDING_SET 3
+#define RAYS_ORIGIN_BINDING ray_origin_closesthit
+#define RAYS_DIRECTION_BINDING ray_direction_closesthit
+#define RAYS_GET_RAY get_ray_closesthit
+#define RAYS_SET_RAY set_ray_closesthit
+#include "modules/rays_rw.glsl"
 
-#define SD_RAYS_BINDING_SET 4
-#include "modules/sd_rays.glsl"
+#define RAYS_BINDING_SET 3
+#define RAYS_ORIGIN_BINDING ray_origin_anyhit
+#define RAYS_DIRECTION_BINDING ray_direction_anyhit
+#define RAYS_GET_RAY get_ray_anyhit
+#define RAYS_SET_RAY set_ray_anyhit
+#include "modules/rays_rw.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 5
 #include "modules/material_inputs.glsl"
@@ -27,41 +35,39 @@ layout (local_size_x = 64) in;
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(position_image).xy;
+	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	if (idx > size.x * size.y) return;
 
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
 
-	uint object = imageLoad(objectIdx, coord).r - 1;
-//	if (mat_type[object] != 0) return;
+	HitInfo hitInfo = get_hitinfo(coord);
+//	if (mat_type[hitInfo.objectId] != 0) return;
 
 
-	vec3 position = imageLoad(position_image, coord).rgb;
-	vec3 normal = imageLoad(normal_image, coord).rgb;
-	vec3 out_direction = imageLoad(ray_direction, coord).rgb;
-	vec3 light_direction = -imageLoad(shadow_direction, coord).rgb;
+	Ray ray_closesthit = get_ray_closesthit(coord);
+	Ray ray_anyhit = get_ray_anyhit(coord);
+
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).x;
 	float probability_light = imageLoad(probability_light_image, coord).x;
 
-	vec2 txUV = imageLoad(uv_image, coord).xy;
-	PBRMaterial mat = get_pbr_material(txUV, object);
+	PBRMaterial mat = get_pbr_material(hitInfo.uv, hitInfo.objectId);
 
 
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
-	vec3 in_direction = cosineHemisphere(/*normal, -out_direction,*/ xi);
-	throughput_brdf *= vec4(/*compute_shading(mat, -in_direction, out_direction, normal),*/ 1);
-	probability_brdf = max(FLT_EPS, dot(in_direction, normal)) / PI;
+	ray_anyhit.dir = cosineHemisphere(/*hitInfo.normal, -ray_closesthit.dir,*/ xi);
+	throughput_brdf *= vec4(/*compute_shading(mat, -ray_anyhit.dir, ray_closesthit.dir, hitInfo.normal),*/ 1);
+	probability_brdf = max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
 
 
-	throughput_light *= vec4(/*compute_shading(mat, light_direction, out_direction, normal),*/ 1);
-	probability_light += max(FLT_EPS, dot(light_direction, normal)) / PI;
+	throughput_light *= vec4(/*compute_shading(mat, -ray_anyhit.dir, ray_closesthit.dir, hitInfo.normal),*/ 1);
+	probability_light += max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
 
 
-	imageStore(ray_direction, coord, vec4(in_direction, 1));
+	set_ray_anyhit(coord, ray_anyhit);
 	imageStore(throughput_brdf_image, ivec2(coord), throughput_brdf);
 	imageStore(throughput_light_image, ivec2(coord), throughput_light);
 	imageStore(probability_brdf_image, coord, vec4(probability_brdf));

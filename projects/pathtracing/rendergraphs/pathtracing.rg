@@ -1,10 +1,10 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 [Include:pbr_materials] path = modules/materials.rg;
 
-[Include:rt_rays_closesthit] path = modules/rt_rays.rg;
-[Include:rt_rays_anyhit] path = modules/rt_rays.rg;
-[Include:rt_hits] path = modules/hits.rg;
-[Include:sd_hits] path = modules/sd_hits.rg;
+[Include:rays_closesthit] path = modules/rt_rays.rg;
+[Include:rays_anyhit] path = modules/rt_rays.rg;
+[Include:hits] path = modules/hits.rg;
+[Include:miss] path = modules/sd_hits.rg;
 
 [Buffer:instancedata]
 	transfer_destination = true;
@@ -65,7 +65,6 @@
 		storageimages = path_length:compute
 		                throughput_brdf:compute
 		                path_accumulator:compute;
-		storagebuffers = settings:compute;
 
 
 [Include:ray_generation] path = modules/compute.rg;
@@ -77,14 +76,14 @@
 
 	[Pipeline:ray_generation/pipe]
 		descriptorsets = ray_generation/desc
-		                 rt_rays_closesthit/desc_read_only;
+		                 rays_closesthit/desc;
 
 [Include:raytracing] path = modules/raytracing.rg;
 	dependency   = ray_generation/rp;
 	scene_module = scene_geometry;
 	accel        = accel;
-	rays         = rt_rays_anyhit;
-	hits         = rt_hits;
+	rays         = rays_closesthit;
+	hits         = hits;
 
 [Include:extension] path = modules/pt_extension.rg;
 
@@ -93,7 +92,7 @@
 #	input_radiance = path_accumulator;
 #	output         = imgui/output;
 #	common_state   = scene_geometry/common_state;
-#	gbuffer        = rt_hits;
+#	gbuffer        = hits;
 #	scene_module   = scene_geometry;
 
 [Image:total_accumulator]
@@ -104,7 +103,8 @@
 
 [Include:accumulation] path = modules/accumulation.rg;
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/common_state:compute;
+		ubos          = scene_geometry/vp:compute
+		                scene_geometry/common_state:compute;
 		storageimages = path_accumulator:compute
 		                total_accumulator:compute;
 

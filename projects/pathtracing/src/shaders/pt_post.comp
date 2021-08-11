@@ -14,14 +14,14 @@ layout(binding = 1) buffer AreaLights {
 
 #include "pt_common.glsl"
 
-#define RT_HITS_BINDING_SET 3
-#include "modules/hits_rw.glsl"
+#define GBUFFER_BINDING_SET 3
+#include "modules/gbuffer.glsl"
 
 #define SD_HITS_BINDING_SET 4
 #include "modules/sd_hits.glsl"
 
 #define RAYS_BINDING_SET 5
-#include "modules/rays_rw.glsl"
+#include "modules/rays_readonly.glsl"
 
 void main()
 {
@@ -33,7 +33,7 @@ void main()
 	float path_length = imageLoad(path_length_image, coord).x;
 	if (path_length >= max_length) return;
 
-	HitInfo hitInfo = get_hitinfo(coord);
+	HitInfo hitInfo = get_gbuffer(coord);
 //	if (hitInfo.depth > 9999) path_length = max_length;
 
 	vec4 accumulation = imageLoad(accumulation_image, coord);
