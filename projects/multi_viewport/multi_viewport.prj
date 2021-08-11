@@ -1,10 +1,9 @@
 [Project]
-	modules     = deferred_rendering
-				  light_ui
-	              raytracing
-				  multi_viewport
-				  pipelines;
+	modules = deferred_rendering
+	          light_ui
+	          raytracing
+	          multi_viewport
+	          pipelines;
 
 [MultiViewport]
-    num_viewports       = 4;
-    viewport_resolution = 256;
+    num_viewports = 4;

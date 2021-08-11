@@ -12,7 +12,7 @@ layout (local_size_x = 64) in;
 
 #define MAX_HOLOGRAM_POINTS 32
 
-layout(binding = 2) uniform Settings
+layout(set = 1, binding = 0) uniform Settings
 {
 	SpectralSettings light;
 	int n_hologram_points;
@@ -21,15 +21,15 @@ layout(binding = 2) uniform Settings
 }
 settings;
 
-layout (binding = 3) buffer Lights {
+layout (set = 1, binding = 1) buffer Lights {
 	PointLight lights[];
 };
 
-layout (binding = 4) buffer SpectralLights {
+layout (set = 1, binding = 2) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (binding = 5) buffer Apertures {
+layout (set = 1, binding = 3) buffer Apertures {
 	Aperture hologram_settings;
 };
 
@@ -38,19 +38,19 @@ struct Viewport {
 	mat4 proj;
 };
 
-layout(binding = 6) buffer Viewports {
+layout(set = 1, binding = 4) buffer Viewports {
 	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
-layout (binding = 7, rgba32f) uniform image2D speckle_accumulation;
-layout (binding = 8, rgba32f) uniform image2D debug;
+layout (set = 1, binding = 5, rgba32f) uniform image2D speckle_accumulation;
+layout (set = 1, binding = 6, rgba32f) uniform image2D debug;
 
-#define GBUFFER_BINDING_SET 1
+#define GBUFFER_BINDING_SET 2
 #include "modules/gbuffer.glsl"
 
-#define CDF_IMAGES_BINDING_SET 2
+#define CDF_IMAGES_BINDING_SET 3
 #include "modules/cdf_images.glsl"
 
 void main()

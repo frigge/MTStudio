@@ -35,6 +35,7 @@ void update_points(RenderGraph::BufferNode &bufferNode)
 		    glm::vec2(0, (float(i) / settings.num_points) * 2.f - 1.f);
 	}
 }
+
 }  // namespace
 
 extern "C" {

@@ -16,16 +16,14 @@ layout(location = 4) out int  outDrawID;
 #include "modules/common_inputs.glsl"
 
 //this is the contents of the transformation buffer we filled last time
-layout (set = 1, binding = 1) buffer Transformation {
+layout (set = 2, binding = 0) buffer Transformation {
 	mat4 trans[];
 };
 
 void main()
 {
 	outDrawID   = gl_DrawID;
-
-	mat4 model = trans[gl_DrawID];
-
+	mat4 model  = trans[gl_DrawID];
 	outPosition = model * vec4(inPosition, 1);
 
 	// Note: viewproj transformation happens in geometry stage

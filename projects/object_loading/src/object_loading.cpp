@@ -354,7 +354,8 @@ void parse_options(App &               app,
                 camTrans.add(camTrans[0]);
                 camNames.add("Camera");
             }
-            camNames.last() = node.name;
+			if (!node.name.empty())
+				camNames.last() = node.name;
 
             glm::vec3 pos{0.f, 0.f, 1.f};
             glm::vec3 center{0.f, 0.f, 0.f};
@@ -467,8 +468,7 @@ void parse_options(App &               app,
                         cfg::assert_token_type(
                                 kv.value_parser, token, cfg::Token::Type::Number);
 
-						glm::vec3 scale(1);
-                        scale.x = cfg::parse_float(token.str);
+						glm::vec3 scale(cfg::parse_float(token.str));
 						if (cfg::peek_next_token(kv.value_parser).type ==
 						    cfg::Token::Type::Number) {
 							token = cfg::parse_next_token(kv.value_parser);

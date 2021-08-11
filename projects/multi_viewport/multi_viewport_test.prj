@@ -2,17 +2,16 @@
 	rendergraph = rendergraphs/multi_viewport.rg;
 	modules     = object_loading
 	              materials
-				  light_ui
-				  gui
-	              raytracing 
-				  multi_viewport
-				  pipelines;
+	              light_ui
+	              gui
+	              raytracing
+	              multi_viewport
+				  shader_watcher
+	              pipelines;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
 	recenter = true;
-	scale = 1;
 
 [MultiViewport]
-    num_viewports       = 4;
-    viewport_resolution = 256;
+    num_viewports = 1;

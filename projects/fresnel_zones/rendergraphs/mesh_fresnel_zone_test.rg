@@ -59,7 +59,7 @@
 	textures = wavefront:allgraphics;
 
 [RenderPass:forward]
-	dependencies = lookup_table/rp;
+	# dependencies = lookup_table/rp;
 	pipelines    = zones;
 	clearcolor   = 0 0 0 0;
 	outputs      = wavefront;
