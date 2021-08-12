@@ -21,7 +21,7 @@
 	cdf_image     = cdf_images/cdf;
 
 [Image:debug] format = rgba32;
-	size = 4096 4096;
+	size = $size $size;
 
 [DescriptorSet:output_debug]
 	textures = debug:allgraphics;
@@ -35,16 +35,16 @@
 		size                         = $size $size;
 
 	[Pipeline:speckle/pipe]
-		descriptorsets = speckle/desc
-		                 $scene_geometry/common_state
+		descriptorsets = $scene_geometry/common_state
+		                 speckle/desc
+						 spectral_settings/spectral_settings
 		                 $hits/desc_read_only
 						 cdf_images/cdf_images;
 
 	[DescriptorSet:speckle/desc]
-		ubos           = $spectral_settings/waveoptic_settings:compute;
+		ubos           = lut_parameters:compute;
 		storagebuffers = $lights:compute
-		                 $spectral_settings/spectral_lights:compute
-		                 $spectral_settings/aperture_settings:compute
 		                 $viewports:compute;
 		storageimages  = $speckle_accumulation:compute
 		                 debug:compute;
+		textures       = lookup_table:compute;

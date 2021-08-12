@@ -1,3 +1,25 @@
+#debug
 [Project]
-	modules     = fresnel_zones shader_watcher viewport_picker pipelines;
-	rendergraph = rendergraphs/fresnel_zones_test.rg;
+	modules = shader_watcher
+	          viewport_picker;
+
+#wave optics stuff
+[Project]
+	modules = spectral aperture;
+
+[Project]
+	modules = fresnel_zones
+			  object_loading
+	          gui
+	          pipelines;
+				  
+	rendergraph = rendergraphs/spectral_settings.rg
+	              rendergraphs/lookup_table.rg
+	              rendergraphs/fresnel_zones_test.rg;
+
+[Scene]
+
+[Camera]
+
+[PointLight]
+	color = 1 1 1;

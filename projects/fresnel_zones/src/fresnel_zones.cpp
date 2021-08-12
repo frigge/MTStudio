@@ -32,7 +32,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto &bufferNode = graph.getBufferNode("parameters");
+	auto &bufferNode = graph.getBufferNode("lut_parameters");
 	bufferNode.size = sizeof(settings);
 
 	//setup interface and computation graph
@@ -55,34 +55,26 @@ void update(App &               app,
 
 	if (ImGui::Begin("Properties")) {
 		if (ImGui::CollapsingHeader("Fresnel Zones")) {
-			interface_->lut_dirty |=
-			    ImGui::DragFloat("Min Depth",
-			                     &settings.min_depth,
-			                     settings.wavelength * 0.25f,
-			                     settings.wavelength,
-			                     settings.max_depth);
-			interface_->lut_dirty |=
-			    ImGui::DragFloat("Max Depth",
-			                     &settings.max_depth,
-			                     settings.wavelength * 0.25f,
-			                     settings.min_depth,
-			                     settings.wavelength * 100.f);
-			interface_->lut_dirty |=
-			    ImGui::DragFloat("wavelength", &settings.wavelength, .01f);
-			interface_->lut_dirty |=
-			    ImGui::DragFloat("plate_size",
-			                     &settings.plate_size,
-			                     settings.wavelength * 0.25f,
-			                     settings.wavelength,
-			                     settings.wavelength * 100.f);
+			interface_->lut_dirty |= ImGui::DragFloat("Min Depth",
+			                                          &settings.min_depth,
+			                                          .01f,
+			                                          .0f,
+			                                          settings.max_depth);
+			interface_->lut_dirty |= ImGui::DragFloat("Max Depth",
+			                                          &settings.max_depth,
+			                                          .01f,
+			                                          settings.min_depth,
+			                                          100.f);
+			interface_->lut_dirty |= ImGui::DragFloat(
+			    "plate_size", &settings.plate_size, 0.01f, 0, 100.f);
 			app.reset = interface_->lut_dirty;
 		}
 	}
 	ImGui::End();
 
 	{
-		auto &       bufferNode = graph.getBufferNode("parameters");
-		BufferMapper mapper(bufferNode.buffers[idx]);
+		auto &       bufferNode = graph.getBufferNode("lut_parameters");
+		BufferMapper mapper(bufferNode.buffers[0]);
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
 	

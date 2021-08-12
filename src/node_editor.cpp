@@ -797,6 +797,7 @@ bool begin_node_graph(GraphView &graphView)
 			                  graph_to_screen_coords(end, graphView.view),
 			                  link.color.col_int,
 			                  2.f);
+			link.color.col_int = ~0u;
 		}
 
 		return true;

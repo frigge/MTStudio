@@ -2,16 +2,19 @@
 	modules     = object_loading
 	              gui
 	              shader_watcher
+				  viewport_picker
 				  cdf_computation
 				  raytracing
 	              materials
 	              hologram2
 	              spectral
 	              aperture
+				  fresnel_zones
 				  multi_viewport
 				  pipelines;
 
-	rendergraph = rendergraphs/hologram_test.rg;
+	rendergraph = rendergraphs/lookup_table.rg
+	              rendergraphs/hologram_test.rg;
 
 #object loading
 [Camera]

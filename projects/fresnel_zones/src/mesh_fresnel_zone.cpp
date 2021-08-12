@@ -61,7 +61,7 @@ void init(App &               app,
 	auto &posBufferNode   = graph.getBufferNode("zone_positions");
 	auto &indexBufferNode = graph.getBufferNode("zone_indices");
 	auto &zonesBufferNode = graph.getBufferNode("zone_plates");
-	auto &paramBufferNode = graph.getBufferNode("parameters");
+	auto &paramBufferNode = graph.getBufferNode("lut_parameters");
 	paramBufferNode.size += sizeof(uint32_t);
 
 	uint32_t numSegments = 128;
@@ -133,8 +133,8 @@ void update(App &               app,
 		}
 	}
 
-	auto &bufferNode = graph.getBufferNode("parameters");
-	BufferMapper mapper(bufferNode.buffers[idx]);
+	auto &bufferNode = graph.getBufferNode("lut_parameters");
+	BufferMapper mapper(bufferNode.buffers[0]);
 	std::memcpy((uint8_t *)mapper.data + sizeof(ZoneSettings),
 	            &settings.num_points,
 	            sizeof(int));

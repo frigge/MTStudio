@@ -52,8 +52,6 @@
 
 [Buffer:lights] hostvisible = true;
 
-[Include:spectral_settings] path = modules/spectral_settings.rg;
-
 [Image:speckle_accumulation]
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
@@ -96,7 +94,6 @@
 	[DescriptorSet:tonemapping/desc]
 		textures      = radiance:compute;
 		storageimages = imgui/output:compute;
-
 
 ######## Imgui output
 ## Buffers for the GUI itself
