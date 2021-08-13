@@ -262,6 +262,15 @@ Ray createCameraRay(vec2 pixelCenter,
 	return r;
 }
 
+Ray createCameraRay(vec2 pixelCenter,
+                    vec2 res,
+                    mat4 mvInverse,
+                    mat4 projInverse)
+{
+	return createCameraRay(
+	    pixelCenter, res, mvInverse, projInverse, 0.01f, FLT_MAX);
+}
+
 float invsqrt2pi = inversesqrt(2.f * PI);
 
 float gaussian(float x, float sigma)
