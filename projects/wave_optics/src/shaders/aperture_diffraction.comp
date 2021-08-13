@@ -5,7 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/random.glsl"
-#include "modules/shading.glsl"
+#include "modules/lights.glsl"
 #include "modules/common_inputs.glsl"
 #include "modules/wave_optics.glsl"
 
@@ -96,7 +96,7 @@ void main()
 
 	if (p.a > 0.f) {
 		vec3 hitp_to_aperture = aperture_settings.trans[3].xyz - p.xyz;
-		Ray r = Ray(p.xyz, normalize(hitp_to_aperture));
+		Ray r = Ray(p.xyz, normalize(hitp_to_aperture), 0, FLT_MAX);
 
 		float d = 100000.f;
 		bool  hit = intersect(

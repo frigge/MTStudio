@@ -9,7 +9,7 @@ namespace
 {
 struct Settings
 {
-	uint32_t rpNodeIdx{~0u};
+	Array<uint32_t> rpNodeIndices;
 };
 }  // namespace
 
@@ -47,8 +47,14 @@ void init(App &               app,
 			kv.value_parser.str = kv.value;
 
 			if (kv.key == "pass") {
-				if (graph.renderPassNodeMap.contains(kv.value)) {
-					settings.rpNodeIdx = graph.renderPassNodeMap[kv.value];
+				for (kv.value_parser.str = kv.value;
+				     kv.value_parser.i < kv.value.size();) {
+					auto token = cfg::parse_next_token(kv.value_parser);
+					String rpName(token.str);
+					if (graph.renderPassNodeMap.contains(rpName)) {
+						settings.rpNodeIndices.add(
+						    graph.renderPassNodeMap[rpName]);
+					}
 				}
 			}
 		}
@@ -64,42 +70,45 @@ void update(App &               app,
 	auto &experiment = app.experiments.get("log2_execution");
 	auto &settings = cast<Settings>(experiment.settings[0]);
 
-	auto &rpNode      = graph.renderPassNodes[settings.rpNodeIdx];
-	auto &pass        = renderer.passes[rpNode.idx];
-	auto &pNode       = graph.pipelineNodes[rpNode.pipelines[0]];
-	auto &descNode    = graph.descriptorSetNodes[pNode.descriptorSets[0]];
-	auto &imgViewMeta = descNode.imageViewMeta[descNode.descriptors[1].idx];
-	auto &imgNode     = graph.imageNodes[imgViewMeta.imageIdx];
+	for (auto rpNodeIdx : settings.rpNodeIndices) {
+		auto &rpNode      = graph.renderPassNodes[rpNodeIdx];
+		auto &pass        = renderer.passes[rpNode.idx];
+		auto &pNode       = graph.pipelineNodes[rpNode.pipelines[0]];
+		auto &descNode    = graph.descriptorSetNodes[pNode.descriptorSets[0]];
+		auto &imgViewMeta = descNode.imageViewMeta[descNode.descriptors[1].idx];
+		auto &imgNode     = graph.imageNodes[imgViewMeta.imageIdx];
 
-	if (!pass.commandBuffers[idx].initialized) {
-		auto &img = graph.imageStore[imgNode.idx[idx]];
+		if (!pass.commandBuffers[idx].initialized) {
+			auto &img = graph.imageStore[imgNode.idx[idx]];
 
-		auto cmd = pass.beginSubCommandBuffer(idx);
-		rpNode.preTransitions(&graph, &renderer, idx);
+			auto cmd = pass.beginSubCommandBuffer(idx);
+			rpNode.preTransitions(&graph, &renderer, idx);
 
-		auto &computePipeline = renderer.computePipelines[pNode.idx];
-		computePipeline.bind(cmd);
-		pNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
-		for (int i = imgViewMeta.baseMipLevel;
-		     i < (imgViewMeta.mipLevelCount - imgViewMeta.baseMipLevel);
-		     ++i) {
-			auto w = imgNode.width >> i;
-			auto h = imgNode.height >> i;
-			cmd.pushConstants(*computePipeline.pipelineLayout,
-			                  vk::ShaderStageFlagBits::eCompute,
-			                  0,
-			                  sizeof(int),
-			                  &i);
-			cmd.dispatch((w * h + 64) / 64, 1, 1);
+			auto &computePipeline = renderer.computePipelines[pNode.idx];
+			computePipeline.bind(cmd);
+			pNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
+			for (int i = imgViewMeta.baseMipLevel;
+			     i < (imgViewMeta.mipLevelCount - imgViewMeta.baseMipLevel);
+			     ++i) {
+				auto w = imgNode.width >> i;
+				auto h = imgNode.height >> i;
+				cmd.pushConstants(*computePipeline.pipelineLayout,
+				                  vk::ShaderStageFlagBits::eCompute,
+				                  0,
+				                  sizeof(int),
+				                  &i);
+				cmd.dispatch((w * h + 64) / 64, 1, 1);
 
-			// auto barrier = img.getMemoryBarrier(img.image, i);
-			// img.memoryBarrier(cmd,
-			//                   barrier,
-			//                   vk::PipelineStageFlagBits::eComputeShader,
-			//                   vk::PipelineStageFlagBits::eComputeShader);
+				// auto barrier = img.getMemoryBarrier(img.image, i);
+				// img.memoryBarrier(cmd,
+				//                   barrier,
+				//                   vk::PipelineStageFlagBits::eComputeShader,
+				//                   vk::PipelineStageFlagBits::eComputeShader);
+			}
+			rpNode.postTransitions(&graph, &renderer, idx);
+			cmd.end();
 		}
-		rpNode.postTransitions(&graph, &renderer, idx);
-		cmd.end();
 	}
+	
 }
 }

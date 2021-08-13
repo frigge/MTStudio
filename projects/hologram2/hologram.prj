@@ -1,16 +1,20 @@
 [Project:hologram]
 	modules     = object_loading
-				  cdf_computation
+	              gui
 	              shader_watcher
-	              viewport_picker
+				  viewport_picker
+				  cdf_computation
 				  raytracing
-	              deferred_rendering
-				  multi_viewport
+	              materials
 	              hologram2
 	              spectral
-	              aperture;
+	              aperture
+				  fresnel_zones
+				  multi_viewport
+				  pipelines;
 
-	rendergraph = rendergraphs/hologram_test.rg;
+	rendergraph = rendergraphs/lookup_table.rg
+	              rendergraphs/hologram_test.rg;
 
 #object loading
 [Camera]
@@ -34,10 +38,9 @@
 	position = -0.25 0.25 0;
 
 [MultiViewport]
-	gbuffer_path        = hologram/gbuffer;
-    num_viewports       = 1;
-    viewport_resolution = 1024;
-	grid_size           = 0.0;
+	gbuffer_path  = hologram/gbuffer;
+    num_viewports = 1;
+	grid_size     = 1.0;
 
 [Aperture]
 	size                = 10;

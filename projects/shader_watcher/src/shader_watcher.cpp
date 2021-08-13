@@ -11,13 +11,8 @@ namespace
 uint64_t last_written(const char *filename)
 {
 	namespace fs = std::filesystem;
-	try {
-		auto ftime = fs::last_write_time(filename);
-		return ftime.time_since_epoch().count();
-	} catch (fs::filesystem_error &e) {
-		printf("could not read file modify date\n");
-		return 0;
-	}
+	auto ftime   = fs::last_write_time(filename);
+	return ftime.time_since_epoch().count();
 }
 }
 

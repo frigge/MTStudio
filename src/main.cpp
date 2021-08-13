@@ -109,7 +109,9 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
 	if (!window) {
-		throw std::runtime_error("ERROR: Could not create GLFW Window");
+		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
+		assert(false);
+		exit(EXIT_FAILURE);
 	}
 
 	VkResult err = glfwCreateWindowSurface(
@@ -119,7 +121,9 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
 
 	if (err) {
-		throw std::runtime_error("ERROR: Could not create Vulkan Surface on GLFW Window");
+		fprintf(stderr, "ERROR: Could not create Vulkan Surface on GLFW Window\n");
+		assert(false);
+		exit(EXIT_FAILURE);
 		return nullptr;
 	}
 

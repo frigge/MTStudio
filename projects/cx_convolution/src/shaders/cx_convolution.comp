@@ -4,7 +4,9 @@
 layout (local_size_x = 64) in;
 
 #include "modules/wave_optics.glsl"
-#include "modules/shading.glsl"
+#include "modules/lights.glsl"
+#include "modules/utils.glsl"
+
 layout(binding = 0) uniform CommonState
 {
 	ivec2 size;

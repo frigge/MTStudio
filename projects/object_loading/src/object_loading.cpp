@@ -1,9 +1,19 @@
+<<<<<<< HEAD
 #include <deque>
 #include "glm_include.h"
+=======
+
+#include "parser_base.h"
+>>>>>>> master
 #include "scene_config_parser.h"
 
 namespace
 {
+	struct Object
+	{
+		String name;
+	};
+
 	struct TextureIdx
 	{
 		uint32_t albedo;
@@ -61,13 +71,15 @@ void initTextures(RenderGraph::Graph &     graph,
 		array_size += txFileName.specular.empty() ? 0 : 1;
 		array_size += txFileName.normal.empty() ? 0 : 1;
 	}
+
+	array_size = std::max(array_size, 1u);
 	//create dummy textures to initialize everything up
 	//lets have the rendergraph do as much work as possible for us.
 	//we will correct a bit later on
 	auto &texturesNode = graph.getImageNode("pbr_materials/textures");
 	texturesNode.array_size = array_size;
-	texturesNode.width      = 2;
-	texturesNode.height     = 2;
+	texturesNode.width      = 4;
+	texturesNode.height     = 4;
 	texturesNode.create(&graph, &renderer, false);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
@@ -94,15 +106,16 @@ void initTextures(RenderGraph::Graph &     graph,
 			host_tx.load(txFileName.begin());
 			texturesNode.levels = host_tx.levels();
 			texturesNode.format = (vk::Format)host_tx.format();
-			texturesNode.createArrayElement(&graph,
-			                                &renderer,
-			                                host_tx.width(),
-			                                host_tx.height(),
-			                                1,
-			                                textureOffset,
-			                                vk::ImageAspectFlagBits::eColor,
-			                                true,
-			                                false);
+			texturesNode.createArrayElement(
+			    &graph,
+			    &renderer,
+			    std::max(texturesNode.width, host_tx.width()),
+			    std::max(texturesNode.height, host_tx.height()),
+			    1,
+			    textureOffset,
+			    vk::ImageAspectFlagBits::eColor,
+			    true,
+			    false);
 
 			uint32_t imageIdx = texturesNode.idx[textureOffset];
 			auto &   image    = graph.imageStore[imageIdx];
@@ -390,7 +403,8 @@ void parse_options(App &               app,
                 camTrans.add(camTrans[0]);
                 camNames.add("Camera");
             }
-            camNames.last() = node.name;
+			if (!node.name.empty())
+				camNames.last() = node.name;
 
             glm::vec3 pos{0.f, 0.f, 1.f};
             glm::vec3 center{0.f, 0.f, 0.f};
@@ -497,7 +511,9 @@ void parse_options(App &               app,
 
             for (uint32_t i : objects) {
                 const auto &node = cfg.nodes[i];
-                if (!scene.objectMap.contains(node.name)) continue;
+                if (!scene.objectMap.contains(node.name)) {
+					add_object(scene, node.name, SceneObjectType::OBJECT);
+				}
                 uint32_t objIdx = scene.objectMap[node.name];
                 auto &   obj    = scene.objects[objIdx];
 
@@ -519,15 +535,29 @@ void parse_options(App &               app,
                         auto token = cfg::parse_next_token(kv.value_parser);
                         cfg::assert_token_type(
                                 kv.value_parser, token, cfg::Token::Type::Number);
-                        float scale = cfg::parse_float(token.str);
-                        trans[0] *= scale;
-                        trans[1] *= scale;
-                        trans[2] *= scale;
+
+						glm::vec3 scale(cfg::parse_float(token.str));
+						if (cfg::peek_next_token(kv.value_parser).type ==
+						    cfg::Token::Type::Number) {
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+									kv.value_parser, token, cfg::Token::Type::Number);
+							scale.y = cfg::parse_float(token.str);
+
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+									kv.value_parser, token, cfg::Token::Type::Number);
+							scale.z = cfg::parse_float(token.str);
+						}
+
+						trans[0] *= scale.x;
+                        trans[1] *= scale.y;
+                        trans[2] *= scale.z;
                     }
                 }
-                data[obj.dataIdx]                            = trans;
-                scene.transformations[obj.transformationIdx] = trans;
-            }
+				if (obj.dataIdx < ~0u) data[obj.dataIdx] = trans;
+				scene.transformations[obj.transformationIdx] = trans;
+			}
         }
     } else {
         cfg::report_error_and_exit("You need a scene for a Light or a Camera");

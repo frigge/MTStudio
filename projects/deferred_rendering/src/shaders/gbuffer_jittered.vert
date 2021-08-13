@@ -34,7 +34,6 @@ void main()
 
 	vec2 jitter = (vec2(haltonFloat(0, commonState.s), haltonFloat(1, commonState.s)) - vec2(0.5)) * pos.w /
 	              vec2(commonState.size);
-	// vec2 jitter = vec2(0);
 	vec4 finalPosition = pos + vec4(jitter, vec2(0));
 	gl_Position = finalPosition;
 

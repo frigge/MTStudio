@@ -5,4 +5,3 @@
 	[DescriptorSet:compute_module/desc]
 		textures      = $cx;
 		storageimages = $radiance;
-		# ubos          = radiance_settings:compute;

@@ -15,7 +15,6 @@ layout (location = 4) flat in int inDrawID;
 
 #define FRAGMENT
 #include "modules/random.glsl"
-
 #include "modules/common_inputs.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 1
@@ -23,9 +22,13 @@ layout (location = 4) flat in int inDrawID;
 
 void main() {
 	TextureIdx txIdx = textureIdx[inDrawID];
-	vec4 albedo = texture(textures[txIdx.albedo], inUV);
-	if (albedo.a < randFloat(commonState.s))
-	{
+	vec4 albedo = vec4(1);
+	if (txIdx.albedo < ~0u) {
+		albedo = texture(textures[txIdx.albedo], inUV);
+	}
+	if (albedo.a <
+	    randFloat(wang_hash(commonState.s) + wang_hash(uint(gl_FragCoord.x)) +
+	              wang_hash(uint(gl_FragCoord.y)))) {
 		discard;
 	}
 

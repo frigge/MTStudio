@@ -4,7 +4,7 @@
 #define PI 3.1415926535897932384626433832795
 #endif
 #include "random.glsl"
-#include "shading.glsl"
+#include "lights.glsl"
 
 const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;
@@ -247,7 +247,6 @@ dvec2 d_compute_complex_intensity(double lambda, double phase_shift, dvec3 n, dv
 	phase += phase_shift;
 
 	return cx_exp(float(mod(phase, 2. * PI))) * dot(n, l / len);
-	// return cx_exp_lookup(phase);
 }
 
 dvec2 free_space_propagation(dvec3 light_holo, double lambda)

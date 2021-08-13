@@ -8,8 +8,7 @@ layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 #define RT_RAYS_BINDING_SET 1
 #include "modules/rt_rays.glsl"
 
-#define RT_HITS_BINDING_SET 2
-#include "modules/rt_hits.glsl"
+#include "modules/rays_readonly.glsl"
 
 struct HitValue {
 	vec3 normal;
@@ -25,17 +24,16 @@ layout(location = 0) rayPayloadNV HitValue hitValue;
 void main() 
 {
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
-	Ray r = Ray(imageLoad(ray_origin, coord).xyz, imageLoad(ray_direction, coord).xyz);
+
+	Ray r = get_ray(coord);
 
 	if (r.dir == vec3(0)) return;
 
 	uint rayFlags = gl_RayFlagsOpaqueNV;
 	uint cullMask = 0xff;
-	float tmin = 0.001;
-	float tmax = 10000.0;
 
-	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX, 0);
-	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, tmin, r.dir, tmax, 0);
+	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
+	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
 	imageStore(position_image, coord, vec4(hitValue.depth * r.dir + r.o, 1));
 	imageStore(normal_image, coord, vec4(hitValue.normal, 1));

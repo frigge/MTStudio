@@ -3,9 +3,9 @@
 	rendergraph = rendergraphs/forward_rendering_test.rg;
 
 [Scene]
-	# geometry = ../resources/cornell/cornell_box.obj;
+	geometry = ../resources/cornell/cornell_box.obj;
 	# geometry = ../resources/bunny.obj;
-	geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
+	# geometry = ../resources/bistro/Bistro_Research_Exterior.fbx;
 	# geometry = ../../transmission_hologram/shared/resources/bunny.obj;
 	recenter = true;
 
@@ -16,3 +16,4 @@
 
 [Sky]
 	path = ../resources/bistro/Bistro_Exterior.hdr;
+	skyimagenode = sky;

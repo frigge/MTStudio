@@ -1,0 +1,77 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/utils.glsl"
+#include "modules/random.glsl"
+#include "modules/common_inputs.glsl"
+#include "modules/sampling.glsl"
+
+#define GBUFFER_BINDING_SET 1
+#include "modules/gbuffer.glsl"
+
+layout(set = 2, binding = 0, r32f) uniform image2D output_image;
+layout(set = 2, binding = 1) uniform sampler2D depth_image;
+layout(set = 2, binding = 2) uniform SSAOSettings {
+	float size;
+	int numSamples;
+} ssao;
+
+float linearize_depth(float depth, float near, float far)
+{
+	return near * far / (far + depth * (near - far));
+}
+
+float compute_ao(ivec2 coord, vec3 position, mat4 viewproj, mat3 tangentCo, float size)
+{
+	float occlusion = 0;
+
+	uint seed = wang_hash(commonState.s + wang_hash(coord.x + wang_hash(coord.y)));
+	for(int i = 0; i < ssao.numSamples; i++) {
+		seed = wang_hash(seed);
+
+		vec2 xi = randFloat2(uvec2(seed + 1, seed + wang_hash(i)));
+		vec3 hemisphereTS = cosineHemisphere(xi);
+		vec3 hemisphere = position.xyz + tangentCo * hemisphereTS * size;
+		vec4 hemisphereSS = viewproj * vec4(hemisphere, 1);
+		hemisphereSS /= hemisphereSS.w;
+		hemisphereSS.xy += 1;
+		hemisphereSS.xy *= 0.5;
+		hemisphereSS.z = linearize_depth(hemisphereSS.z, .1, 100.);
+		float depth =
+		    linearize_depth(texture(depth_image, hemisphereSS.xy).r, .1, 100.);
+
+		if(hemisphereSS.z > depth) {
+			occlusion += smoothstep(0.0, 1.0, size / (hemisphereSS.z - depth));
+		}
+	}
+	return 1 - (occlusion / ssao.numSamples);
+}
+
+void main()
+{
+	mat4 viewproj = vp.proj * vp.view;
+
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(output_image).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2 uv = coord / vec2(size);
+
+	uint materialIdx = imageLoad(objectIdx, coord).r - 1;
+
+	mat4 normalMat = transpose(inverse(vp.view));
+	mat4 invView   = inverse(normalMat);
+
+	vec3 normal    = texture(normalTx, uv).xyz;
+	vec3 tangent   = texture(tangentTx, uv).xyz;
+	vec3 bitangent = normalize(cross(tangent, normal));
+	mat3 tangentCo = mat3(bitangent, tangent, normal);
+
+	vec3 position  = texture(positionTx, uv).xyz;
+	vec2 txUV      = texture(uvTx, uv).xy;
+
+	float occlusion = compute_ao(coord, position, viewproj, tangentCo, ssao.size);
+
+	imageStore(output_image, coord, vec4(vec3(occlusion), 1));
+}

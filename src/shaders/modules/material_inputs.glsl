@@ -5,10 +5,10 @@
 #define MATERIAL_INPUTS_BINDING_SET 0
 #endif
 
-#include "modules/shading.glsl"
+#include "materials.glsl"
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer MatType {
-	uint mat_type[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
+	vec4 albedo[];
 };
 
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Albedo {

@@ -32,7 +32,7 @@ Experiment::Experiment(const String &name_, const String &filename_) :
 	}
 }
 
-Experiment::~Experiment() { close(); }
+Experiment::~Experiment() { close(true); }
 
 Experiment::Experiment(Experiment &&other) :
     filename(std::move(other.filename)),
@@ -61,12 +61,12 @@ Experiment & Experiment::operator=(Experiment &&other)
 	return *this;
 }
 
-void Experiment::close()
+void Experiment::close(bool destruct)
 {
 	if (!handle) return;
 	printf("closing module handle %s\n", filename.begin());
 
-	if (destruct_fn) destruct_fn();
+	if (destruct && destruct_fn) destruct_fn();
 
 #if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
@@ -178,30 +178,28 @@ void Experiment::try_load()
 
 uint64_t Experiment::last_written()
 {
-	try {
-		auto ftime = fs::last_write_time(filename.begin());
-		return ftime.time_since_epoch().count();
-	} catch (fs::filesystem_error &e) {
-		printf("could not read file modify date\n");
-		return load_time;
-	}
+	auto ftime = fs::last_write_time(filename.begin());
+	return ftime.time_since_epoch().count();
 }
 
-void Experiment::checkAndReload()
+bool Experiment::checkAndReload()
 {
 	if (!handle || load_time != last_written()) {
 		printf("handle changed, need to reload\n");
 		void *old_handle = handle;
-		close();
+		close(false);
 		try_load();
 		if (handle) {
 			if (old_handle) {
 				printf("successfully reloaded module\n");
+				return true;
 			} else {
 				printf("successfully loaded module\n");
+				return true;
 			}
 		}
 	}
+	return false;
 }
 
 extern "C" {

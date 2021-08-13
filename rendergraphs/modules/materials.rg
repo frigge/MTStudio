@@ -4,9 +4,13 @@
 [Buffer:roughness] hostvisible = true;
 [Buffer:metalness] hostvisible = true;
 
-[Image:textures] transfer_destination = true;
+[Image:textures]
+	size   = 4 4;
+	format = rgba8;
+	transfer_destination = true;
 
-[Buffer:texture_indices] hostvisible = true;
+[Buffer:texture_indices]
+	hostvisible = true;
 
 [DescriptorSet:materials]
 	storagebuffers = mat_type:all

@@ -1,15 +1,7 @@
-#ifndef MATERIALS_MODULE
-#define MATERIALS_MODULE
+#ifndef MATERIALS_H
+#define MATERIALS_H
 
-#include "shading.glsl"
-
-Material get_material(uint idx)
-{
-	return Material(albedo[idx].rgb, roughness[idx]);
-}
-
-
-PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx, float lod)
+struct PBRMaterial
 {
 	Material mat = get_material(materialIdx);
 	PBRMaterial pbr_mat;

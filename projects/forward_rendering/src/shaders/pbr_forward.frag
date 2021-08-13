@@ -13,8 +13,6 @@ layout (location = 4) flat in int inDrawID;
 
 #define MATERIAL_INPUTS_BINDING_SET 1
 #include "modules/material_inputs.glsl"
-#include "modules/materials.glsl"
-
 #include "modules/shading.glsl"
 
 layout (binding = 3) buffer Lights {

@@ -1,0 +1,3 @@
+[Project]
+	rendergraph = rendergraphs/spline_animation.rg;
+	modules     = spline_animation;

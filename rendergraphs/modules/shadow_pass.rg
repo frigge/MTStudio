@@ -1,5 +1,4 @@
-[Shader:vert] path = shaders/forward.vert.spv;
-[Shader:frag] path = shaders/constant.frag.spv;
+[Shader:vert] path = shaders/forward_pos_only.vert.spv;
 
 [Buffer:vp]
 	hostvisible         = true;
@@ -9,7 +8,6 @@
 	ubos           = vp:allgraphics
 	                 $scene_geometry/common_state:allgraphics;
 	storagebuffers = $scene_geometry/transformations:allgraphics;
-
 
 [Pipeline:pipeline]
 	assets         = $scene_geometry/scene;

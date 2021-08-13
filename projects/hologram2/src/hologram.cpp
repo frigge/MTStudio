@@ -24,23 +24,6 @@ struct
 } ortho_camera;
 }  // namespace
 
-void init_hologram(App &               app,
-                       RenderGraph::Graph &graph,
-                       Renderer &          renderer)
-{
-	// the rest needs to have resolution of aperture
-	auto &specleAccImageNode = graph.getImageNode("speckle_accumulation");
-	uint32_t w = specleAccImageNode.width;
-	uint32_t h = specleAccImageNode.height;
-
-
-	// set correct number of threads for the whole hologram
-	graph.getPipelineNode("hologram/speckle/pipe").compute_threads = w * h;
-	graph.getPipelineNode("cx_to_radiance/pipe").compute_threads = w * h;
-	graph.getPipelineNode("tonemapping/pipe").compute_threads = w * h;
-	graph.getPipelineNode("hologram/compute_pdf/pipe").compute_threads = w * h;
-}
-
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -60,55 +43,6 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	init_hologram(app, graph, renderer);
-	auto &gbufferRPNode = graph.getRenderPassNode("hologram/gbuffer/gbuffer");
-
-	gbufferRPNode.inherit_swapchain_resolution = false;
-	gbufferRPNode.width  = 256;
-	gbufferRPNode.height = 256;
-
-	glm::ivec2 count(4);
-	for (auto node : cfg.nodes) {
-		if (node.type_string == "MultiViewport") {
-			for (auto &kv : node.settings) {
-				kv.value_parser.str = kv.value;
-
-				if (kv.key == "viewport_resolution") {
-					cfg::assert_token_type(
-					    kv.value_parser,
-					    cfg::peek_next_token(kv.value_parser),
-					    cfg::Token::Type::Number);
-					gbufferRPNode.width =
-					    cfg::parse_int(parse_next_token(kv.value_parser).str);
-
-					if (cfg::peek_next_token(kv.value_parser).type !=
-					    cfg::Token::Type::Number)
-						gbufferRPNode.height = gbufferRPNode.width;
-					else
-						gbufferRPNode.height = cfg::parse_int(
-						    parse_next_token(kv.value_parser).str);
-				} else if (kv.key == "num_viewports") {
-					cfg::assert_token_type(
-					    kv.value_parser,
-					    cfg::peek_next_token(kv.value_parser),
-					    cfg::Token::Type::Number);
-					count.x =
-					    cfg::parse_int(parse_next_token(kv.value_parser).str);
-
-					if (cfg::peek_next_token(kv.value_parser).type !=
-					    cfg::Token::Type::Number)
-						count.y = count.x;
-					else
-						count.y = cfg::parse_int(
-						    parse_next_token(kv.value_parser).str);
-				}
-			}
-		}
-	}
-
-	gbufferRPNode.width *= count.x;
-	gbufferRPNode.height *= count.y;
-
 	auto &settingsNode =
 	    graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(settings);
@@ -133,7 +67,7 @@ void update(App &               app,
 	ImGui::End();
 
 	{
-		BufferMapper mapper(settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[0]);
 		std::memcpy((char *)mapper.data + sizeof(SpectralSettings),
 		            &settings,
 		            sizeof(settings));

@@ -1,3 +1,9 @@
+# Interface:
+#   scene_module
+#   rays
+#   hits
+#   dependency
+
 [Shader:raygen_shader]
 	path = shaders/general_closesthit.rgen.spv;
 
