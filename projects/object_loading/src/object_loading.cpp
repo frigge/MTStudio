@@ -1,8 +1,14 @@
 
+#include "parser_base.h"
 #include "scene_config_parser.h"
 
 namespace
 {
+	struct Object
+	{
+		String name;
+	};
+
 	struct TextureIdx
 	{
 		uint32_t albedo;
@@ -390,7 +396,8 @@ void parse_options(App &               app,
 				camTrans.add(camTrans[0]);
 				camNames.add("Camera");
 			}
-			camNames.last() = node.name;
+			if (!node.name.empty())
+				camNames.last() = node.name;
 
 			glm::vec3 pos{0.f, 0.f, 1.f};
 			glm::vec3 center{0.f, 0.f, 0.f};
@@ -486,7 +493,9 @@ void parse_options(App &               app,
 
 			for (uint32_t i : objects) {
 				const auto &node = cfg.nodes[i];
-				if (!scene.objectMap.contains(node.name)) continue;
+				if (!scene.objectMap.contains(node.name)) {
+					add_object(scene, node.name, SceneObjectType::OBJECT);
+				}
 				uint32_t objIdx = scene.objectMap[node.name];
 				auto &   obj    = scene.objects[objIdx];
 
@@ -505,22 +514,36 @@ void parse_options(App &               app,
 							trans[3][i]     = component;
 						}
 					} else if (kv.key == "scale") {
-						auto token = cfg::parse_next_token(kv.value_parser);
-						cfg::assert_token_type(
-						    kv.value_parser, token, cfg::Token::Type::Number);
-						float scale = cfg::parse_float(token.str);
-						trans[0] *= scale;
-						trans[1] *= scale;
-						trans[2] *= scale;
+				auto token = cfg::parse_next_token(kv.value_parser);
+				cfg::assert_token_type(
+				        kv.value_parser, token, cfg::Token::Type::Number);
+
+						glm::vec3 scale(cfg::parse_float(token.str));
+						if (cfg::peek_next_token(kv.value_parser).type ==
+						    cfg::Token::Type::Number) {
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+							    kv.value_parser, token, cfg::Token::Type::Number);
+							scale.y = cfg::parse_float(token.str);
+
+							token = cfg::parse_next_token(kv.value_parser);
+							cfg::assert_token_type(
+							    kv.value_parser, token, cfg::Token::Type::Number);
+							scale.z = cfg::parse_float(token.str);
+						}
+
+						trans[0] *= scale.x;
+						trans[1] *= scale.y;
+						trans[2] *= scale.z;
 					}
 				}
-				data[obj.dataIdx]                            = trans;
+				if (obj.dataIdx < ~0u) data[obj.dataIdx] = trans;
 				scene.transformations[obj.transformationIdx] = trans;
 			}
 		}
-	} else {
-		cfg::report_error_and_exit("You need a scene for a Light or a Camera");
-	}
+} else {
+	cfg::report_error_and_exit("You need a scene for a Light or a Camera");
+}
 }
 
 

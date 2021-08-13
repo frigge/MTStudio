@@ -3,6 +3,8 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include <chrono>
+#include <thread>
 
 #include "vec.h"
 #include "rect.h"
@@ -57,7 +59,7 @@ glm::mat3 get_xform()
 	return ret;
 }
 
-void draw_grid(glm::mat3 xform, glm::vec2 center, glm::ivec2 size)
+	void draw_grid(glm::mat3 xform, glm::vec2 center, glm::ivec2 size, bool draw_labels = true)
 {
 	auto  col      = IM_COL32(230, 230, 230, 255);
 	auto *drawList = ImGui::GetWindowDrawList();
@@ -89,16 +91,18 @@ void draw_grid(glm::mat3 xform, glm::vec2 center, glm::ivec2 size)
 	                  1.f);
 
 	float margin = .1f;
+
+	if (!draw_labels) return;
 	for (int i = 1; i < size.x; ++i) {
 		drawList->AddText((xform * (glm::vec3(i, center.y, 1) - glm::vec3(-margin, margin, 0))).xy(),
 		                  IM_COL32(100, 100, 100, 255),
-		                  String().format("%i", i).begin());
+		                  String().format("%i", int(i - center.x)).begin());
 	}
 
 	for (int i = 1; i < size.y; ++i) {
 		drawList->AddText((xform * (glm::vec3(center.x, i, 1) - glm::vec3(margin, 0, 0))).xy(),
 		                  IM_COL32(100, 100, 100, 255),
-		                  String().format("%i", i).begin());
+		                  String().format("%i", int(i - center.y)).begin());
 	}
 
 }
@@ -188,52 +192,91 @@ void update(App &               app,
 
 			Array<glm::vec2> points;
 			points.add({0, 0});
-			points.add({1, 0});
+			points.add({1, 1});
 			points.add({0, 1});
-			glm::mat3 xform(1);
+			//assume screen_xform is a mat3
 			draw_shape("original", screen_xform, points, IM_COL32(0, 0, 0, 255));
 
 			char label[] = "a)";
+
 			draw_shape(label,
 			           screen_xform * translate({0, 2}) * rotate(PI * 0.5f),
 			           points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * translate({2, 0}) * scale({2, 1}) * rotate(PI),
+			    screen_xform * translate({1, 0}) * scale({2, 2}) * rotate(-PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
 			    screen_xform * scale({2, 1}) * translate({2, 0}) * rotate(PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * scale({2, 1}) * translate({2, 2}) * rotate(-PI * 0.5) * scale({1.0, 1.5}),
+			    screen_xform * scale({2, 1}) * translate({2, 1}) * rotate(PI * 0.5) * scale({1.5, 1.0}),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
-			    screen_xform * translate({3, -1}) * scale({-2, 1}) * rotate(PI),
+			    screen_xform * translate({2, -1}) * scale({-2, 1}) * rotate(PI),
 			    points);
+
 			++label[0];
 
 			draw_shape(
 			    label,
 			    screen_xform * scale({2, 1}) * translate({2, 2}) * rotate(PI * 0.5) * scale({1.5, 1.0}),
 			    points);
+
 			++label[0];
 
+			ImGui::EndChild();
+			ImGui::PopID();
+		}
+
+		if (ImGui::CollapsingHeader("Textures")) {
+			ImGui::PushID("Textures");
+			ImGui::BeginChild("Grid", ImVec2(0, 0), true);
+			auto screen_xform = get_xform();
+			int nx = 8;
+			int ny = 8;
+			glm::mat3 grid_xform(glm::vec3(1.f / nx, 0, 0),
+			                     glm::vec3(0, -1.f / ny, 0),
+			                     glm::vec3(0, 1, 1));
+			glm::mat3 center(1);
+			center[2] = glm::vec3(1, 1, 1);
+			draw_grid(screen_xform * grid_xform, center[2].xy(), glm::ivec2(nx, ny), false);
+			screen_xform = screen_xform * grid_xform * center;
+
+			auto *drawList = ImGui::GetWindowDrawList();
+			drawList->AddRectFilled((screen_xform * glm::vec3(0, 0, 1)).xy(),
+			                        (screen_xform * glm::vec3(1, 1, 1)).xy(),
+			                        IM_COL32(255, 0, 0, 100));
+			drawList->AddText((screen_xform * glm::vec3(0.5, 0.5, 1)).xy(), IM_COL32(0, 0, 0, 255), "R");
+
+			// drawList->AddCircleFilled((screen_xform * glm::vec3(1)).xy(),
+			// 						  4.f, IM_COL32(255, 0, 0, 255));
+			// drawList->AddCircleFilled((screen_xform * glm::vec3(2, 2, 1)).xy(),
+			// 						  4.f, IM_COL32(255, 0, 0, 255));
 			ImGui::EndChild();
 			ImGui::PopID();
 		}
 		ImGui::EndChild();
 	}
 	ImGui::End();
+	using namespace std::chrono_literals;
+
+	// this shouldnt consume so much cpu time ...
+	std::this_thread::sleep_for(30ms);
 }
 }

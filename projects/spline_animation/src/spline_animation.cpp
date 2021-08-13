@@ -410,10 +410,10 @@ void draw_control_points(Animation &anim,
 	if (ImGui::IsMouseDoubleClicked(0)) {
 			glm::vec2 p =
 			    (glm::inverse(transformation) * glm::vec3(mousePos, 1)).xy();
-			if (anim.points.empty()) {
+			if (anim.points.empty() || p.x > anim.points.last().x) {
+				clicked_pt_idx = anim.keyframes.size() * 3;
 				anim.add(p.x, p.y);
-				clicked_pt_idx = 0;
-			} else if (p.x < anim.points[0].x || p.x > anim.points.last().x) {
+			} else if (p.x < anim.points[0].x) {
 			    clicked_pt_idx = p.x > anim.points[0].x ? 3 : 0;
 			    anim.insert(p);
 		    }

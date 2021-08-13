@@ -1,5 +1,4 @@
 [Shader:vert] path = shaders/forward_pos_only.vert.spv;
-[Shader:frag] path = shaders/voxelization.frag.spv;
 
 [Buffer:cam]
 	hostvisible = true;
@@ -16,16 +15,22 @@
 	size   = 1024 1024;
 	format = rgba32;
 
-[Image:depth_pyramid]
+[Image:depth_pyramid_front]
 	size   = 1024 1024;
 	format = r32;
 	levels = all;
 
-[DescriptorSet:output_position]
-	textures = position:allgraphics;
+[Image:depth_pyramid_back]
+	size   = 1024 1024;
+	format = r32;
+	levels = all;
 
-[DescriptorSet:output_position_pyramid]
-	textures = position_pyramid:allgraphics;
+[DescriptorSet:output_depth_pyramid_front]
+	textures = depth_pyramid_front:allgraphics;
+	sampler  = nearest;
+
+[DescriptorSet:output_depth_pyramid_back]
+	textures = depth_pyramid_back:allgraphics;
 	sampler  = nearest;
 
 #need a separate desc set because of the orthographic cam which must not be overridden
@@ -38,8 +43,7 @@
 [Pipeline:raster_pipe]
 	assets         = scene_geometry/scene_pos_normal;
 	descriptorsets = common_state;
-	shaders        = vert:vertex:main
-	                 frag:fragment:main;
+	shaders        = vert:vertex:main;
 
 [RenderPass:raster]
 	inherit_swapchain_resolution = false;
@@ -50,13 +54,24 @@
 	depthimage                   = depth_image;
 	outputs                      = position;
 
-[Include:voxelize] path = modules/compute.rg;
-	shaderpath = shaders/voxelization.comp.spv;
+[Include:voxelize_back] path = modules/compute.rg;
+	shaderpath = shaders/voxelization_max.comp.spv;
 	dependency = raster;
+
+	[DescriptorSet:voxelize_back/desc]
+		textures      = depth_image:compute;
+		storageimages = depth_pyramid_back<0,10>:compute;
+
+	[Pipeline:voxelize_back/pipe]
+		pushconstants = 4:compute; #invocation, passed by log2_execution
+
+[Include:voxelize] path = modules/compute.rg;
+	shaderpath = shaders/voxelization_min.comp.spv;
+	dependency = voxelize_back/rp;
 
 	[DescriptorSet:voxelize/desc]
 		textures      = depth_image:compute;
-		storageimages = depth_pyramid<0,10>:compute;
+		storageimages = depth_pyramid_front<0,10>:compute;
 
 	[Pipeline:voxelize/pipe]
 		pushconstants = 4:compute; #invocation, passed by log2_execution

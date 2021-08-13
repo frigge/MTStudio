@@ -110,28 +110,29 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 	}
 }
 
-void executeComputePipeline(RenderGraph::PipelineNode & pipeline,
-                             RenderGraph::Graph *graph,
-                             Renderer *renderer,
-                             uint32_t i,
-                             vk::CommandBuffer cmd) {
-    auto & computePipeline = renderer->computePipelines[pipeline.idx];
-    computePipeline.bind(cmd);
+void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
+                            RenderGraph::Graph *       graph,
+                            Renderer *                 renderer,
+                            uint32_t                   i,
+                            vk::CommandBuffer          cmd)
+{
+	auto &computePipeline = renderer->computePipelines[pipeline.idx];
+	computePipeline.bind(cmd);
 
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
     if (pipeline.compute_threads > 0)
 		cmd.dispatch(pipeline.compute_threads / 64, 1, 1);
-
 }
 
 void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
-                          RenderGraph::Graph* graph,
-                          Renderer* renderer,
-                          uint32_t i,
-                          vk::CommandBuffer cmd) {
-    auto & rtPipeline = renderer->raytracingPipelines[pipeline.idx];
-    rtPipeline.bind(cmd);
+                               RenderGraph::Graph *       graph,
+                               Renderer *                 renderer,
+                               uint32_t                   i,
+                               vk::CommandBuffer          cmd)
+{
+	auto &rtPipeline = renderer->raytracingPipelines[pipeline.idx];
+	rtPipeline.bind(cmd);
 
     if (!renderer->ctx.supportedDeviceExtensions.contains("VK_NV_ray_tracing"))
         return;
@@ -166,7 +167,6 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
                     height,
                     1,
                     renderer->ctx.dldi);
-
 }
 
 extern "C" {

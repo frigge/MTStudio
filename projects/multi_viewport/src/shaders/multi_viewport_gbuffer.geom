@@ -26,7 +26,7 @@ struct Viewport {
 	mat4 proj;
 };
 
-layout(set = 1, binding = 0) buffer Viewports {
+layout(set = 2, binding = 1) buffer Viewports {
 	ivec2 numSplits;
 	ivec2 viewportSize;
 	Viewport viewports[];
