@@ -36,7 +36,6 @@ struct alignas(16) Aperture
 struct Settings
 {
 	SpectralSettings gpu;
-	Aperture         gpu_aperture_settings;
 	bool             symmetric_aperture{true};
 } settings;
 }
