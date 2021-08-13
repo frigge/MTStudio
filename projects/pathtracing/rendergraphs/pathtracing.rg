@@ -74,7 +74,7 @@
 	dependency     = ray_generation/rp;
 	scene_geometry = scene_geometry;
 	accel          = accel;
-	rays           = rt_rays/desc;
+	rays           = rt_rays/desc_read_only;
 	hits           = rt_hits/desc;
 
 [Buffer:instancedata]
@@ -87,10 +87,10 @@
 
 [Include:extension] path = modules/pt_extension.rg;
 	radiance       = radiance;
-	rt_rays        = rt_rays/desc;
-	rt_hits        = rt_hits/desc;
-	sd_rays        = sd_rays/desc;
-	sd_hits        = sd_hits/desc;
+	rt_rays        = rt_rays;
+	rt_hits        = rt_hits;
+	sd_rays        = sd_rays;
+	sd_hits        = sd_hits;
 	materials      = pbr_materials/materials;
 	pt_common      = pt_common;
 	scene_geometry = scene_geometry;

@@ -1,10 +1,4 @@
-<<<<<<< HEAD
-#include <deque>
-#include "glm_include.h"
-=======
-
 #include "parser_base.h"
->>>>>>> master
 #include "scene_config_parser.h"
 
 namespace
