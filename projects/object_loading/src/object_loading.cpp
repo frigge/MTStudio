@@ -68,7 +68,7 @@ void initTextures(RenderGraph::Graph &     graph,
 	texturesNode.array_size = array_size;
 	texturesNode.width      = 2;
 	texturesNode.height     = 2;
-	texturesNode.create(&graph, &renderer, false, true);
+	texturesNode.create(&graph, &renderer, false);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
 	int textureOffset = 0;
