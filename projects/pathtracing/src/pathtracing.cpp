@@ -14,7 +14,7 @@ namespace {
 	    uint32_t primaryIdx   = ~0u;
 	    uint32_t extensionIdx = ~0u;
     } pt_queues;
-    }  // namespace
+}  // namespace
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -35,13 +35,11 @@ void init(App &               app,
           Renderer &          renderer,
           const SceneConfig & cfg)
 {
-	auto& settingsNode = graph.getBufferNode("settings");
-	settingsNode.size = sizeof(settings);
-	settingsNode.create(&graph, &renderer);
-	BufferMapper mapper(settingsNode.buffers[0]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
-	settings.max_length = 3;
-	pt_queues.primaryIdx   = graph.createRenderQueue("raytracing/rp");
+	auto &settingsNode = graph.getBufferNode("settings");
+	settingsNode.size  = sizeof(settings);
+
+	settings.max_length    = 3;
+	pt_queues.primaryIdx   = graph.createRenderQueue("camera_rays/rp");
 	pt_queues.extensionIdx = graph.createRenderQueue("extension/post/rp");
 }
 
@@ -51,26 +49,31 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	auto& settingsNode = graph.getBufferNode("settings");
-	BufferMapper mapper(settingsNode.buffers[0]);
-	std::memcpy(mapper.data, &settings, sizeof(settings));
-	
+	{
+		auto &       settingsNode = graph.getBufferNode("settings");
+		BufferMapper mapper(settingsNode.buffers[0]);
+		std::memcpy(mapper.data, &settings, sizeof(settings));
+	}
+
 	ImGui::Begin("Properties");
-	if (ImGui::CollapsingHeader("Settings")) {
+	if (ImGui::CollapsingHeader("PathTracing Settings")) {
 		app.reset |= ImGui::InputInt("max_length", (int *)&settings.max_length);
 	}
 	ImGui::End();
 
-	OneShotCommandBuffer cmd{renderer.ctx.dev,
-	                         renderer.ctx.commandPool,
-	                         renderer.ctx.graphicsQueue};
+	{
+		OneShotCommandBuffer cmd{renderer.ctx.dev,
+		                         renderer.ctx.commandPool,
+		                         renderer.ctx.graphicsQueue};
 
-	RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
-	renderer.executeQueue(cmd.cmd, primary);
+		RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
+		renderer.executeQueue(cmd.cmd, primary);
 
-	RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
-	for (uint i = 0; i < settings.max_length; ++i) {
-		renderer.executeQueue(cmd.cmd, extension);
+		RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
+		for (uint i = 0; i < settings.max_length; ++i) {
+			renderer.executeQueue(cmd.cmd, extension);
+		}
 	}
+	
 }
 }

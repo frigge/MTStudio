@@ -11,12 +11,16 @@ layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer Albedo {
 	vec4 albedo[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Roughness {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Specular {
+	float specular[];
+};
+
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Roughness {
 	float roughness[];
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 2) buffer Specular {
-	float specular[];
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer Metalness {
+	float metalness[];
 };
 
 struct TextureIdx
@@ -28,13 +32,12 @@ struct TextureIdx
 	uint emit;
 };
 
-layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 3) buffer TextureIndices {
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 4) buffer TextureIndices {
 	TextureIdx textureIdx[];
 };
 
 layout(constant_id = 0) const int TEXTURE_ARRAY_SIZE = 512;
-layout(set     = MATERIAL_INPUTS_BINDING_SET,
-       binding = 4) uniform sampler2D textures[TEXTURE_ARRAY_SIZE];
+layout(set = MATERIAL_INPUTS_BINDING_SET, binding = 5) uniform sampler2D textures[TEXTURE_ARRAY_SIZE];
 
 PBRMaterial get_pbr_material(vec2 txUV, uint materialIdx, float lod)
 {

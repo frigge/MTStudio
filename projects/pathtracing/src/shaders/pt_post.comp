@@ -5,6 +5,7 @@ layout (local_size_x = 64) in;
 
 #include "modules/utils.glsl"
 #include "modules/shading.glsl"
+#include "modules/random.glsl"
 
 layout(binding = 0, rgba32f) uniform image2D accumulation_image;
 
@@ -12,6 +13,10 @@ layout(binding = 1) buffer AreaLights {
 	AreaLight area_lights[];
 };
 
+#define COMMON_INPUTS_BINDING_SET 1
+#include "modules/common_inputs.glsl"
+
+#define PT_COMMON_BINDING_SET 2
 #include "pt_common.glsl"
 
 #define GBUFFER_BINDING_SET 3
@@ -41,34 +46,36 @@ void main()
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
 	Ray ray = get_ray(coord);
-	AreaLight light = AreaLight(vec4(0), vec4(0), vec4(0), vec4(0), 0);
+	AreaLight light = AreaLight(mat4(0), vec4(0));
 	float depth = hitInfo.depth;
 	for (uint l = 0; l < commonState.numAreaLights; ++l) {
 		float t = area_light_intersect(area_lights[l], ray);
 		if (t > 0.0) {
-			probability_brdf += area_light_area(light) / commonState.numAreaLights;
+			// mis_brdf_weight +=
+			//     area_light_area(area_lights[l]) / commonState.numAreaLights;
 			if (t < depth) {
 				depth = t;
 				light = area_lights[l];
 			}
 		}
 	}
-	if (!any(isnan(throughput_brdf))) accumulation += light.color * throughput_brdf / probability_brdf;
 
-	vec4 throughput_light = imageLoad(throughput_light_image, coord);
-	float probability_light = imageLoad(probability_light_image, coord).r;
-	float miss_light = imageLoad(miss_image, coord).r;
-	if (!any(isnan(throughput_light))) accumulation += miss_light * throughput_light / probability_light;
+	// mis_brdf_weight = probability_brdf / mis_brdf_weight;
+
+	// accumulation += light.color * throughput_brdf;
+	// accumulation += miss_light * throughput_light;
+	// accumulation += light.color * throughput_brdf * mis_brdf_weight;
+	// accumulation += miss_light * throughput_light * mis_light_weight;
 
 	imageStore(accumulation_image, coord, accumulation);
 
 	// russioan roulette
 	path_length += 1;
-	float max_throuput = max(max(throughput_brdf.r, throughput_brdf.g), throughput_brdf.b);
-	if (max_throuput < randFloat(ptSeed(size, path_length, 10))) {
+	float max_throughput = max(max(throughput_brdf.r, throughput_brdf.g), throughput_brdf.b);
+	if (max_throughput < randFloat(ptSeed(size, path_length, 10))) {
 		path_length = max_length;
 	} else {
-		throughput_brdf / max_throuput;
+		throughput_brdf / max_throughput;
 	}
-	imageStore(path_length_image, coord, uvec4(path_length));
+	imageStore(path_length_image, coord, vec4(path_length + 1));
 }

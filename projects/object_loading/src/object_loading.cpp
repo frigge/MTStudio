@@ -1,29 +1,28 @@
-
 #include "parser_base.h"
 #include "scene_config_parser.h"
 
 namespace
 {
-	struct Object
-	{
-		String name;
-	};
+struct Object
+{
+	String name;
+};
 
-	struct TextureIdx
-	{
-		uint32_t albedo;
-		uint32_t specular;
-		uint32_t roughness;
-		uint32_t normal;
-		uint32_t emit;
-	};
+struct TextureIdx
+{
+	uint32_t albedo;
+	uint32_t specular;
+	uint32_t roughness;
+	uint32_t normal;
+	uint32_t emit;
+};
 }  // namespace
 
-//here we load the textures from disk. Assimploader loads the fbx file
-//with all the geometry. The textures are not packet into the fbx file
-//itself but just referenced by the file name. The texture file names
-//are stored in assetNode.objects.textures, where we have one per
-//Material. So we have to map that to the objects here first.
+// here we load the textures from disk. Assimploader loads the fbx file
+// with all the geometry. The textures are not packet into the fbx file
+// itself but just referenced by the file name. The texture file names
+// are stored in assetNode.objects.textures, where we have one per
+// Material. So we have to map that to the objects here first.
 void initTextures(RenderGraph::Graph &     graph,
                   Renderer &               renderer,
                   RenderGraph::AssetNode & assetNode,
@@ -38,21 +37,21 @@ void initTextures(RenderGraph::Graph &     graph,
 	            ~0u,
 	            sizeof(TextureIdx) * textureIndices.size());
 
-	//this will help us map the textures to the correct objects
+	// this will help us map the textures to the correct objects
 	Array<Array<uint32_t>> texturesToObjectMapping;
 	texturesToObjectMapping.resize(assetNode.objects.textures.size());
 
 	for (int i = 0; i < objCnt; ++i) {
-		//as the name suggests,
-		//assetNode.objects.meshData.perTriangle.materials stores the
-		//material index per triangle. We divide by 3 to convert a
-		//triangle vertex index to a triangle index.
+		// as the name suggests,
+		// assetNode.objects.meshData.perTriangle.materials stores the
+		// material index per triangle. We divide by 3 to convert a
+		// triangle vertex index to a triangle index.
 		auto matIdx =
 		    assetNode.objects.meshData.perTriangle
 		        .materials[assetNode.objects.meshData.perMesh.firstIndex[i] /
 		                   3];
 
-		//if this triangle has a valid material, we add it to the mapping.
+		// if this triangle has a valid material, we add it to the mapping.
 		if (matIdx < texturesToObjectMapping.size())
 			texturesToObjectMapping[matIdx].add(i);
 	}
@@ -68,17 +67,17 @@ void initTextures(RenderGraph::Graph &     graph,
 	}
 
 	array_size = std::max(array_size, 1u);
-	//create dummy textures to initialize everything up
-	//lets have the rendergraph do as much work as possible for us.
-	//we will correct a bit later on
-	auto &texturesNode = graph.getImageNode("pbr_materials/textures");
+	// create dummy textures to initialize everything up
+	// lets have the rendergraph do as much work as possible for us.
+	// we will correct a bit later on
+	auto &texturesNode      = graph.getImageNode("pbr_materials/textures");
 	texturesNode.array_size = array_size;
 	texturesNode.width      = 4;
 	texturesNode.height     = 4;
 	texturesNode.create(&graph, &renderer, false);
 
 	uint32_t imageStoreSize = graph.imageStore.size();
-	int textureOffset = 0;
+	int      textureOffset  = 0;
 	for (uint32_t i = 0; i < assetNode.objects.textures.size(); ++i) {
 		const auto &tx = assetNode.objects.textures[i];
 
@@ -91,10 +90,10 @@ void initTextures(RenderGraph::Graph &     graph,
 		// PBRTextureFilenames agrees with this order. Otherwise you have
 		// the wrong vkrenderer version.
 		for (int textureTypeIndex : {0, 1, 3}) {
-			//here we cast to a String* and dereference the correct
-			//member. This works because PBRTextureFilenames is just a
-			//struct with 5 Strings and sizeof(struct {String; String;
-			//String; String; String;} == sizeof(String[5])
+			// here we cast to a String* and dereference the correct
+			// member. This works because PBRTextureFilenames is just a
+			// struct with 5 Strings and sizeof(struct {String; String;
+			// String; String; String;} == sizeof(String[5])
 			String &txFileName = ((String *)&tx)[textureTypeIndex];
 			if (txFileName.empty()) { continue; }
 			Texture host_tx;
@@ -116,7 +115,8 @@ void initTextures(RenderGraph::Graph &     graph,
 			auto &   image    = graph.imageStore[imageIdx];
 			RenderGraph::uploadTexture(&renderer, host_tx, image);
 			for (uint32_t objIdx : texturesToObjectMapping[i]) {
-				((uint32_t *)&textureIndices[objIdx])[textureTypeIndex] = textureOffset;
+				((uint32_t *)&textureIndices[objIdx])[textureTypeIndex] =
+				    textureOffset;
 			}
 			++textureOffset;
 		}
@@ -147,8 +147,8 @@ void load_scene(Scene &             scene,
 	printf("Loading geometry file '%s'...\n", filename.begin());
 #endif
 	if (!filename.empty())
-		assetNode.objects =
-		    geometryloader::load(filename.begin(), false, renormalize_origins, scale);
+		assetNode.objects = geometryloader::load(
+		    filename.begin(), false, renormalize_origins, scale);
 
 	if (assetNode.objects.meshData.perVertex.positions.empty()) {
 		printf("WARNING: geometry file %s is empty or wasn't loaded\n",
@@ -168,15 +168,15 @@ void load_scene(Scene &             scene,
 	str.format("%s/objectIdxMap", scene.modulePath.begin());
 	auto &objectIdxMapNode = graph.getBufferNode(str.begin());
 
-	auto &meshData = assetNode.objects.meshData;
-	auto  objCnt = meshData.perMesh.firstIndex.size();
-	assetNode.objectCount = objCnt;
+	auto &meshData          = assetNode.objects.meshData;
+	auto  objCnt            = meshData.perMesh.firstIndex.size();
+	assetNode.objectCount   = objCnt;
 	transformationNode.size = sizeof(glm::mat4) * objCnt;
 	transformationNode.create(&graph, &renderer);
 
-	if (transformationNode.buffers.size() > 0){
+	if (transformationNode.buffers.size() > 0) {
 		BufferMapper mapper(transformationNode.buffers[0]);
-		auto *data = (glm::mat4*)mapper.data;
+		auto *       data = (glm::mat4 *)mapper.data;
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			data[i] = meshData.perMesh.transformations[i];
 			// data[i] = glm::mat4(1);
@@ -192,10 +192,10 @@ void load_scene(Scene &             scene,
 		for (uint32_t i = 0; i < objCnt; ++i) {
 			scene.drawIdxMap[i] = scene.objects.size();
 			add_object(scene,
-					   meshData.perMesh.names[i].begin(),
-					   SceneObjectType::MESH,
-					   i,
-					   meshData.perMesh.transformations[i]);
+			           meshData.perMesh.names[i].begin(),
+			           SceneObjectType::MESH,
+			           i,
+			           meshData.perMesh.transformations[i]);
 		}
 	}
 
@@ -210,7 +210,8 @@ void load_scene(Scene &             scene,
 	normalBufferNode.size =
 	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.normals.size();
 	tangentBufferNode.size =
-	    sizeof(glm::vec3) * assetNode.objects.meshData.perVertex.tangents.size();
+	    sizeof(glm::vec3) *
+	    assetNode.objects.meshData.perVertex.tangents.size();
 	uvBufferNode.size =
 	    sizeof(glm::vec2) * assetNode.objects.meshData.perVertex.uvs.size();
 
@@ -227,16 +228,16 @@ void load_scene(Scene &             scene,
 
 	if (!normalBufferNode.buffers.empty()) {
 		RenderGraph::AssetNode::uploadData(
-			&renderer,
-			assetNode.objects.meshData.perVertex.normals,
-			normalBufferNode.buffers[0]);
+		    &renderer,
+		    assetNode.objects.meshData.perVertex.normals,
+		    normalBufferNode.buffers[0]);
 	}
 
 	if (!tangentBufferNode.buffers.empty()) {
 		RenderGraph::AssetNode::uploadData(
-			&renderer,
-			assetNode.objects.meshData.perVertex.tangents,
-			tangentBufferNode.buffers[0]);
+		    &renderer,
+		    assetNode.objects.meshData.perVertex.tangents,
+		    tangentBufferNode.buffers[0]);
 	}
 
 	if (!uvBufferNode.buffers.empty()) {
@@ -265,16 +266,18 @@ void parse_options(App &               app,
                    Renderer &          renderer,
                    SceneConfig const & cfg)
 {
-	Array<PointLight> lights;
-	Array<AreaLight>  areaLights;
 	Array<glm::mat4>  camTrans;
 	Array<String>     camNames;
+	Array<String>     pointLightNames;
+	Array<String>     areaLightNames;
 	Array<Camera>     cams;
+	Array<PointLight> pointLights;
+	Array<AreaLight>  areaLights;
 	uint32_t          camIdx = ~0u;
 
 	// Add default camera data
 	camTrans.add(glm::inverse(glm::lookAt(
-	        glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
+	    glm::vec3(0, 1.0, -0.6f), glm::vec3(0), glm::vec3(0, 1, 0))));
 	camNames.add("Camera");
 	cams.add(Camera());
 
@@ -282,22 +285,20 @@ void parse_options(App &               app,
 	auto     width    = renderer.ctx.swapchain.width;
 	auto     height   = renderer.ctx.swapchain.height;
 	cams[0].res       = glm::ivec2(width, height);
-	bool has_scene = false;
 	Array<uint32_t> objects;
 
 	for (uint32_t i = 0; i < cfg.nodes.size(); ++i) {
 		const auto &node = cfg.nodes[i];
-		String geometryFile;
-		bool   recenter = false;
-		float  scale    = 1.0f;
+		String      geometryFile;
+		bool        recenter = false;
+		float       scale    = 1.0f;
 		if (node.type_string == "Scene") {
-			has_scene = true;
-			sceneIdx  = app.scenes.list.size();
+			sceneIdx = app.scenes.list.size();
 			app.scenes.insert(node.name, Scene());
 			auto &scene      = app.scenes.sub(sceneIdx);
 			scene.modulePath = "scene_geometry";
 
-			const char* assetName = "scene";
+			const char *assetName = "scene";
 			for (auto const &kv : node.settings) {
 				if (kv.key == "geometry") { geometryFile = kv.value; }
 				if (kv.key == "recenter") {
@@ -307,9 +308,7 @@ void parse_options(App &               app,
 				if (kv.key == "asset_modulepath") {
 					scene.modulePath = kv.value;
 				}
-				if (kv.key == "asset") {
-					assetName = kv.value.begin();
-				}
+				if (kv.key == "asset") { assetName = kv.value.begin(); }
 			}
 			if (!geometryFile.empty())
 				load_scene(app.scenes.sub(sceneIdx),
@@ -341,14 +340,15 @@ void parse_options(App &               app,
 					}
 				}
 			}
-			lights.add(PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)});
+			pointLights.add(PointLight{glm::vec4(pos, 1), glm::vec4(color, 1)});
+			pointLightNames.add(node.name);
 		} else if (node.type_string == "RectLight") {
-			glm::vec4 pos{0,0,0,1};
+			glm::vec4 pos{0, 0, 0, 1};
 			glm::vec4 u{0};
 			glm::vec4 v{0};
-			glm::vec4 color{0,0,0,1};
-			for (auto kv : node.settings){
-				if(kv.key == "position"){
+			glm::vec4 color{0, 0, 0, 1};
+			for (auto kv : node.settings) {
+				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -356,8 +356,7 @@ void parse_options(App &               app,
 						    kv.value_parser, token, cfg::Token::Type::Number);
 						pos[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "u"){
+				} else if (kv.key == "u") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -365,8 +364,7 @@ void parse_options(App &               app,
 						    kv.value_parser, token, cfg::Token::Type::Number);
 						u[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "v"){
+				} else if (kv.key == "v") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -374,8 +372,7 @@ void parse_options(App &               app,
 						    kv.value_parser, token, cfg::Token::Type::Number);
 						v[i] = cfg::parse_float(token.str);
 					}
-				}
-				else if(kv.key == "color"){
+				} else if (kv.key == "color") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
 						auto token = parse_next_token(kv.value_parser);
@@ -386,18 +383,21 @@ void parse_options(App &               app,
 				}
 			}
 			areaLights.add(AreaLight{
-			    pos, u, v, color, uint32_t(SceneObjectType::RECTLIGHT)});
+			    glm::mat4(
+			        u, v, glm::vec4(glm::cross(u.xyz(), v.xyz()), 0), pos),
+			    color});
+			areaLightNames.add(node.name);
 		} else if (node.type_string == "Camera") {
 			++camIdx;
-			// In case of an additional camera being created, add default properties accordingly.
-			if(camIdx == cams.size()) {
+			// In case of an additional camera being created, add default
+			// properties accordingly.
+			if (camIdx == cams.size()) {
 				cams.add(Camera());
 				cams.last().res = {width, height};
 				camTrans.add(camTrans[0]);
 				camNames.add("Camera");
 			}
-			if (!node.name.empty())
-				camNames.last() = node.name;
+			if (!node.name.empty()) camNames.last() = node.name;
 
 			glm::vec3 pos{0.f, 0.f, 1.f};
 			glm::vec3 center{0.f, 0.f, 0.f};
@@ -454,40 +454,50 @@ void parse_options(App &               app,
 					cfg::assert_token_type(
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cams[camIdx].speed = cfg::parse_float(token.str);
-				}
-				else {
+				} else {
 					cfg::report_error_and_exit(cfg::report_parser_error(
 					    kv.value_parser, "Unknown token"));
 				}
 			}
 			camTrans[camIdx] =
-				glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
+			    glm::inverse(glm::lookAt(pos, center, glm::vec3(0, 1, 0)));
 		} else if (node.type_string == "Object") {
 			objects.add(i);
 		}
 	}
 
-	if (has_scene) {
+	if (!app.scenes.list.empty()) {
 		auto &scene = app.scenes.sub(sceneIdx);
-		
-		for (PointLight light : lights) {
-			add_point_light(app, scene, graph, renderer, light);
+		if (!pointLights.empty()) {
+			for (int i = 0; i < pointLights.size(); ++i) {
+				add_point_light(app,
+				                scene,
+				                graph,
+				                renderer,
+				                pointLights[i],
+				                pointLightNames[i]);
+			}
 		}
-		
-		for (AreaLight areaLight : areaLights) {
-			add_area_light(app, scene, graph, renderer, areaLight);
+		if (!areaLights.empty()) {
+			for (int i = 0; i < areaLights.size(); ++i) {
+				add_area_light(app,
+				               scene,
+				               graph,
+				               renderer,
+				               areaLights[i],
+				               areaLightNames[i]);
+			}
 		}
-		
 		scene.camIdx = app.cameras.size();
-		for(uint32_t i = 0; i < cams.size(); ++i) {
+		for (uint32_t i = 0; i < cams.size(); ++i) {
 			add_camera(app, scene, cams[i], camTrans[i], camNames[i].begin());
 		}
 
 		if (!objects.empty()) {
 			auto &assetNode = graph.getAssetNode(
-				String().format("%s/scene", scene.modulePath.begin()).begin());
+			    String().format("%s/scene", scene.modulePath.begin()).begin());
 			auto &transformationNode = graph.getBufferNode(String().format(
-				"%s/transformations", scene.modulePath.begin()));
+			    "%s/transformations", scene.modulePath.begin()));
 			BufferMapper mapper(transformationNode.buffers[0]);
 			auto *       data = (glm::mat4 *)mapper.data;
 
@@ -514,21 +524,23 @@ void parse_options(App &               app,
 							trans[3][i]     = component;
 						}
 					} else if (kv.key == "scale") {
-				auto token = cfg::parse_next_token(kv.value_parser);
-				cfg::assert_token_type(
-				        kv.value_parser, token, cfg::Token::Type::Number);
+						auto token = cfg::parse_next_token(kv.value_parser);
+						cfg::assert_token_type(
+						    kv.value_parser, token, cfg::Token::Type::Number);
 
 						glm::vec3 scale(cfg::parse_float(token.str));
 						if (cfg::peek_next_token(kv.value_parser).type ==
 						    cfg::Token::Type::Number) {
 							token = cfg::parse_next_token(kv.value_parser);
-							cfg::assert_token_type(
-							    kv.value_parser, token, cfg::Token::Type::Number);
+							cfg::assert_token_type(kv.value_parser,
+							                       token,
+							                       cfg::Token::Type::Number);
 							scale.y = cfg::parse_float(token.str);
 
 							token = cfg::parse_next_token(kv.value_parser);
-							cfg::assert_token_type(
-							    kv.value_parser, token, cfg::Token::Type::Number);
+							cfg::assert_token_type(kv.value_parser,
+							                       token,
+							                       cfg::Token::Type::Number);
 							scale.z = cfg::parse_float(token.str);
 						}
 
@@ -541,11 +553,10 @@ void parse_options(App &               app,
 				scene.transformations[obj.transformationIdx] = trans;
 			}
 		}
-} else {
-	cfg::report_error_and_exit("You need a scene for a Light or a Camera");
+	} else {
+		cfg::report_error_and_exit("You need a scene for a Light or a Camera");
+	}
 }
-}
-
 
 extern "C" {
 

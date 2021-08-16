@@ -45,6 +45,7 @@ void apply_transforms_to_leaves(App &               app,
                                 uint32_t            objIdx,
                                 glm::mat4 *         meshTransformations,
                                 PointLight *        pointLights,
+                                AreaLight *         areaLights,
                                 glm::mat4           trans)
 {
     Scene &scene       = app.scenes.sub(app.active_scene);
@@ -68,6 +69,10 @@ void apply_transforms_to_leaves(App &               app,
 			    glm::vec4 pos = pointLights[object.dataIdx].pos;
 			    pointLights[object.dataIdx].pos =
 			        glm::vec4(trans[3].xyz(), pos.w);
+			    break;
+		    }
+            case SceneObjectType::RECTLIGHT: {
+			    areaLights[object.dataIdx].trans = trans;
 			    break;
 		    }
             case SceneObjectType::CAMERA: {
@@ -94,6 +99,7 @@ void apply_transforms_to_leaves(App &               app,
                                    childIdx,
                                    meshTransformations,
                                    pointLights,
+                                   areaLights,
                                    trans);
     }
     // until here <==

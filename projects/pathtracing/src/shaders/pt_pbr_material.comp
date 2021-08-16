@@ -7,8 +7,10 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/sampling.glsl"
 
-#define PT_COMMON_BINDING_SET 0
-#define COMMON_INPUTS_BINDING_SET 1
+#define COMMON_INPUTS_BINDING_SET 0
+#include "modules/common_inputs.glsl"
+
+#define PT_COMMON_BINDING_SET 1
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 2
@@ -31,6 +33,7 @@ layout (local_size_x = 64) in;
 #define MATERIAL_INPUTS_BINDING_SET 5
 #include "modules/material_inputs.glsl"
 
+#include "modules/materials.glsl"
 
 void main()
 {
