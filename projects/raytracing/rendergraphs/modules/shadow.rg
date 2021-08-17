@@ -24,8 +24,8 @@
 	                    $rays/desc_read_only
 	                    $miss/desc;
 	shaders           = raygen_shader:raygen:main
-	                    miss_shader:miss:main
-	                    anyhit_shader:anyhit:main;
+	                    anyhit_shader:anyhit:main
+	                    miss_shader:miss:main;
 	maxrecursiondepth = 1;
 
 [RenderPass:rp]

@@ -3,9 +3,9 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0, r8_snorm) uniform image2D path_length;
-layout(binding = 1, rgba32f)  uniform image2D throughput;
-layout(binding = 2, rgba32f)  uniform image2D accumulation;
+layout(binding = 0, r8ui)    uniform uimage2D path_length;
+layout(binding = 1, rgba32f) uniform image2D throughput;
+layout(binding = 2, rgba32f) uniform image2D accumulation;
 
 void main()
 {
@@ -15,7 +15,7 @@ void main()
 
 	if (idx > size.x * size.y) return;
 
-	imageStore(path_length, coord, vec4(0));
+	imageStore(path_length, coord, uvec4(0));
 	imageStore(throughput, coord, vec4(1));
 	imageStore(accumulation, coord, vec4(0));
 }
