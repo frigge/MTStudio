@@ -5,15 +5,15 @@
 #include "scene_config_parser.h"
 
 namespace {
-	struct {
-		uint max_length;
-	} settings;
+struct {
+	uint max_length;
+} settings;
 
-    struct PtQueues
-    {
-	    uint32_t primaryIdx   = ~0u;
-	    uint32_t extensionIdx = ~0u;
-    } pt_queues;
+struct PtQueues
+{
+	uint32_t primaryIdx   = ~0u;
+	uint32_t extensionIdx = ~0u;
+} pt_queues;
 }  // namespace
 
 extern "C" {
@@ -61,19 +61,19 @@ void update(App &               app,
 	}
 	ImGui::End();
 
-	{
-		OneShotCommandBuffer cmd{renderer.ctx.dev,
-		                         renderer.ctx.commandPool,
-		                         renderer.ctx.graphicsQueue};
-
-		RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
-		renderer.executeQueue(cmd.cmd, primary);
-
-		RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
-		for (uint i = 0; i < settings.max_length; ++i) {
-			renderer.executeQueue(cmd.cmd, extension);
-		}
-	}
+//	{
+//		OneShotCommandBuffer cmd{renderer.ctx.dev,
+//		                         renderer.ctx.commandPool,
+//		                         renderer.ctx.graphicsQueue};
+//
+//		RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
+//		renderer.executeQueue(cmd.cmd, primary);
+//
+//		RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
+//		for (uint i = 0; i < settings.max_length; ++i) {
+//			renderer.executeQueue(cmd.cmd, extension);
+//		}
+//	}
 	
 }
 }

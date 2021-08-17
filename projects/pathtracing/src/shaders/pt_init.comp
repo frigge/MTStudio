@@ -3,9 +3,9 @@
 
 layout (local_size_x = 64) in;
 
-layout(binding = 0, r16f)    uniform image2D path_length;
-layout(binding = 1, rgba32f) uniform image2D throughput;
-layout(binding = 2, rgba32f) uniform image2D accumulation;
+layout(binding = 0, r8_snorm) uniform image2D path_length;
+layout(binding = 1, rgba32f)  uniform image2D throughput;
+layout(binding = 2, rgba32f)  uniform image2D accumulation;
 
 void main()
 {

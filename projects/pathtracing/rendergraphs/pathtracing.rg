@@ -15,6 +15,7 @@
 	transformations = scene_geometry/transformations;
 
 [Buffer:settings] hostvisible = true;
+[Buffer:lights] hostvisible = true;
 [Buffer:area_lights] hostvisible = true;
 
 [Image:throughput_brdf]
@@ -30,7 +31,7 @@
 	format                       = r32;
 	inherit_swapchain_resolution = true;
 [Image:path_length]
-	format                       = r16;
+	format                       = r8;
 	inherit_swapchain_resolution = true;
 [Image:radiance]
 	format                       = rgba32;
@@ -64,7 +65,7 @@
 	[DescriptorSet:init/desc]
 		storageimages = path_length:compute
 		                throughput_brdf:compute
-		                path_accumulator:compute;
+		                radiance:compute;
 
 [Include:ray_generation] path = modules/compute.rg;
 	shaderpath = shaders/primary_rays.comp.spv;
@@ -81,29 +82,28 @@
 	dependency     = ray_generation/rp;
 	scene_geometry = scene_geometry;
 	accel          = accel;
-	rays           = rays_closesthit/desc_read_only;
-	hits           = hits/desc;
+	rays           = rays_closesthit;
+	hits           = hits;
 
-[Buffer:instancedata]
-	transfer_destination = true;
-
-[AccelerationStructure:accel]
-	asset           = scene_geometry/scene;
-	instancedata    = instancedata;
-	transformations = scene_geometry/transformations;
+[Include:first_anyhit] path = modules/shadow.rg;
+	dependency     = ray_generation/rp;
+	scene_geometry = scene_geometry;
+	accel          = accel;
+	rays           = rays_closesthit;
+	miss           = miss;
 
 [Include:extension] path = modules/pt_extension.rg;
-	radiance       = radiance;
-	rt_rays        = rt_rays;
-	rt_hits        = rt_hits;
-	sd_rays        = sd_rays;
-	sd_hits        = sd_hits;
-	materials      = pbr_materials/materials;
-	pt_common      = pt_common;
-	scene_geometry = scene_geometry;
-	pt_common      = pt_common;
-	accel          = accel;
-	area_lights    = area_lights;
+	radiance        = radiance;
+	rays_closesthit = rays_closesthit;
+	rays_anyhit     = rays_anyhit;
+	hits            = hits;
+	miss            = miss;
+	materials       = pbr_materials/materials;
+	pt_common       = pt_common;
+	scene_geometry  = scene_geometry;
+	accel           = accel;
+	lights          = lights;
+	area_lights     = area_lights;
 
 #[Include:accumulation_tonemapping] path = modules/accumulation_tonemapping.rg;
 #	render_after   = light/rp;
@@ -113,23 +113,27 @@
 #	gbuffer        = hits;
 #	scene_module   = scene_geometry;
 
-[Image:total_accumulator]
+[Image:accumulator]
 	inherit_swapchain_resolution = true;
 	per_swapchain_image          = false;
 	format                       = rgba32;
 	transfer_source              = true;
 
 [Include:accumulation] path = modules/accumulation.rg;
+	dependency = camera_rays/rp
+	             first_anyhit/rp;
+
 	[DescriptorSet:accumulation/compute/desc]
-		ubos          = scene_geometry/common_state:compute;
+		ubos          = scene_geometry/vp:compute
+		                scene_geometry/common_state:compute;
 		storageimages = radiance:compute
-		                total_accumulator:compute;
+		                accumulator:compute;
 
 [Include:tonemapping] path = modules/tonemapping.rg;
 	dependency = accumulation/compute/rp;
 
 	[DescriptorSet:tonemapping/compute/desc]
-		textures = total_accumulator:compute;
+		textures = accumulator:compute;
 		storageimages = imgui/output:compute;
 
 [Include:imgui] path = modules/imgui.rg;

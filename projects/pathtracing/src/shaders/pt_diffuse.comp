@@ -7,10 +7,10 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/sampling.glsl"
 
-#define COMMON_INPUTS_BINDING_SET 1
+#define COMMON_INPUTS_BINDING_SET 0
 #include "modules/common_inputs.glsl"
 
-#define PT_COMMON_BINDING_SET 0
+#define PT_COMMON_BINDING_SET 1
 #include "pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 2
@@ -23,15 +23,12 @@ layout (local_size_x = 64) in;
 #define RAYS_SET_RAY set_ray_closesthit
 #include "modules/rays_rw.glsl"
 
-#define RAYS_BINDING_SET 3
+#define RAYS_BINDING_SET 4
 #define RAYS_ORIGIN_BINDING ray_origin_anyhit
 #define RAYS_DIRECTION_BINDING ray_direction_anyhit
 #define RAYS_GET_RAY get_ray_anyhit
 #define RAYS_SET_RAY set_ray_anyhit
 #include "modules/rays_rw.glsl"
-
-//#define MATERIAL_INPUTS_BINDING_SET 5
-//#include "modules/material_inputs.glsl"
 
 void main()
 {
@@ -55,10 +52,12 @@ void main()
 	float probability_brdf = imageLoad(probability_brdf_image, coord).x;
 	float mis_weight_light = imageLoad(probability_light_image, coord).x;
 
+
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
 	ray_anyhit.dir = cosineHemisphere(/*hitInfo.normal, -ray_closesthit.dir,*/ xi);
 	throughput_brdf *= lambert(-ray_anyhit.dir, hitInfo.normal);
 	probability_brdf = max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
+
 
 	throughput_light *= lambert(-ray_anyhit.dir, hitInfo.normal);
 	// probability_light += max(FLT_EPS, dot(-ray_anyhit.dir, hitInfo.normal)) / PI;

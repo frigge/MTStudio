@@ -21,9 +21,9 @@
 	type              = raytracing;
 	assets            = $scene_geometry/scene;
 	descriptorsets    = desc
-	                    $rays
-	                    $hits
-	                    $scene_module/desc;
+	                    $rays/desc_read_only
+	                    $hits/desc
+	                    $scene_geometry/desc;
 	shaders           = raygen_shader:raygen:main
 	                    closesthit_shader:closesthit:main
 	                    miss_shader:miss:main;
