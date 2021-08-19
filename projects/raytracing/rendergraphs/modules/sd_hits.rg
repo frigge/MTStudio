@@ -3,7 +3,7 @@
 
 [Image:miss]
 	inherit_swapchain_resolution = true;
-	format = r32;
+	format = r8;
 
 [DescriptorSet:desc]
 	storageimages = miss:all;

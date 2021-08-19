@@ -31,7 +31,7 @@
 	format                       = r32;
 	inherit_swapchain_resolution = true;
 [Image:path_length]
-	format                       = r8;
+	format                       = r8u;
 	inherit_swapchain_resolution = true;
 [Image:radiance]
 	format                       = rgba32;
@@ -85,13 +85,6 @@
 	rays           = rays_closesthit;
 	hits           = hits;
 
-[Include:first_anyhit] path = modules/shadow.rg;
-	dependency     = ray_generation/rp;
-	scene_geometry = scene_geometry;
-	accel          = accel;
-	rays           = rays_closesthit;
-	miss           = miss;
-
 [Include:extension] path = modules/pt_extension.rg;
 	radiance        = radiance;
 	rays_closesthit = rays_closesthit;
@@ -120,9 +113,6 @@
 	transfer_source              = true;
 
 [Include:accumulation] path = modules/accumulation.rg;
-	dependency = camera_rays/rp
-	             first_anyhit/rp;
-
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/vp:compute
 		                scene_geometry/common_state:compute;

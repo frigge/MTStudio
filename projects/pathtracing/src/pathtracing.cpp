@@ -61,19 +61,18 @@ void update(App &               app,
 	}
 	ImGui::End();
 
-//	{
-//		OneShotCommandBuffer cmd{renderer.ctx.dev,
-//		                         renderer.ctx.commandPool,
-//		                         renderer.ctx.graphicsQueue};
-//
-//		RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
-//		renderer.executeQueue(cmd.cmd, primary);
-//
-//		RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
-//		for (uint i = 0; i < settings.max_length; ++i) {
-//			renderer.executeQueue(cmd.cmd, extension);
-//		}
-//	}
-	
+	{
+		OneShotCommandBuffer cmd{renderer.ctx.dev,
+		                         renderer.ctx.commandPool,
+		                         renderer.ctx.graphicsQueue};
+
+		RenderQueueElement &primary = graph.queues[pt_queues.primaryIdx];
+		renderer.executeQueue(cmd.cmd, primary);
+
+		RenderQueueElement &extension = graph.queues[pt_queues.extensionIdx];
+		for (uint i = 0; i < settings.max_length; ++i) {
+			renderer.executeQueue(cmd.cmd, extension);
+		}
+	}
 }
 }
