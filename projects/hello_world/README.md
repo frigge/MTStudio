@@ -26,7 +26,7 @@ Once working, you should be presented with animated text that changes color as i
 
 --- 
 
-#File by file
+# File by file
 
 In order to use `mtstudio` properly, you should be able to have an understanding of the intuition behind each of the files in a project.
 
@@ -45,7 +45,7 @@ All variables are defined as key-value pairs that are properties of named Nodes.
 If two entries exist of the same node, the second one may override the second.
 
 ```
-# A node is declared as "[<type>:<name>]" followed by semi-color separated "<key> = <value>" pairs. 
+# A node is declared as "[<type>:<name>]" followed by semicolon-separated "<key> = <value>" pairs. 
 [Cat:tom]
     color = grey;
 # As these Toms are of different types, the nodes can coexist.
