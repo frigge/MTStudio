@@ -149,7 +149,7 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = coord / vec2(size);
 
-	HitInfo  gbuffer = get_hitinfo(coord);
+	HitInfo  gbuffer = get_gbuffer(coord);
 
 	RETVALUE hit = INIT_HITVALUE;
 	bool     is_hit =
@@ -160,6 +160,6 @@ void main()
 	// imageStore(hitPositionTx, coord, vec4(hit.pos, 1));
 	// imageStore(hitNormalTx, coord, vec4(hit.normal, 1));
 	hit.uv = is_hit ? hit.uv : uv;
-	imageStore(hitUvTx, coord, vec4(hit.uv, 0, 1));
+	imageStore(uvImg, coord, vec4(hit.uv, 0, 1));
 #endif
 }

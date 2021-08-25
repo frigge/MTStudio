@@ -5,37 +5,25 @@
 
 layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 
-layout(binding = 1, rgba16f) uniform image2D normal;
-layout(binding = 2, rgba16f) uniform image2D tangent;
-layout(binding = 3, rg16f) uniform image2D uv;
-layout(binding = 4, r32f) uniform image2D depth;
-
+#define RAYS_BINDING_SET 1
 #include "modules/rays_readonly.glsl"
 
-struct HitValue {
-	vec3 normal;
-	vec3 tangent;
-	vec3 bitangent;
-	vec2 uv;
-	float depth;
-};
+#define RT_HITS_BINDING_SET 2
+#include "modules/hits_rw.glsl"
 
-layout(location = 0) rayPayloadNV HitValue hitValue;
+layout(location = 0) rayPayloadNV HitInfo hitInfo;
 
 void main() 
 {
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
 
-	Ray r = get_ray(coord);
+	const Ray r = get_ray(coord);
+	if (r.dir == vec3(0)) return;
 
-	uint  rayFlags = gl_RayFlagsOpaqueNV;
-	uint cullMask = 0xff;
+	const uint rayFlags = gl_RayFlagsOpaqueNV;
+	const uint cullMask = 0xff;
 
-	hitValue = HitValue(vec3(0), vec3(0), vec3(0), vec2(0), FLT_MAX);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
-	imageStore(normal, coord, vec4(hitValue.normal, 1));
-	imageStore(tangent, coord, vec4(hitValue.tangent, 1));
-	imageStore(uv, coord, vec4(hitValue.uv, 0, 1));
-	imageStore(depth, coord, vec4(hitValue.depth));
+	set_hitinfo(coord, hitInfo);
 }

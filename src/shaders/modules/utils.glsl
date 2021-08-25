@@ -6,6 +6,7 @@
 #endif
 
 #define FLT_MAX 1.e10f
+#define FLT_EPS 1.e-10f
 
 struct BBox
 {
@@ -242,7 +243,9 @@ bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
 Ray createCameraRay(vec2 pixelCenter,
                     vec2 res,
                     mat4 mvInverse,
-                    mat4 projInverse)
+                    mat4 projInverse,
+                    float tmin,
+                    float tmax)
 {
 	const vec2 inUV = pixelCenter/res;
 	vec2 d = inUV * 2.0 - 1.0;
@@ -253,8 +256,19 @@ Ray createCameraRay(vec2 pixelCenter,
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
 	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
+	r.tmin = tmin;
+	r.tmax = tmax;
 
 	return r;
+}
+
+Ray createCameraRay(vec2 pixelCenter,
+                    vec2 res,
+                    mat4 mvInverse,
+                    mat4 projInverse)
+{
+	return createCameraRay(
+	    pixelCenter, res, mvInverse, projInverse, 0.01f, FLT_MAX);
 }
 
 float invsqrt2pi = inversesqrt(2.f * PI);

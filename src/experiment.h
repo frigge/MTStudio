@@ -36,7 +36,7 @@ struct MT_DLL_EXPORT Experiment
 	Experiment & operator=(const Experiment &other) = delete;
 	Experiment & operator=(Experiment &&other);
 
-	void     close();
+	void     close(bool destruct = false);
 	void     init(App &               app,
 	              GLFWwindow *        window,
 	              RenderGraph::Graph &graph,

@@ -41,11 +41,18 @@ void draw_object_gui(App &               app,
 			auto &      obj    = scene.objects[objIdx];
 			const char *name   = scene.names[obj.nameIdx].begin();
 
-			PointLight *lights         = nullptr;
+			PointLight *pointLights    = nullptr;
+			AreaLight * areaLights     = nullptr;
 			glm::mat4 * meshTransforms = nullptr;
 			if (graph.bufferNodeMap.contains("lights") &&
 			    !graph.getBufferNode("lights").buffers.empty()) {
-				lights = (PointLight *)graph.getBufferNode("lights")
+				pointLights = (PointLight *)graph.getBufferNode("lights")
+				             .buffers[0]
+				             .map();
+			}
+			if (graph.bufferNodeMap.contains("area_lights") &&
+			    !graph.getBufferNode("area_lights").buffers.empty()) {
+				areaLights = (AreaLight *)graph.getBufferNode("area_lights")
 				             .buffers[0]
 				             .map();
 			}
@@ -82,7 +89,8 @@ void draw_object_gui(App &               app,
 				                           renderer,
 				                           objIdx,
 				                           meshTransforms,
-				                           lights,
+				                           pointLights,
+				                           areaLights,
 				                           glm::mat4(1));
 			}
 
@@ -90,10 +98,17 @@ void draw_object_gui(App &               app,
 			case SceneObjectType::POINTLIGHT: {
 				app.reset |= ImGui::ColorEdit3(
 				    name,
-				    (float *)&lights[obj.dataIdx].color,
+				    (float *)&pointLights[obj.dataIdx].color,
 				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
 				app.reset |= ImGui::DragFloat(
-				    "Angle", &lights[obj.dataIdx].pos.w, .1f, 0.f, 1.f);
+				    "Angle", &pointLights[obj.dataIdx].pos.w, .1f, 0.f, 1.f);
+				break;
+			}
+			case SceneObjectType::RECTLIGHT: {
+				app.reset |= ImGui::ColorEdit3(
+				    name,
+				    (float *)&areaLights[obj.dataIdx].color,
+				    ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
 				break;
 			}
 			case SceneObjectType::CAMERA: {
@@ -115,7 +130,8 @@ void draw_object_gui(App &               app,
 			}
 			default: break;
 			}
-			if (lights) { graph.getBufferNode("lights").buffers[0].unmap(); }
+			if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
+			if (areaLights) { graph.getBufferNode("area_lights").buffers[0].unmap(); }
 			if (meshTransforms) {
 				graph.bufferNodes[transNodeIdx].buffers[0].unmap();
 			}
@@ -274,11 +290,22 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		str.format("%s/transformations", scene.modulePath.begin());
 		glm::mat4 * transformationData = nullptr;
 		PointLight *pointLightData     = nullptr;
+		AreaLight * areaLightData      = nullptr;
 		if (graph.bufferNodeMap.contains(str)) {
 			auto &transNode    = graph.getBufferNode(str.begin());
 			transformationData = (glm::mat4 *)transNode.buffers[0].map();
 		}
-		BufferMapper pointLightMapper(graph.getBufferNode("lights").buffers[0]);
+
+		if (graph.bufferNodeMap.contains("lights") &&
+		    !graph.getBufferNode("lights").buffers.empty()) {
+			pointLightData =
+			    (PointLight *)graph.getBufferNode("lights").buffers[0].map();
+		}
+		if (graph.bufferNodeMap.contains("area_lights") &&
+		    !graph.getBufferNode("area_lights").buffers.empty()) {
+			areaLightData =
+			    (AreaLight *)graph.getBufferNode("area_lights").buffers[0].map();
+		}
 
 		for (uint32_t item : popup_selection) {
 			set_parent(app, item, app.commonGPUState.current_selection);
@@ -287,7 +314,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			                           renderer,
 			                           app.commonGPUState.current_selection,
 			                           transformationData,
-			                           (PointLight *)pointLightMapper.data,
+									   pointLightData,
+									   areaLightData,
 			                           glm::mat4(1));
 		}
 		popup_selection.clear();
@@ -295,7 +323,12 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			auto &transNode = graph.getBufferNode(str.begin());
 			transNode.buffers[0].unmap();
 		}
-	}
+
+		if (pointLightData)
+			graph.getBufferNode("lights").buffers[0].unmap();
+		if (areaLightData)
+			graph.getBufferNode("area_lights").buffers[0].unmap();
+	 }
 
 	static String filter;
 	ImGui::InputText("Filter", filter.begin(), filter.capacity());

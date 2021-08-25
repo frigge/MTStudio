@@ -76,8 +76,6 @@ void main()
 	diffuse_env = lookup_envmap(reflect(world_eye, world_normal), 1.f);
 #endif
 
-
-	// vec3 shading = env;
 	vec3 shading = vec3(0);
 	for (int i = 0; i < commonState.numLights; ++i) {
 		float      is_visible  = 1.f;
@@ -118,8 +116,6 @@ void main()
 
 #ifdef SKY
 #ifdef PBR
-	// specular_env = vec3(0);
-	// diffuse_env = vec3(0);
 	vec3 dielectric_fres    = fresnel(normal, -eye, vec3(mat.specular));
 	vec3 dielectric_shading =
 	    (1.f - dielectric_fres) * mat.albedo.rgb * diffuse_env +
@@ -131,12 +127,6 @@ void main()
 	shading += diffuse_env * mat.albedo.rgb;
 #endif
 #endif
-	// shading = max(vec3(0.0f), shading - vec3(0.004f));
-	// shading = (shading * (6.2f * shading + vec3(0.5f))) /
-	//         (shading * (6.2f * shading + vec3(1.7f)) + vec3(0.06f));
 	shading = 1.f - exp(-shading);
-
 	outcolor = vec4(pow(shading, vec3(1.f / 2.2f)), 1);
-	// outcolor = vec4(env, 1);
-	// outcolor = vec4((invView * vec4(normal, 0)).xyz, 1);
 }

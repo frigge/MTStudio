@@ -224,6 +224,27 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, int i)
 				            pipe.begin(),
 				            vk::to_string(usage.neededLayout).c_str());
 			}
+
+			for (int i = 0; i < graph.descriptorSetNodes.size(); ++i) {
+				const auto &descNode = graph.descriptorSetNodes[i];
+				if (descNode.descriptors.size() == 1 &&
+				    descNode.descriptors[0].type ==
+				        vk::DescriptorType::eCombinedImageSampler &&
+				    descNode.imageViewMeta[0].imageIdx == imgNodeIdx) {
+					uint32_t width  = imageNode.width;
+					uint32_t height = imageNode.height;
+					if (width > 256 || height > 256) {
+						if (width > height) {
+							height = height * (256.f / width);
+							width = 256;
+						} else {
+							width = width * (256.f / height);
+							height = 256;
+						}
+					}
+					ImGui::Image((ImTextureID)intptr_t(i), ImVec2(width, height));
+				}
+			}
 			break;
 		}
 		case NodeType::DescriptorSet: {
@@ -776,6 +797,7 @@ bool begin_node_graph(GraphView &graphView)
 			                  graph_to_screen_coords(end, graphView.view),
 			                  link.color.col_int,
 			                  2.f);
+			link.color.col_int = ~0u;
 		}
 
 		return true;

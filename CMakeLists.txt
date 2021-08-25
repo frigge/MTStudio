@@ -105,11 +105,6 @@ set(shader_src
 
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
   ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
-
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rahit
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rchit
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/simple_raytracer.rmiss
   )
 
 set(imgui_files

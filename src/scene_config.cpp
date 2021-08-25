@@ -101,7 +101,7 @@ void add_object(Scene &         scene,
 	}
 
 	String final_name = name;
-	for (uint32_t i = 0; scene.objectMap.contains(final_name); ++i) {
+	for (uint32_t i = 1; scene.objectMap.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}
 
@@ -121,34 +121,61 @@ void add_point_light(App &               app,
                      Scene &             scene,
                      RenderGraph::Graph &graph,
                      Renderer &          renderer,
-                     PointLight          light)
+                     PointLight          light,
+                     const String &      name)
 {
-	glm::mat4 trans{1};
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.bufferNodes[graph.bufferNodeMap["lights"]];
 		if (!lightBufferNode.buffers.empty()) {
-			BufferMapper mapper(
-			                    lightBufferNode.buffers[0]);
+			BufferMapper mapper(lightBufferNode.buffers[0]);
 			PointLight * data = (PointLight *)mapper.data;
-			trans             = glm::translate(glm::mat4(1), light.pos.xyz());
 			data[app.commonGPUState.numLights] = light;
 
 			add_object(scene,
-			           "Light",
+			           name == "" ? "PointLight" : name,
 			           SceneObjectType::POINTLIGHT,
 			           app.commonGPUState.numLights,
-			           trans);
+			           glm::translate(glm::mat4(1), light.pos.xyz()));
 			++app.commonGPUState.numLights;
 		}
 	}
 }
 
-void add_camera(App &app, Scene &scene, Camera cam, glm::mat4 model, const char* name)
+void add_area_light(App &               app,
+                    Scene &             scene,
+                    RenderGraph::Graph &graph,
+                    Renderer &          renderer,
+                    AreaLight           light,
+                    const String &      name)
+{
+	if (graph.bufferNodeMap.contains("area_lights")) {
+		auto &lightBufferNode = graph.bufferNodes[graph.bufferNodeMap["area_lights"]];
+		if (!lightBufferNode.buffers.empty()) {
+			BufferMapper mapper(lightBufferNode.buffers[0]);
+			AreaLight * data = (AreaLight *)mapper.data;
+			data[app.commonGPUState.numAreaLights] = light;
+
+			add_object(scene,
+			           name == "" ? "AreaLight" : name,
+			           SceneObjectType::RECTLIGHT,
+			           app.commonGPUState.numAreaLights,
+			           light.trans);
+
+			++app.commonGPUState.numAreaLights;
+		}
+	}
+}
+
+void add_camera(
+    App &app, Scene &scene, Camera cam, glm::mat4 model, const String &name)
 {
 	cam.objIdx = scene.objects.size();
 
-	add_object(
-	    scene, name, SceneObjectType::CAMERA, app.cameras.size(), model);
+	add_object(scene,
+	           name == "" ? "Camera" : name,
+	           SceneObjectType::CAMERA,
+	           app.cameras.size(),
+	           model);
 	app.cameras.add(cam);
 }
 

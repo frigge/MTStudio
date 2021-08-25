@@ -9,29 +9,12 @@
 	index_buffer = zone_indices;
 	attributes   = zone_positions;
 
-[Buffer:parameters]
-	hostvisible         = true;
-	per_swapchain_image = true;
-
 [Buffer:zone_plates] hostvisible = true;
 
 [DescriptorSet:zone_desc]
-	ubos           = parameters:allgraphics;
+	ubos           = lut_parameters:allgraphics;
 	storagebuffers = zone_plates:allgraphics;
-
-[Image:lookup_table]
-	size = 1024 1024;
-	format = rg32;
-
-[Include:lookup_table] path = modules/compute.rg;
-	shaderpath = shaders/fresnel_zone_plates.comp.spv;
-
-	[RenderPass:lookup_table/rp]
-		size = 1024 1024;
-
-	[DescriptorSet:lookup_table/desc]
-		ubos          = parameters:compute;
-		storageimages = lookup_table:compute;
+	textures       = lookup_table:fragment;
 
 [Shader:zone_pos_vert]
 	path = shaders/zone_pos.vert.spv;
@@ -40,11 +23,12 @@
 	path = shaders/zone_pattern.frag.spv;
 
 [Pipeline:zones]
-	type           = graphics;
-	assets         = zones;
-	descriptorsets = zone_desc;
-	shaders        = zone_pos_vert:vertex:main
-	                 zone_pattern_frag:fragment:main;
+	type                = graphics;
+	assets              = zones;
+	color_blend_factors = one one;
+	descriptorsets      = zone_desc;
+	shaders             = zone_pos_vert:vertex:main
+	                      zone_pattern_frag:fragment:main;
 
 [Image:wavefront]
 	size   = 1024 1024;
@@ -54,11 +38,11 @@
 	textures = wavefront:allgraphics;
 
 [RenderPass:forward]
-	dependencies = 
-	pipelines  = zones;
-	clearcolor = 0 0 0 0;
-	outputs    = wavefront;
-	size       = 1024 1024;
+	# dependencies = lookup_table/rp;
+	pipelines    = zones;
+	clearcolor   = 0 0 0 0;
+	outputs      = wavefront;
+	size         = 1024 1024;
 
 [Include:fresnel_zone_plates] path = modules/compute.rg;
 	shaderpath = shaders/fresnel_zone_plates.comp.spv;
@@ -67,7 +51,7 @@
 		size = 1024 1024;
 
 	[DescriptorSet:fresnel_zone_plates/desc]
-		ubos          = parameters:compute;
+		ubos          = lut_parameters:compute;
 		storageimages = imgui/output:compute;
 
 ######## Imgui output

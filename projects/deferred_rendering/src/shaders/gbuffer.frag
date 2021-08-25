@@ -15,7 +15,6 @@ layout (location = 4) flat in int inDrawID;
 
 #define FRAGMENT
 #include "modules/random.glsl"
-
 #include "modules/common_inputs.glsl"
 
 #define MATERIAL_INPUTS_BINDING_SET 1

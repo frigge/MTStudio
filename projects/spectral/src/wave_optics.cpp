@@ -36,7 +36,6 @@ struct alignas(16) Aperture
 struct Settings
 {
 	SpectralSettings gpu;
-	Aperture         gpu_aperture_settings;
 	bool             symmetric_aperture{true};
 } settings;
 }
@@ -150,7 +149,7 @@ void update(App &               app,
 	auto &settingsNode =
 	    graph.getBufferNode("spectral_settings/waveoptic_settings");
 	if (!settingsNode.buffers.empty()) {
-		BufferMapper mapper(settingsNode.buffers[idx]);
+		BufferMapper mapper(settingsNode.buffers[0]);
 		std::memcpy(mapper.data, &settings, sizeof(settings.gpu));
 	}
 }

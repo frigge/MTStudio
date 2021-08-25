@@ -1,6 +1,11 @@
 [Project]
-	modules     = fresnel_zones mesh_fresnel_zones shader_watcher viewport_picker pipelines;
-	rendergraph = rendergraphs/mesh_fresnel_zone_test.rg;
+	modules     = fresnel_zones
+	              mesh_fresnel_zones
+				  shader_watcher
+				  viewport_picker
+				  pipelines;
+	rendergraph = rendergraphs/lookup_table.rg
+	              rendergraphs/mesh_fresnel_zone_test.rg;
 
 [Camera:cam]
 	size = 1024 1024;

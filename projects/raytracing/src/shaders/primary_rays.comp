@@ -10,23 +10,20 @@ layout (binding = 0) uniform UniformBufferObject {
 	mat4 proj;
 } vp;
 
-layout (binding = 1, rgba32f) uniform image2D ray_origins;
-layout (binding = 2, rgba32f) uniform image2D ray_directions;
+#define RAYS_BINDING_SET 1
+#include "modules/rays_rw.glsl"
 
 void main()
 {
-	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(ray_origins).xy;
-	vec2 coord = vec2(int(idx % size.x), int(idx / size.x));
-
+	const uint idx = gl_GlobalInvocationID.x;
+	const ivec2 size = imageSize(rays_origin).xy;
+	const ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	if (idx > size.x * size.y) return;
 
 	const vec2 pixelCenter = coord + vec2(0.5);
-	mat4 mvInverse = inverse(vp.view);
-	mat4 projInverse = inverse(vp.proj);
-	Ray r = createCameraRay(
-	    pixelCenter, size, mvInverse, projInverse);
+	const mat4 mvInverse = inverse(vp.view);
+	const mat4 projInverse = inverse(vp.proj);
+	Ray r = createCameraRay(pixelCenter, size, mvInverse, projInverse, 0.001, FLT_MAX);
 
-	imageStore(ray_origins, ivec2(coord), vec4(r.o, 1));
-	imageStore(ray_directions, ivec2(coord), vec4(r.dir, 1));
+	set_ray(coord, r);
 }

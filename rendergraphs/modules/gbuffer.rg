@@ -16,6 +16,6 @@
 	cleardepth = 1;
 	outputs    = $hits/position
 	             $hits/normal
-				 $hits/tangent
-				 $hits/uv
-				 $hits/objectidx;
+	             $hits/tangent
+	             $hits/uv
+	             $hits/objectidx;

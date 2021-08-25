@@ -6,11 +6,12 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 
 #define GBUFFER_CUSTOM_NAMES
+#define GBUFFFER_BINDING_SET 2
 #include "modules/gbuffer.glsl"
 
-GBUFFER_POSITION_BINDING(2) hitPositionTx;
-GBUFFER_NORMAL_BINDING(2)   hitNormalTx;
-GBUFFER_UV_BINDING(2)       hitUvTx;
+GBUFFER_POSITION_BINDING hitPositionTx;
+GBUFFER_NORMAL_BINDING   hitNormalTx;
+GBUFFER_UV_BINDING       hitUvTx;
 
 layout(set = 1, binding = 0)          uniform sampler2D input_reflection;
 layout(set = 1, binding = 1, rgba32f) uniform image2D   output_reflection;

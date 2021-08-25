@@ -23,7 +23,7 @@ void main()
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 	vec2 uv = coord / vec2(size);
 
-	HitInfo gbuffer = get_hitinfo(coord);
+	HitInfo gbuffer = get_gbuffer(coord);
 	vec3 eye  = normalize(gbuffer.pos - inverse(vp.view)[3].xyz);
 	vec3 reflection = normalize(reflect(eye, gbuffer.normal));
 

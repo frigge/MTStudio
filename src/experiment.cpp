@@ -32,7 +32,7 @@ Experiment::Experiment(const String &name_, const String &filename_) :
 	}
 }
 
-Experiment::~Experiment() { close(); }
+Experiment::~Experiment() { close(true); }
 
 Experiment::Experiment(Experiment &&other) :
     filename(std::move(other.filename)),
@@ -61,12 +61,12 @@ Experiment & Experiment::operator=(Experiment &&other)
 	return *this;
 }
 
-void Experiment::close()
+void Experiment::close(bool destruct)
 {
 	if (!handle) return;
 	printf("closing module handle %s\n", filename.begin());
 
-	if (destruct_fn) destruct_fn();
+	if (destruct && destruct_fn) destruct_fn();
 
 #if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
@@ -187,7 +187,7 @@ bool Experiment::checkAndReload()
 	if (!handle || load_time != last_written()) {
 		printf("handle changed, need to reload\n");
 		void *old_handle = handle;
-		close();
+		close(false);
 		try_load();
 		if (handle) {
 			if (old_handle) {

@@ -78,6 +78,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	glm::ivec2 size;
 	uint32_t   s{0};
 	uint32_t   numLights{0};
+	uint32_t   numAreaLights{0};
 	uint32_t   current_selection{~0u};
 	uint32_t   object_under_mouse{~0u};
 };
@@ -89,6 +90,7 @@ enum class SceneObjectType : uint8_t
 	OBJECT,
 	MESH,
 	POINTLIGHT,
+	RECTLIGHT,
 	CAMERA
 };
 
@@ -106,6 +108,12 @@ struct MT_DLL_EXPORT Camera
 struct MT_DLL_EXPORT PointLight
 {
 	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
+};
+
+struct MT_DLL_EXPORT AreaLight
+{
+	glm::mat4 trans;
 	glm::vec4 color{1};
 };
 
@@ -182,13 +190,21 @@ MT_DLL_EXPORT void add_point_light(App &               app,
                                    Scene &             scene,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
-                                   PointLight          light);
+                                   PointLight          light,
+                                   const String &      name = "PointLight");
 
-MT_DLL_EXPORT void add_camera(App &     app,
-                             Scene &   scene,
-                             Camera    cam,
-                             glm::mat4 model,
-                             const char* name = "Camera");
+MT_DLL_EXPORT void add_area_light(App &               app,
+                                  Scene &             scene,
+                                  RenderGraph::Graph &graph,
+                                  Renderer &          renderer,
+                                  AreaLight           light,
+                                  const String &      name = "AreaLight");
+
+MT_DLL_EXPORT void add_camera(App &         app,
+                              Scene &       scene,
+                              Camera        cam,
+                              glm::mat4     model,
+                              const String &name = "Camera");
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
 MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);

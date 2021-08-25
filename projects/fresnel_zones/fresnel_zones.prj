@@ -1,3 +1,14 @@
+[Project] modules = shader_watcher viewport_picker;
+
+[Include] path = fresnel_zones.prjinc;
+
 [Project]
-	modules     = fresnel_zones shader_watcher viewport_picker pipelines;
+	modules = gui pipelines;
 	rendergraph = rendergraphs/fresnel_zones_test.rg;
+
+[Scene]
+
+[Camera]
+
+[PointLight]
+	color = 1 1 1;

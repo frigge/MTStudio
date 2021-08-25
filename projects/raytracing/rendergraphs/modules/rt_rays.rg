@@ -1,4 +1,3 @@
-
 [Image:origin]
 	format = rgba32;
 	inherit_swapchain_resolution = true;
