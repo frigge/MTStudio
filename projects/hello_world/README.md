@@ -4,12 +4,12 @@ This project is designed as a very quick and simple test that environment is con
 ```
 projects/
 `-- hello_world/
-   |-- rendergraphs
-   |   `-- hello_world.rg
-   |-- src
-   |   `-- hello_world.cp
-   |-- CMakeLists.txt
-   `-- hello_world.prj
+    |-- rendergraphs
+    |   `-- hello_world.rg
+    |-- src
+    |   `-- hello_world.cpp
+    |-- CMakeLists.txt
+    `-- hello_world.prj
 ```
 ---
 ## Launching hello_world in mtstudio
@@ -30,7 +30,7 @@ Once working, you should be presented with animated text that changes color as i
 
 In order to use `mtstudio` properly, you should be able to have an understanding of the intuition behind each of the files in a project.
 
-## CMakelists.txt
+## CMakeLists.txt
 Modules are registered as CMake targets via the `add_module` command:
 ```
 add_module(<project name> <source files ...>)
