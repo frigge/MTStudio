@@ -1,3 +1,16 @@
+# This is a project file, which essentially contains the parameters
+# with which mtstudio should be launched.
+
+# The rendergraph (.rg) and project (.prj) files share a common syntax
+# which defines a set of optionally named Nodes with optional parameters
+# in the following way:
+# [<node type>:<node name>]
+#   <param 01> = <value 01>;
+#   <param 02> = <value 02>;
+
 [Project]
+    # The projects rendergraph file defines the structures used for rendering.
 	rendergraph = rendergraphs/hello_world.rg;
+	# In addition, C++ modules can be loaded to perform operations at runtime.
+	# For this example we're just using one module, the "hello_world" one.
 	modules     = hello_world;
