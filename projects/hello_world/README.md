@@ -1,4 +1,4 @@
-# "hello_world"
+# I. "hello_world"
 
 This project is designed as a very quick and simple test that environment is configured correctly. It consists of the following files:
 ```
@@ -18,7 +18,7 @@ projects/
 To launch the project, simply run your `mtstudio` executable from within your build folder and pass the relative path to `hello_world.prj` along as the first and only parameter.
 Note that depending on your operating system, IDE, or other configuration choices, your build folder may have different names or locations.
 
-```
+```shell
 Peter@Tommy ~/mtstudio/cmake-build-debug (master)
 $ ./mtstudio ../projects/hello_world/hello_world.prj
 ```
@@ -32,7 +32,7 @@ In order to use `mtstudio` properly, you should be able to have an understanding
 
 ## CMakeLists.txt
 Modules are registered as CMake targets via the `add_module` command:
-```
+```cmake
 add_module(<project name> <source files ...>)
 ```
 If shaders exist for a given module, they also have to be registered as source files.
@@ -44,7 +44,7 @@ The project files (here: `hello_world.prj`) and rendergraph files (here: `render
 All variables are defined as key-value pairs that are properties of named Nodes.
 If two entries exist of the same node, the second one may override the second.
 
-```
+```ini
 # A node is declared as "[<type>:<name>]" followed by semicolon-separated "<key> = <value>" pairs. 
 [Cat:tom]
     color = grey;
@@ -59,7 +59,7 @@ If two entries exist of the same node, the second one may override the second.
 
 In addition to explicitly defining Nodes, it is possible to include other Node-syntax files by using `Include` directives:
 
-```
+```ini
 # Say we have a file called "cats.rg" that contains relevant cats, we can include it like this:
 [Include:cats] path = cats.rg;
 
@@ -71,7 +71,7 @@ In addition to explicitly defining Nodes, it is possible to include other Node-s
 ## hello_world.prj
 The project file is essentially the entry point to the runtime configuration.
 The most important component here is the `[Project]` Node, which does not require a name and determines the rendergraph structure (we'll get to this in later exercises) and the C++ code that should be loaded:
-```
+```ini
 [Project]
     rendergraph = <relative path to .rg file>;
     modules     = <first project to be loaded> <second project to be loaded ...>;
@@ -91,15 +91,15 @@ On the C++ side of each module, there are two basic functions in which special b
 I recommend looking at the C++ file itself to see the inner workings...
 
 The first one is the `init`-function. It is called _once per module_, _after_ .prj and .rg files have been parsed and the Vulkan Renderer, GLFW context, etc. have been created, but _before_ any Textures, Buffers, etc. have been allocated.
-```
-init(App &, RenderGraph::Graph &, Renderer &, const SceneConfig &)
+```c
+void init(App &, RenderGraph::Graph &, Renderer &, const SceneConfig &);
 ```
 During its execution, it is possible to access each node's parsed properties via the `RenderGraph::Graph` object - properties may be modified, added, etc.
 
 
 The other function, `update`, is called _once per frame_, _before_ said frame is rendered.
-```
-update(App &, RenderGraph::Graph &, Renderer &, uint32_t idx, float delta)
+```c
+void update(App &, RenderGraph::Graph &, Renderer &, uint32_t idx, float delta);
 ```
 This function can be used e.g. to upload data to the GPU for the upcoming frame or provide a user interface to control properties introduced by the module.
 
