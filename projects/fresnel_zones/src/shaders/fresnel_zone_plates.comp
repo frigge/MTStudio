@@ -6,7 +6,6 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform Settings {
 	float min_depth;
 	float max_depth;
-	float plate_size;
 } settings;
 
 layout (binding = 1, rgba32f) uniform image2D img;
@@ -23,8 +22,8 @@ layout (set = 1, binding = 1) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (set = 1, binding = 2) buffer Apertures {
-	Aperture hologram_settings;
+layout (set = 2, binding = 0) buffer Apertures {
+	Aperture aperture;
 };
 
 void main()
@@ -35,12 +34,11 @@ void main()
 	vec2 uv = vec2(coord) / vec2(size);
 
 	float depth_range = settings.max_depth - settings.min_depth;
-	// vec3   destination = vec3(((uv * 2.f) - vec2(1)) * settings.plate_size, settings.depth) * 1e-6;
-	vec3 destination = vec3(uv.x * settings.plate_size,
-	                        0,
-	                        settings.min_depth + uv.y * depth_range) *
-	                   1e-6;
-	double lambda = spectral_lights[0].wavelength_mean * 1e-6;
+	vec3   destination = vec3(uv.x * sqrt(aperture.width * aperture.width +
+                                        aperture.height * aperture.height),
+                            0,
+                            settings.min_depth + uv.y * depth_range);
+	double lambda      = spectral_lights[0].wavelength_mean * 1e-6;
 
 	dvec2 cx =
 	    d_compute_complex_intensity(lambda, 0, vec3(0, 0, 1), destination);

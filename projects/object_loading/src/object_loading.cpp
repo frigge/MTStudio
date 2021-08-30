@@ -455,8 +455,10 @@ void parse_options(App &               app,
 					    kv.value_parser, token, cfg::Token::Type::Number);
 					cams[camIdx].speed = cfg::parse_float(token.str);
 				} else {
-					cfg::report_error_and_exit(cfg::report_parser_error(
-					    kv.value_parser, "Unknown token"));
+					auto msg =
+					    String().format("Unknown token \"%s\"", kv.key.begin());
+					cfg::report_error_and_exit(
+					    cfg::report_parser_error(kv.value_parser, msg));
 				}
 			}
 			camTrans[camIdx] =

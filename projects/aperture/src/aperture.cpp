@@ -8,7 +8,8 @@
 
 namespace
 {
-	ApertureSettings settings;
+ApertureSettings   settings;
+ApertureInterface *interface_{nullptr};
 }  // namespace
 
 extern "C" {
@@ -31,6 +32,13 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &exp  = app.experiments.get("aperture");
+	exp.settings.add(ApertureInterface{});
+
+	auto &apertureSettingsNode =
+	    graph.getBufferNode("aperture_settings");
+	apertureSettingsNode.size += sizeof(Aperture);
+
 	settings.gpu_aperture_settings.trans[3] = glm::vec4(0, 0, 0.4, 1);
 	if (app.scenes.list.size() > app.active_scene) {
 		add_object(app.scenes.sub(app.active_scene),
@@ -78,18 +86,24 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	if (!interface_) {
+		interface_ = &cast<ApertureInterface>(
+		    app.experiments.get("aperture").settings[0]);
+	}
+
+	interface_->dirty = false;
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Aperture")) {
-		app.reset |=
+		interface_->dirty |=
 		    ImGui::Checkbox("symmetric_aperture", &settings.symmetric_aperture);
-		app.reset |= ImGui::DragFloat(
+		interface_->dirty |= ImGui::DragFloat(
 		    settings.symmetric_aperture ? "aperture_size" : "aperture_width",
 		    &settings.gpu_aperture_settings.width,
 		    0.01f,
 		    0.0f,
 		    100.f);
 		if (!settings.symmetric_aperture) {
-			app.reset |=
+			interface_->dirty |=
 			    ImGui::DragFloat("aperture_height",
 			                     &settings.gpu_aperture_settings.height,
 			                     0.01f,
@@ -105,11 +119,12 @@ void update(App &               app,
 		    ImGui::Checkbox("Importance Sampling", &importance_sampling);
 		settings.gpu_aperture_settings.importance_sampling =
 		    importance_sampling;
+		app.reset |= interface_->dirty;
 	}
 	ImGui::End();
 
 	auto &apertureSettingsNode =
-	    graph.getBufferNode("spectral_settings/aperture_settings");
+	    graph.getBufferNode("aperture_settings");
 
 	if (app.scenes.list.size() > app.active_scene) {
 		auto &scene = app.scenes.sub(app.active_scene);

@@ -4,6 +4,7 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#include "../../aperture/src/aperture.h"
 #include "fresnel_zones.h"
 
 namespace
@@ -53,21 +54,24 @@ void update(App &               app,
 		    app.experiments.get("fresnel_zones").settings[0]);
 	}
 
+	interface_->dirty |=
+	    cast<ApertureInterface>(app.experiments.get("aperture").settings[0])
+	        .dirty;
+
 	if (ImGui::Begin("Properties")) {
 		if (ImGui::CollapsingHeader("Fresnel Zones")) {
-			interface_->lut_dirty |= ImGui::DragFloat("Min Depth",
+			interface_->dirty |= ImGui::DragFloat("Min Depth",
 			                                          &settings.min_depth,
 			                                          .01f,
 			                                          .0f,
 			                                          settings.max_depth);
-			interface_->lut_dirty |= ImGui::DragFloat("Max Depth",
+			interface_->dirty |= ImGui::DragFloat("Max Depth",
 			                                          &settings.max_depth,
 			                                          .01f,
 			                                          settings.min_depth,
 			                                          100.f);
-			interface_->lut_dirty |= ImGui::DragFloat(
-			    "plate_size", &settings.plate_size, 0.01f, 0, 100.f);
-			app.reset = interface_->lut_dirty;
+
+			app.reset = interface_->dirty;
 		}
 	}
 	ImGui::End();
@@ -78,8 +82,8 @@ void update(App &               app,
 		std::memcpy(mapper.data, &settings, sizeof(settings));
 	}
 	
-	if (interface_->lut_dirty) {
-		interface_->lut_dirty = false || app.commonGPUState.s < 2;
+	if (interface_->dirty) {
+		interface_->dirty = false || app.commonGPUState.s < 2;
 		OneShotCommandBuffer cmd(renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue);

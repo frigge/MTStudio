@@ -2,6 +2,7 @@
 #include "rendergraph.h"
 
 #include "../../spectral/src/wave_optics.h"
+#include "../../aperture/src/aperture.h"
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
@@ -63,6 +64,27 @@ void update(App &               app,
 		                            1,
 		                            0,
 		                            MAX_HOLOGRAM_POINTS);
+
+		float min_depth = 0.f;
+		float max_depth = 2.f;
+
+		float w, h;
+		{
+			auto &       apertureBufferNode = graph.getBufferNode("aperture_settings");
+			BufferMapper mapper(apertureBufferNode.buffers[0]);
+			auto *apertureData = (Aperture*)mapper.data;
+			float w   = apertureData->width * 1e-6;
+			float h   = apertureData->height * 1e-6;
+		}
+
+		auto &scene     = app.scenes.sub(app.active_scene);
+		auto  circleObj = scene.objects[scene.objectMap["Circle"]];
+		min_depth = scene.transformations[circleObj.transformationIdx][3].z;
+
+		glm::vec4 pmin = glm::vec4(-w / 2.f, -h / 2.f, 0.f, 1.f);
+		// max_depth = glm::distance(pmin.xyz(), pmax.xyz());
+
+		ImGui::Text("Depth Range: %f .. %f", min_depth, max_depth);
 	}
 	ImGui::End();
 

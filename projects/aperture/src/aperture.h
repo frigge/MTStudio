@@ -8,6 +8,11 @@ struct alignas(16) Aperture
 	float     importance_sampling{1.f};
 };
 
+struct ApertureInterface
+{
+	bool dirty{false};
+};
+
 struct ApertureSettings
 {
 	Aperture gpu_aperture_settings;

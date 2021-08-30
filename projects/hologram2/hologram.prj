@@ -1,3 +1,5 @@
+[Include] path = ../projects/fresnel_zones/fresnel_zones.prjinc;
+
 [Project:hologram]
 	modules     = object_loading
 	              gui
@@ -7,14 +9,10 @@
 				  raytracing
 	              materials
 	              hologram2
-	              spectral
-	              aperture
-				  fresnel_zones
 				  multi_viewport
 				  pipelines;
 
-	rendergraph = rendergraphs/lookup_table.rg
-	              rendergraphs/hologram_test.rg;
+	rendergraph = rendergraphs/hologram_test.rg;
 
 #object loading
 [Camera]

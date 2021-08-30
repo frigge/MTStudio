@@ -5,11 +5,12 @@
 
 struct SceneConfig
 {
-	String           name;
+	Array<cfg::Node> nodes;
 	Array<String>    rendergraph_files;
 	Array<String>    experiment_files;
 	Array<String>    modules;
-	Array<cfg::Node> nodes;
+	String           name;
+	String           default_output;
 };
 
 MT_DLL_EXPORT SceneConfig load_scene_config(String filename);

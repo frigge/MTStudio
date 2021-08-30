@@ -38,6 +38,7 @@
 		descriptorsets = $scene_geometry/common_state
 		                 speckle/desc
 						 spectral_settings/spectral_settings
+						 aperture
 		                 $hits/desc_read_only
 						 cdf_images/cdf_images;
 

@@ -114,9 +114,6 @@ void init(App &               app,
 	auto &settingsNode = graph.getBufferNode("spectral_settings/waveoptic_settings");
 	settingsNode.size += sizeof(settings.gpu);
 
-	auto &apertureSettingsNode = graph.getBufferNode("spectral_settings/aperture_settings");
-	apertureSettingsNode.size += sizeof(Aperture);
-
 	if (graph.bufferNodeMap.contains("spectral_settings/spectral_lights")) {
 		auto &lightBufferNode =
 		    graph.getBufferNode("spectral_settings/spectral_lights");

@@ -22,11 +22,16 @@
 [Shader:zone_pattern_frag]
 	path = shaders/zone_pattern.frag.spv;
 
+#hack because we need the lights buffer ...
+[DescriptorSet:bla]
+	storagebuffers = lights:all;
+
 [Pipeline:zones]
 	type                = graphics;
 	assets              = zones;
 	color_blend_factors = one one;
-	descriptorsets      = zone_desc;
+	descriptorsets      = zone_desc
+	                      aperture;
 	shaders             = zone_pos_vert:vertex:main
 	                      zone_pattern_frag:fragment:main;
 
@@ -43,16 +48,6 @@
 	clearcolor   = 0 0 0 0;
 	outputs      = wavefront;
 	size         = 1024 1024;
-
-[Include:fresnel_zone_plates] path = modules/compute.rg;
-	shaderpath = shaders/fresnel_zone_plates.comp.spv;
-
-	[RenderPass:fresnel_zone_plates/rp]
-		size = 1024 1024;
-
-	[DescriptorSet:fresnel_zone_plates/desc]
-		ubos          = lut_parameters:compute;
-		storageimages = imgui/output:compute;
 
 ######## Imgui output
 ## Buffers for the GUI itself

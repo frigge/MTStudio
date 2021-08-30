@@ -182,6 +182,7 @@ vec2 cx_texture(sampler2D img, vec2 uv, int mipmap_level)
 	return cx_interpolate(a, b, alpha.y);
 }
 
+#ifndef FRAGMENT
 void init_spectral_settings(uint             px_seed,
                             ivec2            coord,
                             ivec2            size,
@@ -210,6 +211,7 @@ void init_spectral_settings(uint             px_seed,
 	light.color = vec4(
 	    wavelength_to_rgb_old(wavelength * 1000.f, length(light.color)), 1);
 }
+#endif
 
 float apply_complex_sample(vec2 newValue, inout vec4 cx)
 {
