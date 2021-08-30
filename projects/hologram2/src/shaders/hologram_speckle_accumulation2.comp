@@ -128,11 +128,11 @@ void main()
 
 	// if (p.a > 0)
 	{
-		float min_depth = zones.min_depth * 1e-6;
-		float max_depth = zones.max_depth * 1e-6;
-		vec2  d         = uv * 2.f - 1.f - sample_pos;
-		vec2  lut_uv    = vec2(length(d) * 0.707106,
-                           (depth - min_depth) / (max_depth - min_depth));
+		float min_depth = zones.min_depth;
+		float max_depth = zones.max_depth;
+		vec2  d         = (uv + sample_pos) * 2.f - 1.f;
+		vec2  lut_uv =
+		    vec2(length(d), (depth - min_depth) / (max_depth - min_depth));
 
 		cx += texture(lookup_table, lut_uv).rg;
 	}

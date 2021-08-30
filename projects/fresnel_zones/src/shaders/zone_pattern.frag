@@ -39,7 +39,7 @@ void main()
 	//i forgot how this works :( i wrote it myself.
 	//so lets reason about it step by step ...
 	//d is the plate relative position, where
-	vec2 uv = vec2(length(d) * 0.707106,
+	vec2 uv = vec2(length(d),
 	               (plate.depth - settings.min_depth) /
 	                   (settings.max_depth - settings.min_depth));
 	// wavefront = vec4(1, 0, 1, 1);
