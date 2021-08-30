@@ -2,7 +2,7 @@
 #extension GL_NV_ray_tracing : require
 
 #include "modules/hitinfo.glsl"
-layout(location = 0) rayPayloadNV HitInfo hitInfo;
+layout(location = 0) rayPayloadInNV HitInfo hitInfo;
 
 void main()
 {

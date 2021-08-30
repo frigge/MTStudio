@@ -19,10 +19,10 @@
 
 [Pipeline:pipe]
 	type              = raytracing;
-	assets            = $scene_module/scene;
+	assets            = $scene_geometry/scene;
 	descriptorsets    = desc
 	                    $rays/desc_read_only
-	                    $hits/desc;
+	                    $miss/desc;
 	shaders           = raygen_shader:raygen:main
 	                    anyhit_shader:anyhit:main
 	                    miss_shader:miss:main;

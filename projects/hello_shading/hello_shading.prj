@@ -1,6 +1,6 @@
 [Project]
-    modules      = object_loading gui light_ui hello_shading pipelines;
 	rendergraph  = rendergraphs/hello_shading.rg;
+    modules      = object_loading gui light_ui hello_shading pipelines;
 
 [Scene]
     geometry = ../resources/phong_references.obj;

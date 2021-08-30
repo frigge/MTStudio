@@ -9,7 +9,7 @@ layout(set = PT_COMMON_BINDING_SET, binding = 0, rgba32f) uniform image2D throug
 layout(set = PT_COMMON_BINDING_SET, binding = 1, rgba32f) uniform image2D throughput_light_image;
 layout(set = PT_COMMON_BINDING_SET, binding = 2, r32f)    uniform image2D probability_brdf_image;
 layout(set = PT_COMMON_BINDING_SET, binding = 3, r32f)    uniform image2D probability_light_image;
-layout(set = PT_COMMON_BINDING_SET, binding = 4, r16f)    uniform image2D path_length_image;
+layout(set = PT_COMMON_BINDING_SET, binding = 4, r8ui)    uniform uimage2D path_length_image;
 
 layout(set = PT_COMMON_BINDING_SET, binding = 5) buffer Settings {
 	uint max_length;

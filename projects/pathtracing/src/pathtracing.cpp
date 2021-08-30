@@ -5,15 +5,15 @@
 #include "scene_config_parser.h"
 
 namespace {
-	struct {
-		uint max_length;
-	} settings;
+struct {
+	uint max_length;
+} settings;
 
-    struct PtQueues
-    {
-	    uint32_t primaryIdx   = ~0u;
-	    uint32_t extensionIdx = ~0u;
-    } pt_queues;
+struct PtQueues
+{
+	uint32_t primaryIdx   = ~0u;
+	uint32_t extensionIdx = ~0u;
+} pt_queues;
 }  // namespace
 
 extern "C" {
@@ -74,6 +74,5 @@ void update(App &               app,
 			renderer.executeQueue(cmd.cmd, extension);
 		}
 	}
-	
 }
 }

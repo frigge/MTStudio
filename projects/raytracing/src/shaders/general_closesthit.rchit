@@ -7,7 +7,7 @@
 hitAttributeNV vec2 uv;
 
 #include "modules/hitinfo.glsl"
-layout(location = 0) rayPayloadNV HitInfo hitInfo;
+layout(location = 0) rayPayloadInNV HitInfo hitInfo;
 
 void main()
 {

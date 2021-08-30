@@ -1,3 +1,5 @@
+//TODO: this shader isn't actually called. That's why the payload is initialized in the raygen shader.
+
 #version 460
 #extension GL_NV_ray_tracing : require
 
