@@ -12,12 +12,19 @@ struct
 }  // namespace
 
 extern "C" {
+/// Each cpp module can define a fixed set of default functions.
+/// These are made available to mtstudio as follows:
+
+/// init(...) is called once during initialization and can be used
+/// to reconfigure portions of the rendergraph, load data, etc.
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
                         RenderGraph::Graph &graph,
                         Renderer &          renderer,
                         const SceneConfig & cfg);
 
+/// update(...) is called once per frame and can be used to modify
+/// properties at runtime, for instance to communicate with the GPU.
 void MT_DLL_EXPORT update(App &               app,
                           RenderGraph::Graph &graph,
                           Renderer &          renderer,
@@ -31,6 +38,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+    // We don't need to perform any extra initialization.
 }
 
 void update(App &               app,

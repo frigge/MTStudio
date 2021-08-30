@@ -29,11 +29,13 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
-	auto & vertexBuffer = graph.getBufferNode("vertices");
+	auto & vertexBuffer = graph.getBufferNode("vertex_position");
 	auto & indexBuffer = graph.getBufferNode("indices");
 
-	// TODO compute the space necessary to store the vertex- and index data -
-	//  update the BufferNode accordingly.
+	// EXERCISE_TODO compute the space requirements of the vertex- and index data in bytes
+	//      and update the BufferNodes' sizes accordingly. Note that mtstudio automatically
+	//      allocates all relevant buffers after initialization, so you do not need to
+	//      perform that step manually.
 
     //@EXERCISE delete this ==>
     vertexBuffer.size = sizeof(glm::vec3) * vertices.size();
@@ -42,11 +44,11 @@ void init(App &               app,
 }
 
 void uploadData(RenderGraph::Graph & graph) {
-    auto & vertexBuffer = graph.getBufferNode("vertices");
+    auto & vertexBuffer = graph.getBufferNode("vertex_position");
     auto & indexBuffer = graph.getBufferNode("indices");
 
-	// TODO gain access to the buffer's memory by mapping it, then copy
-	//  the relevant data to device memory.
+	// EXERISE_TODO gain access to the buffer's memory by mapping it, then copy
+	//      the relevant data to device memory.
 
     //@EXERCISE delete this ==>
     {
@@ -69,27 +71,26 @@ void recordCommandBuffer(RenderGraph::Graph &graph,
                          Renderer &renderer,
                          uint32_t i) {
 
-    uint32_t renderPassIdx  = graph.renderPassNodeMap["forward"];
-	RenderGraph::RenderPassNode & renderPassNode   = graph.renderPassNodes[renderPassIdx];
-    RenderPass & renderPass       = renderer.passes[renderPassIdx];
+    uint32_t renderPassIdx = graph.renderPassNodeMap["forward"];
+    RenderGraph::RenderPassNode &renderPassNode = graph.renderPassNodes[renderPassIdx];
+    RenderPass &renderPass = renderer.passes[renderPassIdx];
 
-	uint32_t                   pipelineIdx  = renderPassNode.pipelines[0];
-	RenderGraph::PipelineNode &pipelineNode = graph.pipelineNodes[pipelineIdx];
-	GraphicsPipeline &         graphicsPipeline =
-	    renderer.graphicsPipelines[pipelineIdx];
+    uint32_t pipelineIdx = renderPassNode.pipelines[0];
+    RenderGraph::PipelineNode &pipelineNode = graph.pipelineNodes[pipelineIdx];
+    GraphicsPipeline &graphicsPipeline = renderer.graphicsPipelines[pipelineIdx];
 
 	auto cmd = renderPass.beginSubCommandBuffer(i);
 
-    // Bind the corresponding graphics pipeline
+    // EXERCISE_TODO Bind the corresponding graphics pipeline
     //@EXERCISE delete this ==>
     graphicsPipeline.bind(cmd, renderPass.width, renderPass.height);
     // until here <==
 
-	// Bind and draw the geometry data
+	// Next, bind and draw the geometry data
 	for (auto assetIdx : pipelineNode.assets) {
 		auto &assetNode = graph.assetNodes[assetIdx];
 
-		//TODO bind the data
+		// EXERCISE_TODO Bind the attribute data
 		//@EXERCISE delete this ==>
 		assetNode.bindAttributes(&graph, &renderer, i, cmd);
 		// until here <==
@@ -99,6 +100,7 @@ void recordCommandBuffer(RenderGraph::Graph &graph,
 
 		Buffer &indexBuffer = indexBufferNode.buffers[0];
 
+		// EXERCISE_TODO Use the command buffer to draw the geometry.
 		//@EXERCISE delete this ==>
 		cmd.drawIndexed(indexBuffer.ref.size / sizeof(uint32_t), 1, 0, 0, 0);
 		// until here <==

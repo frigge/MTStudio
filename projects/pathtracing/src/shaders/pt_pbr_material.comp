@@ -23,7 +23,7 @@ layout (local_size_x = 64) in;
 #define RAYS_SET_RAY set_ray_closesthit
 #include "modules/rays_rw.glsl"
 
-#define RAYS_BINDING_SET 3
+#define RAYS_BINDING_SET 4
 #define RAYS_ORIGIN_BINDING ray_origin_anyhit
 #define RAYS_DIRECTION_BINDING ray_direction_anyhit
 #define RAYS_GET_RAY get_ray_anyhit
@@ -32,8 +32,6 @@ layout (local_size_x = 64) in;
 
 #define MATERIAL_INPUTS_BINDING_SET 5
 #include "modules/material_inputs.glsl"
-
-#include "modules/materials.glsl"
 
 void main()
 {

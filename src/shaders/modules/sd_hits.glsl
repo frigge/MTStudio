@@ -5,6 +5,6 @@
 #define SD_HITS_BINDING_SET 0
 #endif
 
-layout(set = SD_HITS_BINDING_SET, binding = 0, r32f) uniform image2D miss_image;
+layout(set = SD_HITS_BINDING_SET, binding = 0, r8_snorm) uniform image2D miss_image;
 
 #endif
