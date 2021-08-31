@@ -45,7 +45,7 @@ void parse_objects(App &app,
 	for (auto &node : cfg.nodes) {
 		if (parse_node_type(node) != NODETYPE_Object) continue;
 
-		for (auto &kv : node.settings) {
+		for (auto &kv : node.settings.list) {
 			const char* name = node.name.begin();
 			if (!scene.objectMap.contains(name)) continue;
 			uint32_t objIdx = scene.objectMap[node.name];

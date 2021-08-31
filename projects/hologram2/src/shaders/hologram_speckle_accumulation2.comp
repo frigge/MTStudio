@@ -15,6 +15,8 @@ layout (local_size_x = 64) in;
 layout (set = 1, binding = 0) uniform ZoneSettings {
 	float min_depth;
 	float max_depth;
+	float min_size;
+	float max_size;
 } zones;
 
 layout (set = 1, binding = 1) buffer Lights {

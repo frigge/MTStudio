@@ -153,7 +153,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 
 		const auto &scene  = app.scenes.sub(app.active_scene);
 		const auto &camObj = scene.objects[scene.objectMap[node.name]];
-		for (const auto &kv : node.settings) {
+		for (const auto &kv : node.settings.list) {
 			if (kv.value == "res") outdated_cameras[camObj.dataIdx] = false;
 		}
 	}

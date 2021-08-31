@@ -11,7 +11,7 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 	for (auto &node : nodes) {
 		if (node.type_string != "Project") continue;
 
-		for (auto &kv : node.settings) {
+		for (auto &kv : node.settings.list) {
 			kv.value_parser.str = kv.value;
 			if (kv.key == "modules") {
 				while (kv.value_parser.i < kv.value.size()) {

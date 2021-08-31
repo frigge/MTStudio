@@ -71,7 +71,7 @@ void init(App &               app,
 	glm::ivec2 count(4);
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "MultiViewport") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				kv.value_parser.str = kv.value;
 
 				if (kv.key == "viewport_resolution") {
@@ -107,7 +107,7 @@ void init(App &               app,
 		}
 		else if (node.type_string == "OrthoCamera")
 		{
-			for (auto &kv : node.settings){
+			for (auto &kv : node.settings.list){
 				kv.value_parser.str = kv.value;
 
 				if(kv.key == "left"){

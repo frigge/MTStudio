@@ -61,7 +61,7 @@ void init_cx_convolution(App &               app,
 	// app.default_output = "output_debug";
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string != "Hologram") continue;
-		for (auto kv : node.settings) {
+		for (auto kv : node.settings.list) {
 			kv.value_parser.str = kv.value;
 			if (kv.key == "image") {
 				//TODO parse image

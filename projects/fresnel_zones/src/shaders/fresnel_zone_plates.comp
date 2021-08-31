@@ -6,6 +6,8 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform Settings {
 	float min_depth;
 	float max_depth;
+	float max_size;
+	float min_size;
 } settings;
 
 layout (binding = 1, rgba32f) uniform image2D img;
@@ -35,16 +37,16 @@ void main()
 
 	float depth_range = settings.max_depth - settings.min_depth;
 	vec2 aperture_size = vec2(aperture.width, aperture.height) * 1e-6;
-	vec3   destination   = vec3(uv.x * length(aperture_size),
-                            0,
-                            settings.min_depth + uv.y * depth_range);
 
 	vec2 pixel_pitch = aperture_size / vec2(size);
-
-	double lambda        = spectral_lights[0].wavelength_mean * 1e-6;
-
 	float m = 1;
+	double lambda = spectral_lights[0].wavelength_mean * 1e-6;
 	float theta_m = asin(m * float(lambda) / pixel_pitch.x);
+
+	vec3 destination = vec3(uv.x * length(aperture_size),
+	                        0,
+	                        settings.min_depth + uv.y * depth_range);
+
 
 	dvec2 cx = dvec2(0);
 	if (acos(dot(vec3(0, 0, 1), normalize(vec3(destination)))) < theta_m) {

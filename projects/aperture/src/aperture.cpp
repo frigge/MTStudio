@@ -51,7 +51,7 @@ void init(App &               app,
 
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "Aperture") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				kv.value_parser.str = kv.value;
 				if (kv.key == "size") {
 					cfg::assert_token_type(

@@ -26,7 +26,7 @@ void init_fft_computation(App &               app,
 
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "FourierTransform") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				kv.value_parser.str = kv.value;
 				if (kv.key == "tilesize") {
 					settings.tile_size =

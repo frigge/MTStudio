@@ -299,7 +299,7 @@ void parse_options(App &               app,
 			scene.modulePath = "scene_geometry";
 
 			const char *assetName = "scene";
-			for (auto const &kv : node.settings) {
+			for (auto const &kv : node.settings.list) {
 				if (kv.key == "geometry") { geometryFile = kv.value; }
 				if (kv.key == "recenter") {
 					recenter = cfg::parse_bool(kv.value);
@@ -321,7 +321,7 @@ void parse_options(App &               app,
 		} else if (node.type_string == "PointLight") {
 			glm::vec3 pos{0};
 			glm::vec3 color{1};
-			for (auto kv : node.settings) {
+			for (auto kv : node.settings.list) {
 				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
@@ -347,7 +347,7 @@ void parse_options(App &               app,
 			glm::vec4 u{0};
 			glm::vec4 v{0};
 			glm::vec4 color{0, 0, 0, 1};
-			for (auto kv : node.settings) {
+			for (auto kv : node.settings.list) {
 				if (kv.key == "position") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; i++) {
@@ -401,7 +401,7 @@ void parse_options(App &               app,
 
 			glm::vec3 pos{0.f, 0.f, 1.f};
 			glm::vec3 center{0.f, 0.f, 0.f};
-			for (auto kv : node.settings) {
+			for (auto kv : node.settings.list) {
 				if (kv.key == "position" || kv.key == "focus-point") {
 					kv.value_parser.str = kv.value;
 					for (int i = 0; i < 3; ++i) {
@@ -512,7 +512,7 @@ void parse_options(App &               app,
 				auto &   obj    = scene.objects[objIdx];
 
 				glm::mat4 trans(1);
-				for (auto kv : node.settings) {
+				for (auto kv : node.settings.list) {
 					kv.value_parser.str = kv.value;
 					if (kv.key == "position") {
 						uint32_t i = 0;
