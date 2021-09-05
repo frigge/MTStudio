@@ -15,7 +15,8 @@
 
 	[Pipeline:lookup_table/pipe]
 		descriptorsets = lookup_table/desc
-		                 spectral_settings/spectral_settings;
+		                 spectral_settings/spectral_settings
+						 aperture;
 
 	[DescriptorSet:lookup_table/desc]
 		ubos          = lut_parameters:compute;

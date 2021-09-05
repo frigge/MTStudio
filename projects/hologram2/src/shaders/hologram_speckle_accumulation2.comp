@@ -12,32 +12,15 @@ layout (local_size_x = 64) in;
 
 #define MAX_HOLOGRAM_POINTS 32
 
-layout(set = 1, binding = 0) uniform Settings
-{
-	SpectralSettings light;
-	int n_hologram_points;
-	float dummy;
-	vec2 holo_offset;
-}
-settings;
-
-layout (set = 1, binding = 1) uniform ZoneSettings {
+layout (set = 1, binding = 0) uniform ZoneSettings {
 	float min_depth;
 	float max_depth;
-	float wavelength;
-	float plate_size;
+	float min_size;
+	float max_size;
 } zones;
 
-layout (set = 1, binding = 2) buffer Lights {
+layout (set = 1, binding = 1) buffer Lights {
 	PointLight lights[];
-};
-
-layout (set = 1, binding = 3) buffer SpectralLights {
-	SpectralLight spectral_lights[];
-};
-
-layout (set = 1, binding = 4) buffer Apertures {
-	Aperture hologram_settings;
 };
 
 struct Viewport {
@@ -45,20 +28,36 @@ struct Viewport {
 	mat4 proj;
 };
 
-layout(set = 1, binding = 5) buffer Viewports {
+layout(set = 1, binding = 2) buffer Viewports {
 	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
-layout (set = 1, binding = 6, rgba32f) uniform image2D speckle_accumulation;
-layout (set = 1, binding = 7, rgba32f) uniform image2D debug;
-layout (set = 1, binding = 8) uniform sampler2D lookup_table;
+layout (set = 1, binding = 3, rgba32f) uniform image2D speckle_accumulation;
+layout (set = 1, binding = 4, rgba32f) uniform image2D debug;
+layout (set = 1, binding = 5) uniform sampler2D lookup_table;
 
-#define GBUFFER_BINDING_SET 2
+layout(set = 2, binding = 0) uniform Settings
+{
+	SpectralSettings light;
+	int n_hologram_points;
+	float dummy;
+	vec2 holo_offset;
+} settings;
+
+layout (set = 2, binding = 1) buffer SpectralLights {
+	SpectralLight spectral_lights[];
+};
+
+layout (set = 3, binding = 0) buffer Apertures {
+	Aperture hologram_settings;
+};
+
+#define GBUFFER_BINDING_SET 4
 #include "modules/gbuffer.glsl"
 
-#define CDF_IMAGES_BINDING_SET 3
+#define CDF_IMAGES_BINDING_SET 5
 #include "modules/cdf_images.glsl"
 
 void main()
@@ -126,26 +125,18 @@ void main()
 		}
 	}
 
-	// vec4 p = texture(positionTx, sample_pos);
-	vec4 p = vec4(sample_pos * 2.f - 1.f, zones.min_depth, 1);
+	float depth = texture(positionTx, sample_pos).z;
+	vec2 p = vec2(sample_pos * 2.f - 1.f);
 
-	if (p.a > 0)
+	// if (p.a > 0)
 	{
-		vec3 n         = normalize(texture(normalTx, sample_pos).xyz);
-		vec3 obj_light = point_light.pos.xyz - p.xyz;
+		float min_depth = zones.min_depth;
+		float max_depth = zones.max_depth;
+		vec2  d         = (uv + sample_pos) * 2.f - 1.f;
+		vec2  lut_uv =
+		    vec2(length(d), (depth - min_depth) / (max_depth - min_depth));
 
-		{
-			vec3 obj_holo = hologram_p - p.xyz;
-			vec2  uv =
-			    vec2(length(obj_holo.xy) * 0.707106,
-			         (obj_holo.z - zones.min_depth) /
-			             (zones.max_depth - zones.min_depth));
-
-			// cx += texture(lookup_table, uv).rg;
-			cx += uv;
-			// cx += vec2(d_compute_complex_intensity(d_wavelength, 0, n, obj_holo));
-			// cx += vec2(d_compute_complex_intensity(d_wavelength, 0, dvec3(0, 0, 1), light_holo));
-		}
+		cx += texture(lookup_table, lut_uv).rg;
 	}
 
 	float radiance = apply_complex_sample(cx, oldCx);

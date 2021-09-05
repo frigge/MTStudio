@@ -48,7 +48,7 @@ void init(App &               app,
 	String basepath;
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "Lightfield") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				if (kv.key == "path") {
 					basepath = kv.value;
 				}

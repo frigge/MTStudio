@@ -20,7 +20,7 @@ void init_sky(RenderGraph::Graph &graph,
 	bool        compute_sky_pdf  = false;
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string != "Sky") continue;
-		for (const auto &kv : node.settings) {
+		for (const auto &kv : node.settings.list) {
 			if (kv.key == "path") { skyFileName = kv.value.begin(); }
 			else if (kv.key == "pdf") {
 				compute_sky_pdf = cfg::parse_bool(kv.value);

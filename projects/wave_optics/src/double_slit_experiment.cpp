@@ -271,7 +271,7 @@ void parse_objects(App &app,
 	for (auto &node : cfg.nodes) {
 		if (parse_node_type(node) != NODETYPE_Object) continue;
 
-		for (auto &kv : node.settings) {
+		for (auto &kv : node.settings.list) {
 			const char* name = node.name.begin();
 			if (!scene.objectMap.contains(name)) continue;
 			uint32_t objIdx = scene.objectMap[node.name];
@@ -318,7 +318,7 @@ void init_double_slit_test(App &               app,
 	// String hologramGeometryFile;
 	// for (const auto &node : cfg.nodes) {
 	// 	if (parse_node_type(node) == NODETYPE_Hologram) {
-	// 		for (const auto &kv : node.settings) {
+	// 		for (const auto &kv : node.settings.list) {
 	// 			if (kv.key == "path") {
 	// 				hologramGeometryFile = kv.value;
 	// 			}

@@ -11,11 +11,10 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 	for (auto &node : nodes) {
 		if (node.type_string != "Project") continue;
 
-		for (auto &kv : node.settings) {
+		for (auto &kv : node.settings.list) {
 			kv.value_parser.str = kv.value;
 			if (kv.key == "modules") {
-				for (kv.value_parser.str = kv.value;
-				     kv.value_parser.i < kv.value.size();) {
+				while (kv.value_parser.i < kv.value.size()) {
 					config.experiment_files.add(
 					    String(parse_next_token(kv.value_parser).str));
 				}
@@ -25,6 +24,9 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 					config.rendergraph_files.add(
 					    String(parse_next_token(kv.value_parser).str));
 				}
+			}
+			if (kv.key == "default_output") {
+				config.default_output = kv.value;
 			}
 		}
 	}

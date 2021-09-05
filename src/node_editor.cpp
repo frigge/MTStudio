@@ -95,13 +95,6 @@ bool draw_node(RenderGraph::Graph &graph,
 
 	auto *drawlist = ImGui::GetWindowDrawList();
 
-	uint32_t color = node.color;
-	if (clicked) {
-		color = color << 1;
-	}
-	if (hovered) {
-		color += 1;
-	}
 	if (renderGraphView.linkMap.contains(i)) {
 		if (hovered) {
 			for (auto &linkIdx : renderGraphView.linkMap[i]) {
@@ -114,29 +107,40 @@ bool draw_node(RenderGraph::Graph &graph,
 	auto outerNodeRect = get_outer_node_rect(i);
 
 	Rect drawRect = graph_to_screen_coords(outerNodeRect, renderGraphView.view);
-	Color col;
-	col.col_int = color;
-	if (!node.enabled) {
-		col.r *= 0.5;
-		col.g *= 0.5;
-		col.b *= 0.5;
-		col.a = 100;
+	Color col = node.color;
+	if (!node.is_overlay_node) {
+		if (hovered || node.active) {
+			col.r += 20;
+			col.g += 20;
+			col.b += 20;
+		}
+		if (!node.enabled || !node.active) {
+			col.r *= 0.5;
+			col.g *= 0.5;
+			col.b *= 0.5;
+		}
 	}
-	drawlist->AddRectFilled(drawRect.tl, drawRect.br, col.col_int);
 
-	Vec2f nodeSize = drawRect.size();
+	drawlist->AddRectFilled(drawRect.tl, drawRect.br, col.col_int, 2.f);
 
-	Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
-	Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
-	if (textSize.x > nodeSize.x && !hovered)
-		display_name =
-		    (StringBuilder() + StringView(display_name.begin(), 5) + "...").build();
+	if (node.active && !node.is_overlay_node) {
+		Vec2f nodeSize = drawRect.size();
 
-	if (!hovered) {
-		drawlist->AddText(drawRect.tl,
-		                  IM_COL32(255, 255, 255, node.enabled ? 255 : 150),
-		                  display_name.begin());
-	} 
+		Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
+		Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
+		if (textSize.x > nodeSize.x && !hovered)
+			display_name =
+			    (StringBuilder() + StringView(display_name.begin(), 5) + "...")
+			        .build();
+
+		if (!hovered) {
+			drawlist->AddText(drawRect.tl,
+			                  IM_COL32(255, 255, 255, node.enabled ? 255 : 150),
+			                  display_name.begin());
+		}
+	}
+	
+	if (!node.is_overlay_node) node.active = false;
 	return hovered;
 }
 
@@ -383,6 +387,7 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 		                           nodeRect,
 		                           IM_COL32(200, 150, 200, 255),
 		                           true,
+								   true,
 		                           false});
 		renderGraphView.nodeTypes.add(NodeType::Buffer);
 
@@ -465,6 +470,7 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 		renderGraphView.nodes.add({imageNode.name,
 		                           nodeRect,
 		                           IM_COL32(150, 200, 200, 255),
+		                           true,
 		                           true,
 		                           false});
 		renderGraphView.nodeTypes.add(NodeType::Image);
@@ -564,6 +570,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		                           queueRect,
 		                           IM_COL32(80, 50, 20, 100),
 		                           true,
+		                           false,
 		                           true});
 		renderGraphView.nodeTypes.add(NodeType::Overlay);
 
@@ -613,6 +620,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				                           {nodeRect.tl, -FLT_MAX},
 				                           moduleColor.col_int,
 				                           true,
+				                           false,
 				                           true});
 				renderGraphView.nodeTypes.add(NodeType::Overlay);
 				nodeRect += Vec2f(0, 20);
@@ -626,14 +634,16 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			                           nodeRect,
 			                           IM_COL32(200, 150, 150, 255),
 			                           true,
+			                           true,
 			                           false});
 			renderGraphView.nodeTypes.add(NodeType::RenderPass);
 
 			for (uint32_t k = 0; k < rpNode.pipelines.size(); ++k) {
 				const auto &pipeNode = graph.pipelineNodes[rpNode.pipelines[k]];
 				if (renderGraphView.pipelineNodeMap.contains(pipeNode.name)) continue;
-				Vec2f offset(!k ? renderGraphView.outerNodeSize.x + 50 : 0,
-				             (renderGraphView.outerNodeSize.y + 20) * k);
+				Vec2f offset(
+				    !k ? renderGraphView.outerNodeSize.x + 80 : 0,
+				    !k ? 0 : -1.f * (renderGraphView.outerNodeSize.y + 20));
 				nodeRect -= offset;
 				renderGraphView.bounding_rect |= nodeRect;
 				queueRect |= nodeRect;
@@ -646,18 +656,21 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				                           nodeRect,
 				                           IM_COL32(150, 200, 150, 255),
 				                           true,
+				                           true,
 				                           false});
 				renderGraphView.nodeTypes.add(NodeType::Pipeline);
 				for (uint32_t dIdx = 0; dIdx < pipeNode.descriptorSets.size();
 				     ++dIdx) {
 					const auto &descriptorSetNode =
 					    graph.descriptorSetNodes[pipeNode.descriptorSets[dIdx]];
-					if (renderGraphView.descriptorSetNodeMap.contains(
-					        descriptorSetNode.name))
-						continue;
-					Vec2f offset(!dIdx ? -1.f * (renderGraphView.outerNodeSize.x + 50) : 0,
-								(renderGraphView.outerNodeSize.y + 20) * dIdx);
-					nodeRect += offset;
+					// if (renderGraphView.descriptorSetNodeMap.contains(
+					//         descriptorSetNode.name))
+					// 	continue;
+					Vec2f offset(
+					    !dIdx ? renderGraphView.outerNodeSize.x + 50 : 0,
+					    !dIdx ? 0
+					          : -1.f * (renderGraphView.outerNodeSize.y + 20));
+					nodeRect -= offset;
 					renderGraphView.bounding_rect |= nodeRect;
 					queueRect |= nodeRect;
 
@@ -668,6 +681,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 					renderGraphView.nodes.add({descriptorSetNode.name,
 					                           nodeRect,
 					                           IM_COL32(150, 150, 200, 255),
+					                           true,
 					                           true,
 					                           false});
 					renderGraphView.nodeTypes.add(NodeType::DescriptorSet);
@@ -722,10 +736,10 @@ bool begin_node_graph(GraphView &graphView)
 		ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
 
 		if (!graphView.initialized) {
-			graphView.initialized = true;
-			graphView.view        = {
-                ImGui::GetWindowPos(),
-                ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+			graphView.initialized      = true;
+			graphView.any_node_hovered = false;
+			graphView.view             = {ImGui::GetWindowPos(),
+                              ImGui::GetWindowPos() + ImGui::GetWindowSize()};
 			center_view();
 		}
 
@@ -787,18 +801,27 @@ bool begin_node_graph(GraphView &graphView)
 		graphView.view -= dragDelta;
 
 		for (auto &link : graphView.links) {
-			auto *drawList  = ImGui::GetWindowDrawList();
-			Rect  startRect = graphView.nodes[link.start].rect;
-			Rect  endRect   = graphView.nodes[link.end].rect;
-			Vec2f start     = startRect.center();
-			Vec2f end       = endRect.center();
-			if (!renderGraphView.any_node_hovered) { link.color.col_int = ~0u; }
-			drawList->AddLine(graph_to_screen_coords(start, graphView.view),
-			                  graph_to_screen_coords(end, graphView.view),
-			                  link.color.col_int,
-			                  2.f);
-			link.color.col_int = ~0u;
+			auto &startNode = graphView.nodes[link.start];
+			auto &endNode   = graphView.nodes[link.end];
+			if (link.color.col_int < ~0u) {
+				auto *drawList  = ImGui::GetWindowDrawList();
+				startNode.active  = true;
+				endNode.active    = true;
+				drawList->AddLine(graph_to_screen_coords(
+				                      startNode.rect.center(), graphView.view),
+				                  graph_to_screen_coords(endNode.rect.center(),
+				                                         graphView.view),
+				                  link.color.col_int,
+				                  2.f);
+				link.color.col_int = ~0u;
+			} else if (!renderGraphView.any_node_hovered) {
+				startNode.active  = true;
+				endNode.active    = true;
+			}
 		}
+
+		//we need the information from last time for the links
+		graphView.any_node_hovered = false;
 
 		return true;
 	}

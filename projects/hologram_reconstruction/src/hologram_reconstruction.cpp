@@ -38,7 +38,7 @@ void init(App &               app,
 {
 	for (const auto &node : cfg.nodes) {
 		if (node.type_string == "Hologram") {
-			for (auto kv : node.settings) {
+			for (auto kv : node.settings.list) {
 				kv.value_parser.str = kv.value;
 				if (kv.key == "image") {
 					Texture tx;

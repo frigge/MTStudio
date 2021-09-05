@@ -62,7 +62,7 @@ void init(App &               app,
 			continue;
 		}
 
-		for (auto kv : node.settings) {
+		for (auto kv : node.settings.list) {
 			kv.value_parser.str = kv.value;
 
 			if (kv.key == "filter") {

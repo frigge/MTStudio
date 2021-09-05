@@ -6,7 +6,8 @@ layout (local_size_x = 64) in;
 layout (binding = 0) uniform Settings {
 	float min_depth;
 	float max_depth;
-	float plate_size;
+	float max_size;
+	float min_size;
 } settings;
 
 layout (binding = 1, rgba32f) uniform image2D img;
@@ -23,8 +24,8 @@ layout (set = 1, binding = 1) buffer SpectralLights {
 	SpectralLight spectral_lights[];
 };
 
-layout (set = 1, binding = 2) buffer Apertures {
-	Aperture hologram_settings;
+layout (set = 2, binding = 0) buffer Apertures {
+	Aperture aperture;
 };
 
 void main()
@@ -35,15 +36,22 @@ void main()
 	vec2 uv = vec2(coord) / vec2(size);
 
 	float depth_range = settings.max_depth - settings.min_depth;
-	// vec3   destination = vec3(((uv * 2.f) - vec2(1)) * settings.plate_size, settings.depth) * 1e-6;
-	vec3 destination = vec3(uv.x * settings.plate_size,
-	                        0,
-	                        settings.min_depth + uv.y * depth_range) *
-	                   1e-6;
+	vec2 aperture_size = vec2(aperture.width, aperture.height) * 1e-6;
+
+	vec2 pixel_pitch = aperture_size / vec2(size);
+	float m = 1;
 	double lambda = spectral_lights[0].wavelength_mean * 1e-6;
+	float theta_m = asin(m * float(lambda) / pixel_pitch.x);
 
-	dvec2 cx =
-	    d_compute_complex_intensity(lambda, 0, vec3(0, 0, 1), destination);
+	vec3 destination = vec3(uv.x * length(aperture_size),
+	                        0,
+	                        settings.min_depth + uv.y * depth_range);
 
-	imageStore(img, coord, vec4(cx, (length(cx) < 0.01f) ? length(cx) * 100.f : 0, 1));
+
+	dvec2 cx = dvec2(0);
+	if (acos(dot(vec3(0, 0, 1), normalize(vec3(destination)))) < theta_m) {
+		cx = d_compute_complex_intensity(lambda, 0, vec3(0, 0, 1), destination);
+	}
+
+	imageStore(img, coord, vec4(cx, 0, 1));
 }

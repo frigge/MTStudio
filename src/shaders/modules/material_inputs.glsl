@@ -7,6 +7,10 @@
 
 #include "materials.glsl"
 
+layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 0) buffer MaterialType {
+	uint mat_type[];
+};
+
 layout (set = MATERIAL_INPUTS_BINDING_SET, binding = 1) buffer Albedo {
 	vec4 albedo[];
 };

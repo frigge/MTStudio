@@ -21,11 +21,12 @@ struct Link
 
 struct Node
 {
-	String   name;
-	Rect     rect;
-	uint32_t color;
-	bool     enabled;
-	bool     is_overlay_node;
+	String name;
+	Rect   rect;
+	Color  color;
+	bool   enabled;
+	bool   active;
+	bool   is_overlay_node;
 };
 
 struct GraphView
@@ -36,7 +37,7 @@ struct GraphView
 	Rect                               view;
 	Rect                               bounding_rect;
 	const Vec2f                        nodeSize{24};
-	const Vec2f                        outerNodeSize{48, 48};
+	const Vec2f                        outerNodeSize{96, 48};
 	float                              scale{1};
 	int                                selectedNode = ~0u;
 	bool                               initialized{false};

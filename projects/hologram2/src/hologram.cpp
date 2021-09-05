@@ -2,6 +2,7 @@
 #include "rendergraph.h"
 
 #include "../../spectral/src/wave_optics.h"
+#include "../../aperture/src/aperture.h"
 #include "scene_config.h"
 #include "scene_config_parser.h"
 

@@ -1,3 +1,5 @@
+[Ignore:values] size = 1024;
+
 [Include:scene_geometry] path = modules/geometry.rg;
 
 [Include:pbr_materials] path = modules/materials.rg;
@@ -38,7 +40,7 @@
 
 	[RenderPass:gbuffer/gbuffer]
 		dependencies = viewport_generation/rp;
-		size         = 1024 1024;
+		size         = $Ignore:values:size $Ignore:values:size;
 
 [Include:hologram] path = modules/hologram2.rg;
 	viewports            = viewports;
@@ -48,7 +50,7 @@
 	spectral_settings    = spectral_settings;
 	lights               = lights;
 	speckle_accumulation = speckle_accumulation;
-	size                 = 1024;
+	size                 = $Ignore:values:size;
 
 [Buffer:lights] hostvisible = true;
 
@@ -57,7 +59,7 @@
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
 	transfer_source         	 = true;
-	size                         = 1024 1024;
+	size                         = $Ignore:values:size $Ignore:values:size;
 
 [DescriptorSet:output_speckle_accumulation]
 	textures = speckle_accumulation:allgraphics;
@@ -68,7 +70,7 @@
 
 	[RenderPass:cx_to_radiance/rp]
 		inherit_swapchain_resolution = false;
-		size                         = 1024 1024;
+		size                         = $Ignore:values:size $Ignore:values:size;
 
 	[DescriptorSet:cx_to_radiance/desc]
 		textures      = speckle_accumulation:compute;
@@ -78,7 +80,7 @@
 	format 						 = rgba32;
 	inherit_swapchain_resolution = false;
 	per_swapchain_image          = false;
-	size                         = 1024 1024;
+	size                         = $Ignore:values:size $Ignore:values:size;
 
 [DescriptorSet:output_radiance]
 	textures = radiance:allgraphics;
@@ -89,7 +91,7 @@
 
 	[RenderPass:tonemapping/rp]
 		inherit_swapchain_resolution = false;
-		size                         = 1024 1024;
+		size                         = $Ignore:values:size $Ignore:values:size;
 
 	[DescriptorSet:tonemapping/desc]
 		textures      = radiance:compute;
@@ -103,5 +105,5 @@
 	[Image:imgui/output]
 		inherit_swapchain_resolution = false;
 		transfer_source              = true;
-		size                         = 1024 1024;
+		size                         = $Ignore:values:size $Ignore:values:size;
 		# format                       = rgba32;

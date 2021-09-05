@@ -3,8 +3,9 @@
 [Include] path = fresnel_zones.prjinc;
 
 [Project]
-	modules = gui pipelines;
-	rendergraph = rendergraphs/fresnel_zones_test.rg;
+	default_output = output_lookup_table;
+	modules        = gui pipelines;
+	rendergraph    = rendergraphs/fresnel_zones_test.rg;
 
 [Scene]
 

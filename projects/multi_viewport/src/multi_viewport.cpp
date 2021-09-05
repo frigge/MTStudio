@@ -157,7 +157,7 @@ void init(App &               app,
 {
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "MultiViewport") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				kv.value_parser.str = kv.value;
 				if (kv.key == "num_viewports") {
 					cfg::assert_token_type(

@@ -1,11 +1,17 @@
+[Project] modules = shader_watcher viewport_picker;
+
+[Include] path = fresnel_zones.prjinc;
+
 [Project]
-	modules     = fresnel_zones
-	              mesh_fresnel_zones
-				  shader_watcher
-				  viewport_picker
+	modules     = mesh_fresnel_zones
+	              gui
 				  pipelines;
-	rendergraph = rendergraphs/lookup_table.rg
-	              rendergraphs/mesh_fresnel_zone_test.rg;
+	rendergraph = rendergraphs/mesh_fresnel_zone_test.rg;
+
+[Scene]
+
+[PointLight]
+	color = 1 1 1;
 
 [Camera:cam]
-	size = 1024 1024;
+	res = 1024 1024;
