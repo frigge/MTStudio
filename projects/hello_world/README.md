@@ -42,7 +42,7 @@ Compiling the module's target will generate a library file which `mtstudio` can 
 ## Node Syntax
 The project files (here: `hello_world.prj`) and rendergraph files (here: `rendergraphs/hello_world.rg`) share a common syntax.
 All variables are defined as key-value pairs that are properties of named Nodes.
-If two entries exist of the same node, the second one may override the second.
+If more than one entry exists for a specific node, the later ones may override prior definitions.
 
 ```ini
 # A node is declared as "[<type>:<name>]" followed by semicolon-separated "<key> = <value>" pairs. 
@@ -74,7 +74,7 @@ The most important component here is the `[Project]` Node, which does not requir
 ```ini
 [Project]
     rendergraph = <relative path to .rg file>;
-    modules     = <first project to be loaded> <second project to be loaded ...>;
+    modules     = <name of a cpp module to be loaded> ...;
 ```
 The name of each module is the one that was provided in `CMakelists.txt`, typically the project folder's name.
 
