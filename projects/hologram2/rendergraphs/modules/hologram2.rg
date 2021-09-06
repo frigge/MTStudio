@@ -48,4 +48,5 @@
 		                 $viewports:compute;
 		storageimages  = $speckle_accumulation:compute
 		                 debug:compute;
+		sampler        = nearest;
 		textures       = lookup_table:compute;

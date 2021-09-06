@@ -1,4 +1,4 @@
-#include "glm_include.h"
+
 #include "rendergraph.h"
 
 #include "scene_config.h"
@@ -9,31 +9,25 @@
 #define MAX_ZONE_PLATES 4096
 namespace
 {
-struct ZonePlate
-{
-	glm::vec2 pos;
-	float     depth;
-	float     size;
-};
-
 struct
 {
-	int   num_points   = 1;
-	int   num_segments = 8;
-	float plate_scale  = 1.f;
+	int   num_points   = 1000;
+	int   num_segments = 128;
+	float plate_scale  = 0.5f;
 } settings;
 
-void update_points(RenderGraph::BufferNode &bufferNode)
+void update_points(RenderGraph::BufferNode &sizeBuffer,
+                   RenderGraph::BufferNode &weightBuffer)
 {
-	BufferMapper mapper(bufferNode.buffers[0]);
-	auto *       data = (ZonePlate *)mapper.data;
+	auto *size   = (float *)sizeBuffer.buffers[0].map();
+	auto *weight = (float *)weightBuffer.buffers[0].map();
 
 	for (int i = 0; i < settings.num_points; ++i) {
-		data[i].depth = 10e3;
-		data[i].size  = settings.plate_scale;
-		data[i].pos =
-		    glm::vec2(0, (float(i) / settings.num_points) * 2.f - 1.f);
+		size[i]   = settings.plate_scale;
+		weight[i] = 1.f / settings.num_points;
 	}
+	sizeBuffer.buffers[0].unmap();
+	weightBuffer.buffers[0].unmap();
 }
 
 }  // namespace
@@ -60,19 +54,22 @@ void init(App &               app,
 {
 	auto &posBufferNode   = graph.getBufferNode("zone_positions");
 	auto &indexBufferNode = graph.getBufferNode("zone_indices");
-	auto &zonesBufferNode = graph.getBufferNode("zone_plates");
-	auto &paramBufferNode = graph.getBufferNode("lut_parameters");
-	paramBufferNode.size += sizeof(uint32_t);
+	auto &zonePosBufferNode    = graph.getBufferNode("zone_plate_pos");
+	auto &zoneSizeBufferNode   = graph.getBufferNode("zone_plate_size");
+	auto &zoneWeightBufferNode = graph.getBufferNode("zone_plate_weight");
 
-	uint32_t numSegments = 128;
-	posBufferNode.size = sizeof(glm::vec2) * (numSegments + 1);
-	indexBufferNode.size = sizeof(uint16_t) * numSegments * 3;
-	zonesBufferNode.size = sizeof(ZonePlate) * MAX_ZONE_PLATES;
+	posBufferNode.size = sizeof(glm::vec2) * (settings.num_segments + 1);
+	indexBufferNode.size = sizeof(uint32_t) * settings.num_segments * 3;
+	zonePosBufferNode.size    = sizeof(glm::vec2) * MAX_ZONE_PLATES;
+	zoneSizeBufferNode.size   = sizeof(float) * MAX_ZONE_PLATES;
+	zoneWeightBufferNode.size = sizeof(float) * MAX_ZONE_PLATES;
 
 	auto &assetNode       = graph.getAssetNode("zones");
 	assetNode.objectCount = settings.num_points;
-	zonesBufferNode.create(&graph, &renderer);
-	update_points(zonesBufferNode);
+	zonePosBufferNode.create(&graph, &renderer);
+	zoneSizeBufferNode.create(&graph, &renderer);
+	zoneWeightBufferNode.create(&graph, &renderer);
+	update_points(zoneSizeBufferNode, zoneWeightBufferNode);
 }
 
 void update(App &               app,
@@ -85,16 +82,21 @@ void update(App &               app,
 		if (ImGui::CollapsingHeader("Mesh Fresnel Zones")) {
 			bool points_dirty = false;
 			if (ImGui::InputInt("Num points", &settings.num_points)) {
-				auto &assetNode       = graph.getAssetNode("zones");
-				assetNode.objectCount = settings.num_points;
-				points_dirty = true;
+				auto &assetNode = graph.getAssetNode("zones");
+				auto &point_placing_node =
+				    graph.getPipelineNode("compute_positions/compute/pipe");
+				point_placing_node.compute_threads = settings.num_points + 64;
+				assetNode.objectCount              = settings.num_points;
+				points_dirty                       = true;
 			}
-
+			points_dirty |=
+			    ImGui::InputInt("Num segments", &settings.num_segments);
 			points_dirty |= ImGui::DragFloat(
 			    "plate scale", &settings.plate_scale, 0.01f, 0.01f, 1.f);
 
 			if (points_dirty) {
-				update_points(graph.getBufferNode("zone_plates"));
+				update_points(graph.getBufferNode("zone_plate_size"),
+				              graph.getBufferNode("zone_plate_weight"));
 
 				auto &rpNode = graph.getRenderPassNode("forward");
 				auto &pass   = renderer.passes[rpNode.idx];
@@ -132,11 +134,5 @@ void update(App &               app,
 			data[i * 3 + 2] = ((i + 1) % settings.num_segments) + 1;
 		}
 	}
-
-	auto &bufferNode = graph.getBufferNode("lut_parameters");
-	BufferMapper mapper(bufferNode.buffers[0]);
-	std::memcpy((uint8_t *)mapper.data + sizeof(ZoneSettings),
-	            &settings.num_points,
-	            sizeof(int));
 }
 }

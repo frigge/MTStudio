@@ -60,18 +60,19 @@ void update(App &               app,
 
 	if (ImGui::Begin("Properties")) {
 		if (ImGui::CollapsingHeader("Fresnel Zones")) {
+			ImGui::Text("Dirty: %s", interface_->dirty ? "true" : "false");
 			interface_->dirty |= ImGui::DragFloat("Min Depth",
-			                                          &settings.min_depth,
-			                                          .01f,
-			                                          .0f,
-			                                          settings.max_depth);
+			                                      &settings.min_depth,
+			                                      .001f,
+			                                      .0f,
+			                                      settings.max_depth);
 			interface_->dirty |= ImGui::DragFloat("Max Depth",
-			                                          &settings.max_depth,
-			                                          .01f,
-			                                          settings.min_depth,
-			                                          100.f);
+			                                      &settings.max_depth,
+			                                      .001f,
+			                                      settings.min_depth,
+			                                      100.f);
 
-			app.reset = interface_->dirty;
+			app.reset |= interface_->dirty;
 		}
 	}
 	ImGui::End();
@@ -83,7 +84,7 @@ void update(App &               app,
 	}
 	
 	if (interface_->dirty) {
-		interface_->dirty = false || app.commonGPUState.s < 2;
+		interface_->dirty = false;
 		OneShotCommandBuffer cmd(renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
 		                         renderer.ctx.graphicsQueue);

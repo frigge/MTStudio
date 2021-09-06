@@ -94,6 +94,7 @@ void update(App &               app,
 	interface_->dirty = false;
 	ImGui::Begin("Properties");
 	if (ImGui::CollapsingHeader("Aperture")) {
+		ImGui::Text("Dirty: %s", interface_->dirty ? "true" : "false");
 		interface_->dirty |=
 		    ImGui::Checkbox("symmetric_aperture", &settings.symmetric_aperture);
 		interface_->dirty |= ImGui::DragFloat(

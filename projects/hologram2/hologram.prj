@@ -1,13 +1,11 @@
-[Include] path = ../projects/fresnel_zones/fresnel_zones.prjinc;
+[Include] path = ../fresnel_zones/fresnel_zones.prjinc;
+[Include] path = ../forward_rendering/forward_geometry.prjinc;
 
-[Project:hologram]
-	modules     = object_loading
-	              gui
+[Project]
+	modules     = gui
 	              shader_watcher
 				  viewport_picker
 				  cdf_computation
-				  raytracing
-	              materials
 	              hologram2
 				  multi_viewport
 				  pipelines;
@@ -41,5 +39,4 @@
 	grid_size     = 1.0;
 
 [Aperture]
-	size                = 10;
-	importance_sampling = true;
+	size = 5000;

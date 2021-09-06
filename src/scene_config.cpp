@@ -12,13 +12,16 @@ void downloadImage(const Renderer &renderer,
 	size_t size_per_pixel = 0;
 	switch((VkFormat)img.format) {
 		case VK_FORMAT_R8G8B8A8_SNORM:
-			size_per_pixel = sizeof(char) * 4;
+			size_per_pixel = sizeof(uint8_t) * 4;
 			break;
 		case VK_FORMAT_R8G8B8A8_UNORM:
-			size_per_pixel = sizeof(char) * 4;
+			size_per_pixel = sizeof(uint8_t) * 4;
 			break;
 		case VK_FORMAT_R8_UNORM:
-			size_per_pixel = sizeof(char) * 1;
+			size_per_pixel = sizeof(uint8_t) * 1;
+			break;
+		case VK_FORMAT_R8G8_SNORM:
+			size_per_pixel = sizeof(int8_t) * 2;
 			break;
 		case VK_FORMAT_R16G16B16A16_SFLOAT:
 			size_per_pixel = sizeof(uint16_t) * 4;
@@ -49,6 +52,7 @@ void downloadImage(const Renderer &renderer,
 			break;
 	default:
 		fprintf(stderr, "not implemented\n");
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 

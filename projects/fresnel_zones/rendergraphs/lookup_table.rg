@@ -2,7 +2,7 @@
 
 [Image:lookup_table]
 	size   = 1024 1024;
-	format = rg32;
+	format = rg16;
 
 [DescriptorSet:output_lookup_table]
 	textures = lookup_table:allgraphics;

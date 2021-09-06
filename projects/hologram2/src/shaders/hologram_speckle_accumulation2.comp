@@ -15,8 +15,6 @@ layout (local_size_x = 64) in;
 layout (set = 1, binding = 0) uniform ZoneSettings {
 	float min_depth;
 	float max_depth;
-	float min_size;
-	float max_size;
 } zones;
 
 layout (set = 1, binding = 1) buffer Lights {
@@ -115,26 +113,18 @@ void main()
 	}
 
 	ivec2 viewport_size = imageSize(debug) / viewportCount;
-	for (int y = -4; y < 5; ++y) {
-		for (int x = -4; x < 5; ++x) {
-			ivec2 viewport_offset = current_viewport * viewport_size;
-			imageStore(debug,
-			           ivec2(viewport_offset + sample_pos * viewport_size +
-			                 ivec2(x, y)),
-			           vec4(1));
-		}
+	if (distance(current_viewport * viewport_size + sample_pos * viewport_size,
+	             vec2(coord)) < 2) {
+		imageStore(debug, coord, vec4(1));
 	}
 
-	float depth = texture(positionTx, sample_pos).z;
-	vec2 p = vec2(sample_pos * 2.f - 1.f);
-
-	// if (p.a > 0)
+	vec2 hologram_tile_size = hologram_size / viewportCount;
+	float depth = max(zones.min_depth, min(zones.max_depth, texture(positionTx, sample_pos).z));
 	{
-		float min_depth = zones.min_depth;
-		float max_depth = zones.max_depth;
-		vec2  d         = (uv + sample_pos) * 2.f - 1.f;
-		vec2  lut_uv =
-		    vec2(length(d), (depth - min_depth) / (max_depth - min_depth));
+		vec2  d         = uv - sample_pos;
+		vec2  lut_uv    = vec2(
+            length(d),
+            (depth - zones.min_depth) / (zones.max_depth - zones.min_depth));
 
 		cx += texture(lookup_table, lut_uv).rg;
 	}

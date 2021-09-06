@@ -128,6 +128,13 @@ void update(App &               app,
 			value = glm::vec4(value_, 0, 0);
 			break;
 		}
+		case vk::Format::eR8G8Snorm: { 
+			int8_t value_[2];
+			downloadImage(
+			    renderer, img, value_, glm::ivec2(px.x, px.y), glm::ivec2(1));
+			value = glm::vec4(value_[0], value_[1], 0, 0);
+			break;
+		}
 		case vk::Format::eR16G16Sfloat: { 
 			uint32_t value_;
 			downloadImage(

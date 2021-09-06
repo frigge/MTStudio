@@ -1,10 +1,5 @@
 [Ignore:values] size = 1024;
 
-[Include:scene_geometry] path = modules/geometry.rg;
-
-[Include:pbr_materials] path = modules/materials.rg;
-[Include:hits] path = modules/hits.rg;
-
 [Buffer:viewports]      hostvisible = true;
 [Buffer:viewport_setup] hostvisible = true;
 [Include:viewport_generation] path = modules/compute.rg;
@@ -28,15 +23,15 @@
 	[Pipeline:gbuffer/pipeline]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
-						 gbuffer/desc;
+		                 gbuffer/desc;
 		shaders =        gbuffer/vert:vertex:main
 		                 geom:geometry:main
-				         gbuffer/frag:fragment:main;
+		                 gbuffer/frag:fragment:main;
 		pushconstants =  4:allgraphics;
 
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics
-						viewports:allgraphics;
+		                 viewports:allgraphics;
 
 	[RenderPass:gbuffer/gbuffer]
 		dependencies = viewport_generation/rp;
@@ -52,13 +47,11 @@
 	speckle_accumulation = speckle_accumulation;
 	size                 = $Ignore:values:size;
 
-[Buffer:lights] hostvisible = true;
-
 [Image:speckle_accumulation]
 	per_swapchain_image          = false;
 	inherit_swapchain_resolution = false;
 	format                       = rgba32;
-	transfer_source         	 = true;
+	transfer_source              = true;
 	size                         = $Ignore:values:size $Ignore:values:size;
 
 [DescriptorSet:output_speckle_accumulation]
@@ -77,7 +70,7 @@
 		storageimages = radiance:compute;
 
 [Image:radiance] 
-	format 						 = rgba32;
+	format                       = rgba32;
 	inherit_swapchain_resolution = false;
 	per_swapchain_image          = false;
 	size                         = $Ignore:values:size $Ignore:values:size;

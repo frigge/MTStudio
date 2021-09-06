@@ -4,9 +4,7 @@
 struct ZoneSettings
 {
 	float min_depth = .1f;
-	float max_depth = .1f;
-	float min_size  = .1f;
-	float max_size  = .1f;
+	float max_depth = 1.f;
 };
 
 struct ZoneInterface

@@ -1,17 +1,39 @@
 [Project] modules = shader_watcher viewport_picker;
 
+[Include] path = ../forward_rendering/forward_geometry.prjinc;
 [Include] path = fresnel_zones.prjinc;
 
 [Project]
 	modules     = mesh_fresnel_zones
+	              cdf_computation
+				  multi_viewport
 	              gui
 				  pipelines;
 	rendergraph = rendergraphs/mesh_fresnel_zone_test.rg;
 
-[Scene]
+[Scene:hologram]
+	geometry = ../resources/smiley.obj;
+	recenter = true;
+
+[Object:Circle]
+	scale    = 0.1;
+	position = -0.25 0.25 0;
 
 [PointLight]
 	color = 1 1 1;
 
-[Camera:cam]
-	res = 1024 1024;
+[Camera]
+	position = 0 0 1;
+	center   = 0 0 0;
+	near     = 0.1;
+	far      = 100;
+	speed    = 5;
+	res      = 1024 1024;
+
+[MultiViewport]
+	gbuffer_path  = hologram/gbuffer;
+    num_viewports = 1;
+	grid_size     = 1.0;
+
+[Aperture]
+	size = 5000;
