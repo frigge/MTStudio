@@ -16,8 +16,8 @@
 	recenter = true;
 
 [Object:Circle]
-	scale    = 0.1;
-	position = -0.25 0.25 0;
+	scale    = .4;
+	position = 0 0.05 0;
 
 [PointLight]
 	color = 1 1 1;
@@ -37,3 +37,7 @@
 
 [Aperture]
 	size = 5000;
+
+[FresnelSettings]
+	min_depth = 0.1;
+	max_depth  = 100.;

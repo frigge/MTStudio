@@ -43,6 +43,7 @@ void main()
 	vec3 destination = vec3(uv.x * length(aperture_size),
 	                        0,
 	                        settings.min_depth + uv.y * depth_range);
+	float d = length(destination);
 
 	// float scale = (length(destination) - settings.min_depth) /
 	//               (settings.max_depth - settings.min_depth);
@@ -52,5 +53,5 @@ void main()
 	cx = d_compute_complex_intensity(lambda, 0, vec3(0, 0, 1), destination);
 	// }
 
-	imageStore(img, coord, vec4(cx, 0, 1));
+	imageStore(img, coord, vec4(cx / d, 0, 1));
 }

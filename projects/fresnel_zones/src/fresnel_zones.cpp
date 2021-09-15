@@ -41,6 +41,18 @@ void init(App &               app,
 	ZoneInterface interface;
 	interface.lut_queue = graph.createRenderQueue("lookup_table/rp");
 	experiment.settings.add(interface);
+
+	for (auto &node : cfg.nodes) {
+		if (node.type_string != "FresnelSettings") continue;
+		for (auto kv : node.settings.list) {
+			kv.value_parser.str = kv.value;
+			if (kv.key == "min_depth") {
+				settings.min_depth = cfg::parse_float(kv.value);
+			} else if (kv.key == "max_depth") {
+				settings.max_depth = cfg::parse_float(kv.value);
+			}
+		}
+	}
 }
 
 void update(App &               app,

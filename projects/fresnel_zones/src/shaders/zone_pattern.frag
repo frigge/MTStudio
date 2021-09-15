@@ -39,7 +39,7 @@ void main()
 
 	vec2 value = vec2(0);
 
-	int iter = 4;
+	int iter = 1;
 	#pragma unroll
 	for (int i = 0; i < iter; ++i) {
 	// {
@@ -61,5 +61,5 @@ void main()
 	value /= iter;
 	// float threshold = 1;
 	// if (dot(value, value) < threshold) discard;
-	wavefront = value * w;
+	wavefront = value * w * 0.01;
 }
