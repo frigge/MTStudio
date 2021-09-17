@@ -21,4 +21,8 @@ else ()
 	"${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/forward.vert OUTPUT forward_pos_only DEFINES POS_ONLY")
 endif ()
 
+set(forward_rendering_SHADER_INCLUDE_DIRECTORIES
+  ../misc/src/shaders
+  ../shading/src/shaders
+  ../materials/src/shaders)
 add_module(forward_rendering ${shaders})

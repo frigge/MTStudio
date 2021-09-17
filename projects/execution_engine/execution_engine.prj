@@ -1,0 +1,3 @@
+[Project]
+	rendergraph = rendergraphs/execution_engine.rg;
+	modules     = execution_engine;

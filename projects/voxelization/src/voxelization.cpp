@@ -39,9 +39,11 @@ void compute_bbox_and_projection(App &app, RenderGraph::Graph &graph)
 	if (scene.objectMap.contains("bbox_control")) {
 		const auto &obj   = scene.objects[scene.objectMap["bbox_control"]];
 		const auto &trans = scene.transformations[obj.transformationIdx];
-		glm::vec3   scale(glm::length(trans[0]),
-                        glm::length(trans[1]),
-                        glm::length(trans[2]));
+
+		glm::vec3 scale(glm::length(trans[0]),
+		                glm::length(trans[1]),
+		                glm::length(trans[2]));
+
 		if (abs(scale.x) > 0 && abs(scale.y) > 0 && abs(scale.z) > 0) {
 			settings.bbmin = glm::vec4(sceneBBox.bbmin.x * scale.x,
 			                           sceneBBox.bbmin.y * scale.y,
@@ -70,14 +72,14 @@ void compute_bbox_and_projection(App &app, RenderGraph::Graph &graph)
 		BufferMapper mapper(voxel_cam_buffer.buffers[0]);
 		glm::mat4    proj = glm::mat4(1);
 
-		proj           = glm::ortho(settings.bbmin.x,
-                          settings.bbmax.x,
-                          settings.bbmax.y,
-                          settings.bbmin.y,
-                          settings.bbmin.z,
-                          settings.bbmax.z);
-		glm::mat4 view = glm::mat4(1);
+		proj = glm::ortho(settings.bbmin.x,
+		                  settings.bbmax.x,
+		                  settings.bbmax.y,
+		                  settings.bbmin.y,
+		                  settings.bbmin.z,
+		                  settings.bbmax.z);
 
+		glm::mat4 view = glm::mat4(1);
 		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
 		std::memcpy(&((glm::mat4 *)mapper.data)[1], &proj, sizeof(glm::mat4));
 	}
@@ -114,14 +116,20 @@ void init(App &               app,
 	compute_bbox_and_projection(app, graph);
 
     auto &indexBufferNode = graph.getBufferNode("voxel_front_indices");
-	indexBufferNode.size = 12 * sizeof(uint32_t);
+	// 3 per triangle, 6 sides, 12 triangles, 12 * 3 = 36
+	indexBufferNode.size = 36 * sizeof(uint32_t);
 	indexBufferNode.create(&graph, &renderer);
 
 	{
 		uint32_t indices[] = {
-			0, 1, 2,   2, 3, 0,
-			6, 5, 4,   4, 7, 6,
-			
+			0, 1, 2,   2, 3, 0, //front
+			6, 5, 4,   4, 7, 6, //back
+
+			0, 3, 7,   7, 4, 0, //left
+			1, 5, 6,   6, 2, 1, //right
+
+			2, 6, 7,   7, 3, 2, //top
+			0, 4, 5,   5, 1, 0  //bottom
 		};
 		BufferMapper mapper(indexBufferNode.buffers[0]);
 		std::memcpy(mapper.data, indices, sizeof(indices));

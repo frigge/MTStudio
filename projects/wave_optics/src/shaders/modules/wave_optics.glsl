@@ -3,8 +3,8 @@
 #ifndef PI
 #define PI 3.1415926535897932384626433832795
 #endif
-#include "random.glsl"
-#include "lights.glsl"
+#include "modules/random.glsl"
+#include "modules/lights.glsl"
 
 const int RANDOM_PHASE_BIN        = 0;
 const int RANDOM_APERTURE_POS_X   = 1;

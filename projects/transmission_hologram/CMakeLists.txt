@@ -1,3 +1,9 @@
+set(transmission_hologram_SHADER_INCLUDE_DIRECTORIES
+  ../shading/src/shaders
+  ../wave_optics/src/shaders
+  ../deferred_rendering/src/shaders
+  ../misc/src/shaders)
+
 add_module(transmission_hologram
   src/wave_optics.cpp
   src/transmission_hologram.cpp

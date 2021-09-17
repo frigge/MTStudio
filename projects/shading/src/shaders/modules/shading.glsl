@@ -1,9 +1,9 @@
 #ifndef SHADING_H
 #define SHADING_H
 
-#include "utils.glsl"
-#include "lights.glsl"
-#include "materials.glsl"
+#include "modules/utils.glsl"
+#include "modules/lights.glsl"
+#include "modules/materials.glsl"
 
 mat3 localCoords(vec3 n, vec3 eye)
 {

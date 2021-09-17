@@ -3,6 +3,7 @@
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 0) out vec3 color;
+layout(location = 1) out float  voxel_thickness;
 
 //voxel cam
 layout (binding = 0) uniform UniformBufferObject {
@@ -47,9 +48,10 @@ void main()
 	vec3  bbox_size  = (settings.bbmax - settings.bbmin).xyz;
 	float depth      = (1.f - texelFetch(depthFrontTx, coord, mip_level).r) * bbox_size.z;
 	float depth_back = (1.f - texelFetch(depthBackTx, coord, mip_level).r) * bbox_size.z;
+	voxel_thickness = depth_back - depth;
 	vec2 cell_size = bbox_size.xy / vec2(voxel_cnt);
 	vec3 pos       = (inPosition + vec3(1)) * 0.5f;
-	vec3 cell_pos = pos * vec3(cell_size, depth_back - depth);
+	vec3 cell_pos = pos * vec3(cell_size, voxel_thickness);
 	vec3 offset = vec3(cell_size * vec2(cell_idx), depth);
 
 	gl_Position = vp.proj * vp.view * vec4(settings.bbmin.xyz + cell_pos + offset, 1);

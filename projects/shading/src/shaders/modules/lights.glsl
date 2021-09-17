@@ -1,7 +1,7 @@
 #ifndef LIGHTS_H
 #define LIGHTS_H
 
-#include "utils.glsl"
+#include "modules/utils.glsl"
 
 struct Light
 {

@@ -1,7 +1,7 @@
 #ifndef SAMPLING_H
 #define SAMPLING_H
 
-#include "shading.glsl"
+#include "modules/shading.glsl"
 
 vec3 polarToTangent(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
 {

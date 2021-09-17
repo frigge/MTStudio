@@ -2,10 +2,20 @@ include(add_glsl_shader)
 
 function(add_module name)
   set(target_name ${name})
+
+  set(includes ${${target_name}_SHADER_INCLUDE_DIRECTORIES})
+  separate_arguments(includes)
+
   foreach(source_file ${ARGN})
 	set(define_list ${source_file})
 	separate_arguments(define_list)
 	list(POP_FRONT define_list source_file)
+
+	list(APPEND define_list INCLUDES)
+	foreach(inc ${includes})
+	list(APPEND define_list ${inc})
+	endforeach()
+
 	get_filename_component(ext ${source_file} EXT)
 
 	if (${ext} STREQUAL ".cpp")

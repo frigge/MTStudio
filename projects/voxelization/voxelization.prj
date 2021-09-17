@@ -6,6 +6,7 @@
 				  voxelization
 				  forward_rendering
 				  shader_watcher
+				  misc
 				  pipelines;
 
 	rendergraph = rendergraphs/voxelization_test.rg;

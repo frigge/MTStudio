@@ -17,7 +17,7 @@ RT_HITS_UV_BINDING       uvImg;
 RT_HITS_DEPTH_BINDING    depthImg;
 RT_HITS_OBJECTID_BINDING objectIdImg;
 
-#include "hitinfo.glsl"
+#include "modules/hitinfo.glsl"
 HitInfo get_hitinfo(ivec2 coord)
 {
 	HitInfo ret;

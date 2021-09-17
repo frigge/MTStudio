@@ -1,3 +1,6 @@
+set(voxelization_SHADER_INCLUDE_DIRECTORIES
+  ../misc/src/shaders)
+
 add_module(voxelization
   src/voxelization.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/voxelization_pc.vert
