@@ -6,7 +6,7 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 
 project(mtstudio)
 
-option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
+option(WITH_CUDA "Enable Cuda features in mtstudio" ON)
 if (WITH_CUDA)
   add_definitions("-DMT_WITH_CUDA")
   set(CMAKE_CUDA_STANDARD 14)

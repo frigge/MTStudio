@@ -1,9 +1,9 @@
 set(pathtracing_SHADER_INCLUDE_DIRECTORIES
   ../misc/src/shaders
-  ../materials/src/shaders
+  ../rendering/materials/src/shaders
   ../raytracing/src/shaders
-  ../deferred_rendering/src/shaders
-  ../shading/src/shaders)
+  ../rendering/deferred_rendering/src/shaders
+  ../rendering/shading/src/shaders)
 
 add_module(pathtracing
   src/pathtracing.cpp

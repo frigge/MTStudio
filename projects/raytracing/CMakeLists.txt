@@ -1,5 +1,5 @@
 set(raytracing_SHADER_INCLUDE_DIRECTORIES
-  ../deferred_rendering/src/shaders
+  ../rendering/deferred_rendering/src/shaders
   ../misc/src/shaders)
 
 add_module(raytracing
