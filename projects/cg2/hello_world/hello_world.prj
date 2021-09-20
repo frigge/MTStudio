@@ -1,3 +1,0 @@
-[Project]
-	rendergraph = rendergraphs/hello_world.rg;
-	modules     = hello_world;
