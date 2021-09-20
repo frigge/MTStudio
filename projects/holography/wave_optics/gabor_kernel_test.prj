@@ -1,3 +1,0 @@
-[Project]
-	modules = gabor_kernel_test;
-	rendergraph = ../rendergraphs/gabor_kernel_test.rg

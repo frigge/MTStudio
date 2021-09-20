@@ -1,3 +1,0 @@
-[Project]
-	modules     = aperture;
-	rendergraph = rendergraphs/aperture.rg;

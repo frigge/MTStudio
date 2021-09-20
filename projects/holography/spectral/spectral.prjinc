@@ -1,3 +1,0 @@
-[Project]
-	modules     = spectral;
-	rendergraph = rendergraphs/spectral_settings.rg;

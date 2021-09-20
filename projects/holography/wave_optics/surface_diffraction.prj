@@ -1,3 +1,0 @@
-[Project:surface_diffraction_experiment]
-	geometry    = ../resources/cornell_box.obj;
-	rendergraph = ../rendergraphs/surface_diffraction.rg;
