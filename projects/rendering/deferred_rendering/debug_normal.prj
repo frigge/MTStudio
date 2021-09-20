@@ -1,3 +1,0 @@
-[Project:debug_normal]
-	geometry    = ../resources/cornell_box.dae;
-	rendergraph = ../rendergraphs/gbuffer_normals.rg;
