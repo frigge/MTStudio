@@ -1,8 +1,0 @@
-[Project]
-	modules     = object_loading forward_rendering light_ui gui bbox_vis shader_watcher pipelines;
-	rendergraph = rendergraphs/bbox_vis_test.rg;
-
-[Scene]
-	# geometry = ../resources/cornell/cornell_box.obj;
-	geometry = ../resources/bunny.obj;
-	recenter = true;
