@@ -59,7 +59,6 @@ void update(App &               app,
 
 				if (!pipelineNode.enabled) return;
 				pipeline.bind(cmd, rpNode.width, rpNode.height);
-				int objIdx = 0;
 
 				pipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
 				for (auto assetIdx : pipelineNode.assets) {
