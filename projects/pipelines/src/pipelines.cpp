@@ -79,7 +79,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 					    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
 					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
 					     ++objIdx) {
-						cmd.pushConstants(*graphicsPipeline.pipelineLayout,
+						cmd.pushConstants(graphicsPipeline.pipelineLayout,
 						                  vk::ShaderStageFlagBits::eVertex,
 						                  0,
 						                  sizeof(uint32_t),
