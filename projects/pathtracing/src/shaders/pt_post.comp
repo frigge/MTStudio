@@ -7,7 +7,7 @@ layout (local_size_x = 64) in;
 #include "modules/shading.glsl"
 #include "modules/random.glsl"
 
-layout(binding = 0, rgba32f) uniform image2D accumulation_image;
+layout(binding = 0, rgba32f) uniform image2D radiance_image;
 
 layout(binding = 1) buffer AreaLights {
 	AreaLight area_lights[];
@@ -17,7 +17,7 @@ layout(binding = 1) buffer AreaLights {
 #include "modules/common_inputs.glsl"
 
 #define PT_COMMON_BINDING_SET 2
-#include "pt_common.glsl"
+#include "modules/pt_common.glsl"
 
 #define GBUFFER_BINDING_SET 3
 #include "modules/gbuffer.glsl"
@@ -41,10 +41,13 @@ void main()
 	HitInfo hitInfo = get_gbuffer(coord);
 //	if (hitInfo.depth > 9999) path_length = max_length;
 
-	vec4 accumulation = imageLoad(accumulation_image, coord);
-
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
+	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).r;
+	float probability_light = imageLoad(probability_light_image, coord).r;
+	vec4 radiance = imageLoad(radiance_image, coord);
+
+	// test for area light intersections along the brdf ray
 	Ray ray = get_ray(coord);
 	AreaLight light = AreaLight(mat4(0), vec4(0));
 	float depth = hitInfo.depth;
@@ -59,18 +62,18 @@ void main()
 			}
 		}
 	}
+	radiance += light.color * throughput_brdf / probability_brdf;
 
-	// mis_brdf_weight = probability_brdf / mis_brdf_weight;
+	float miss_light = imageLoad(miss_image, coord).r;
+//	radiance += miss_light * throughput_light / probability_light;
 
-	// accumulation += light.color * throughput_brdf;
-	// accumulation += miss_light * throughput_light;
-	// accumulation += light.color * throughput_brdf * mis_brdf_weight;
-	// accumulation += miss_light * throughput_light * mis_light_weight;
+//	mis_brdf_weight = probability_brdf / mis_brdf_weight;
+//	radiance += light.color * throughput_brdf * mis_brdf_weight;
+//	radiance += miss_light * throughput_light * mis_light_weight;
 
-	imageStore(accumulation_image, coord, accumulation);
+	imageStore(radiance_image, coord, radiance);
 
 	// russioan roulette
-	path_length += 1;
 	float max_throughput = max(max(throughput_brdf.r, throughput_brdf.g), throughput_brdf.b);
 	if (max_throughput < randFloat(ptSeed(size, path_length, 10))) {
 		path_length = max_length;

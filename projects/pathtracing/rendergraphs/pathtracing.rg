@@ -1,9 +1,13 @@
 [Include:scene_geometry] path = modules/geometry.rg;
 [Include:pbr_materials] path = modules/materials.rg;
+[Include:microfacet] path = modules/microfacet.rg;
 
 [Include:rays_closesthit] path = modules/rt_rays.rg;
 [Include:rays_anyhit] path = modules/rt_rays.rg;
 [Include:hits] path = modules/hits.rg;
+	[Image:hits/depth]
+		format = r32;
+		inherit_swapchain_resolution = true;
 [Include:miss] path = modules/sd_hits.rg;
 
 [Buffer:instancedata]
@@ -92,6 +96,7 @@
 	hits            = hits;
 	miss            = miss;
 	materials       = pbr_materials/materials;
+	microfacet      = microfacet;
 	pt_common       = pt_common;
 	scene_geometry  = scene_geometry;
 	accel           = accel;

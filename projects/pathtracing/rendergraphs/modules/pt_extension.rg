@@ -1,4 +1,5 @@
 [Include:pre] path = modules/compute.rg;
+	dependency = $dependency;
 	shaderpath = shaders/pt_pre.comp.spv;
 
 	[DescriptorSet:pre/desc]
@@ -34,9 +35,21 @@
 	                 $rays_anyhit/desc
 	                 $materials;
 
+[Shader:pt_microfacet_shader] path = shaders/pt_microfacet.comp.spv;
+[Pipeline:pt_microfacet_pipe]
+	type           = compute;
+	shaders        = pt_microfacet_shader:compute:main;
+	descriptorsets = $scene_geometry/common_state
+	                 $pt_common
+	                 $hits/desc
+	                 $rays_closesthit/desc
+	                 $rays_anyhit/desc
+	                 $microfacet/desc;
+
 [RenderPass:pt_material]
 	pipelines    = pt_diffuse_pipe
-	               pt_pbr_material_pipe;
+	               pt_pbr_material_pipe
+	               pt_microfacet_pipe;
 	dependencies = pre/rp;
 
 [Include:closesthit] path = modules/raytracing.rg;

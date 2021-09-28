@@ -28,6 +28,6 @@ void main()
 	vec3 reflection = normalize(reflect(eye, gbuffer.normal));
 
 	Ray r = Ray(gbuffer.pos, reflection, 0, 1.f);
-	imageStore(rays_origin, coord, vec4(r.o, r.tmin));
-	imageStore(rays_direction, coord, vec4(r.dir, r.tmax));
+	imageStore(ray_origin, coord, vec4(r.o, r.tmin));
+	imageStore(ray_direction, coord, vec4(r.dir, r.tmax));
 }

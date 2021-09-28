@@ -11,7 +11,7 @@ layout (local_size_x = 64) in;
 #include "modules/common_inputs.glsl"
 
 #define PT_COMMON_BINDING_SET 1
-#include "pt_common.glsl"
+#include "modules/pt_common.glsl"
 
 #define RT_HITS_BINDING_SET 2
 #include "modules/hits_rw.glsl"
@@ -32,6 +32,7 @@ layout (local_size_x = 64) in;
 
 void main()
 {
+	return;
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 size = imageSize(throughput_brdf_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
@@ -50,22 +51,23 @@ void main()
 	vec4 throughput_brdf = imageLoad(throughput_brdf_image, coord);
 	vec4 throughput_light = imageLoad(throughput_light_image, coord);
 	float probability_brdf = imageLoad(probability_brdf_image, coord).x;
-	float mis_weight_light = imageLoad(probability_light_image, coord).x;
+	float probability_light = imageLoad(probability_light_image, coord).x;
 
 
+	mat3 tangent_space = get_tangent_space(hitInfo.tangent, hitInfo.normal);
 	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
-	ray_anyhit.dir = cosineHemisphere(/*hitInfo.normal, -ray_closesthit.dir,*/ xi);
+	ray_closesthit.dir = tangent_space * cosineHemisphere(xi);
 	throughput_brdf *= lambert(-ray_anyhit.dir, hitInfo.normal);
 	probability_brdf = max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
 
 
 	throughput_light *= lambert(-ray_anyhit.dir, hitInfo.normal);
-	// probability_light += max(FLT_EPS, dot(-ray_anyhit.dir, hitInfo.normal)) / PI;
+//	probability_light += max(FLT_EPS, dot(-ray_anyhit.dir, hitInfo.normal)) / PI;
 
 
-	set_ray_anyhit(coord, ray_anyhit);
-	imageStore(throughput_brdf_image, ivec2(coord), throughput_brdf);
-	imageStore(throughput_light_image, ivec2(coord), throughput_light);
+	set_ray_closesthit(coord, ray_closesthit);
+	imageStore(throughput_brdf_image, coord, throughput_brdf);
+	imageStore(throughput_light_image, coord, throughput_light);
 	imageStore(probability_brdf_image, coord, vec4(probability_brdf));
-	imageStore(probability_light_image, coord, vec4(mis_weight_light));
+	imageStore(probability_light_image, coord, vec4(probability_light));
 }
