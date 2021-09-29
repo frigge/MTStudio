@@ -70,23 +70,20 @@ void update(App &               app,
 					    graph.bufferNodes[assetNode.indexBufferIdx];
 					auto &indexBuffer = indexBufferNode.buffers[idx];
 
-					auto &indirectBuffer =
-					    graph.bufferNodes[assetNode.indirectBufferIdx];
-
-					BufferMapper indirectMapper(indirectBuffer.buffers[0]);
-					auto *       indirectData =
-					    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
 					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
 					     ++objIdx) {
-						cmd.pushConstants(*pipeline.pipelineLayout,
+						cmd.pushConstants(pipeline.pipelineLayout,
 						                  vk::ShaderStageFlagBits::eVertex,
 						                  0,
 						                  sizeof(uint32_t),
 						                  &objIdx);
 						if (indexBuffer.ref.vkbuffer) {
-							cmd.drawIndexed(indirectData[objIdx].indexCount,
+							cmd.drawIndexed(assetNode.objects.meshData.perMesh
+							                        .triangleCnt[objIdx] *
+							                    3,
 							                1,
-							                indirectData[objIdx].firstIndex,
+							                assetNode.objects.meshData.perMesh
+							                    .firstIndex[objIdx],
 							                0,
 							                0);
 						}
