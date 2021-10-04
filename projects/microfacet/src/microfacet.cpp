@@ -30,13 +30,13 @@ void init(App &               app,
 {
 	Texture normalMapTx;
 	auto & normalMapNode = graph.getImageNode("microfacet/normalMap");
-	normalMapTx.load("../resources/microfacet/BeckmanNormal.png", 4);
+	normalMapTx.load("../resources/microfacet/BeckmanNormal_025x025_10000x10000.png", 4);
 	normalMapNode.width = normalMapTx.width();
 	normalMapNode.height = normalMapTx.height();
 	normalMapNode.format = vk::Format(normalMapTx.format());
 	normalMapNode.create(&graph, &renderer);
 	auto & normalMapImage = graph.imageStore[normalMapNode.idx[0]];
-	RenderGraph::uploadTexture(&renderer, normalMapTx, normalMapImage, true);
+	RenderGraph::uploadTexture(&renderer, normalMapTx, normalMapImage, true);11
 }
 
 void update(App &               app,

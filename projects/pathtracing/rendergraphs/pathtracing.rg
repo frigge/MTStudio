@@ -72,14 +72,11 @@
 		                radiance:compute;
 
 [Include:ray_generation] path = modules/compute.rg;
-	shaderpath = shaders/primary_rays.comp.spv;
+	shaderpath = shaders/pt_primary_rays.comp.spv;
 	dependency = init/rp;
 
-	[DescriptorSet:ray_generation/desc]
-		ubos = scene_geometry/vp:compute;
-
 	[Pipeline:ray_generation/pipe]
-		descriptorsets = ray_generation/desc
+		descriptorsets = scene_geometry/common_state
 		                 rays_closesthit/desc;
 
 [Include:camera_rays] path = modules/raytracing.rg;

@@ -57,13 +57,23 @@ void main()
 	float probability_light = imageLoad(probability_light_image, coord).x;
 
 	mat3 tangent_space = get_tangent_space(hitInfo.tangent, hitInfo.normal);
-	vec3 normalMap = texture(normalMapTx, 100 * hitInfo.uv).xyz;
+	vec3 normalMap = (texture(normalMapTx, 10 * hitInfo.uv).xyz - .5) * 2;
 	vec3 normal = tangent_space * normalMap;
 
-	vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
-	ray_closesthit.dir = reflect(ray_closesthit.dir, normal);
-	throughput_brdf *= 1; // lambert(-ray_anyhit.dir, hitInfo.normal);
-	probability_brdf = 1; // max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
+	uint specular = randInt(ptSeed(size, path_length, 5), 0, 2);
+	if (specular > 0) {
+		ray_closesthit.dir = reflect(ray_closesthit.dir, normal);
+		throughput_brdf *= 1;
+		probability_brdf = 1;
+	} else {
+		vec2 xi = randFloat2(uvec2(ptSeed(size, path_length, 3), ptSeed(size, path_length, 4)));
+		ray_closesthit.dir = tangent_space * cosineHemisphere(xi);
+		throughput_brdf *= lambert(-ray_anyhit.dir, hitInfo.normal);
+		probability_brdf = max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
+	}
+//	ray_closesthit.dir = reflect(ray_closesthit.dir, normal);
+//	throughput_brdf *= 1; // lambert(-ray_anyhit.dir, hitInfo.normal);
+//	probability_brdf = 1; // max(FLT_EPS, dot(ray_anyhit.dir, hitInfo.normal)) / PI;
 
 
 	throughput_light *= lambert(-ray_anyhit.dir, normal);
