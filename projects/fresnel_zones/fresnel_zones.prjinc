@@ -1,6 +1,0 @@
-[Include] path = ../aperture/aperture.prjinc;
-[Include] path = ../spectral/spectral.prjinc;
-
-[Project]
-	modules     = fresnel_zones object_loading;
-	rendergraph = rendergraphs/lookup_table.rg;

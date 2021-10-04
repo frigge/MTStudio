@@ -1,3 +1,0 @@
-[Project]
-	modules     = viewport_picker perlin_noise;
-	rendergraph = perlin_test.rg;

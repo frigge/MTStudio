@@ -14,10 +14,16 @@ function(add_glsl_shader filepath)
   get_filename_component(ext ${filename} EXT)
   string(REGEX REPLACE ${ext} "" filename_base ${filename})
 
-  cmake_parse_arguments(SHADER "" "OUTPUT" "DEFINES" ${ARGN})
+  cmake_parse_arguments(SHADER "" "OUTPUT" "DEFINES;INCLUDES" ${ARGN})
 
   foreach(define ${SHADER_DEFINES})
 	list(APPEND defines -D${define})
+  endforeach()
+
+  list(APPEND include_path "-I${CMAKE_SOURCE_DIR}/src/shaders/")
+  list(APPEND include_path "-I${CMAKE_SOURCE_DIR}/projects/")
+  foreach(shader_include ${SHADER_INCLUDES})
+	list(APPEND include_path "-I${CMAKE_CURRENT_SOURCE_DIR}/${shader_include}")
   endforeach()
 
   set(OUTPUT_FILENAME ${filename}.spv)
@@ -26,7 +32,6 @@ function(add_glsl_shader filepath)
   endif()
   set (OUTPUT ${CMAKE_BINARY_DIR}/shaders/${OUTPUT_FILENAME})
 
-  set(include_path "-I${CMAKE_SOURCE_DIR}/src/shaders/" "-I${CMAKE_SOURCE_DIR}/projects/")
   set(depfile_target ${OUTPUT_FILENAME}.d)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${depfile_target})
 

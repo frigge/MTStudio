@@ -1,3 +1,0 @@
-[Project]
-	modules     = wave_optics;
-	rendergraph = rendergraphs/test.rg;

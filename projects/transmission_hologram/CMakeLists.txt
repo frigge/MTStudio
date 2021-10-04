@@ -1,4 +1,0 @@
-add_module(transmission_hologram
-  src/wave_optics.cpp
-  src/transmission_hologram.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/transmission_hologram.comp)

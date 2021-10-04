@@ -1,3 +1,0 @@
-[Project]
-	rendergraph = rendergraphs/zero_padding_test.rg;
-	modules     = zero_padding perlin_noise;

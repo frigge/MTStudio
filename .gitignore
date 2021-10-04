@@ -1,6 +1,5 @@
 resources/
 lib/assimp/
-projects/object_loading/lib/
 lib/glfw/
 
 *build*
@@ -14,3 +13,4 @@ lib/glfw/
 *.spv
 .DS_Store
 .clangd
+projects/*

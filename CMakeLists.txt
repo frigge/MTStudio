@@ -82,36 +82,15 @@ set(files
   src/node_editor.cpp)
 
 set(shader_src
-  ${CMAKE_SOURCE_DIR}/src/shaders/deferred_rt_shadows.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/memset_image.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/constant.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/constant_color.frag
   ${CMAKE_SOURCE_DIR}/src/shaders/imgui.vert
   ${CMAKE_SOURCE_DIR}/src/shaders/imgui.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/raygen.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/gbuffer.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/anyhit.rahit
-  ${CMAKE_SOURCE_DIR}/src/shaders/miss.rmiss
-  ${CMAKE_SOURCE_DIR}/src/shaders/reduce_rows.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/reduce_columns.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/sobel.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/intersect_occlusion_rays.rgen
-  ${CMAKE_SOURCE_DIR}/src/shaders/occlusion_ray_directions.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/turbulence.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/sine.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/alpha_over.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/cx_to_phase_amplitude.comp
-
-  ${CMAKE_SOURCE_DIR}/src/shaders/fft_data_prep.comp
-  ${CMAKE_SOURCE_DIR}/src/shaders/fft_present.comp
-  )
+  ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp)
 
 set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
-  lib/imgui/imgui_demo.cpp
+  # lib/imgui/imgui_demo.cpp
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp

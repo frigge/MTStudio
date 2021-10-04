@@ -1,3 +1,0 @@
-[Project]
-	rendergraph = rendergraphs/tx_normalize_test.rg;
-	modules      = tx_minmax gui viewport_picker pipelines;

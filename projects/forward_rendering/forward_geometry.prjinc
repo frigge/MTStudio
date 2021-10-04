@@ -1,3 +1,0 @@
-[Project]
-	rendergraph = rendergraphs/forward_geometry.rg;
-	modules     = forward_rendering object_loading materials raytracing;
