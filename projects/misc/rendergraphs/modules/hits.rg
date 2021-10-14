@@ -15,8 +15,8 @@
 	inherit_swapchain_resolution = true;
 
 [Image:depth]
-	inherit_swapchain_resolution = true;
 	format = d32;
+	inherit_swapchain_resolution = true;
 
 [Image:objectidx]
 	format = r16u;

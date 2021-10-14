@@ -2,10 +2,10 @@
 #define RAYS_BINDING_SET 0
 #endif
 #ifndef RAYS_ORIGIN_BINDING
-#define RAYS_ORIGIN_BINDING rays_origin
+#define RAYS_ORIGIN_BINDING ray_origin
 #endif
 #ifndef RAYS_DIRECTION_BINDING
-#define RAYS_DIRECTION_BINDING rays_direction
+#define RAYS_DIRECTION_BINDING ray_direction
 #endif
 layout(set = RAYS_BINDING_SET, binding = 0, rgba32f) uniform image2D RAYS_ORIGIN_BINDING;
 layout(set = RAYS_BINDING_SET, binding = 1, rgba32f) uniform image2D RAYS_DIRECTION_BINDING;
