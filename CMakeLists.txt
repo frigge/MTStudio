@@ -94,7 +94,7 @@ set(imgui_files
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp
-  )
+        projects/utils/wavelet_transform/src/wavelet_transform.h)
 
 add_subdirectory(lib/vkrenderer)
 
