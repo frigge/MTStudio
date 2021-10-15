@@ -35,6 +35,10 @@ function(add_glsl_shader filepath)
   set(depfile_target ${OUTPUT_FILENAME}.d)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${depfile_target})
 
+  if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+	set(SHADER_COMPILER_FLAGS "-g")
+  endif()
+
   #create makefile dependencies
   add_custom_command(
 	COMMAND
@@ -56,6 +60,7 @@ function(add_glsl_shader filepath)
 		${include_path}
 		--target-env=${glsl_target_env} 
 		${defines}
+		${SHADER_COMPILER_FLAGS}
 		-o ${OUTPUT}
 	  OUTPUT ${OUTPUT}
 	  MAIN_DEPENDENCY ${filepath}
@@ -82,6 +87,7 @@ function(add_glsl_shader filepath)
 		${include_path}
 		--target-env=${glsl_target_env} 
 		${defines}
+		${SHADER_COMPILER_FLAGS}
 		-o ${OUTPUT}
 	  OUTPUT ${OUTPUT}
 	  MAIN_DEPENDENCY ${filepath}
