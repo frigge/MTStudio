@@ -3,10 +3,7 @@
 	url = gogs@git.cg.cs.tu-bs.de:Sascha/vkrenderer.git
 [submodule "lib/imgui"]
 	path = lib/imgui
-	url = https://git.cg.cs.tu-bs.de/Sascha/imgui.git
-[submodule "lib/fmt"]
-	path = lib/fmt
-	url = https://github.com/fmtlib/fmt
+	url = gogs@git.cg.cs.tu-bs.de:Sascha/imgui.git
 [submodule "lib/ImGuizmo"]
 	path = lib/ImGuizmo
 	url = https://github.com/CedricGuillemet/ImGuizmo

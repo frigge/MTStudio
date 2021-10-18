@@ -37,7 +37,7 @@ uint wang_hash(uint seed)
 uint computeSeed(uint i, uint dimensions, ivec2 size)
 {
 	uint idx = gl_GlobalInvocationID.x;
-	return (i + 1) * uint(size.x) * uint(size.y) * dimensions + idx;
+	return dimensions * (uint(size.x) * uint(size.y) * i + idx);
 }
 #endif
 
