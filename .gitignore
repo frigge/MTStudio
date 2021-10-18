@@ -11,6 +11,8 @@ lib/glfw/
 *.json
 *.bat
 *.spv
+*.jpg
 .DS_Store
 .clangd
 projects/*
+/projects/wavelet_video_compression/test.jpg
