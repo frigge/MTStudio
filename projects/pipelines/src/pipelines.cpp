@@ -66,13 +66,43 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
         auto &assetNode = graph->assetNodes[assetIdx];
 		assetNode.bindAttributes(graph, renderer, i, cmd);
 
-        auto & indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
-        auto &indexBuffer = indexBufferNode.buffers[0];
+		uint32_t pointCount = 0;
+		VkBuffer indexBuffer = nullptr;
+		if (assetNode.indexBufferIdx < ~0u) {
+			auto &indexBufferNode =
+			    graph->bufferNodes[assetNode.indexBufferIdx];
+			//TODO there could be one index buffer per frame in flight
+			auto idxBufRef = indexBufferNode.buffers[0].ref;
+			indexBuffer    = idxBufRef.vkbuffer;
+
+			uint32_t indexSize = sizeof(uint32_t);
+			if (assetNode.indexType == vk::IndexType::eUint16) {
+				indexSize = sizeof(uint16_t);
+			}
+			pointCount = idxBufRef.size / indexSize;
+		} else {
+			// auto &posAttributeNode =
+			//     graph->vertexAttributeNodes.sub(assetNode.vertexAttributes[0]);
+			// auto &posBufferNode =
+			//     graph->bufferNodes[posAttributeNode.bufferIdx];
+			// size_t attribSize = 0;
+			// for (auto format : posAttributeNode.formats) {
+			// 	if (format == vk::Format::eR8G8B8A8Unorm) {
+			// 		attribSize += sizeof(uint32_t);
+			// 	} else if (format == vk::Format::eR32G32B32Sfloat) {
+			// 		attribSize += sizeof(float) * 3;
+			// 	} else if (format == vk::Format::eR32G32Sfloat) {
+			// 		attribSize += sizeof(float) * 2;
+			// 	}
+			// }
+			// pointCount = posBufferNode.size / attribSize;
+			pointCount = assetNode.objectCount;
+		}
 
 		if (assetNode.indirectBufferIdx != ~0u) {
 			auto &indirectBuffer =
 			    graph->bufferNodes[assetNode.indirectBufferIdx];
-			if (indexBuffer.ref.vkbuffer) {
+			if (indexBuffer) {
 				#ifdef __APPLE__
 					BufferMapper indirectMapper(indirectBuffer.buffers[0]);
 					auto *       indirectData =
@@ -97,15 +127,10 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 				                 assetNode.objectCount,
 				                 sizeof(VkDrawIndirectCommand));
 			}
-		} else if (indexBuffer.ref.vkbuffer) {
-			cmd.drawIndexed(
-                    indexBuffer.ref.size / sizeof(uint32_t), assetNode.objectCount, 0, 0, 0);
+		} else if (indexBuffer) {
+			cmd.drawIndexed(pointCount, assetNode.objectCount, 0, 0, 0);
 		} else {
-			auto &posAttributeNode =
-			    graph->vertexAttributeNodes.sub(assetNode.vertexAttributes[0]);
-			auto &posBufferNode =
-			    graph->bufferNodes[posAttributeNode.bufferIdx];
-			cmd.draw(posBufferNode.size / posAttributeNode.size, 1, 0, 0);
+			cmd.draw(pointCount, 1, 0, 0);
 		}
 	}
 }
@@ -238,8 +263,8 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
-    // Don't override valid command buffers!
     if(pass.commandBuffers[i].initialized) return;
+
     auto cmd = pass.beginSubCommandBuffer(i);
     rpNode.preTransitions(graph, renderer, i);
 
@@ -313,12 +338,15 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
-		auto &rpNode = graph.renderPassNodes[rpIdx];
-		// TODO since this is called before the imgui update/rendering
-		// stuff, we have to hardcode this here for now.
-		if (rpNode.name != "imgui/imgui") {
-			recordCommandBuffer(rpNode, &graph, &renderer, idx);
+	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
+		     ++rpIdx) {
+			auto &rpNode = graph.renderPassNodes[rpIdx];
+			// TODO since this is called before the imgui update/rendering
+			// stuff, we have to hardcode this here for now.
+			if (rpNode.name != "imgui/imgui") {
+				recordCommandBuffer(rpNode, &graph, &renderer, i);
+			}
 		}
 	}
 }

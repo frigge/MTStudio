@@ -22,7 +22,6 @@
 	format = r16u;
 	inherit_swapchain_resolution = true;
 
-
 [DescriptorSet:desc]
 	storageimages = position:all
 	                normal:all
@@ -38,7 +37,6 @@
 	           uv:all
 	           depth:all;
 	storageimages = objectidx:all;
-
 
 [DescriptorSet:output_position]
 	textures = position:allgraphics;
