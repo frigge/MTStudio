@@ -4,6 +4,22 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 #include "ImGuizmo.h"
+namespace
+{
+struct CamSettings
+{
+	String   name;
+	uint32_t mvpBuffer;
+	bool     ortho;
+};
+
+struct CameraInterface
+{
+	Array<CamSettings> camSettings;
+};
+
+CameraInterface *interface_ = nullptr;
+}
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -22,33 +38,42 @@ void MT_DLL_EXPORT update(App &               app,
 void updateCameraBuffer(App &               app,
                         RenderGraph::Graph &graph,
                         Renderer &          renderer,
-                        const Camera &      cam,
+                        const CamSettings & camSettings,
                         uint32_t            idx)
-                        {
-    if (app.scenes.list.empty()) return;
-    auto &scene = app.scenes.sub(app.active_scene);
-    auto  str   = String().format("%s/vp", scene.modulePath.begin());
+{
+	if (app.scenes.list.empty()) return;
+	auto &scene = app.scenes.sub(app.active_scene);
+	auto &obj   = scene.objects[scene.objectMap[camSettings.name]];
+	auto &cam   = app.cameras[obj.dataIdx];
 
-    if (graph.bufferNodeMap.contains(str)) {
-        auto &camobj = scene.objects[cam.objIdx];
+	auto &bufferNode = graph.bufferNodes[camSettings.mvpBuffer];
+	{
+		auto &camobj = scene.objects[cam.objIdx];
         auto &model  = scene.transformations[camobj.transformationIdx];
 
-        glm::mat4 view = glm::inverse(model);
-        glm::mat4 proj = glm::perspective(glm::radians(cam.fov),
-                                          cam.res.x / float(cam.res.y),
-                                          cam.near,
-                                          cam.far);
+		glm::mat4 view = glm::inverse(model);
+		glm::mat4 proj;
+		float aspect = cam.res.x / float(cam.res.y);
+		if (camSettings.ortho) {
+			proj = glm::ortho(
+			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
+		} else {
+			proj = glm::perspective(glm::radians(cam.fov),
+			                        aspect,
+			                        cam.near,
+			                        cam.far);
 
-        proj[1][1] *= -1.f;
+			proj[1][1] *= -1.f;
+		}
 
-        auto &       bufferNode = graph.getBufferNode(str.begin());
-        auto         device     = renderer.ctx.dev;
-        BufferMapper mapper(bufferNode.buffers[idx]);
-        std::memcpy(mapper.data, &view, sizeof(glm::mat4));
-        std::memcpy((uint8_t *)mapper.data + sizeof(glm::mat4),
-                    &proj,
-                    sizeof(glm::mat4));
-    }
+		auto         device     = renderer.ctx.dev;
+		BufferMapper mapper(bufferNode.buffers[std::min(
+		    size_t(idx), bufferNode.buffers.size() - 1)]);
+		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
+		std::memcpy((uint8_t *)mapper.data + sizeof(glm::mat4),
+		            &proj,
+		            sizeof(glm::mat4));
+	}
 }
 glm::mat3 yawCamera(float value)
 {
@@ -142,9 +167,6 @@ void updateCamera(App &               app,
 
     translation += glm::vec4(cam.vel * delta, 0);
     model[3] = translation;
-
-    updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
-
     app.state.mouse.pos = newpos;
 }
 
@@ -155,6 +177,49 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	auto &experiment = app.experiments.get("camera");
+	experiment.settings.add(CameraInterface{});
+
+	auto &settings = cast<CameraInterface>(experiment.settings[0]);
+	if (app.scenes.list.empty()) return;
+
+	for (const auto &node : cfg.nodes) {
+		if (node.type_string != "Camera") continue;
+		String camName = node.name;
+		if (camName.empty()) { camName = "Camera"; }
+		String bufferName;
+		bool   ortho = false;
+		for (auto kv : node.settings.list) {
+			if (kv.key == "buffer") {
+				bufferName = kv.value;
+			}
+			else if (kv.key == "ortho") {
+				ortho = cfg::parse_bool(kv.value);
+			}
+		}
+		uint32_t bufferNodeIdx = ~0u;
+
+		auto &scene = app.scenes.sub(app.active_scene);
+		if (scene.names[scene.objects[app.cameras[scene.camIdx].objIdx]
+		                    .nameIdx] == camName) {
+			bufferName = String().format("%s/vp", scene.modulePath.begin());
+		}
+
+		if (graph.bufferNodeMap.contains(bufferName)) {
+			bufferNodeIdx = graph.bufferNodeMap[bufferName];
+		}
+		else {
+			fprintf(stderr,
+			        "ERROR: bufferNode with name: \"%s\" does not exist\n",
+			        bufferName.begin());
+			assert(false);
+			exit(EXIT_FAILURE);
+		}
+		//we might occasionally want to put something else in there, too
+		auto &bufferNode = graph.bufferNodes[bufferNodeIdx];
+		bufferNode.size  = std::max(bufferNode.size, sizeof(glm::mat4) * 2);
+		settings.camSettings.add({camName, bufferNodeIdx, ortho});
+	}
 }
 
 void update(App &               app,
@@ -163,7 +228,23 @@ void update(App &               app,
           uint32_t            idx,
           float               delta)
 {
-    if (!app.scenes.list.empty())
-        updateCamera(app, app.pWindow, graph, renderer, delta, 0.2f);
+	if (!interface_) {
+		auto &experiment = app.experiments.get("camera");
+		interface_       = &cast<CameraInterface>(experiment.settings[0]);
+	}
+	auto &settings = *interface_;
+
+	if (!app.scenes.list.empty()) {
+		updateCamera(app, app.pWindow, graph, renderer, delta, 0.2f);
+		for (const auto &camSettings : settings.camSettings) {
+			if (camSettings.mvpBuffer < ~0u) {
+				updateCameraBuffer(app,
+				                   graph,
+				                   renderer,
+				                   camSettings,
+				                   renderer.currentFrame);
+			}
+		}
+	}
 }
 }
