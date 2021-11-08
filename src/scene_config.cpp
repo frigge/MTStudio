@@ -1,12 +1,12 @@
 #include "glm_include.h"
 #include "scene_config.h"
 
-
 void downloadImage(const Renderer &renderer,
                    Image &         img,
                    void *          dst,
                    glm::ivec2      offset,
-                   glm::ivec2      size)
+                   glm::ivec2      size,
+                   int             level)
 {
 	renderer.ctx.dev.waitIdle();
 	size_t size_per_pixel = 0;
@@ -73,7 +73,8 @@ void downloadImage(const Renderer &renderer,
 			.setImageOffset({offset.x, offset.y, 0})
 		    .setImageExtent({uint32_t(size.x), uint32_t(size.y), 1})
 		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
-		    .setLayerCount(1);
+		    .setLayerCount(1)
+			.setMipLevel(level);
 
 		cmd.cmd.copyImageToBuffer(
 		    img.image, img.layout, stagingBuffer.ref.vkbuffer, {copyRegion});
