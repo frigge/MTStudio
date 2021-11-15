@@ -49,9 +49,9 @@ void updateCameraBuffer(App &               app,
 	auto &bufferNode = graph.bufferNodes[camSettings.mvpBuffer];
 	{
 		auto &camobj = scene.objects[cam.objIdx];
-        auto &model  = scene.transformations[camobj.transformationIdx];
-
-		glm::mat4 view = glm::inverse(model);
+		glm::mat4 view =
+		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
+		                 scene.transformations[camobj.transformationIdx]);
 		glm::mat4 proj;
 		float aspect = cam.res.x / float(cam.res.y);
 		if (camSettings.ortho) {
@@ -209,15 +209,19 @@ void init(App &               app,
 			bufferNodeIdx = graph.bufferNodeMap[bufferName];
 		}
 		else {
-			fprintf(stderr,
-			        "ERROR: bufferNode with name: \"%s\" does not exist\n",
-			        bufferName.begin());
-			assert(false);
-			exit(EXIT_FAILURE);
+			if (!bufferName.empty()) {
+				fprintf(stderr,
+				        "ERROR: bufferNode with name: \"%s\" does not exist\n",
+				        bufferName.begin());
+				assert(false);
+				exit(EXIT_FAILURE);
+			}
 		}
 		//we might occasionally want to put something else in there, too
-		auto &bufferNode = graph.bufferNodes[bufferNodeIdx];
-		bufferNode.size  = std::max(bufferNode.size, sizeof(glm::mat4) * 2);
+		if (bufferNodeIdx < ~0u) {
+			auto &bufferNode = graph.bufferNodes[bufferNodeIdx];
+			bufferNode.size  = std::max(bufferNode.size, sizeof(glm::mat4) * 2);
+		}
 		settings.camSettings.add({camName, bufferNodeIdx, ortho});
 	}
 }

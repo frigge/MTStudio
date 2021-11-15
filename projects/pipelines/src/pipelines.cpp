@@ -81,21 +81,6 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 			}
 			pointCount = idxBufRef.size / indexSize;
 		} else {
-			// auto &posAttributeNode =
-			//     graph->vertexAttributeNodes.sub(assetNode.vertexAttributes[0]);
-			// auto &posBufferNode =
-			//     graph->bufferNodes[posAttributeNode.bufferIdx];
-			// size_t attribSize = 0;
-			// for (auto format : posAttributeNode.formats) {
-			// 	if (format == vk::Format::eR8G8B8A8Unorm) {
-			// 		attribSize += sizeof(uint32_t);
-			// 	} else if (format == vk::Format::eR32G32B32Sfloat) {
-			// 		attribSize += sizeof(float) * 3;
-			// 	} else if (format == vk::Format::eR32G32Sfloat) {
-			// 		attribSize += sizeof(float) * 2;
-			// 	}
-			// }
-			// pointCount = posBufferNode.size / attribSize;
 			pointCount = assetNode.objectCount;
 		}
 
@@ -235,24 +220,24 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 	default: break;
 	}
 
-	for (uint32_t idx : pNode.descriptorSets) {
-		auto &descNode = graph->descriptorSetNodes[idx];
-		for (const auto &descriptor : descNode.descriptors) {
-			if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
-				auto &bufferNode = graph->bufferNodes[descriptor.idx];
-				assert(!bufferNode.buffers.empty());
-				// cmd.pipelineBarrier(
-				//     vk::PipelineStageFlagBits::eBottomOfPipe,
-				//     vk::PipelineStageFlagBits::eTopOfPipe,
-				//     {},
-				//     {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
-				//                        vk::AccessFlagBits::eMemoryRead |
-				//                            vk::AccessFlagBits::eMemoryWrite)},
-				//     {},
-				//     {});
-			}
-		}
-	}
+	// for (uint32_t idx : pNode.descriptorSets) {
+	// 	auto &descNode = graph->descriptorSetNodes[idx];
+	// 	for (const auto &descriptor : descNode.descriptors) {
+	// 		if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
+	// 			auto &bufferNode = graph->bufferNodes[descriptor.idx];
+	// 			assert(!bufferNode.buffers.empty());
+	// 			cmd.pipelineBarrier(
+	// 			    vk::PipelineStageFlagBits::eBottomOfPipe,
+	// 			    vk::PipelineStageFlagBits::eTopOfPipe,
+	// 			    {},
+	// 			    {vk::MemoryBarrier(vk::AccessFlagBits::eMemoryWrite,
+	// 			                       vk::AccessFlagBits::eMemoryRead |
+	// 			                           vk::AccessFlagBits::eMemoryWrite)},
+	// 			    {},
+	// 			    {});
+	// 		}
+	// 	}
+	// }
 }
 
 void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
