@@ -101,7 +101,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 				                 1.f};
 			}
 
-			pipeline.bind(cmd, rpNode.width, rpNode.height);
+			pipeline.bind(cmd);
 			cmd.pushConstants(pipeline.pipelineLayout,
 			                  vk::ShaderStageFlagBits::eAllGraphics,
 			                  0,

@@ -58,7 +58,7 @@ void update(App &               app,
 				auto &pipeline = renderer.graphicsPipelines[pipelineNode.idx];
 
 				if (!pipelineNode.enabled) return;
-				pipeline.bind(cmd, rpNode.width, rpNode.height);
+				pipeline.bind(cmd);
 
 				pipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
 				for (auto assetIdx : pipelineNode.assets) {

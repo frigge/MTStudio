@@ -58,7 +58,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
                              vk::CommandBuffer cmd,
                              uint32_t width, uint32_t height) {
     auto & graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
-    graphicsPipeline.bind(cmd, width, height);
+    graphicsPipeline.bind(cmd);
 
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
