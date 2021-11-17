@@ -1,0 +1,7 @@
+[Include] path = ../rendering/forward_rendering/forward_geometry.prjinc;
+
+[Project]
+	rendergraph = rendergraphs/multi_viewport_data.rg
+	              rendergraphs/multi_viewport_gbuffer.rg;
+	modules     = multi_viewport;
+	              
