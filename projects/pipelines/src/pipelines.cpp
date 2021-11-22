@@ -251,7 +251,8 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     if(pass.commandBuffers[i].initialized) return;
 
     auto cmd = pass.beginSubCommandBuffer(i);
-    rpNode.preTransitions(graph, renderer, i);
+	if (!pass.isGraphicsPass)
+		rpNode.preTransitions(graph, renderer, i);
 
 	for (uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
@@ -259,7 +260,8 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
 		    pipelineNode, graph, renderer, i, cmd, rpNode.width, rpNode.height);
 	}
 
-	rpNode.postTransitions(graph, renderer, i);
+	if (!pass.isGraphicsPass)
+		rpNode.postTransitions(graph, renderer, i);
 
     cmd.end();
 }

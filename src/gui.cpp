@@ -225,7 +225,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 				auto &img = graph.imageStore[imageNode.idx[i]];
 				vkDestroyImageView(renderer.ctx.dev, desc.images[i], nullptr);
-				desc.images[i] = img.createView(imgMeta.baseMipLevel);
+				desc.images[i] = img.createView(imgMeta.baseMipLevel, 1);
 			}
 			desc.updateDescriptorSets(renderer.ctx);
 		}
