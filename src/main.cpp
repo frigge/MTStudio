@@ -311,8 +311,8 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		lightBufferNode.create(&graph, &renderer);
 	}
 
-	app.windows.add("Viewport");
-	app.windows.add("RenderGraph");
+	app.windows.insert("Viewport");
+	app.windows.insert("RenderGraph");
 }
 
 int main(int argc, char **argv)

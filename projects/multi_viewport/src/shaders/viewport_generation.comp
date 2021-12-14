@@ -23,18 +23,12 @@ void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
 	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
+	vec2 uv = vec2(coord) / vec2(viewportCount);
 	if(idx > viewportCount.x * viewportCount.y) return;
 	viewports[idx].view = vp.view;
 	viewports[idx].proj = vp.proj;
 	if (viewportCount.x * viewportCount.y == 1) return;
 
-	viewports[idx].view[3] += vec4(
-								2*gridSize.x * (0.5 - float(coord.x) / float(max(viewportCount.x-1, 1))),
-								2*gridSize.y * (-0.5 + float(coord.y) / float(max(viewportCount.y-1, 1))),
-								0, 0);
-	float aspectRatio = float(viewportSize.x) / viewportSize.y;
-	float f = -vp.proj[1][1];
-
-	viewports[idx].proj[0][0] = f / aspectRatio;
-	viewports[idx].proj[1][1] = -f;
+	vec2 offset = (uv - 0.5) * gridSize;
+	viewports[idx].view[3] += vec4(offset, 0, 0);
 }

@@ -2,6 +2,7 @@
 #include "parser_base.h"
 
 #include <numeric>
+#include "stack.h"
 #include "node_editor.h"
 
 enum class NodeType

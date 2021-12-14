@@ -327,7 +327,11 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 	return s;
 }
 
-vec3 importance_sample(sampler2D cdf_image, vec2 xi, vec2 cdf_min, vec2 cdf_max)
+vec3 importance_sample(sampler2D cdf_image,
+                       sampler2D pdf_image,
+                       vec2      xi,
+                       vec2      cdf_min,
+                       vec2      cdf_max)
 {
 	ivec2 size = textureSize(cdf_image, 0).xy;
 	vec3 ret = vec3(xi.x, xi.y, 1.f);
@@ -345,18 +349,18 @@ vec3 importance_sample(sampler2D cdf_image, vec2 xi, vec2 cdf_min, vec2 cdf_max)
 	ret.x = binary_search(cdf_image, xi.y, int(y), start, end) * (1.f - frac) +
 	        binary_search(cdf_image, xi.y, int(y + 1), start, end) * frac;
 
-	// float pdf = texture(aperture_pdf, ret.xy).r * size.x * size.y /
-	//             imageLoad(aperture_cdf, ivec2(size.x - 1, size.y - 1)).r;
+	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * size.y /
+	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
 	// if (pdf < 0.0001f) pdf = 0;
-	float pdf = 1.f;
+	// float pdf = 1.f;
 
 	return vec3(ret.xy, pdf);
 }
 
-vec3 importance_sample(sampler2D cdf_image, vec2 xi)
+vec3 importance_sample(sampler2D cdf_image, sampler2D pdf_image, vec2 xi)
 {
-	return importance_sample(cdf_image, xi, vec2(0), vec2(1));
+	return importance_sample(cdf_image, pdf_image, xi, vec2(0), vec2(1));
 }
 
 #endif

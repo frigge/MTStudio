@@ -27,7 +27,7 @@ void main()
 	const uint rayFlags = 0; //TODO: should be gl_RayFlagsSkipClosestHitShaderNV or gl_RayFlagsTerminateOnFirstHitNV, but that doesn't seem to change anything;
 	const uint cullMask = 0xff;
 
-	hitValue = HitValue(0); //TODO: should not be nessesary
+	hitValue = HitValue(0);
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
 	imageStore(miss_image, coord, vec4(hitValue.miss));

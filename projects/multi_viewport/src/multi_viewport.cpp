@@ -75,7 +75,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 		auto &pipeline     = renderer->graphicsPipelines[pipelineNode.idx];
 		for (int viewportOffset = 0; viewportOffset < numViewports;
 		     viewportOffset += MAX_DEV_VIEWPORTS) {
-			rpNode.preTransitions(graph, renderer, idx);
+			// rpNode.preTransitions(graph, renderer, idx);
 
 			uint32_t viewportCnt =
 			    std::min(MAX_DEV_VIEWPORTS, numViewports - viewportOffset);
@@ -114,20 +114,20 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 					if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
 						auto &bufferNode = graph->bufferNodes[descriptor.idx];
 						assert(!bufferNode.buffers.empty());
-						cmd.pipelineBarrier(
-						    vk::PipelineStageFlagBits::eBottomOfPipe,
-						    vk::PipelineStageFlagBits::eTopOfPipe,
-						    {},
-						    {vk::MemoryBarrier(
-						        vk::AccessFlagBits::eMemoryWrite,
-						        vk::AccessFlagBits::eMemoryRead |
-						            vk::AccessFlagBits::eMemoryWrite)},
-						    {},
-						    {});
+						// cmd.pipelineBarrier(
+						//     vk::PipelineStageFlagBits::eBottomOfPipe,
+						//     vk::PipelineStageFlagBits::eTopOfPipe,
+						//     {},
+						//     {vk::MemoryBarrier(
+						//         vk::AccessFlagBits::eMemoryWrite,
+						//         vk::AccessFlagBits::eMemoryRead |
+						//             vk::AccessFlagBits::eMemoryWrite)},
+						//     {},
+						//     {});
 					}
 				}
 			}
-			rpNode.postTransitions(graph, renderer, idx);
+			// rpNode.postTransitions(graph, renderer, idx);
 		}
 	}
 	cmd.end();

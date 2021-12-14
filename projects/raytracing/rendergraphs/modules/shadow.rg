@@ -1,9 +1,7 @@
 # Interface:
 #   dependency
-#   scene_module
 #   accel
 #   rays
-#   hits
 
 [Shader:raygen_shader]
 	path = shaders/general_anyhit.rgen.spv;
