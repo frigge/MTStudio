@@ -11,7 +11,10 @@ void init_indirect_buffer(RenderGraph::Graph &    graph,
 	if (assetNode.indirectBufferIdx == ~0u) return;
 
 	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
-	if (!bufferNode.usage) return;
+
+	// it is assumed that if the size was specified previoulsy, we did something
+	// manually.
+	if (!bufferNode.usage || bufferNode.size > 0) return;
 
 	if (assetNode.indexBufferIdx < ~0u) {
 		bufferNode.size =
@@ -302,7 +305,10 @@ void init(App &               app,
 				width  = rpNode.width;
 				height = rpNode.height;
 			}
-			pNode.compute_threads = width * height + 64;
+			if (pNode.compute_threads == 0) {
+				pNode.compute_threads = width * height + 64;
+			}
+			
 		} break;
 
 		case RenderGraph::PipelineType::Graphics: {

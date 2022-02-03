@@ -13,6 +13,14 @@ struct CamSettings
 	bool     ortho;
 };
 
+struct GPUCamera
+{
+	glm::mat4 view;
+	glm::mat4 proj;
+	float near;
+	float far;
+};
+
 struct CameraInterface
 {
 	Array<CamSettings> camSettings;
@@ -49,30 +57,30 @@ void updateCameraBuffer(App &               app,
 	auto &bufferNode = graph.bufferNodes[camSettings.mvpBuffer];
 	{
 		auto &camobj = scene.objects[cam.objIdx];
-		glm::mat4 view =
+		GPUCamera cam_struct;
+		cam_struct.near = cam.near;
+		cam_struct.far  = cam.far;
+		cam_struct.view =
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
 		                 scene.transformations[camobj.transformationIdx]);
-		glm::mat4 proj;
 		float aspect = cam.res.x / float(cam.res.y);
 		if (camSettings.ortho) {
-			proj = glm::ortho(
+			cam_struct.proj = glm::ortho(
 			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
 		} else {
-			proj = glm::perspective(glm::radians(cam.fov),
+			cam_struct.proj = glm::perspective(glm::radians(cam.fov),
 			                        aspect,
 			                        cam.near,
 			                        cam.far);
 
-			proj[1][1] *= -1.f;
+			cam_struct.proj[1][1] *= -1.f;
 		}
 
 		auto         device     = renderer.ctx.dev;
 		BufferMapper mapper(bufferNode.buffers[std::min(
 		    size_t(idx), bufferNode.buffers.size() - 1)]);
-		std::memcpy(mapper.data, &view, sizeof(glm::mat4));
-		std::memcpy((uint8_t *)mapper.data + sizeof(glm::mat4),
-		            &proj,
-		            sizeof(glm::mat4));
+		auto *data = (GPUCamera*)mapper.data;
+		*data = cam_struct;
 	}
 }
 glm::mat3 yawCamera(float value)
@@ -220,7 +228,7 @@ void init(App &               app,
 		//we might occasionally want to put something else in there, too
 		if (bufferNodeIdx < ~0u) {
 			auto &bufferNode = graph.bufferNodes[bufferNodeIdx];
-			bufferNode.size  = std::max(bufferNode.size, sizeof(glm::mat4) * 2);
+			bufferNode.size  = std::max(bufferNode.size, sizeof(GPUCamera));
 		}
 		settings.camSettings.add({camName, bufferNodeIdx, ortho});
 	}

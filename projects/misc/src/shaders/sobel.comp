@@ -3,7 +3,7 @@
 
 layout (local_size_x = 64) in;
 
-layout (binding = 0, r32f) uniform image2D input_image;
+layout (binding = 0) uniform sampler2D input_image;
 layout (binding = 1, r32f) uniform image2D output_image;
 
 float sum(vec4 x)
@@ -14,47 +14,41 @@ float sum(vec4 x)
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(input_image).xy;
+	ivec2 size = textureSize(input_image, 0).xy;
 	if (idx > size.x * size.y) return;
 
 	ivec2 input_coord = ivec2(int(idx % size.x), int(idx / size.x));
 
 	vec2 uv = vec2(input_coord) / vec2(size);
 
-	//gauss
-	// float[] gauss_kernel = float[](0.05399096651318806,
-	//                                0.24197072451914337,
-	//                                0.3989422804014327,
-	//                                0.24197072451914337,
-	//                                0.05399096651318806);
-
 	// triangle
-	float[] triangle_kernel = float[](1.f / 5.f, 2.f / 5.f, 3.f / 5.f, 2.f / 5.f, 1.f / 5.f);
+	float[] triangle_kernel = float[](1.f, 2.f, 1.f);
 	float[] kernel = triangle_kernel;
 	vec2 sobel     = vec2(0.f);
 
-	if (input_coord.x < 2 || input_coord.x >= (size.x - 2) || input_coord.y < 2 ||
-	    input_coord.y >= (size.y - 2)) {
-		sobel = vec2(1.f - imageLoad(input_image, input_coord).x);
+	if (input_coord.x < 1 || input_coord.x >= (size.x - 1) || input_coord.y < 1 ||
+	    input_coord.y >= (size.y - 1)) {
+		sobel = vec2(texelFetch(input_image, input_coord, 0).x);
 	} else {
-		for (int y = -2; y < 3; y++) {
-			for (int x = -2; x < 3; x++) {
+		for (int y = -1; y < 2; y++) {
+			for (int x = -1; x < 2; x++) {
 				float px_horizontal =
-				    imageLoad(input_image, input_coord + ivec2(x, y)).r *
-				    kernel[x + 2] * float(x);
+				    texelFetch(input_image, input_coord + ivec2(x, y), 0).r *
+				    kernel[x + 1] * float(x);
 
-				float px_vertical = imageLoad(input_image, input_coord + ivec2(x, y)).r *
-				                   kernel[y + 2] * float(y);
+				float px_vertical = texelFetch(input_image, input_coord + ivec2(x, y), 0).r *
+				                   kernel[y + 1] * float(y);
 				sobel += vec2(px_horizontal, px_vertical);
 			}
 		}
-		sobel /= 5 * 5;
+		// sobel /= 3*3;
 	}
 
 	float res = dot(sobel, sobel);
-	res += (1.f - sum(imageLoad(input_image, input_coord)).x) * 0.01f;
-	res *= 1.f - imageLoad(input_image, input_coord).x;
-	// float res = 1.f - imageLoad(input_image, input_coord).x;
+	res = mix(res, texelFetch(input_image, input_coord, 0).x, 0.5);
+	// res += (1.f - sum(texelFetch(input_image, input_coord, 0)).x) * 0.01f;
+	// res *= 1.f - texelFetch(input_image, input_coord, 0).x;
+	// float res = 1.f - texelFetch(input_image, input_coord).x;
 
 	ivec2 output_coord = ivec2(uv * imageSize(output_image).xy);
 	// imageStore(output_image, output_coord, vec4(min(1.f, res)));

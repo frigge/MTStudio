@@ -343,17 +343,41 @@ vec3 importance_sample(sampler2D cdf_image,
 	start = int(size.x * cdf_min.x);
 	end   = int(size.x * cdf_max.x);
 
-	float y     = ret.y * (size.y - 1);
-	float frac  = ret.z * size.y;
-	frac        = frac - int(frac);
+	float y     = ret.y * size.x;
+	float frac  = y - int(y);
 	ret.x = binary_search(cdf_image, xi.y, int(y), start, end) * (1.f - frac) +
 	        binary_search(cdf_image, xi.y, int(y + 1), start, end) * frac;
+	        
 
 	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * size.y /
 	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
-	// if (pdf < 0.0001f) pdf = 0;
-	// float pdf = 1.f;
+	return vec3(ret.xy, pdf);
+}
+
+vec3 importance_sample_int(sampler2D cdf_image,
+                           sampler2D pdf_image,
+                           vec2      xi,
+                           vec2      cdf_min,
+                           vec2      cdf_max)
+{
+	ivec2 size = textureSize(cdf_image, 0).xy;
+	vec3 ret = vec3(xi.x, xi.y, 1.f);
+
+	int start = int(size.x * cdf_min.y);
+	int end   = int(size.x * cdf_max.y);
+	ret.y     = binary_search(cdf_image, xi.x, size.y - 1, start, end);
+
+	start = int(size.x * cdf_min.x);
+	end   = int(size.x * cdf_max.x);
+
+	float y     = ret.y * size.y;
+	float frac  = y - int(y);
+	ret.x = binary_search(cdf_image, xi.y, int(y), start, end);
+	        
+
+	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * size.y /
+	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
 	return vec3(ret.xy, pdf);
 }
