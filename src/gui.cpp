@@ -141,55 +141,56 @@ void exportHoloFile(const Renderer &renderer,
 	free(rawData);
 }
 
-void exportRawFile(const Renderer &renderer,
-				   Image 		  &img,
-				   const char 	  *out = NULL)
+void exportRawFile(const Renderer &renderer, Image &img, const char *out)
 {
-	size_t num_ele;
-	size_t element_size = 0;
+	uint32_t channels;
+	uint32_t element_size = 0;
 	switch ((VkFormat)img.format) {
 	case VK_FORMAT_R8G8B8A8_SNORM:
-		num_ele = 4;
-		element_size = sizeof(char);
-		break;
-	case VK_FORMAT_R8G8B8A8_UNORM:
-		num_ele = 4;
+		channels = 4;
+		element_size = sizeof(uint8_t);
+		break; case VK_FORMAT_R8G8B8A8_UNORM:
+		channels = 4;
 		element_size = sizeof(char);
 		break;
 	case VK_FORMAT_R32G32B32A32_SFLOAT:
-		num_ele = 4;
+		channels = 4;
 		element_size = sizeof(float);
 		break;
 	case VK_FORMAT_R32G32_SFLOAT:
-		num_ele = 2;
+		channels = 2;
 		element_size = sizeof(float);
 		break;
 	case VK_FORMAT_R32_SFLOAT:
-		num_ele = 1;
+		channels = 1;
 		element_size = sizeof(float);
 		break;
 	case VK_FORMAT_R16_UINT:
-		num_ele = 1;
+		channels = 1;
 		element_size = sizeof(uint16_t);
 		break;
 	default:
 		break;
 	}
 
-	size_t total_px = size_t(img.width) * img.height * img.depth;
-	size_t bufSize  = num_ele * element_size * total_px;
-	void *rawData  = malloc(bufSize);
+	Array<uint8_t> data;
+	data.resize(element_size * img.width * img.height * channels);
 
 	downloadImage(renderer,
 	              img,
-	              rawData,
+	              data.begin(),
 	              glm::ivec2(0),
 	              glm::ivec2(img.width, img.height));
 
 	auto outfile = fopen(out, "wb");
-	fwrite(rawData, element_size, num_ele * total_px, outfile);
+	struct {
+		uint32_t width;
+		uint32_t height;
+		uint32_t channels;
+	} header = { img.width, img.height, channels};
+	fwrite(&header, sizeof(header), 1, outfile);
+	fwrite(data.begin(), element_size, data.size(), outfile);
 	fclose(outfile);
-	free(rawData);
 }
 
 uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
@@ -239,28 +240,48 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
-		if (StringView(filename.begin() + filename.size() - 6) .contains(".holo")) {
+		if (filename.endsWith(".holo")) {
 			exportHoloFile(renderer, img, filename.begin());
 		}
-		else if (StringView(filename.begin() + filename.size() - 5).contains(".raw")){
+		else if (filename.endsWith(".raw")){
 			exportRawFile(renderer, img, filename.begin());
 		} else {
-			if (img.format == vk::Format::eR32G32B32A32Sfloat) {
+			switch(img.format) {
+			case vk::Format::eR32G32B32A32Sfloat:
+			{
                 Array<float> buffer;
-                buffer.resize(img.width * img.height * img.depth * 4);
+                buffer.resize(img.width * img.height * 4);
 				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
 
 				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
+				break;
 			}
-			else if(img.format == vk::Format::eR32Sfloat) {
+			case vk::Format::eR32Sfloat: {
                 Array<float> buffer;
-                buffer.resize(img.width * img.height * img.depth);
+                buffer.resize(img.width * img.height);
                 downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
                 writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
+				break;
 			}
-			else if (img.format == vk::Format::eR8G8B8A8Unorm) {
+			case vk::Format::eR32G32Sfloat: {
+                Array<float> buffer;
+                buffer.resize(img.width * img.height * 2);
+                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
+
+                Array<float> output_buffer;
+                output_buffer.resize(img.width * img.height * 3);
+
+				for (int i = 0; i < img.width * img.height * img.depth; ++i) {
+					output_buffer[i * 3] = buffer[i * 2];
+					output_buffer[i * 3 + 1] = buffer[i* 2 + 1];
+					output_buffer[i * 3 + 2] = 0;
+				}
+                writeImage(filename.begin(), output_buffer.begin(), img.width, img.height, 3);
+				break;
+			}
+			case vk::Format::eR8G8B8A8Unorm: {
 				Array<uint32_t> buffer;
-				buffer.resize(img.width * img.height * img.depth * 4);
+				buffer.resize(img.width * img.height * 4);
 				downloadImage(renderer,
 				              img,
 				              buffer.begin(),
@@ -268,6 +289,12 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				              glm::ivec2(img.width, img.height));
 				writeImage(
 				    filename.begin(), buffer.begin(), img.width, img.height);
+				break;
+			}
+			default: {
+				printf("Writing %s is not yet supported\n",
+				       vk::to_string(img.format).c_str());
+			}
 			}
 		}
 	    }
