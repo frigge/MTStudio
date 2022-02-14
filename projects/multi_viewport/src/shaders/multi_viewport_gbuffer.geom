@@ -33,9 +33,9 @@ layout(set = 2, binding = 1) buffer Viewports {
 	Viewport viewports[];
 };
 
-// layout(set = 2, binding = 2) buffer ViewportGeneration {
-// 	vec2 gridSize;
-// };
+layout(set = 2, binding = 2) buffer ViewportGeneration {
+	vec2 gridSize;
+};
 
 void main(void)
 {
@@ -46,7 +46,6 @@ void main(void)
 
 	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
 	vec2 uv = vec2(coord) / vec2(viewportCount);
-	vec2 gridSize = vec2(1);
 	vec2 offset = (uv - 0.5) * gridSize;
 
 	mat4 viewproj = vp.proj * vp.view;

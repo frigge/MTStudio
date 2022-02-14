@@ -41,11 +41,11 @@ void main()
 				sobel += vec2(px_horizontal, px_vertical);
 			}
 		}
-		// sobel /= 3*3;
+		sobel /= 3*3;
 	}
 
 	float res = dot(sobel, sobel);
-	res = mix(res, texelFetch(input_image, input_coord, 0).x, 0.5);
+	res = mix(res, texelFetch(input_image, input_coord, 0).x, 0.9);
 	// res += (1.f - sum(texelFetch(input_image, input_coord, 0)).x) * 0.01f;
 	// res *= 1.f - texelFetch(input_image, input_coord, 0).x;
 	// float res = 1.f - texelFetch(input_image, input_coord).x;
