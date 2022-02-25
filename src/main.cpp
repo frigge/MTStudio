@@ -335,6 +335,8 @@ int main(int argc, char **argv)
 	auto *scene_file   = argv[1];
 	auto  sceneConfig  = load_scene_config(scene_file);
 	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
+	app.filename       = scene_file;
+
 	if (!sceneConfig.default_output.empty())
 		app.default_output = sceneConfig.default_output;
 

@@ -139,10 +139,12 @@ void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
 }
 
 void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
-                               RenderGraph::Graph *       graph,
-                               Renderer *                 renderer,
+                               RenderGraph::Graph        *graph,
+                               Renderer                  *renderer,
                                uint32_t                   i,
-                               vk::CommandBuffer          cmd)
+                               vk::CommandBuffer          cmd,
+                               uint32_t                   width,
+                               uint32_t                   height)
 {
 	auto &rtPipeline = renderer->raytracingPipelines[pipeline.idx];
 	rtPipeline.bind(cmd);
@@ -150,9 +152,6 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
     if (!renderer->ctx.supportedDeviceExtensions.contains("VK_NV_ray_tracing"))
         return;
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
-
-    auto width  = renderer->ctx.swapchain.width;
-    auto height = renderer->ctx.swapchain.height;
 
     size_t stride = pipeline.shaderBindingTable.ref.size / pipeline.shaders.size();
     vk::Buffer missShader;
@@ -217,7 +216,8 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 		if (!renderer->ctx.supportedDeviceExtensions.contains(
 		        "VK_NV_ray_tracing"))
 			return;
-		executeRaytracingPipeline(pNode, graph, renderer, i, cmd);
+		executeRaytracingPipeline(
+		    pNode, graph, renderer, i, cmd, width, height);
 		break;
 	}
 	default: break;
