@@ -45,8 +45,9 @@ void main(void)
 	}
 
 	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
-	vec2 uv = vec2(coord) / vec2(viewportCount);
-	vec2 offset = (uv - 0.5) * gridSize;
+	vec2 uv = vec2(coord) / vec2(viewportCount - 1) - 0.5;
+	uv *= vec2(-1, 1);
+	vec2 offset = uv * gridSize;
 
 	mat4 viewproj = vp.proj * vp.view;
 	for (int i = 0; i < gl_in.length(); i++) {
