@@ -349,7 +349,7 @@ vec3 importance_sample(sampler2D cdf_image,
 	        binary_search(cdf_image, xi.y, int(y + 1), start, end) * frac;
 	        
 
-	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * size.y /
+	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * (size.y - 1) /
 	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
 	return vec3(ret.xy, pdf);

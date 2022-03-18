@@ -371,7 +371,14 @@ void common_viewport_gui(App &               app,
 	uint32_t original_width  = width;
 	uint32_t original_height = height;
 
-	ImVec2   windowSize = ImGui::GetWindowSize();
+	ImGui::BeginChild("ViewportImage",
+	                  ImVec2(0, 0),
+	                  false,
+	                  ImGuiWindowFlags_NoScrollbar |
+	                      ImGuiWindowFlags_NoScrollbar |
+	                      ImGuiWindowFlags_NoScrollWithMouse);
+
+	ImVec2 windowSize = ImGui::GetWindowSize();
 
 	//approx. the combo box stuff above the viewport
 	windowSize.y -= 64;
@@ -382,14 +389,43 @@ void common_viewport_gui(App &               app,
 	if (scale.x > scale.y) {
 		app.viewport_image_scale = scale.y;
 	} 
-	width  = original_width  * app.viewport_image_scale;
-	height = original_height * app.viewport_image_scale;
+
+	width  = original_width  * app.viewport_image_scale * app.viewport_image_zoom;
+	height = original_height * app.viewport_image_scale * app.viewport_image_zoom;
+
+	if (ImGui::IsWindowFocused()) {
+		ImGuiIO io = ImGui::GetIO();
+		app.viewport_image_zoom *= 1 + io.MouseWheel * 0.01;
+
+		static bool  wasDragging = false;
+		static float scrollX     = 0;
+		static float scrollY     = 0;
+
+		//zoom around center of mouse
+
+		scrollX /= 1 + io.MouseWheel * 0.01;
+		scrollY /= 1 + io.MouseWheel * 0.01;
+
+		if (!wasDragging) {
+			scrollX = ImGui::GetScrollX();
+			scrollY = ImGui::GetScrollY();
+		}
+		if (ImGui::IsMouseDragging()) {
+			auto delta = ImGui::GetMouseDragDelta() * -1;
+			ImGui::SetScrollX(scrollX + delta.x);
+			ImGui::SetScrollY(scrollY + delta.y);
+			wasDragging = true;
+		} else {
+			wasDragging = false;
+		}
+	}
 
 	ImGui::Image((ImTextureID)intptr_t(descriptorSetNodeIdx),
 	             ImVec2(width, height));
 
 	if (!ImGui::IsItemVisible()) {
 		// pause_rendering(app, graph, renderer, true);
+		ImGui::EndChild();
 		return;
 	}
 
@@ -400,6 +436,7 @@ void common_viewport_gui(App &               app,
 	app.viewport_size   = Vec2i{int32_t(width), int32_t(height)};
 	auto cursor = ImGui::GetMousePos();
 	auto scaled_cursor = cursor / app.viewport_image_scale;
+
 	str.format(
 	    "%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i image scale: %f, "
 	    "cursor: (%f, %f), scaled cursor: (%f, %f)",
@@ -411,6 +448,7 @@ void common_viewport_gui(App &               app,
 	    cursor.x, cursor.y,
 	    scaled_cursor.x, scaled_cursor.y);
 	drawList->AddText(ImGui::GetItemRectMin(), IM_COL32_WHITE, str.begin());
+	ImGui::EndChild();
 }
 
 struct Plot

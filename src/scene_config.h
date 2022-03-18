@@ -149,6 +149,7 @@ struct App
 	Vec2f viewport_origin{0, 0};
 	Vec2i viewport_size{0, 0};
 	float viewport_image_scale{1};
+	float viewport_image_zoom{1};
 
 	String filename;
 	String default_output{"imgui/output"};
