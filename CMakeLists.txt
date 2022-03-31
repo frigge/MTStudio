@@ -69,11 +69,6 @@ if (LINUX)
 		dl)
 endif()
 
-set(VKFFT_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/lib/VkFFT)
-set(VKFFT_INCLUDE_DIR ${VKFFT_DIRECTORY}/lib)
-
-include_directories(${VKFFT_INCLUDE_DIR})
-
 set(files
   src/scene_config.cpp
   src/scene_config_parser.cpp
