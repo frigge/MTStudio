@@ -35,7 +35,7 @@ function(add_glsl_shader filepath)
   set(depfile_target ${OUTPUT_FILENAME}.d)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${depfile_target})
 
-  if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+  if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
 	set(SHADER_COMPILER_FLAGS "-g")
   endif()
 
