@@ -278,6 +278,11 @@ float gaussian(float x, float sigma)
 	return 1.f / sigma * invsqrt2pi * exp(-0.5f * (x * x) / (sigma * sigma));
 }
 
+float half_gaussian(float x, float sigma)
+{
+	return exp(-0.5f * x * x / (sigma * sigma));
+}
+
 // #include "wavelength_cie_conversion.glsl"
 
 float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
