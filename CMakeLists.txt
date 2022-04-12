@@ -182,7 +182,9 @@ target_include_directories(mtstudio PUBLIC
 file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
+  if (NOT ${project} STREQUAL "template")
   add_subdirectory(${project})
+  endif()
 endforeach()
 
 if (EXCLUSIVE_EXPERIMENT)

@@ -18,7 +18,7 @@ function(add_module name)
 
 	get_filename_component(ext ${source_file} EXT)
 
-	if (${ext} STREQUAL ".cpp")
+	if ("${ext}" STREQUAL ".cpp")
 	  list(APPEND cpp_files ${source_file})
 	elseif(${ext} MATCHES "^.glsl$|^.comp$|^.frag$|^.vert$|^.geom$|^.rgen$|^.rmiss$|^.rahit$|^.rchit$")
 	  add_glsl_shader(${source_file} ${define_list})

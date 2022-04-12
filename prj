@@ -1,13 +1,29 @@
 #! /usr/bin/env bash
 
+function print_help
+{
+	echo "Create a new project from the template project"
+	echo "usage: prj create <name>"
+}
+
+function find_project_root
+{
+	path=""
+	until [ -d "./projects" ]
+	do
+		path=$path"../"
+		cd ..
+	done
+
+	echo $path"projects"
+}
+
 function create
 {
-	cd projects
 	shader=0
 	while [ -n "$1" ]; do
 		case "$1" in
 			-*) case "$1" in
-				-s) shift; shader=1 ;;
 				-*) echo "unrecognized parameter: \"$1\""; print_help ;;
 			esac ;;
 			*) name=$1; break ;;
@@ -16,29 +32,36 @@ function create
 	done
 
 	echo "creating project "$name
-	cp -r template $name
+	project_root=$(find_project_root)
+	cp -r $project_root/template $name
 	cd $name
 
-	mv template.prj $name.prj
-	mv rendergraphs/template.rg rendergraphs/$name.rg
 	mv src/template.cpp src/$name.cpp
+	mv src/shaders/template.comp src/shaders/$name.comp
 
-	cmakelists_content="add_module("$name"\n"
-	cmakelists_content=$cmakelists_content"    src/"$name".cpp\n"
+	cmakelists_content=$(sed "s/template/"$name"/g" CMakeLists.txt)
+	project_content=$(sed "s/template/"$name"/g" template.prj)
+	rendergraph_content=$(sed "s/template/"$name"/g" rendergraphs/template.rg)
 
-	if [ $shader -eq 1 ]; then
-		cmakelists_content=$cmakelists_content"    src/${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/"$name".comp\n"
-	fi
-	cmakelists_content=$cmakelists_content")"
+	misc_include_path=$project_root"/misc/src/shaders"
+	shaderpath="\${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/"$name".comp"
+	cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERINCLUDESTEMPLATE|"$misc_include_path"|")
+	cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERTEMPLATE|"$shaderpath"|")
 
-	echo -e $cmakelists_content > CMakeLists.txt
+	echo -e "$cmakelists_content" > CMakeLists.txt
+	echo -e "$project_content" > $name.prj
+	echo -e "$rendergraph_content" > rendergraphs/$name.rg
 
+	rm template.prj
+	rm rendergraphs/template.rg
+
+	#$name
 	cd ..
-	cd ../..
 }
 
 mode=$1
 
 case $mode in
 	create) shift; create $@;;
+	*) echo "unrecognized option: \"$1\""; print_help ;;
 esac

@@ -1,2 +1,3 @@
 [Project]
+	modules = misc utils template pipelines;
 	rendergraph = rendergraphs/template.rg;

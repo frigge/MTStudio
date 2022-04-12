@@ -1,13 +1,30 @@
-#version 450
-#extension GL_ARB_separate_shader_objects : enable
+#version 460
 
+//default workgroup size. This compute shader is executed local_size_x
+//* <number of workgroups> times. The number of workgroups is set in
+//the "vkCmdDispatch" call.
 layout (local_size_x = 64) in;
 
-layout (binding = 0, r32f) uniform image2D input_image;
+//input bound read-only (and sampled) under "textures = <...>" on the
+//DescriptorSet in the .rg file
+// layout (binding = 0) uniform sampler2D input_image;
+//output bound readable/writeable (but NOT sampled) under
+//"storageimages = <...>" on the DescriptorSet in the .rg file
+layout (binding = 0, rgba8) uniform image2D output_image;
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 size = imageSize(input_image).xy;
+	ivec2 size = imageSize(output_image).xy;
+
+	if (idx >= size.x *  size.y) return;
+
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2 uv = vec2(coord) / vec2(size);
+
+	//careful here. If the texture has mipmap levels, in compute
+	//shaders this function reads the max level by default. Use
+	//"textureLod" to control this explicitly
+	//vec4 value = texture(input_image, uv);
+	imageStore(output_image, coord, vec4(1, 0, 0, 1));
 }
