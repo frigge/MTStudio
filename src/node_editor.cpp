@@ -145,7 +145,7 @@ bool draw_node(RenderGraph::Graph &graph,
 	return hovered;
 }
 
-bool draw_rendergraph_node(RenderGraph::Graph &graph, int i)
+bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 {
 	auto &node = renderGraphView.nodes[i];
 	StringView display_name = cfg::strip_module_names(node.name);
@@ -155,6 +155,10 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, int i)
 		switch (renderGraphView.nodeTypes[i]) {
 		case NodeType::RenderPass: {
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
+			ImGui::Text("Enabled: %s", rpNode.enabled ? "yes" : "no");
+			if (ImGui::IsMouseClicked(0)) {
+				rpNode.enable(graph, renderer, !rpNode.enabled);
+			}
 			ImGui::Text("Inherit resolution: %s",
 			            rpNode.inherit_swapchain_resolution ? "true" : "false");
 			ImGui::Text("Resolution: (%u, %u)", rpNode.width, rpNode.height);
@@ -328,7 +332,7 @@ void draw_rendergraph_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 	}
 
 	for (uint32_t i = 0; i < renderGraphView.nodes.size(); ++i) {
-		renderGraphView.any_node_hovered |= draw_rendergraph_node(graph, i);
+		renderGraphView.any_node_hovered |= draw_rendergraph_node(graph, renderer, i);
 	}
 }
 

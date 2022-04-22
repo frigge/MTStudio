@@ -98,6 +98,7 @@ if(UNIX)
   set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE} CACHE STRING "Release;Debug;asan" FORCE)
   set(CMAKE_CXX_FLAGS_ASAN "-g -O0 -fno-omit-frame-pointer -fsanitize=address" CACHE STRING "Address sanitizer flags" FORCE)
   set(CMAKE_CXX_FLAGS_DEBUG "-g -O0" )
+  set(CMAKE_CXX_FLAGS_RELEASE "-O2" )
 endif(UNIX)
 
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)

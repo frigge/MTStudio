@@ -113,6 +113,7 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 		assert(false);
 		exit(EXIT_FAILURE);
 	}
+	printf("Successfully created GLFW window\n");
 
 	VkResult err = glfwCreateWindowSurface(
 	    ctx.instance,
@@ -125,7 +126,9 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 		assert(false);
 		exit(EXIT_FAILURE);
 		return nullptr;
-	}
+	} 
+
+	printf("Successfully created VkSurface: %p\n", ctx.surface);
 
 	return window;
 }
@@ -359,10 +362,12 @@ int main(int argc, char **argv)
 			printf("\t%s\n", extensions[i]);
 		}
 
-		Renderer renderer(extensions.begin(), extensions.size());
+		Renderer renderer(extensions);
 		app.pWindow = createWindow(renderer.ctx, sceneConfig.name.begin());
-		glfwSetKeyCallback(app.pWindow, keyboardCallback);
+
 		renderer.ctx.swapchain.setup(renderer.ctx);
+
+		glfwSetKeyCallback(app.pWindow, keyboardCallback);
 		renderer.init();
 
 		{

@@ -36,7 +36,9 @@ function(add_glsl_shader filepath)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeTmp/${depfile_target})
 
   if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
-	set(SHADER_COMPILER_FLAGS "-g")
+	set(SHADER_COMPILER_FLAGS "-g" "-O0")
+  else ()
+	set(SHADER_COMPILER_FLAGS "-O")
   endif()
 
   #create makefile dependencies

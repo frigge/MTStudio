@@ -143,8 +143,8 @@ void exportHoloFile(const Renderer &renderer,
 
 void exportRawFile(const Renderer &renderer, Image &img, const char *out)
 {
-	uint32_t channels;
-	uint32_t element_size = 0;
+	uint8_t channels;
+	uint8_t element_size = 0;
 	switch ((VkFormat)img.format) {
 	case VK_FORMAT_R8G8B8A8_SNORM:
 		channels = 4;
@@ -182,15 +182,7 @@ void exportRawFile(const Renderer &renderer, Image &img, const char *out)
 	              glm::ivec2(0),
 	              glm::ivec2(img.width, img.height));
 
-	auto outfile = fopen(out, "wb");
-	struct {
-		uint32_t width;
-		uint32_t height;
-		uint32_t channels;
-	} header = { img.width, img.height, channels};
-	fwrite(&header, sizeof(header), 1, outfile);
-	fwrite(data.begin(), element_size, data.size(), outfile);
-	fclose(outfile);
+	writeRaw(out, data.begin(), img.width, img.height, channels, element_size);
 }
 
 uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
