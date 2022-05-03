@@ -13,12 +13,9 @@
 		storageimages = $input_radiance:compute accumulation:compute;
 
 [Include:tonemapping] path = tonemapping.rg;
-	[RenderPass:tonemapping/compute/rp]
-		dependencies = accumulation/compute/rp;
-
-	[DescriptorSet:tonemapping/compute/desc]
-		storageimages = accumulation:compute
-		                $output:compute;
+	dependency = accumulation/compute/rp;
+	input      = accumulation;
+	output     = $output;
 
 [Include:overlay] path = compute.rg;
 	shaderpath = shaders/overlay.comp.spv;

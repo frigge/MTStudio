@@ -31,11 +31,9 @@
 		storageimages = raw_image:compute accumulation:compute;
 
 [Include:tonemapping] path = modules/tonemapping.rg;
+	input      = accumulation;
+	output     = imgui/output;
 	dependency = accumulation/compute/rp;
-
-	[DescriptorSet:tonemapping/compute/desc]
-		textures      = accumulation:compute;
-		storageimages = imgui/output:compute;
 
 #TODO give the whole gbuffer to the overlay module maybe ?
 [Include:overlay] path = modules/compute.rg;
