@@ -166,9 +166,10 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
     // reset selection index for picking update
     app.selection_idx = 0;
 
-    ImRect rect(app.viewport_origin, app.viewport_origin + app.viewport_size);
-    ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
-    ImGuizmo::SetDrawlist();
+	ImRect rect(ImVec2(-ImGui::GetScrollX(), -ImGui::GetScrollY()),
+	            app.viewport_origin + app.viewport_size);
+	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
+	ImGuizmo::SetDrawlist();
 
     auto &scene = app.scenes.sub(app.active_scene);
     uint32_t camIdx = scene.camIdx;
@@ -291,7 +292,14 @@ void update(App &               app,
 	auto &scene = app.scenes.sub(app.active_scene);
 
 	if (ImGui::Begin("Viewport")) {
+		ImGui::BeginChild("ViewportImage",
+		                  ImVec2(0, 0),
+		                  false,
+		                  ImGuiWindowFlags_NoScrollbar |
+		                      ImGuiWindowFlags_NoScrollbar |
+		                      ImGuiWindowFlags_NoScrollWithMouse);
 		if (!app.scenes.list.empty()) { draw_viewport(app, graph, renderer); }
+		ImGui::EndChild();
 	}
 	ImGui::End();
 }
