@@ -424,23 +424,20 @@ void common_viewport_gui(App &               app,
 	auto *drawList = ImGui::GetWindowDrawList();
 
 	String str;
-	app.viewport_origin = ImVec2(0);
-	// app.viewport_origin = ImGui::GetItemRectMin();
+	// app.viewport_origin = ImVec2(0);
+	app.viewport_origin = ImGui::GetItemRectMin();
 	app.viewport_size   = Vec2i{int32_t(width), int32_t(height)};
 	auto cursor = ImGui::GetMousePos();
 	auto scaled_cursor = cursor / app.viewport_image_scale;
 
 	ImGui::EndChild();
 	str.format(
-	    "%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i image scale: %f, "
-	    "cursor: (%f, %f), scaled cursor: (%f, %f)",
+	    "%s, scaled: (%i, %i) orginal: (%i, %i), mip lvl: %i image scale: %f",
 	    imageNode.name.begin(),
 	    width, height,
 	    original_width, original_height,
 	    imageviewMeta.baseMipLevel,
-	    app.viewport_image_scale,
-	    cursor.x, cursor.y,
-	    scaled_cursor.x, scaled_cursor.y);
+	    app.viewport_image_scale);
 	drawList->AddText(ImGui::GetItemRectMin(), IM_COL32_WHITE, str.begin());
 }
 

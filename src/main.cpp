@@ -374,6 +374,7 @@ int main(int argc, char **argv)
 			cfg::Parser parser;
 			parser.search_paths = rendergraph_searchpaths;
 			for (const auto &rgFile : sceneConfig.rendergraph_files) {
+				printf("Loading RenderGraph File \"%s\"\n", rgFile.begin());
 				parser.parse_file(rgFile);
 			}
 			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
