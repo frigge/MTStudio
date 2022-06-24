@@ -1,6 +1,8 @@
 resources/
 lib/assimp/
 lib/glfw/
+lib/openvr/
+wavelet-videos/
 
 *build*
 .vs/
