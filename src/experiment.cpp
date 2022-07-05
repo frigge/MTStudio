@@ -222,7 +222,8 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		rgSearchPathBuilder.add("/");
 		searchpaths.add(rgSearchPathBuilder.build());
 		rgSearchPathBuilder.add("rendergraphs/");
-		searchpaths.add(rgSearchPathBuilder.build());
+		String projectRGPath = rgSearchPathBuilder.build();
+		searchpaths.add(projectRGPath);
 		rgSearchPathBuilder.add("modules/");
 		searchpaths.add(rgSearchPathBuilder.build());
 
@@ -266,7 +267,15 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		if (fs::exists(filename.begin())) {
 			app.experiments.insert(name, {name, filename});
 		} else {
-			printf("INFO: module: %s is not a library\n", name.begin());
+			if (!fs::exists(projectRGPath.begin())) {
+				fprintf(stderr,
+				        "ERROR: \"%s\" is neither a library nor a valid path to a "
+				        "project rendergraph folder. Does the project exist "
+				        "and/or is the module compiled?\n",
+				        name.begin());
+				assert(false);
+				exit(EXIT_FAILURE);
+			}
 		}
 	}
 }
