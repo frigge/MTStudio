@@ -1,7 +1,0 @@
-resources/**/*.fbx filter=lfs diff=lfs merge=lfs -text
-resources/**/*.obj filter=lfs diff=lfs merge=lfs -text
-resources/**/*.mtl filter=lfs diff=lfs merge=lfs -text
-resources/**/*.dds filter=lfs diff=lfs merge=lfs -text
-resources/**/*.hdr filter=lfs diff=lfs merge=lfs -text
-resources/**/*.png filter=lfs diff=lfs merge=lfs -text
-resources/**/*.jpg filter=lfs diff=lfs merge=lfs -text
