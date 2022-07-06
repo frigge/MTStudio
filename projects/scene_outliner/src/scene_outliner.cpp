@@ -308,7 +308,6 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
 
         for (uint32_t item : popup_selection) {
             set_parent(app, item, app.commonGPUState.current_selection);
-            // TODO: Look at better ways to have this available in viewport_ui as well.
             apply_transforms_to_leaves(app,
                                        graph,
                                        renderer,
@@ -364,7 +363,53 @@ void update(App &               app,
           uint32_t            idx,
           float               delta)
 {
-    draw_outliner(app, graph, renderer);
+	static bool initialized = false;
+	if (!initialized) {
+		initialized = true;
+		auto &scene = app.scenes.sub(app.active_scene);
+
+        glm::mat4 * transformationData = nullptr;
+        PointLight *pointLightData     = nullptr;
+        AreaLight * areaLightData      = nullptr;
+
+		String      str =
+		    String().format("%s/transformations", scene.modulePath.begin());
+		if (graph.bufferNodeMap.contains(str)) {
+			auto &transNode    = graph.getBufferNode(str.begin());
+            transformationData = (glm::mat4 *)transNode.buffers[0].map();
+		}
+
+		if (graph.bufferNodeMap.contains("lights") &&
+        !graph.getBufferNode("lights").buffers.empty()) {
+            pointLightData =
+                    (PointLight *)graph.getBufferNode("lights").buffers[0].map();
+        }
+		if (graph.bufferNodeMap.contains("area_lights") &&
+		    !graph.getBufferNode("area_lights").buffers.empty()) {
+			areaLightData = (AreaLight *)graph.getBufferNode("area_lights")
+			                 .buffers[0]
+			                 .map();
+		}
+		for (int i = 0; i < scene.objects.size(); ++i) {
+			apply_transforms_to_leaves(app,
+			                           graph,
+			                           renderer,
+			                           i,
+			                           transformationData,
+			                           pointLightData,
+			                           areaLightData,
+			                           glm::mat4(1));
+		}
+		if (pointLightData) { graph.getBufferNode("lights").buffers[0].unmap(); }
+		if (areaLightData) {
+			graph.getBufferNode("area_lights").buffers[0].unmap();
+		}
+		if (transformationData) {
+			auto &transNode = graph.getBufferNode(str.begin());
+			transNode.buffers[0].unmap();
+		}
+	}
+	draw_outliner(app, graph, renderer);
     // extends common_properties_gui functionality
     if (ImGui::Begin("Properties")) {
         auto &scene = app.scenes.sub(app.active_scene);
