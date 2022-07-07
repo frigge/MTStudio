@@ -6,6 +6,7 @@ wavelet-videos/
 
 *build*
 .vs/
+.cache/
 .idea/
 *.vscode/
 *~
@@ -16,5 +17,6 @@ wavelet-videos/
 *.jpg
 .DS_Store
 .clangd
+tags
 projects/*
 /projects/wavelet_video_compression/test.jpg
