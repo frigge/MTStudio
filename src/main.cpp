@@ -49,7 +49,9 @@ void update(App &               app,
 	}
 	for (auto &experiment : app.experiments.list) {
 		experiment.checkAndReload();
+		ImGui::PushID(experiment.name.begin());
 		experiment.update(app, graph, renderer, idx, delta);
+		ImGui::PopID();
 	}
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 		gui_update(app, graph, renderer, delta, renderer.currentFrame);
@@ -377,6 +379,16 @@ int main(int argc, char **argv)
 				printf("Loading RenderGraph File \"%s\"\n", rgFile.begin());
 				parser.parse_file(rgFile);
 			}
+
+			// for (const auto &node : parser.nodes) {
+			// 	printf("[%s:%s]\n", node.type_string.begin(), node.name.begin());
+			// 	for (const auto &kv : node.settings.list) {
+			// 		printf("\t%s = %s;\n", kv.key.begin(), kv.value.begin());
+			// 	}
+			// 	puts("\n");
+			// }
+			// exit(EXIT_SUCCESS);
+
 			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {

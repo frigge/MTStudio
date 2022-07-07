@@ -27,6 +27,9 @@ struct
 	glm::vec2 gridSize{1,1};
 } genSettings;
 
+struct HostSettings {
+	String rpName{"gbuffer/gbuffer"};
+} hostSettings;
 
 void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
                              RenderGraph::Graph *       graph,
@@ -183,6 +186,8 @@ void init(App &               app,
 						genSettings.gridSize.y = cfg::parse_float(
 						    parse_next_token(kv.value_parser).str);
 					}
+				} else if (kv.key == "pass") {
+					hostSettings.rpName = kv.value;
 				}
 			}
 		}
@@ -231,14 +236,11 @@ void update(App &               app,
 				    settings.viewportCount.x * settings.viewportCount.y + 64;
 			}
 		}
-		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
-		     ++rpIdx) {
-			auto &rpNode = graph.renderPassNodes[rpIdx];
-			if (rpNode.name.endsWith("gbuffer")) {
-				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-					fillCommandBuffer(rpNode, &graph, &renderer, i);
-				}
-				break;
+		if (graph.renderPassNodeMap.contains(hostSettings.rpName)) {
+			auto &rpNode = graph.renderPassNodes
+			                   [graph.renderPassNodeMap[hostSettings.rpName]];
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				fillCommandBuffer(rpNode, &graph, &renderer, i);
 			}
 		}
 	}

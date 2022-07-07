@@ -67,14 +67,17 @@ uint randInt(uint seed, int x1, int x2)
 	return x1 + (wang_hash(seed) % (x2 - x1));
 }
 
-vec2 randNormal(ivec2 seed)
+vec2 randNormal(vec2 xi)
 {
-	vec2 xi = vec2(randFloat(seed.x), randFloat(seed.y));
-
 	vec2 z = vec2(sqrt(-2.f * log(xi.x)) * cos(2.f * PI * xi.y),
 	              sqrt(-2.f * log(xi.x)) * sin(2.f * PI * xi.y));
 
 	return z;
+}
+
+vec2 randNormal(ivec2 seed)
+{
+	return randNormal(vec2(randFloat(seed.x), randFloat(seed.y)));
 }
 
 const uint primes[] = {

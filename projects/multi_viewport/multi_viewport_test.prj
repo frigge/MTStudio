@@ -4,7 +4,6 @@
 [Project]
 	modules = misc
 	          light_ui
-	          gui
 	          shader_watcher
 	          pipelines;
 
