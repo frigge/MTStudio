@@ -15,8 +15,25 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 			kv.value_parser.str = kv.value;
 			if (kv.key == "modules") {
 				while (kv.value_parser.i < kv.value.size()) {
-					config.experiment_files.add(
-					    String(parse_next_token(kv.value_parser).str));
+					String moduleName = String(parse_next_token(kv.value_parser).str);
+					if (!config.experiment_files.contains(moduleName)) {
+						config.experiment_files.insert(moduleName);
+					} else {
+						if (moduleName.contains("/")) {
+							String err = report_parser_error(
+							    kv.value_parser,
+							    String().format("WARNING: RenderGraph "
+							                    "searchpath %s already defined",
+							                    moduleName.begin()));
+						} else {
+							String err = report_parser_error(
+							    kv.value_parser,
+							    String().format(
+							        "ERROR: Module %s already loaded",
+							        moduleName.begin()));
+							report_error_and_exit(err);
+						}
+					}
 				}
 			}
 			if (kv.key == "rendergraph") {

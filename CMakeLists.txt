@@ -86,7 +86,6 @@ set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
-  # lib/imgui/imgui_demo.cpp
   lib/imgui/examples/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp)

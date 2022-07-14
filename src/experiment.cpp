@@ -215,7 +215,7 @@ void init(App &               app,
 void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &cfg)
 {
 
-	for (const auto &name : cfg.experiment_files) {
+	for (const auto &name : cfg.experiment_files.list) {
 		StringBuilder rgSearchPathBuilder;
 		rgSearchPathBuilder.add("../projects/");
 		rgSearchPathBuilder.add(name);
@@ -265,14 +265,22 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		String filename = moduleFilenameBuilder.build();
 
 		if (fs::exists(filename.begin())) {
-			app.experiments.insert(name, {name, filename});
+			if (!app.experiments.contains(name)) {
+				app.experiments.insert(name, {name, filename});
+			} else {
+				fprintf(stderr, "WARNING: Module %s already loaded\n", name.begin());
+				assert(false);
+				exit(EXIT_FAILURE);
+			}
 		} else {
 			if (!fs::exists(projectRGPath.begin())) {
-				fprintf(stderr,
-				        "ERROR: \"%s\" is neither a library nor a valid path to a "
-				        "project rendergraph folder. Does the project exist "
-				        "and/or is the module compiled?\n",
-				        name.begin());
+				fprintf(
+				    stderr,
+				    "ERROR: \"%s\" is neither a library nor a valid path to a "
+				    "project rendergraph folder. Does the project exist "
+				    "and/or is the module compiled?\n(%s)\n",
+				    name.begin(),
+				    projectRGPath.begin());
 				assert(false);
 				exit(EXIT_FAILURE);
 			}
