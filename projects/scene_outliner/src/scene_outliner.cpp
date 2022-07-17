@@ -376,7 +376,9 @@ void update(App &               app,
 		    String().format("%s/transformations", scene.modulePath.begin());
 		if (graph.bufferNodeMap.contains(str)) {
 			auto &transNode    = graph.getBufferNode(str.begin());
-            transformationData = (glm::mat4 *)transNode.buffers[0].map();
+			if (!transNode.buffers.empty()) {
+				transformationData = (glm::mat4 *)transNode.buffers[0].map();
+			}
 		}
 
 		if (graph.bufferNodeMap.contains("lights") &&

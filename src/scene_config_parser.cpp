@@ -29,9 +29,9 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 							String err = report_parser_error(
 							    kv.value_parser,
 							    String().format(
-							        "ERROR: Module %s already loaded",
+							        "Warning: Module %s already loaded",
 							        moduleName.begin()));
-							report_error_and_exit(err);
+							puts(err.begin());
 						}
 					}
 				}

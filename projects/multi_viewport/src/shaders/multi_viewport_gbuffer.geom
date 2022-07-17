@@ -27,13 +27,13 @@ struct Viewport {
 	mat4 proj;
 };
 
-layout(set = 2, binding = 1) buffer Viewports {
+layout(set = 1, binding = 1) buffer Viewports {
 	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
-layout(set = 2, binding = 2) buffer ViewportGeneration {
+layout(set = 1, binding = 2) buffer ViewportGeneration {
 	vec2 gridSize;
 };
 
