@@ -157,9 +157,11 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		if (node.type_string != "Camera") { continue;}
 
 		const auto &scene  = app.scenes.sub(app.active_scene);
-		const auto &camObj = scene.objects[scene.objectMap[node.name]];
+		uint32_t    camIdx{0};
+		if (!node.name.empty())
+			camIdx = scene.objects[scene.objectMap[node.name]].dataIdx;
 		for (const auto &kv : node.settings.list) {
-			if (kv.value == "res") outdated_cameras[camObj.dataIdx] = false;
+			if (kv.value == "res") outdated_cameras[camIdx] = false;
 		}
 	}
 
@@ -229,7 +231,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 				break;
 			}
 		}
-		if (needToUpdate) {
+		if (needToUpdate && descNode.idx < ~0u) {
 			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
 			descriptorSet.images.clear();
 			descriptorSet.buffers.clear();
