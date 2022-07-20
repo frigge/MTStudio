@@ -232,55 +232,69 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	ImGui::NextColumn();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
+		int w = img.width >> baselvl;
+		int h = img.height >> baselvl;
 		if (filename.endsWith(".holo")) {
 			exportHoloFile(renderer, img, filename.begin());
-		}
-		else if (filename.endsWith(".raw")){
+		} else if (filename.endsWith(".raw")) {
 			exportRawFile(renderer, img, filename.begin());
 		} else {
-			switch(img.format) {
-			case vk::Format::eR32G32B32A32Sfloat:
-			{
-                Array<float> buffer;
-                buffer.resize(img.width * img.height * 4);
-				downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
-
-				writeImage(filename.begin(), buffer.begin(), img.width, img.height);
-				break;
-			}
-			case vk::Format::eR32Sfloat: {
-                Array<float> buffer;
-                buffer.resize(img.width * img.height);
-                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
-                writeImage(filename.begin(), buffer.begin(), img.width, img.height, 1);
-				break;
-			}
-			case vk::Format::eR32G32Sfloat: {
-                Array<float> buffer;
-                buffer.resize(img.width * img.height * 2);
-                downloadImage(renderer, img, buffer.begin(), glm::ivec2(0), glm::ivec2(img.width, img.height));
-
-                Array<float> output_buffer;
-                output_buffer.resize(img.width * img.height * 3);
-
-				for (int i = 0; i < img.width * img.height * img.depth; ++i) {
-					output_buffer[i * 3] = buffer[i * 2];
-					output_buffer[i * 3 + 1] = buffer[i* 2 + 1];
-					output_buffer[i * 3 + 2] = 0;
-				}
-                writeImage(filename.begin(), output_buffer.begin(), img.width, img.height, 3);
-				break;
-			}
-			case vk::Format::eR8G8B8A8Unorm: {
-				Array<uint32_t> buffer;
-				buffer.resize(img.width * img.height * 4);
+			switch (img.format) {
+			case vk::Format::eR32G32B32A32Sfloat: {
+				Array<float> buffer;
+				buffer.resize(w * h * 4);
 				downloadImage(renderer,
 				              img,
 				              buffer.begin(),
 				              glm::ivec2(0),
-				              glm::ivec2(img.width, img.height));
-				writeImage(
-				    filename.begin(), buffer.begin(), img.width, img.height);
+				              glm::ivec2(w, h),
+				              baselvl);
+				writeImage(filename.begin(), buffer.begin(), w, h);
+				break;
+			}
+			case vk::Format::eR32Sfloat: {
+				Array<float> buffer;
+				buffer.resize(w * h);
+				downloadImage(renderer,
+				              img,
+				              buffer.begin(),
+				              glm::ivec2(0),
+				              glm::ivec2(w, h),
+				              baselvl);
+				writeImage(filename.begin(), buffer.begin(), w, h, 1);
+				break;
+			}
+			case vk::Format::eR32G32Sfloat: {
+				Array<float> buffer;
+				buffer.resize(w * h * 2);
+				downloadImage(renderer,
+				              img,
+				              buffer.begin(),
+				              glm::ivec2(0),
+				              glm::ivec2(w, h),
+				              baselvl);
+
+				Array<float> output_buffer;
+				output_buffer.resize(w * h * 3);
+
+				for (int i = 0; i < w * h * img.depth; ++i) {
+					output_buffer[i * 3]     = buffer[i * 2];
+					output_buffer[i * 3 + 1] = buffer[i * 2 + 1];
+					output_buffer[i * 3 + 2] = 0;
+				}
+				writeImage(filename.begin(), output_buffer.begin(), w, h, 3);
+				break;
+			}
+			case vk::Format::eR8G8B8A8Unorm: {
+				Array<uint32_t> buffer;
+				buffer.resize(w * h * 4);
+				downloadImage(renderer,
+				              img,
+				              buffer.begin(),
+				              glm::ivec2(0),
+				              glm::ivec2(w, h),
+				              baselvl);
+				writeImage(filename.begin(), buffer.begin(), w, h);
 				break;
 			}
 			default: {
