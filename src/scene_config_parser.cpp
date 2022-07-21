@@ -11,16 +11,39 @@ void parse_config(SceneConfig &config, Array<Node> &nodes)
 	for (auto &node : nodes) {
 		if (node.type_string != "Project") continue;
 
-		for (auto &kv : node.settings) {
+		for (auto &kv : node.settings.list) {
+			kv.value_parser.str = kv.value;
 			if (kv.key == "modules") {
-				for (kv.value_parser.str = kv.value;
-				     kv.value_parser.i < kv.value.size();) {
-					config.experiment_files.add(
-					    String(parse_next_token(kv.value_parser).str));
+				while (kv.value_parser.i < kv.value.size()) {
+					String moduleName = String(parse_next_token(kv.value_parser).str);
+					if (!config.experiment_files.contains(moduleName)) {
+						config.experiment_files.insert(moduleName);
+					} else {
+						if (moduleName.contains("/")) {
+							String err = report_parser_error(
+							    kv.value_parser,
+							    String().format("WARNING: RenderGraph "
+							                    "searchpath %s already defined",
+							                    moduleName.begin()));
+						} else {
+							String err = report_parser_error(
+							    kv.value_parser,
+							    String().format(
+							        "Warning: Module %s already loaded",
+							        moduleName.begin()));
+							puts(err.begin());
+						}
+					}
 				}
 			}
 			if (kv.key == "rendergraph") {
-				config.rendergraph_file = kv.value;
+				while (kv.value_parser.i < kv.value.size()) {
+					config.rendergraph_files.add(
+					    String(parse_next_token(kv.value_parser).str));
+				}
+			}
+			if (kv.key == "default_output") {
+				config.default_output = kv.value;
 			}
 		}
 	}

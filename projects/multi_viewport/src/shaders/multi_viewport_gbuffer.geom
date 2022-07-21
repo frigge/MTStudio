@@ -2,7 +2,8 @@
 
 #extension GL_ARB_viewport_array : enable
 
-// TODO find a way around having a hard-coded number of invocations here...
+#include "modules/common_inputs.glsl"
+
 layout (triangles, invocations = 16) in;
 layout (triangle_strip, max_vertices = 3) out;
 layout (push_constant) uniform ViewportOffset {
@@ -26,32 +27,41 @@ struct Viewport {
 	mat4 proj;
 };
 
-layout(set = 1, binding = 0) buffer Viewports {
-	ivec2 numSplits;
+layout(set = 1, binding = 1) buffer Viewports {
+	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
+layout(set = 1, binding = 2) buffer ViewportGeneration {
+	vec2 gridSize;
+};
 
 void main(void)
 {
-	if(gl_InvocationID + offsetIdx < numSplits.x * numSplits.y) {
-		mat4 viewproj = viewports[gl_InvocationID + offsetIdx].proj * viewports[gl_InvocationID + offsetIdx].view;
-		for (int i = 0; i < gl_in.length(); i++) {
-
-			gl_Position = viewproj * gl_in[i].gl_Position;
-
-			outPosition = inPosition[i];
-			outNormal    = inNormal[i];
-			outTangent    = inTangent[i];
-			outUVs        = inUV[i];
-			outDrawID    = inDrawID[i];
-
-			// Set the viewport index that the vertex will be emitted to
-			gl_ViewportIndex = gl_InvocationID;
-			gl_PrimitiveID = gl_PrimitiveIDIn;
-			EmitVertex();
-		}
-		EndPrimitive();
+	uint idx = gl_InvocationID + offsetIdx;
+	if(idx >= (viewportCount.x * viewportCount.y)) {
+		return;
 	}
+
+	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
+	vec2 uv = vec2(coord) / vec2(viewportCount - 1) - 0.5;
+	uv *= vec2(-1, 1);
+	vec2 offset = uv * gridSize;
+
+	mat4 viewproj = vp.proj * vp.view;
+	for (int i = 0; i < gl_in.length(); i++) {
+		gl_Position = viewproj * (gl_in[i].gl_Position + vec4(offset, 0, 0));
+		// gl_Position = viewproj * (gl_in[i].gl_Position);
+		outPosition = inPosition[i];
+		outNormal   = inNormal[i];
+		outTangent  = inTangent[i];
+		outUVs      = inUV[i];
+		outDrawID   = inDrawID[i];
+
+		gl_ViewportIndex = gl_InvocationID;
+		gl_PrimitiveID   = gl_PrimitiveIDIn;
+		EmitVertex();
+	}
+	EndPrimitive();
 }

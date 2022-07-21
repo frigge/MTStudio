@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_separate_shader_objects : enable
+#version 460
 
 #include "modules/common_inputs.glsl"
 
@@ -11,34 +10,25 @@ struct Viewport {
 };
 
 layout(set = 1, binding = 0) buffer Viewports {
-	ivec2 numSplits;
+	ivec2 viewportCount;
 	ivec2 viewportSize;
 	Viewport viewports[];
 };
 
 layout(set = 1, binding = 1) buffer ViewportGeneration {
 	vec2 gridSize;
-	float fovOverride;
 };
 
 void main()
 {
 	uint idx = gl_GlobalInvocationID.x;
-	ivec2 coord = ivec2(int(idx % numSplits.x), int(idx / numSplits.x));
-	if(idx > numSplits.x * numSplits.y) return;
+	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
+	vec2 uv = vec2(coord) / vec2(viewportCount);
+	if(idx > viewportCount.x * viewportCount.y) return;
 	viewports[idx].view = vp.view;
-	viewports[idx].view[3] += vec4(
-								2*gridSize.x * (0.5 - float(coord.x) / float(max(numSplits.x-1, 1))),
-								2*gridSize.y * (-0.5 + float(coord.y) / float(max(numSplits.y-1, 1))),
-								0, 0);
-	float originalAspectRatio = vp.proj[0][0] / -vp.proj[1][1];
-	float aspectRatio = float(viewportSize.x) / viewportSize.y;
-	float f = -vp.proj[1][1];
-	if(fovOverride != 0) {
-		f = 1.0f / tan( radians( 0.5f * fovOverride ) );
-	}
-
 	viewports[idx].proj = vp.proj;
-	viewports[idx].proj[0][0] = f / aspectRatio;
-	viewports[idx].proj[1][1] = -f;
+	if (viewportCount.x * viewportCount.y == 1) return;
+
+	vec2 offset = (uv - 0.5) * gridSize;
+	viewports[idx].view[3] += vec4(offset, 0, 0);
 }

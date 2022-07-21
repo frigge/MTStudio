@@ -39,7 +39,6 @@ void init(App &               app,
 
 {
 	graph.getBufferNode("lf_settings").size = sizeof(settings);
-	app.gui_callbacks.push_back({[]() {return false;}, GuiCallbackType::PROPERTIES});
 
 #ifdef WIN32
 	namespace fs = std::filesystem;
@@ -49,7 +48,7 @@ void init(App &               app,
 	String basepath;
 	for (auto node : cfg.nodes) {
 		if (node.type_string == "Lightfield") {
-			for (auto &kv : node.settings) {
+			for (auto &kv : node.settings.list) {
 				if (kv.key == "path") {
 					basepath = kv.value;
 				}
@@ -83,6 +82,7 @@ void init(App &               app,
 		                           tx.height(),
 		                           1,
 		                           1,
+								   1,
 		                           lfImageNode.format,
 		                           (vk::ImageUsageFlags)lfImageNode.usage,
 		                           vk::ImageAspectFlagBits::eColor));

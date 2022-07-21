@@ -1,7 +1,0 @@
- [Project]
-	rendergraph = rendergraphs/simple_deferred.rg;
-	modules     = object_loading deferred_rendering light_ui;
-
-[Scene]
-	geometry = ../resources/cornell/cornell_box.obj;
-	recenter = true;

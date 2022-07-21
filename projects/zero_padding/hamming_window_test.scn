@@ -1,3 +1,0 @@
-[Project]
-	rendergraph = rendergraphs/hamming_window_test.rg;
-	modules     = perlin_noise;

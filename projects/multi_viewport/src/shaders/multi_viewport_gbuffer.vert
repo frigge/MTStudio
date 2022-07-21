@@ -1,5 +1,4 @@
-#version 450
-#extension GL_ARB_shader_draw_parameters : enable
+#version 460
 #extension GL_EXT_multiview : enable
 #extension GL_ARB_shader_viewport_layer_array : enable
 
@@ -17,17 +16,14 @@ layout(location = 4) out int  outDrawID;
 #include "modules/common_inputs.glsl"
 
 //this is the contents of the transformation buffer we filled last time
-layout (set = 1, binding = 1) buffer Transformation {
+layout (set = 1, binding = 0) buffer Transformation {
 	mat4 trans[];
 };
 
-//@EXERCISE_FN 04
 void main()
 {
-	outDrawID   = gl_DrawIDARB;
-
-	mat4 model = trans[gl_DrawIDARB];
-
+	outDrawID   = gl_DrawID;
+	mat4 model  = trans[gl_DrawID];
 	outPosition = model * vec4(inPosition, 1);
 
 	// Note: viewproj transformation happens in geometry stage

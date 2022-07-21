@@ -1,3 +1,0 @@
-[Project]
-	modules     = shader_watcher perlin_noise;
-	rendergraph = rendergraphs/perlin_test.rg;

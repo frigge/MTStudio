@@ -1,0 +1,34 @@
+#version 460
+#extension GL_NV_ray_tracing : require
+
+#include "modules/utils.glsl"
+
+layout(binding = 0) uniform accelerationStructureNV topLevelAS;
+
+#define RAYS_BINDING_SET 1
+#include "modules/rays_readonly.glsl"
+
+#define SD_HITS_BINDING_SET 2
+#include "modules/sd_hits.glsl"
+
+struct HitValue {
+	float miss;
+};
+
+layout(location = 0) rayPayloadNV HitValue hitValue;
+
+void main()
+{
+	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+
+	const Ray r = get_ray(coord);
+	if (r.dir == vec3(0)) return;
+
+	const uint rayFlags = 0; //TODO: should be gl_RayFlagsSkipClosestHitShaderNV or gl_RayFlagsTerminateOnFirstHitNV, but that doesn't seem to change anything;
+	const uint cullMask = 0xff;
+
+	hitValue = HitValue(0);
+	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
+
+	imageStore(miss_image, coord, vec4(hitValue.miss));
+}

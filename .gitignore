@@ -2,10 +2,21 @@ resources/
 lib/assimp/
 lib/glfw/
 lib/openvr/
+wavelet-videos/
 
 *build*
 .vs/
+.cache/
 .idea/
+*.vscode/
+*~
 
+*.json
 *.bat
 *.spv
+*.jpg
+.DS_Store
+.clangd
+tags
+projects/*
+/projects/wavelet_video_compression/test.jpg

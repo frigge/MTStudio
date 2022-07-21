@@ -1,0 +1,56 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) uniform sampler2D input_image;
+layout (binding = 1, r32f) uniform image2D output_image;
+
+float sum(vec4 x)
+{
+	return x.x + x.y + x.z;
+}
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = textureSize(input_image, 0).xy;
+	if (idx > size.x * size.y) return;
+
+	ivec2 input_coord = ivec2(int(idx % size.x), int(idx / size.x));
+
+	vec2 uv = vec2(input_coord) / vec2(size);
+
+	// triangle
+	float[] triangle_kernel = float[](1.f, 2.f, 1.f);
+	float[] kernel = triangle_kernel;
+	vec2 sobel     = vec2(0.f);
+
+	if (input_coord.x < 1 || input_coord.x >= (size.x - 1) || input_coord.y < 1 ||
+	    input_coord.y >= (size.y - 1)) {
+		sobel = vec2(texelFetch(input_image, input_coord, 0).x);
+	} else {
+		for (int y = -1; y < 2; y++) {
+			for (int x = -1; x < 2; x++) {
+				float px_horizontal =
+				    texelFetch(input_image, input_coord + ivec2(x, y), 0).r *
+				    kernel[x + 1] * float(x);
+
+				float px_vertical = texelFetch(input_image, input_coord + ivec2(x, y), 0).r *
+				                   kernel[y + 1] * float(y);
+				sobel += vec2(px_horizontal, px_vertical);
+			}
+		}
+		sobel /= 3*3;
+	}
+
+	float res = dot(sobel, sobel);
+	res = mix(res, texelFetch(input_image, input_coord, 0).x, 0.9);
+	// res += (1.f - sum(texelFetch(input_image, input_coord, 0)).x) * 0.01f;
+	// res *= 1.f - texelFetch(input_image, input_coord, 0).x;
+	// float res = 1.f - texelFetch(input_image, input_coord).x;
+
+	ivec2 output_coord = ivec2(uv * imageSize(output_image).xy);
+	// imageStore(output_image, output_coord, vec4(min(1.f, res)));
+	imageStore(output_image, output_coord, vec4(res));
+}

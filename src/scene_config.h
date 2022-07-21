@@ -11,12 +11,6 @@
 #endif
 #endif
 
-#ifdef WIN32
-#ifndef NDEBUG
-#define DEBUG
-#endif
-#endif
-
 #ifndef IMGUI_API
 #define IMGUI_API MT_DLL_EXPORT
 #endif
@@ -73,12 +67,6 @@ enum class GuiCallbackType
 	PROPERTIES
 };
 
-struct MT_DLL_EXPORT GuiCallback
-{
-	std::function<bool()> cb;
-	GuiCallbackType type;
-};
-
 enum class MT_DLL_EXPORT TransformationMode {
 	Translation,
 	Rotation,
@@ -90,6 +78,7 @@ struct MT_DLL_EXPORT CommonGPUState
 	glm::ivec2 size;
 	uint32_t   s{0};
 	uint32_t   numLights{0};
+	uint32_t   numAreaLights{0};
 	uint32_t   current_selection{~0u};
 	uint32_t   object_under_mouse{~0u};
 };
@@ -101,6 +90,7 @@ enum class SceneObjectType : uint8_t
 	OBJECT,
 	MESH,
 	POINTLIGHT,
+	RECTLIGHT,
 	CAMERA
 };
 
@@ -118,6 +108,12 @@ struct MT_DLL_EXPORT Camera
 struct MT_DLL_EXPORT PointLight
 {
 	glm::vec4 pos{0, 0, 0, 1};
+	glm::vec4 color{1};
+};
+
+struct MT_DLL_EXPORT AreaLight
+{
+	glm::mat4 trans;
 	glm::vec4 color{1};
 };
 
@@ -145,23 +141,19 @@ struct Scene
 
 struct App
 {
-	CommonGPUState            commonGPUState;
-	Array<Experiment>         experiments;
-	hashmap<String, uint32_t> experimentMap;
+	CommonGPUState                      commonGPUState;
+	ordered_hashmap<String, Experiment> experiments;
 
 	ordered_hashset<String> windows;
 
 	Vec2f viewport_origin{0, 0};
+	Vec2i viewport_size{0, 0};
 	float viewport_image_scale{1};
+	float viewport_image_zoom{1};
 
-	std::vector<
-	    std::function<void(RenderGraph::Graph &, Renderer &, uint32_t, float)>>
-	    update_callbacks;
-
-	std::vector<GuiCallback> gui_callbacks;
-
-	String                   default_output{"imgui/output"};
-	String                   selected_output{"imgui/output"};
+	String filename;
+	String default_output{"imgui/output"};
+	String selected_output{"imgui/output"};
 
 	ImGuiID dockspace_id;
 
@@ -180,19 +172,16 @@ struct App
 	uint32_t selection_idx{0};
 
 	TransformationMode transMode{TransformationMode::Translation};
+
+	GLFWwindow *pWindow{nullptr};
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  Image &         img,
                                  void *          dst,
                                  glm::ivec2      offset,
-                                 glm::ivec2      size);
-
-MT_DLL_EXPORT void updateCameraBuffer(App &               app,
-                                      RenderGraph::Graph &graph,
-                                      Renderer &          renderer,
-                                      const Camera &      cam,
-                                      uint32_t            idx);
+                                 glm::ivec2      size,
+                                 int             level = 0);
 
 MT_DLL_EXPORT void add_object(Scene &         scene,
                               const String &  name,
@@ -204,14 +193,25 @@ MT_DLL_EXPORT void add_point_light(App &               app,
                                    Scene &             scene,
                                    RenderGraph::Graph &graph,
                                    Renderer &          renderer,
-                                   PointLight          light);
+                                   PointLight          light,
+                                   const String &      name = "PointLight");
 
-MT_DLL_EXPORT void add_camera(App &     app,
-                             Scene &   scene,
-                             Camera    cam,
-                             glm::mat4 model);
+MT_DLL_EXPORT void add_area_light(App &               app,
+                                  Scene &             scene,
+                                  RenderGraph::Graph &graph,
+                                  Renderer &          renderer,
+                                  AreaLight           light,
+                                  const String &      name = "AreaLight");
+
+MT_DLL_EXPORT void add_camera(App &         app,
+                              Scene &       scene,
+                              Camera        cam,
+                              glm::mat4     model,
+                              const String &name = "Camera");
 
 MT_DLL_EXPORT void remove_object(Scene &scene, const String &name);
+MT_DLL_EXPORT void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t lightIdx);
+
 MT_DLL_EXPORT void set_parent(App &    app,
                               uint32_t childIdx,
                               uint32_t parentIdx = ~0u);

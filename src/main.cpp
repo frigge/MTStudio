@@ -1,7 +1,7 @@
-#include <vector>
-
 #include <chrono>
 #include <thread>
+
+#include <filesystem>
 
 #include "vulkan_include.h"
 #include <GLFW/glfw3.h>
@@ -62,7 +62,6 @@ void acquire_device_extensions(App &              app,
 void update(App &               app,
             RenderGraph::Graph &graph,
             Renderer &          renderer,
-            GLFWwindow *        window,
             uint32_t            idx,
             float               delta)
 {
@@ -79,28 +78,28 @@ void update(App &               app,
 	}
 
 	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
-		if(bufferNode.name.endsWith("common_state")) {
+		if(bufferNode.name.endsWith("common_state") && bufferNode.usage) {
             BufferMapper mapper(bufferNode.buffers[idx]);
             std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
 	}
 
-	for (auto fn : app.update_callbacks) { fn(graph, renderer, idx, delta); }
-
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		gui_begin(app);
+		gui_begin(app, graph, renderer, delta);
 	}
-	for (auto &experiment : app.experiments) {
+	for (auto &experiment : app.experiments.list) {
 		experiment.checkAndReload();
+		ImGui::PushID(experiment.name.begin());
 		experiment.update(app, graph, renderer, idx, delta);
+		ImGui::PopID();
 	}
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		gui_update(app, window, graph, renderer, delta, renderer.currentFrame);
+		gui_update(app, graph, renderer, delta, renderer.currentFrame);
 		gui_end(graph, renderer, idx);
 	}
 }
 
-void present(App &               app,
+bool present(App &               app,
              RenderGraph::Graph &graph,
              Renderer &          renderer,
              uint32_t            idx)
@@ -109,7 +108,7 @@ void present(App &               app,
 		experiment.checkAndReload();
 		experiment.present(app, graph, renderer, idx);
 	}
-	renderer.present(idx);
+	return renderer.present(idx);
 }
 App app;
 
@@ -151,107 +150,6 @@ void keyboardCallback(
 	}
 }
 
-glm::mat3 yawCamera(float value)
-{
-	auto axis = glm::vec3(0, 1, 0);
-
-	glm::mat3 rotation =
-	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -2.f, axis));
-
-	return rotation;
-}
-
-glm::mat3 pitchCamera(float value)
-{
-	auto &scene  = app.scenes.sub(app.active_scene);
-	auto &cam    = app.cameras[scene.camIdx];
-	auto &camobj = scene.objects[cam.objIdx];
-	auto &model  = scene.transformations[camobj.transformationIdx];
-	auto  axis   = glm::vec3(model[0]);
-
-	glm::mat3 rotation =
-	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
-
-	return rotation;
-}
-
-void updateCamera(GLFWwindow *        window,
-                  RenderGraph::Graph &graph,
-                  Renderer &          renderer,
-                  float               delta,
-                  float               sensitivity = 0.2f)
-{
-	glm::dvec2 pos;
-	glfwGetCursorPos(window, &pos.x, &pos.y);
-	glm::vec2 newpos(pos);
-
-	auto &scene  = app.scenes.sub(app.active_scene);
-	auto &cam    = app.cameras[scene.camIdx];
-	auto &camobj = scene.objects[cam.objIdx];
-	auto &model  = scene.transformations[camobj.transformationIdx];
-	glm::mat3 rotation(model);
-	glm::vec4 translation = model[3];
-
-	app.state.mouse.moved = false;
-	if (app.state.mouse.captured) {
-		glm::ivec2 size;
-		glfwGetWindowSize(window, &size.x, &size.y);
-
-		glm::vec2 dist        = newpos - app.state.mouse.pos;
-		app.state.mouse.moved = glm::dot(dist, dist) > 0.1f;
-
-		dist /= glm::vec2(size);
-		dist *= sensitivity;
-
-		auto yaw   = yawCamera(dist.x);
-		auto pitch = pitchCamera(dist.y);
-		model      = yaw * pitch * rotation;
-	}
-
-	glm::vec3 x = rotation[0];
-	glm::vec3 y = rotation[1];
-	glm::vec3 z = rotation[2];
-	x *= cam.speed * delta;
-	y *= cam.speed * delta;
-	z *= cam.speed * delta;
-
-	bool key_pressed = false;
-	if (app.state.keyboard.pressed[GLFW_KEY_W]) {
-		cam.vel -= z;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_S]) {
-		cam.vel += z;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_A]) {
-		cam.vel -= x;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_D]) {
-		cam.vel += x;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_Q]) {
-		cam.vel -= y;
-		key_pressed = true;
-	}
-	if (app.state.keyboard.pressed[GLFW_KEY_E]) {
-		cam.vel += y;
-		key_pressed = true;
-	}
-
-	if (!key_pressed) cam.vel += cam.vel * -1.f * std::min(0.999999999f, 1.0f);
-
-	if (glm::length(cam.vel) > 10.f) cam.vel = glm::normalize(cam.vel) * 10.f;
-
-	translation += glm::vec4(cam.vel * delta, 0);
-	model[3] = translation;
-
-	updateCameraBuffer(app, graph, renderer, cam, renderer.currentFrame);
-
-	app.state.mouse.pos = newpos;
-}
 
 void initKeyState()
 {
@@ -260,39 +158,16 @@ void initKeyState()
 	}
 }
 
-struct ResizeHandler
-{
-	Renderer *          renderer;
-	Device *            ctx;
-	RenderGraph::Graph *graph;
-	void                resize(GLFWwindow *win, int width, int height)
-	{
-		ctx->resize();
-
-		for (auto &rpNode : graph->renderPassNodes) {
-			rpNode.init(graph, renderer);
-		}
-	}
-};
-
-ResizeHandler resizeHandlerTmp;
-
-
 GLFWwindow *createWindow(Device &ctx, std::string name)
 {
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
-	{  // Temporary resize handler struct
-		resizeHandlerTmp.ctx = &ctx;
-		// glfwSetWindowSizeCallback(
-		//     window, [](GLFWwindow *window, int width, int height) {
-		// 	    resizeHandlerTmp.resize(window, width, height);
-		//     });
-	}
-
 	if (!window) {
-		throw std::runtime_error("ERROR: Could not create GLFW Window");
+		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
+		assert(false);
+		exit(EXIT_FAILURE);
 	}
+	printf("Successfully created GLFW window\n");
 
 	VkResult err = glfwCreateWindowSurface(
 	    ctx.instance,
@@ -301,17 +176,142 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
 
 	if (err) {
-		throw std::runtime_error("ERROR: Could not create Vulkan Surface on GLFW Window");
+		fprintf(stderr, "ERROR: Could not create Vulkan Surface on GLFW Window\n");
+		assert(false);
+		exit(EXIT_FAILURE);
 		return nullptr;
-	}
+	} 
+
+	printf("Successfully created VkSurface: %p\n", ctx.surface);
 
 	return window;
 }
 
+void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
+{
+	renderer.ctx.dev.waitIdle();
+	static Array<bool> outdated_images;
+	if (outdated_images.empty()) {
+		outdated_images.resize(graph.imageNodes.size());
+	}
+	std::memset(
+	    outdated_images.begin(), 0, outdated_images.size() * sizeof(bool));
+
+	static Array<bool> outdated_cameras;
+	if (outdated_cameras.size() != app.cameras.size()) {
+		outdated_cameras.resize(app.cameras.size());
+	}
+	for (bool &outdated : outdated_cameras) {
+		outdated = true;
+	}
+
+	for (const auto &node : config.nodes) {
+		if (node.type_string != "Camera") { continue;}
+
+		const auto &scene  = app.scenes.sub(app.active_scene);
+		uint32_t    camIdx{0};
+		if (!node.name.empty())
+			camIdx = scene.objects[scene.objectMap[node.name]].dataIdx;
+		for (const auto &kv : node.settings.list) {
+			if (kv.value == "res") outdated_cameras[camIdx] = false;
+		}
+	}
+
+	for (int i = 0; i < outdated_cameras.size(); ++i) {
+		if (!outdated_cameras[i]) continue;
+
+		auto &camera = app.cameras[i];
+		camera.res   = glm::ivec2(renderer.ctx.swapchain.width,
+                                renderer.ctx.swapchain.height);
+	}
+
+	//mark all images that inherit the swapchain resolution
+	for (int i = 0; i < graph.imageNodes.size(); ++i) {
+		auto &imgNode = graph.imageNodes[i];
+		//swapchain is always idx 0
+		if (i == 0) {
+			imgNode.width  = renderer.ctx.swapchain.width;
+			imgNode.height = renderer.ctx.swapchain.height;
+		} else if (imgNode.inherit_swapchain_resolution ==
+		           RenderGraph::ImageNode::SWAPCHAIN) {
+			imgNode.width      = renderer.ctx.swapchain.width;
+			imgNode.height     = renderer.ctx.swapchain.height;
+			outdated_images[i] = true;
+		}
+	}
+
+	//find all renderpasses that inherit the swapchain resolution and
+	//mark their output images
+	for (auto &rpNode : graph.renderPassNodes) {
+		if (!rpNode.inherit_swapchain_resolution) continue;
+		rpNode.width  = renderer.ctx.swapchain.width;
+		rpNode.height = renderer.ctx.swapchain.height;
+
+		for (auto &outputIdx : rpNode.outputs) {
+			auto &imgNode = graph.imageNodes[outputIdx];
+			if (imgNode.name == "swapchain") { continue; }
+			if (imgNode.inherit_swapchain_resolution ==
+			               RenderGraph::ImageNode::RENDERPASS) {
+				imgNode.width  = rpNode.width;
+				imgNode.height = rpNode.height;
+				outdated_images[outputIdx] = true;
+			}
+		}
+
+		if (rpNode.depthImageIdx < ~0u) {
+			auto &imgNode = graph.imageNodes[rpNode.depthImageIdx];
+			imgNode.width  = rpNode.width;
+			imgNode.height = rpNode.height;
+			outdated_images[rpNode.depthImageIdx] = true;
+		}
+	}
+
+	for (int i = 0; i < graph.imageNodes.size(); ++i) {
+		if (outdated_images[i]) {
+			graph.imageNodes[i].create(&graph, &renderer);
+		}
+	}
+
+	// some of the descriptorsets are now outdated
+	for (auto &descNode : graph.descriptorSetNodes) {
+		bool needToUpdate = false;
+		for (auto &desc : descNode.descriptors) {
+			if ((desc.type == vk::DescriptorType::eStorageImage ||
+			     desc.type == vk::DescriptorType::eCombinedImageSampler) &&
+			    outdated_images[descNode.imageViewMeta[desc.idx].imageIdx]) {
+				needToUpdate = true;
+				break;
+			}
+		}
+		if (needToUpdate && descNode.idx < ~0u) {
+			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
+			descriptorSet.images.clear();
+			descriptorSet.buffers.clear();
+			descriptorSet.descriptors.clear();
+			descNode.init(&graph, &renderer);
+			descriptorSet.updateDescriptorSets(renderer.ctx);
+		}
+	}
+
+	for (auto &rpNode : graph.renderPassNodes) {
+		if (!rpNode.inherit_swapchain_resolution) {
+			auto &pass = renderer.passes[rpNode.idx];
+			for (auto &cmd : pass.commandBuffers) { cmd.reset(); }
+			continue;
+		}
+		rpNode.init(&graph, &renderer);
+
+		for (auto pIdx : rpNode.pipelines) {
+			auto &pNode = graph.pipelineNodes[pIdx];
+			pNode.create(&graph, &renderer);
+		}
+	}
+}
+
 void mainLoop(App &               app,
-              GLFWwindow *        window,
               RenderGraph::Graph &graph,
-              Renderer &          renderer)
+              Renderer &          renderer,
+              SceneConfig &       sceneConfig)
 {
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
@@ -322,22 +322,29 @@ void mainLoop(App &               app,
 	auto &scene = app.scenes.sub(app.active_scene);
 
 	while (!app.finished) {
+		start = clock::now();
 		glfwPollEvents();
 
 		auto idx = renderer.prepareDraw();
-		if (!app.scenes.list.empty()) updateCamera(window, graph, renderer, delta);
-		update(app, graph, renderer, window, renderer.currentFrame, delta);
+		update(app, graph, renderer, renderer.currentFrame, delta);
+		if (!renderer.draw(graph.queues[0])) {
+			resize(graph, renderer, sceneConfig);
+			continue;
+		}
 
-		renderer.draw(graph.queues[0]);
-		present(app, graph, renderer, idx);
+		if (!present(app, graph, renderer, idx)) {
+			resize(graph, renderer, sceneConfig);
+			continue;
+		}
 
-		if (!app.paused)
-			++app.commonGPUState.s;
+		if (!app.paused) ++app.commonGPUState.s;
 		auto end = clock::now();
 		delta    = std::chrono::nanoseconds(end - start).count() /
 		        float(std::nano::den);
-		start = end;
-		app.finished = glfwWindowShouldClose(window);
+
+		// std::this_thread::sleep_for(
+		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f - delta))));
+		app.finished = glfwWindowShouldClose(app.pWindow);
 	}
 }
 
@@ -358,9 +365,14 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
 		lightBufferNode.create(&graph, &renderer);
 	}
+	if (graph.bufferNodeMap.contains("area_lights")) {
+		auto &lightBufferNode = graph.getBufferNode("area_lights");
+		lightBufferNode.size  = sizeof(AreaLight) * MAX_LIGHTS;
+		lightBufferNode.create(&graph, &renderer);
+	}
 
-	app.windows.add("Viewport");
-	app.windows.add("RenderGraph");
+	app.windows.insert("Viewport");
+	app.windows.insert("RenderGraph");
 }
 
 int main(int argc, char **argv)
@@ -383,6 +395,10 @@ int main(int argc, char **argv)
 	auto *scene_file   = argv[1];
 	auto  sceneConfig  = load_scene_config(scene_file);
 	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
+	app.filename       = scene_file;
+
+	if (!sceneConfig.default_output.empty())
+		app.default_output = sceneConfig.default_output;
 
 	Array<String> rendergraph_searchpaths;
 	rendergraph_searchpaths.add("../rendergraphs/");
@@ -410,30 +426,46 @@ int main(int argc, char **argv)
 		// and the context can be fully created (logical)
 		renderer.ctx.finishLogicalCreation(deviceExtensions, deviceFeatures);
 
-		auto *window = createWindow(renderer.ctx, sceneConfig.name.begin());
-		glfwSetKeyCallback(window, keyboardCallback);
+		app.pWindow = createWindow(renderer.ctx, sceneConfig.name.begin());
+
 		renderer.ctx.swapchain.setup(renderer.ctx);
+
+		glfwSetKeyCallback(app.pWindow, keyboardCallback);
 		renderer.init();
 
 		{
-			RenderGraph::Graph graph = cfg::load_render_graph(
-			    sceneConfig.rendergraph_file, rendergraph_searchpaths);
+			cfg::Parser parser;
+			parser.search_paths = rendergraph_searchpaths;
+			for (const auto &rgFile : sceneConfig.rendergraph_files) {
+				printf("Loading RenderGraph File \"%s\"\n", rgFile.begin());
+				parser.parse_file(rgFile);
+			}
+
+			// for (const auto &node : parser.nodes) {
+			// 	printf("[%s:%s]\n", node.type_string.begin(), node.name.begin());
+			// 	for (const auto &kv : node.settings.list) {
+			// 		printf("\t%s = %s;\n", kv.key.begin(), kv.value.begin());
+			// 	}
+			// 	puts("\n");
+			// }
+			// exit(EXIT_SUCCESS);
+
+			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");
-				gui_init(window, graph, renderer);
+				gui_init(app.pWindow, graph, renderer);
 			} else {
 				graph.createRenderQueue(graph.renderPassNodes.last().name);
-				glfwSetMouseButtonCallback(window, mousePressCallback);
+				glfwSetMouseButtonCallback(app.pWindow, mousePressCallback);
 			}
 
 			init_common(graph, renderer);
-			init_experiments(app, window, graph, renderer, sceneConfig);
+			init_experiments(app, graph, renderer, sceneConfig);
 
 			graph.configureRenderer(&renderer);
-			mainLoop(app, window, graph, renderer);
+			mainLoop(app, graph, renderer, sceneConfig);
 			renderer.ctx.dev.waitIdle();
-			app.gui_callbacks.clear();
 			app.experiments.clear();
 		}
 	}

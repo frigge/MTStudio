@@ -1,5 +1,3 @@
-[Module:scene_geometry] path = modules/geometry.rg;
-
 [Image:raw_image]
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
@@ -7,30 +5,14 @@
 	format                       = rgba32;
 	inherit_swapchain_resolution = true;
 
-[Module:rays] path = modules/rt_rays.rg;
-
-[Module:gbuffer] path = modules/multi_viewport_gbuffer.rg;
-    asset = scene_geometry/scene;
-	rays  = rays;
-
-    [Pipeline:gbuffer/pipeline]
-        descriptorsets = scene_geometry/common_state gbuffer/desc;
-
-    [DescriptorSet:gbuffer/desc]
-        storagebuffers = gbuffer/viewports:allgraphics
-      	                 scene_geometry/transformations:allgraphics;
-
-[Buffer:lights] hostvisible = true;
-[Module:pbr_materials] path = modules/materials.rg;
-
-[Module:deferred_compute] path = modules/compute.rg;
+[Include:deferred_compute] path = modules/compute.rg;
 	shaderpath = shaders/pbr_deferred.comp.spv;
 	dependency = gbuffer/gbuffer;
 
 	[Pipeline:deferred_compute/pipe]
 	    descriptorsets = scene_geometry/common_state
 		                 pbr_materials/materials
-		                 gbuffer/gbuffer
+		                 hits/desc_read_only
 						 deferred_compute/desc;
 
 	[DescriptorSet:deferred_compute/desc]
@@ -41,31 +23,30 @@
 		storageimages  = raw_image:compute;
 		storagebuffers = lights:compute;
 
-[Module:accumulation] path = modules/xma.rg;
+[Include:accumulation] path = modules/xma.rg;
 	dependency = deferred_compute/rp;
 
 	[DescriptorSet:accumulation/compute/desc]
 		ubos          = scene_geometry/common_state:compute;
 		storageimages = raw_image:compute accumulation:compute;
 
-[Module:tonemapping] path = modules/tonemapping.rg;
+[Include:tonemapping] path = modules/tonemapping.rg;
+	input      = accumulation;
+	output     = imgui/output;
 	dependency = accumulation/compute/rp;
 
-	[DescriptorSet:tonemapping/compute/desc]
-		textures      = accumulation:compute;
-		storageimages = imgui/output:compute;
-
-[Module:overlay] path = modules/compute.rg;
+#TODO give the whole gbuffer to the overlay module maybe ?
+[Include:overlay] path = modules/compute.rg;
 	shaderpath = shaders/overlay.comp.spv;
 	dependency = tonemapping/compute/rp;
 
 	[DescriptorSet:overlay/desc]
 		ubos          = scene_geometry/vp:compute scene_geometry/common_state:compute;
-		textures      = gbuffer/position:compute gbuffer/normal:compute;
-		storageimages = imgui/output:compute gbuffer/objectidx:compute;
+		textures      = hits/position:compute hits/normal:compute;
+		storageimages = imgui/output:compute hits/objectidx:compute;
 
 
 ######## Imgui output
 ## Buffers for the GUI itself
-[Module:imgui] path = modules/imgui.rg;
+[Include:imgui] path = modules/imgui.rg;
 	final_pass = overlay/rp;
