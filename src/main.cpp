@@ -6,8 +6,8 @@
 #include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
-#include "glm_include.h"
 #include "glm/gtc/type_ptr.hpp"
+#include "glm_include.h"
 
 #include "debug_helper.h"
 
@@ -20,17 +20,16 @@
 #include "gui.h"
 
 typedef bool (*get_instance_extensions_fn)(
-    Array<String> &             instanceExtensionsOut,
+    Array<const char *>        &instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
 
-
-void acquire_instance_extensions(App &          app,
-                                 Array<String> &instanceExtensionsOut,
+void acquire_instance_extensions(App                 &app,
+                                 Array<const char *> &instanceExtensionsOut,
                                  vk::PhysicalDeviceFeatures &deviceFeaturesOut)
 {
 	// give every experiment the chance to invite its instance-level extensions
 	// to the party
-	for (auto &cur : app.experiments) {
+	for (auto &cur : app.experiments.list) {
 		auto inst_fn = cur.get_proc_addr<get_instance_extensions_fn>(
 		    "get_instance_extensions");
 		if (inst_fn) { inst_fn(instanceExtensionsOut, deviceFeaturesOut); }
@@ -46,22 +45,21 @@ void acquire_instance_extensions(App &          app,
 	}
 }
 
-void acquire_device_extensions(App &              app,
-                               vk::PhysicalDevice physicalDevice,
-                               Array<String> &    deviceExtensionsOut)
+void acquire_device_extensions(App                 &app,
+                               vk::PhysicalDevice   physicalDevice,
+                               Array<const char *> &deviceExtensionsOut)
 {
 	// every experiment gets the chance to add its device extensions
-	for (auto &cur : app.experiments) {
+	for (auto &cur : app.experiments.list) {
 		auto dev_fn = cur.get_proc_addr<get_device_extensions_fn>(
 		    "get_device_extensions");
 		if (dev_fn) { dev_fn(physicalDevice, deviceExtensionsOut); }
 	}
 }
 
-
-void update(App &               app,
+void update(App                &app,
             RenderGraph::Graph &graph,
-            Renderer &          renderer,
+            Renderer           &renderer,
             uint32_t            idx,
             float               delta)
 {
@@ -77,10 +75,11 @@ void update(App &               app,
 		app.reset            = false;
 	}
 
-	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
-		if(bufferNode.name.endsWith("common_state") && bufferNode.usage) {
-            BufferMapper mapper(bufferNode.buffers[idx]);
-            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if (bufferNode.name.endsWith("common_state") && bufferNode.usage) {
+			BufferMapper mapper(bufferNode.buffers[idx]);
+			std::memcpy(
+			    mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
 	}
 
@@ -99,12 +98,12 @@ void update(App &               app,
 	}
 }
 
-bool present(App &               app,
+bool present(App                &app,
              RenderGraph::Graph &graph,
-             Renderer &          renderer,
+             Renderer           &renderer,
              uint32_t            idx)
 {
-	for (auto &experiment : app.experiments) {
+	for (auto &experiment : app.experiments.list) {
 		experiment.checkAndReload();
 		experiment.present(app, graph, renderer, idx);
 	}
@@ -150,7 +149,6 @@ void keyboardCallback(
 	}
 }
 
-
 void initKeyState()
 {
 	for (int i = 0; i < GLFW_KEY_LAST; ++i) {
@@ -176,11 +174,12 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
 
 	if (err) {
-		fprintf(stderr, "ERROR: Could not create Vulkan Surface on GLFW Window\n");
+		fprintf(stderr,
+		        "ERROR: Could not create Vulkan Surface on GLFW Window\n");
 		assert(false);
 		exit(EXIT_FAILURE);
 		return nullptr;
-	} 
+	}
 
 	printf("Successfully created VkSurface: %p\n", ctx.surface);
 
@@ -189,7 +188,7 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 
 void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 {
-	renderer.ctx.dev.waitIdle();
+	vkDeviceWaitIdle(renderer.ctx.dev);
 	static Array<bool> outdated_images;
 	if (outdated_images.empty()) {
 		outdated_images.resize(graph.imageNodes.size());
@@ -201,14 +200,12 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	if (outdated_cameras.size() != app.cameras.size()) {
 		outdated_cameras.resize(app.cameras.size());
 	}
-	for (bool &outdated : outdated_cameras) {
-		outdated = true;
-	}
+	for (bool &outdated : outdated_cameras) { outdated = true; }
 
 	for (const auto &node : config.nodes) {
-		if (node.type_string != "Camera") { continue;}
+		if (node.type_string != "Camera") { continue; }
 
-		const auto &scene  = app.scenes.sub(app.active_scene);
+		const auto &scene = app.scenes.sub(app.active_scene);
 		uint32_t    camIdx{0};
 		if (!node.name.empty())
 			camIdx = scene.objects[scene.objectMap[node.name]].dataIdx;
@@ -225,10 +222,10 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
                                 renderer.ctx.swapchain.height);
 	}
 
-	//mark all images that inherit the swapchain resolution
+	// mark all images that inherit the swapchain resolution
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imgNode = graph.imageNodes[i];
-		//swapchain is always idx 0
+		// swapchain is always idx 0
 		if (i == 0) {
 			imgNode.width  = renderer.ctx.swapchain.width;
 			imgNode.height = renderer.ctx.swapchain.height;
@@ -240,8 +237,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		}
 	}
 
-	//find all renderpasses that inherit the swapchain resolution and
-	//mark their output images
+	// find all renderpasses that inherit the swapchain resolution and
+	// mark their output images
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) continue;
 		rpNode.width  = renderer.ctx.swapchain.width;
@@ -251,15 +248,15 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			auto &imgNode = graph.imageNodes[outputIdx];
 			if (imgNode.name == "swapchain") { continue; }
 			if (imgNode.inherit_swapchain_resolution ==
-			               RenderGraph::ImageNode::RENDERPASS) {
-				imgNode.width  = rpNode.width;
-				imgNode.height = rpNode.height;
+			    RenderGraph::ImageNode::RENDERPASS) {
+				imgNode.width              = rpNode.width;
+				imgNode.height             = rpNode.height;
 				outdated_images[outputIdx] = true;
 			}
 		}
 
 		if (rpNode.depthImageIdx < ~0u) {
-			auto &imgNode = graph.imageNodes[rpNode.depthImageIdx];
+			auto &imgNode  = graph.imageNodes[rpNode.depthImageIdx];
 			imgNode.width  = rpNode.width;
 			imgNode.height = rpNode.height;
 			outdated_images[rpNode.depthImageIdx] = true;
@@ -308,10 +305,10 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	}
 }
 
-void mainLoop(App &               app,
+void mainLoop(App                &app,
               RenderGraph::Graph &graph,
-              Renderer &          renderer,
-              SceneConfig &       sceneConfig)
+              Renderer           &renderer,
+              SceneConfig        &sceneConfig)
 {
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
@@ -343,22 +340,23 @@ void mainLoop(App &               app,
 		        float(std::nano::den);
 
 		// std::this_thread::sleep_for(
-		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f - delta))));
+		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f -
+		//     delta))));
 		app.finished = glfwWindowShouldClose(app.pWindow);
 	}
 }
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes.sub(app.active_scene);
+	auto &scene             = app.scenes.sub(app.active_scene);
 	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
 	app.commonGPUState.size = glm::ivec2(width, height);
 	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
-		if(bufferNode.name.endsWith("common_state")) {
-            bufferNode.size  = sizeof(CommonGPUState);
-        }
+		if (bufferNode.name.endsWith("common_state")) {
+			bufferNode.size = sizeof(CommonGPUState);
+		}
 	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
@@ -408,7 +406,7 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		Array<String>              instanceExtensions, deviceExtensions;
+		Array<const char *>        instanceExtensions, deviceExtensions;
 		vk::PhysicalDeviceFeatures deviceFeatures;
 
 		// get instance extensions and device features
@@ -442,8 +440,8 @@ int main(int argc, char **argv)
 			}
 
 			// for (const auto &node : parser.nodes) {
-			// 	printf("[%s:%s]\n", node.type_string.begin(), node.name.begin());
-			// 	for (const auto &kv : node.settings.list) {
+			// 	printf("[%s:%s]\n", node.type_string.begin(),
+			// node.name.begin()); 	for (const auto &kv : node.settings.list) {
 			// 		printf("\t%s = %s;\n", kv.key.begin(), kv.value.begin());
 			// 	}
 			// 	puts("\n");
@@ -465,7 +463,7 @@ int main(int argc, char **argv)
 
 			graph.configureRenderer(&renderer);
 			mainLoop(app, graph, renderer, sceneConfig);
-			renderer.ctx.dev.waitIdle();
+			vkDeviceWaitIdle(renderer.ctx.dev);
 			app.experiments.clear();
 		}
 	}

@@ -8,7 +8,7 @@ void downloadImage(const Renderer &renderer,
                    glm::ivec2      size,
                    int             level)
 {
-	renderer.ctx.dev.waitIdle();
+	vkDeviceWaitIdle(renderer.ctx.dev);
 	size_t size_per_pixel = 0;
 	switch((VkFormat)img.format) {
 		case VK_FORMAT_R8G8B8A8_SNORM:
@@ -56,7 +56,7 @@ void downloadImage(const Renderer &renderer,
 		exit(EXIT_FAILURE);
 	}
 
-	Buffer stagingBuffer(VmaVulkanAllocation{renderer.ctx.vma_allocator},
+	Buffer stagingBuffer(VmaBufferAllocation{renderer.ctx.vma_allocator},
 	                     size.x * size.y * size_per_pixel,
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
