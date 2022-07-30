@@ -31,7 +31,7 @@ void acquire_instance_extensions(App                 &app,
 	// to the party
 	for (auto &cur : app.experiments.list) {
 		auto inst_fn = cur.get_proc_addr<get_instance_extensions_fn>(
-		    "get_instance_extensions");
+		    "get_instance_extensions", false);
 		if (inst_fn) { inst_fn(instanceExtensionsOut, deviceFeaturesOut); }
 	}
 
@@ -52,7 +52,7 @@ void acquire_device_extensions(App                 &app,
 	// every experiment gets the chance to add its device extensions
 	for (auto &cur : app.experiments.list) {
 		auto dev_fn = cur.get_proc_addr<get_device_extensions_fn>(
-		    "get_device_extensions");
+		    "get_device_extensions", false);
 		if (dev_fn) { dev_fn(physicalDevice, deviceExtensionsOut); }
 	}
 }

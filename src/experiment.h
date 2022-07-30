@@ -50,7 +50,7 @@ struct MT_DLL_EXPORT Experiment
 	void present(App &app, RenderGraph::Graph &, Renderer &, uint32_t);
 
 	template<typename F>
-	F get_proc_addr(String str)
+	F get_proc_addr(String str, bool verbose = true)
 	{
 		F ret = nullptr;
 #if defined(linux) || defined(__APPLE__)
@@ -58,7 +58,7 @@ struct MT_DLL_EXPORT Experiment
 #elif defined(WIN32)
 		ret = (F)GetProcAddress((HMODULE)handle, str.begin());
 #endif
-		if (!ret) {
+		if (!ret && verbose) {
 			fprintf(stderr,
 			        "ERROR: Experiment \"%s\" does not export a function "
 			        "called \"%s\"\n",
