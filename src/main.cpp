@@ -20,11 +20,11 @@
 #include "gui.h"
 
 typedef bool (*get_instance_extensions_fn)(
-    Array<const char *>        &instanceExtensionsOut,
+    Array<String>              &instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
 
-void acquire_instance_extensions(App                 &app,
-                                 Array<const char *> &instanceExtensionsOut,
+void acquire_instance_extensions(App           &app,
+                                 Array<String> &instanceExtensionsOut,
                                  vk::PhysicalDeviceFeatures &deviceFeaturesOut)
 {
 	// give every experiment the chance to invite its instance-level extensions
@@ -45,9 +45,9 @@ void acquire_instance_extensions(App                 &app,
 	}
 }
 
-void acquire_device_extensions(App                 &app,
-                               vk::PhysicalDevice   physicalDevice,
-                               Array<const char *> &deviceExtensionsOut)
+void acquire_device_extensions(App               &app,
+                               vk::PhysicalDevice physicalDevice,
+                               Array<String>     &deviceExtensionsOut)
 {
 	// every experiment gets the chance to add its device extensions
 	for (auto &cur : app.experiments.list) {
@@ -406,7 +406,7 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		Array<const char *>        instanceExtensions, deviceExtensions;
+		Array<String>              instanceExtensions, deviceExtensions;
 		vk::PhysicalDeviceFeatures deviceFeatures;
 
 		// get instance extensions and device features
