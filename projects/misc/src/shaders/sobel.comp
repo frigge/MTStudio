@@ -44,8 +44,12 @@ void main()
 		sobel /= 3*3;
 	}
 
-	float res = dot(sobel, sobel);
-	res = mix(res, texelFetch(input_image, input_coord, 0).x, 0.9);
+	float res = min(1., dot(sobel, sobel) * 10);
+	res += texelFetch(input_image, input_coord, 0).x;
+	// res = texelFetch(input_image, input_coord, 0).x;
+	res /= 3;
+
+	// res = texelFetch(input_image, input_coord, 0).x;
 	// res += (1.f - sum(texelFetch(input_image, input_coord, 0)).x) * 0.01f;
 	// res *= 1.f - texelFetch(input_image, input_coord, 0).x;
 	// float res = 1.f - texelFetch(input_image, input_coord).x;

@@ -179,12 +179,16 @@ void init(App &               app,
 					    kv.value_parser,
 					    cfg::peek_next_token(kv.value_parser),
 					    cfg::Token::Type::Number);
-					genSettings.gridSize = glm::ivec2(cfg::parse_float(
-					    parse_next_token(kv.value_parser).str));
+
+					auto nextToken = parse_next_token(kv.value_parser);
+					genSettings.gridSize.x = cfg::parse_float(nextToken.str);
+					genSettings.gridSize.y = genSettings.gridSize.x;
+
 					if (cfg::peek_next_token(kv.value_parser).type ==
 					    cfg::Token::Type::Number) {
-						genSettings.gridSize.y = cfg::parse_float(
-						    parse_next_token(kv.value_parser).str);
+						auto nextToken = parse_next_token(kv.value_parser);
+						genSettings.gridSize.y =
+						    cfg::parse_float(nextToken.str);
 					}
 				} else if (kv.key == "pass") {
 					hostSettings.rpName = kv.value;
