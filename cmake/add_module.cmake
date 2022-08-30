@@ -50,6 +50,25 @@ function(add_module name)
 	  set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
 	  target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
 	endif ()
+
+	# when compiling a specific module the mtstudio copy command doesn't get invoked
+	# so every module copies its own stuff
+	# note that while the project files could be copied to a flattened directory structure
+	# the rg and prjinc files have relative include paths, hence we need to preserve
+	# the directory structure
+	if (GOSPEL_ON_DOME)
+		set(DOME_SHARE_LOCATION "\\\\CONTROL\\share\\PROJECTS\\mtstudio")
+		set(DOME_SHARE_MODULE_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)\\modules")
+		string(REPLACE "${CMAKE_SOURCE_DIR}/projects/" "" PROJECT_RELATIVE_MODULE_LOCATION ${CMAKE_CURRENT_SOURCE_DIR})
+		set(DOME_SHARE_PROJECT_LOCATION "${DOME_SHARE_LOCATION}\\projects\\${PROJECT_RELATIVE_MODULE_LOCATION}")
+		set(DOME_COPY_CMD
+			mkdir "${DOME_SHARE_MODULE_LOCATION}" > nul 2> nul\n
+			mkdir "${DOME_SHARE_PROJECT_LOCATION}" > nul 2> nul\n
+			echo ------ Sync ${target_name}: ------\n
+			xcopy \"$(OutDir)$(TargetName)$(TargetExt)\" \"${DOME_SHARE_MODULE_LOCATION}\\\" /Y /F\n
+			xcopy \"${CMAKE_CURRENT_SOURCE_DIR}\\*.prj\" \"${DOME_SHARE_PROJECT_LOCATION}\\\" /Y /F\n)
+		add_custom_command(TARGET ${target_name} POST_BUILD COMMAND ${DOME_COPY_CMD})
+	endif()
   else ()
 	add_custom_target(${target_name} DEPENDS ${glsl_files} ${glsl_file_targets})
 	add_dependencies(mtstudio ${target_name})
