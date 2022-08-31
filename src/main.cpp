@@ -6,8 +6,8 @@
 #include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
-#include "glm_include.h"
 #include "glm/gtc/type_ptr.hpp"
+#include "glm_include.h"
 
 #include "debug_helper.h"
 
@@ -19,9 +19,9 @@
 
 #include "gui.h"
 
-void update(App &               app,
+void update(App                &app,
             RenderGraph::Graph &graph,
-            Renderer &          renderer,
+            Renderer           &renderer,
             uint32_t            idx,
             float               delta)
 {
@@ -37,10 +37,11 @@ void update(App &               app,
 		app.reset            = false;
 	}
 
-	for(RenderGraph::BufferNode& bufferNode : graph.bufferNodes) {
-		if(bufferNode.name.endsWith("common_state") && bufferNode.usage) {
-            BufferMapper mapper(bufferNode.buffers[idx]);
-            std::memcpy(mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
+	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
+		if (bufferNode.name.endsWith("common_state") && bufferNode.usage) {
+			BufferMapper mapper(bufferNode.buffers[idx]);
+			std::memcpy(
+			    mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
 	}
 
@@ -98,7 +99,6 @@ void keyboardCallback(
 	}
 }
 
-
 void initKeyState()
 {
 	for (int i = 0; i < GLFW_KEY_LAST; ++i) {
@@ -106,10 +106,28 @@ void initKeyState()
 	}
 }
 
-GLFWwindow *createWindow(Device &ctx, std::string name)
+GLFWwindow *createWindow(Device &ctx, std::string name, bool fullscreen = false)
 {
+	GLFWmonitor *monitor = nullptr;
+	int          width   = 1920;
+	int          height  = 1080;
+
+#ifdef GOSPEL_ON_DOME
+	fullscreen = true;
+#endif
+
+	// glfw creates a fullscreen window if it gets a monitor on window creation
+	if (fullscreen) { monitor = glfwGetPrimaryMonitor(); }
+	// to avoid annoying monitor-resolution-adjustment-flickering
+	if (monitor) {
+		auto vid_mode = glfwGetVideoMode(monitor);
+		width         = vid_mode->width;
+		height        = vid_mode->height;
+	}
+
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	GLFWwindow *window =
+	    glfwCreateWindow(width, height, name.c_str(), monitor, NULL);
 	if (!window) {
 		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
 		assert(false);
@@ -124,11 +142,12 @@ GLFWwindow *createWindow(Device &ctx, std::string name)
 	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surface)));
 
 	if (err) {
-		fprintf(stderr, "ERROR: Could not create Vulkan Surface on GLFW Window\n");
+		fprintf(stderr,
+		        "ERROR: Could not create Vulkan Surface on GLFW Window\n");
 		assert(false);
 		exit(EXIT_FAILURE);
 		return nullptr;
-	} 
+	}
 
 	printf("Successfully created VkSurface: %p\n", ctx.surface);
 
@@ -149,14 +168,12 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	if (outdated_cameras.size() != app.cameras.size()) {
 		outdated_cameras.resize(app.cameras.size());
 	}
-	for (bool &outdated : outdated_cameras) {
-		outdated = true;
-	}
+	for (bool &outdated : outdated_cameras) { outdated = true; }
 
 	for (const auto &node : config.nodes) {
-		if (node.type_string != "Camera") { continue;}
+		if (node.type_string != "Camera") { continue; }
 
-		const auto &scene  = app.scenes.sub(app.active_scene);
+		const auto &scene = app.scenes.sub(app.active_scene);
 		uint32_t    camIdx{0};
 		if (!node.name.empty())
 			camIdx = scene.objects[scene.objectMap[node.name]].dataIdx;
@@ -173,10 +190,10 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
                                 renderer.ctx.swapchain.height);
 	}
 
-	//mark all images that inherit the swapchain resolution
+	// mark all images that inherit the swapchain resolution
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imgNode = graph.imageNodes[i];
-		//swapchain is always idx 0
+		// swapchain is always idx 0
 		if (i == 0) {
 			imgNode.width  = renderer.ctx.swapchain.width;
 			imgNode.height = renderer.ctx.swapchain.height;
@@ -188,8 +205,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		}
 	}
 
-	//find all renderpasses that inherit the swapchain resolution and
-	//mark their output images
+	// find all renderpasses that inherit the swapchain resolution and
+	// mark their output images
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) continue;
 		rpNode.width  = renderer.ctx.swapchain.width;
@@ -199,15 +216,15 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			auto &imgNode = graph.imageNodes[outputIdx];
 			if (imgNode.name == "swapchain") { continue; }
 			if (imgNode.inherit_swapchain_resolution ==
-			               RenderGraph::ImageNode::RENDERPASS) {
-				imgNode.width  = rpNode.width;
-				imgNode.height = rpNode.height;
+			    RenderGraph::ImageNode::RENDERPASS) {
+				imgNode.width              = rpNode.width;
+				imgNode.height             = rpNode.height;
 				outdated_images[outputIdx] = true;
 			}
 		}
 
 		if (rpNode.depthImageIdx < ~0u) {
-			auto &imgNode = graph.imageNodes[rpNode.depthImageIdx];
+			auto &imgNode  = graph.imageNodes[rpNode.depthImageIdx];
 			imgNode.width  = rpNode.width;
 			imgNode.height = rpNode.height;
 			outdated_images[rpNode.depthImageIdx] = true;
@@ -256,10 +273,10 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	}
 }
 
-void mainLoop(App &               app,
+void mainLoop(App                &app,
               RenderGraph::Graph &graph,
-              Renderer &          renderer,
-              SceneConfig &       sceneConfig)
+              Renderer           &renderer,
+              SceneConfig        &sceneConfig)
 {
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
@@ -290,22 +307,23 @@ void mainLoop(App &               app,
 		        float(std::nano::den);
 
 		// std::this_thread::sleep_for(
-		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f - delta))));
+		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f -
+		//     delta))));
 		app.finished = glfwWindowShouldClose(app.pWindow);
 	}
 }
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	auto &scene = app.scenes.sub(app.active_scene);
+	auto &scene             = app.scenes.sub(app.active_scene);
 	app.commonGPUState.s    = 0;
 	auto width              = renderer.ctx.swapchain.width;
 	auto height             = renderer.ctx.swapchain.height;
 	app.commonGPUState.size = glm::ivec2(width, height);
 	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
-		if(bufferNode.name.endsWith("common_state")) {
-            bufferNode.size  = sizeof(CommonGPUState);
-        }
+		if (bufferNode.name.endsWith("common_state")) {
+			bufferNode.size = sizeof(CommonGPUState);
+		}
 	}
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
@@ -355,11 +373,11 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		uint32_t     count;
-		Array<const char*> extensions;
-		const char **glfwext = glfwGetRequiredInstanceExtensions(&count);
+		uint32_t            count;
+		Array<const char *> extensions;
+		const char        **glfwext = glfwGetRequiredInstanceExtensions(&count);
 		extensions.resize(count);
-		std::memcpy(extensions.begin(), glfwext, count * sizeof(char*));
+		std::memcpy(extensions.begin(), glfwext, count * sizeof(char *));
 
 		printf("required vulkan extensions by glfw:\n");
 		for (int i = 0; i < extensions.size(); ++i) {
@@ -383,8 +401,8 @@ int main(int argc, char **argv)
 			}
 
 			// for (const auto &node : parser.nodes) {
-			// 	printf("[%s:%s]\n", node.type_string.begin(), node.name.begin());
-			// 	for (const auto &kv : node.settings.list) {
+			// 	printf("[%s:%s]\n", node.type_string.begin(),
+			// node.name.begin()); 	for (const auto &kv : node.settings.list) {
 			// 		printf("\t%s = %s;\n", kv.key.begin(), kv.value.begin());
 			// 	}
 			// 	puts("\n");
