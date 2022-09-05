@@ -24,14 +24,19 @@ include(add_hlsl_shader_module)
 # TODO: export targets: https://pabloariasal.github.io/2018/02/19/its-time-to-do-cmake-right/
 # /MP option only makes sense if compiler is msvc
 # Thus https://stackoverflow.com/a/33859728
-add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
+# this gets passed to the nvcc compiler
+if(MSVC AND NOT WITH_CUDA)
+	add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
+endif()
 # should actually be std library query, but oh well
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
 add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
 # https://stackoverflow.com/a/51190178
 add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
 add_compile_options("$<$<CONFIG:asan>:-DDEBUG>")
-add_compile_options("-fno-exceptions")
+if (NOT MSVC)
+	add_compile_options("-fno-exceptions")
+endif()
 
 if (APPLE)
   include_directories(/usr/local/include)
