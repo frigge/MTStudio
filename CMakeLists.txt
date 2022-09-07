@@ -138,6 +138,31 @@ add_executable(mtstudio src/main.cpp ${shaders})
 # add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
+# Dome Stuff
+# needed since special behaviour for dome is inevitable
+site_name(hostname)
+if (${hostname} STREQUAL "MASTER")
+	set(GOSPEL_ON_DOME ON)
+endif()
+
+# all ig nodes need to be able to access the same version of binaries and resources
+# hence we copy it to share
+if (GOSPEL_ON_DOME)
+	set(DOME_SHARE_LOCATION "\\\\CONTROL\\share\\PROJECTS\\mtstudio")
+	set(DOME_SHARE_EXE_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)")
+	set(DOME_COPY_CMD
+		mkdir "${DOME_SHARE_EXE_LOCATION}" > nul 2> nul\n
+		echo ------ Sync executable: ------\n
+		xcopy \"$(OutDir)$(TargetName)$(TargetExt)\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		xcopy \"$(OutDir)\\*.dll\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		xcopy \"${CMAKE_BINARY_DIR}\\*.dll\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		echo ------ Sync resources: ------\n
+		xcopy \"${CMAKE_SOURCE_DIR}\\resources\" \"${DOME_SHARE_LOCATION}\\resources\" /I /E /D /Y /F)
+	add_custom_command(TARGET mtstudio POST_BUILD COMMAND ${DOME_COPY_CMD})
+	set_target_properties(mtstudio PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${DOME_SHARE_EXE_LOCATION}")
+	set_target_properties(mtstudio PROPERTIES VS_USER_PROPS "${CMAKE_BINARY_DIR}/DomeDebugging.Cpp.user.props")
+endif()
+
 if (EXCLUSIVE_EXPERIMENT)
   target_compile_definitions(mtstudio PUBLIC -DEXCLUSIVE_EXPERIMENT)
   target_compile_definitions(mtstudio_core PUBLIC -DEXCLUSIVE_EXPERIMENT)
