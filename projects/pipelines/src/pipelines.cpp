@@ -118,7 +118,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 		} else if (indexBuffer) {
 			cmd.drawIndexed(pointCount, assetNode.objectCount, 0, 0, 0);
 		} else {
-			cmd.draw(pointCount, 1, 0, 0);
+			cmd.draw(pointCount, 1, assetNode.vertexOffset, 0);
 		}
 	}
 }
@@ -266,7 +266,7 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
 	if (!pass.isGraphicsPass)
 		rpNode.postTransitions(graph, renderer, i);
 
-    cmd.end();
+    CHECK_VK_ERROR(cmd.end());
 }
 
 void init(App &               app,

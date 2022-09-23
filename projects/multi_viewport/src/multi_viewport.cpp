@@ -133,7 +133,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 			// rpNode.postTransitions(graph, renderer, idx);
 		}
 	}
-	cmd.end();
+	CHECK_VK_ERROR(cmd.end());
 }
 
 }  // namespace

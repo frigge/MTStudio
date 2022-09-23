@@ -86,7 +86,8 @@ set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
-  lib/imgui/examples/imgui_impl_glfw.cpp
+  lib/imgui/imgui_tables.cpp
+  lib/imgui/backends/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp)
 
@@ -194,13 +195,15 @@ target_link_libraries(mtstudio PUBLIC mtstudio_core ${ADDITIONAL_LINUX_LIBS})
 
 target_include_directories(mtstudio_core PUBLIC
   lib/vkrenderer/src
-  lib/imgui/examples
   lib/imgui
+  lib/imgui/examples
+  lib/imgui/backends
   lib/ImGuizmo/)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
+  lib/imgui/backends
   lib/imgui
   lib/ImGuizmo/)
 

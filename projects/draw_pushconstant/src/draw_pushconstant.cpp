@@ -117,7 +117,7 @@ void update(App &               app,
 				}
 			}
 			rpNode.postTransitions(&graph, &renderer, idx);
-			cmd.end();
+			CHECK_VK_ERROR(cmd.end());
 		}
 	}
 }
