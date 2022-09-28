@@ -91,7 +91,8 @@ set(imgui_files
   lib/imgui/imgui.cpp
   lib/imgui/imgui_draw.cpp
   lib/imgui/imgui_widgets.cpp
-  lib/imgui/examples/imgui_impl_glfw.cpp
+  lib/imgui/imgui_tables.cpp
+  lib/imgui/backends/imgui_impl_glfw.cpp
   lib/ImGuizmo/ImGuizmo.cpp
   lib/vkrenderer/src/imgui_vkrenderer.cpp)
 
@@ -143,6 +144,31 @@ add_executable(mtstudio src/main.cpp ${shaders})
 # add_dependencies(mtstudio compute_pdf)
 set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
 
+# Dome Stuff
+# needed since special behaviour for dome is inevitable
+site_name(hostname)
+if (${hostname} STREQUAL "MASTER")
+	set(GOSPEL_ON_DOME ON)
+endif()
+
+# all ig nodes need to be able to access the same version of binaries and resources
+# hence we copy it to share
+if (GOSPEL_ON_DOME)
+	set(DOME_SHARE_LOCATION "\\\\CONTROL\\share\\PROJECTS\\mtstudio")
+	set(DOME_SHARE_EXE_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)")
+	set(DOME_COPY_CMD
+		mkdir "${DOME_SHARE_EXE_LOCATION}" > nul 2> nul\n
+		echo ------ Sync executable: ------\n
+		xcopy \"$(OutDir)$(TargetName)$(TargetExt)\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		xcopy \"$(OutDir)\\*.dll\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		xcopy \"${CMAKE_BINARY_DIR}\\*.dll\" \"${DOME_SHARE_EXE_LOCATION}\\\" /Y /F\n
+		echo ------ Sync resources: ------\n
+		xcopy \"${CMAKE_SOURCE_DIR}\\resources\" \"${DOME_SHARE_LOCATION}\\resources\" /I /E /D /Y /F)
+	add_custom_command(TARGET mtstudio POST_BUILD COMMAND ${DOME_COPY_CMD})
+	set_target_properties(mtstudio PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${DOME_SHARE_EXE_LOCATION}")
+	set_target_properties(mtstudio PROPERTIES VS_USER_PROPS "${CMAKE_BINARY_DIR}/DomeDebugging.Cpp.user.props")
+endif()
+
 if (EXCLUSIVE_EXPERIMENT)
   target_compile_definitions(mtstudio PUBLIC -DEXCLUSIVE_EXPERIMENT)
   target_compile_definitions(mtstudio_core PUBLIC -DEXCLUSIVE_EXPERIMENT)
@@ -174,13 +200,15 @@ target_link_libraries(mtstudio PUBLIC mtstudio_core ${ADDITIONAL_LINUX_LIBS})
 
 target_include_directories(mtstudio_core PUBLIC
   lib/vkrenderer/src
-  lib/imgui/examples
   lib/imgui
+  lib/imgui/examples
+  lib/imgui/backends
   lib/ImGuizmo/)
 
 target_include_directories(mtstudio PUBLIC
   lib/vkrenderer/src
   lib/imgui/examples
+  lib/imgui/backends
   lib/imgui
   lib/ImGuizmo/)
 

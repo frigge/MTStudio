@@ -416,7 +416,7 @@ void common_viewport_gui(App &               app,
 			scrollX = ImGui::GetScrollX();
 			scrollY = ImGui::GetScrollY();
 		}
-		if (ImGui::IsMouseDragging() && !ImGuizmo::IsUsing()) {
+		if (ImGui::IsMouseDragging(0) && !ImGuizmo::IsUsing()) {
 			auto delta = ImGui::GetMouseDragDelta() * -1;
 			ImGui::SetScrollX(scrollX + delta.x);
 			ImGui::SetScrollY(scrollY + delta.y);
