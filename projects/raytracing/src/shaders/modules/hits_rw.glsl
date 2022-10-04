@@ -33,9 +33,9 @@ HitInfo get_hitinfo(ivec2 coord)
 void set_hitinfo(ivec2 coord, HitInfo info)
 {
 	imageStore(positionImg, coord, vec4(info.pos, 1));
-	imageStore(normalImg, coord, vec4(info.normal, 0));
-	imageStore(tangentImg, coord, vec4(info.tangent, 0));
-	imageStore(uvImg, coord, vec4(info.uv, 0, 0));
+	imageStore(normalImg, coord, vec4(info.normal, 1));
+	imageStore(tangentImg, coord, vec4(info.tangent, 1));
+	imageStore(uvImg, coord, vec4(info.uv, 0, 1));
 	imageStore(depthImg, coord, vec4(info.depth));
 	imageStore(objectIdImg, coord, uvec4(info.objectId + 1));
 }

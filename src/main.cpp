@@ -156,10 +156,28 @@ void initKeyState()
 	}
 }
 
-GLFWwindow *createWindow(Device &ctx, std::string name)
+GLFWwindow *createWindow(Device &ctx, std::string name, bool fullscreen = false)
 {
+	GLFWmonitor *monitor = nullptr;
+	int          width   = 1920;
+	int          height  = 1080;
+
+#ifdef GOSPEL_ON_DOME
+	fullscreen = true;
+#endif
+
+	// glfw creates a fullscreen window if it gets a monitor on window creation
+	if (fullscreen) { monitor = glfwGetPrimaryMonitor(); }
+	// to avoid annoying monitor-resolution-adjustment-flickering
+	if (monitor) {
+		auto vid_mode = glfwGetVideoMode(monitor);
+		width         = vid_mode->width;
+		height        = vid_mode->height;
+	}
+
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window = glfwCreateWindow(1920, 1080, name.c_str(), NULL, NULL);
+	GLFWwindow *window =
+	    glfwCreateWindow(width, height, name.c_str(), monitor, NULL);
 	if (!window) {
 		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
 		assert(false);

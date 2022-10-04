@@ -99,6 +99,16 @@ function(add_glsl_shader filepath)
   endif()
   add_custom_target(${OUTPUT_FILENAME}.spv DEPENDS ${OUTPUT})
 
+  # nodes need to access synced compiled shader files on dome
+  if (GOSPEL_ON_DOME)
+  	set(DOME_SHARE_LOCATION "\\\\CONTROL\\share\\PROJECTS\\mtstudio")
+  	set(DOME_SHARE_SHADER_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)\\shaders")
+  	set(DOME_SHADER_COPY_CMD
+  	  echo ------ Sync ${OUTPUT_FILENAME}.spv}: ------\n
+  	  xcopy \"${OUTPUT}\" \"${DOME_SHARE_SHADER_LOCATION}\\\" /Y /F\n)
+  	add_custom_command(TARGET ${OUTPUT_FILENAME}.spv POST_BUILD COMMAND ${DOME_SHADER_COPY_CMD})
+  endif()
+
   list(APPEND glsl_file_targets ${OUTPUT_FILENAME}.spv)
   set(glsl_file_targets ${glsl_file_targets} PARENT_SCOPE)
 endfunction()

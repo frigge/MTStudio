@@ -291,12 +291,12 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 
 	row = min(row, size.y - 1);
 
-	end = min(size.x, end);
+	end = min(size.x - 1, end);
 
 	int idx = 0;
 
 	float start_value = texelFetch(cdf_image, ivec2(start, row), 0).r - 1;
-	float end_value = texelFetch(cdf_image, ivec2(end - 1, row), 0).r - 1;
+	float end_value = texelFetch(cdf_image, ivec2(end, row), 0).r - 1;
 	float inv_max_value = 1.f / (end_value - start_value);
 	if (isnan(inv_max_value)) return x;
 
@@ -381,7 +381,7 @@ vec3 importance_sample_int(sampler2D cdf_image,
 	ret.x = binary_search(cdf_image, xi.y, int(y), start, end);
 	        
 
-	float pdf = textureLod(pdf_image, ret.xy, 0).r * size.x * size.y /
+	float pdf = texturelFetch(pdf_image, ret.xy, 0).r * size.x * size.y /
 	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
 	return vec3(ret.xy, pdf);
@@ -390,6 +390,11 @@ vec3 importance_sample_int(sampler2D cdf_image,
 vec3 importance_sample(sampler2D cdf_image, sampler2D pdf_image, vec2 xi)
 {
 	return importance_sample(cdf_image, pdf_image, xi, vec2(0), vec2(1));
+}
+
+vec3 importance_sample_int(sampler2D cdf_image, sampler2D pdf_image, vec2 xi)
+{
+	return importance_sample_int(cdf_image, pdf_image, xi, vec2(0), vec2(1));
 }
 
 #endif
