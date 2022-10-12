@@ -296,8 +296,8 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 
 	int idx = 0;
 
-	float start_value = texelFetch(cdf_image, ivec2(start, row), 0).r - 1;
-	float end_value = texelFetch(cdf_image, ivec2(end, row), 0).r - 1;
+	float start_value = texelFetch(cdf_image, ivec2(start, row), 0).r;
+	float end_value = texelFetch(cdf_image, ivec2(end, row), 0).r;
 	float inv_max_value = 1.f / (end_value - start_value);
 	if (isnan(inv_max_value)) return x;
 
@@ -307,7 +307,7 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 			break;
 		}
 		idx = int(start + (end - start) * 0.5f);
-		if (x >= (((texelFetch(cdf_image, ivec2(idx, row), 0).r - 1) - start_value) *
+		if (x >= (((texelFetch(cdf_image, ivec2(idx, row), 0).r) - start_value) *
 		          inv_max_value)) {
 			start = idx;
 		} else {
@@ -318,9 +318,9 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 	idx      = max(0, idx - 1);
 	int nidx = min(size.x - 1, idx + 1);
 
-	float cdf = ((texelFetch(cdf_image, ivec2(idx, row), 0).r - 1) - start_value) *
+	float cdf = ((texelFetch(cdf_image, ivec2(idx, row), 0).r) - start_value) *
 	            inv_max_value;
-	float cdf_n = ((texelFetch(cdf_image, ivec2(nidx, row), 0).r - 1) - start_value) *
+	float cdf_n = ((texelFetch(cdf_image, ivec2(nidx, row), 0).r) - start_value) *
 	              inv_max_value;
 
 	float frac = 0.f;
@@ -379,10 +379,11 @@ vec3 importance_sample_int(sampler2D cdf_image,
 	float y     = ret.y * size.y;
 	float frac  = y - int(y);
 	ret.x = binary_search(cdf_image, xi.y, int(y), start, end);
-	        
 
-	float pdf = texelFetch(pdf_image, ret.xy).r * size.x * size.y /
-	            texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
+	float pdf =
+	    texelFetch(pdf_image, ivec2(ret.xy * ivec2(size.x, size.y - 1)), 0).r *
+	    size.x * size.y /
+	    texelFetch(cdf_image, ivec2(size.x - 1, size.y - 1), 0).r;
 
 	return vec3(ret.xy, pdf);
 }
