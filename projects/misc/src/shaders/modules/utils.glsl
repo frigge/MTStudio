@@ -285,6 +285,7 @@ float half_gaussian(float x, float sigma)
 
 // #include "wavelength_cie_conversion.glsl"
 
+//look for the biggest value, in cdf_images within the range [star .. end) that is smaller than or equal to x
 float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 {
 	ivec2 size = textureSize(cdf_image, 0).xy;
@@ -325,9 +326,8 @@ float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
 	float frac = 0.f;
 	if (nidx > idx && cdf_n > cdf) frac = (x - cdf) / (cdf_n - cdf);
 
-	float s = (float(idx) + frac) / size.x;
-
-	s = min(1.f, max(0.f, s));
+	float s = min(float(end), float(idx) + frac);
+	s = s / float(size.x);
 
 	return s;
 }
