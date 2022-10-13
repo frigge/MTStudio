@@ -173,6 +173,9 @@ struct App
 
 	TransformationMode transMode{TransformationMode::Translation};
 
+	int argc;
+	char **argv;
+
 	GLFWwindow *pWindow{nullptr};
 };
 
