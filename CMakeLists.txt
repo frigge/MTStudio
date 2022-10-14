@@ -38,9 +38,6 @@ if (APPLE)
   link_directories(/usr/local/lib)
 endif ()
 
-option(SHARED_MTCORE "Build mtstudio_core as shared library" ON)
-set(EXCLUSIVE_EXPERIMENT "" CACHE STRING "Build only one experiment and statically link against it")
-
 if (WIN32)
   # Play nice, and ask for glfw first
   find_package(glfw3 CONFIG QUIET)
@@ -112,23 +109,11 @@ foreach(shader ${shader_src})
   list(APPEND shaders ${shader})
 endforeach()
 
-if (SHARED_MTCORE)
-	add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
-	target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
-else()
-	add_library(mtstudio_core STATIC ${files} ${imgui_files} ${tracy_files})
-endif()
-
+add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
+  
 # TODO: make the module dir a configurable option
 if(WIN32)
-  set(mt_modules ${CMAKE_CURRENT_BINARY_DIR}/modules/)
-  macro(to_define_win_path InputPath ResultingPath)
-    string(REGEX REPLACE "/" "\\\\\\\\" ${ResultingPath} "${InputPath}")
-  endmacro()
-  to_define_win_path(${mt_modules} mt_modules)
-  message(STATUS "Setting MT_MODULE_DIR to " ${mt_modules})
-  target_compile_definitions(mtstudio_core PRIVATE MT_MODULE_DIR="${mt_modules}")
-
   set(MT_PATH_DEBUG_RELEASE_OVERRIDE "ignored" CACHE STRING "Relative to the working directory, where are module files? Default: Debug/Release")
   if(NOT "${MT_PATH_DEBUG_RELEASE_OVERRIDE}" STREQUAL "ignored")
       target_compile_definitions(mtstudio_core PRIVATE "MT_DLL_PATH_DEBUG_OR_RELEASE=${MT_PATH_DEBUG_RELEASE_OVERRIDE}")
@@ -164,13 +149,8 @@ if (GOSPEL_ON_DOME)
 	set_target_properties(mtstudio PROPERTIES VS_USER_PROPS "${CMAKE_BINARY_DIR}/DomeDebugging.Cpp.user.props")
 endif()
 
-if (EXCLUSIVE_EXPERIMENT)
-  target_compile_definitions(mtstudio PUBLIC -DEXCLUSIVE_EXPERIMENT)
-  target_compile_definitions(mtstudio_core PUBLIC -DEXCLUSIVE_EXPERIMENT)
-else()
-  target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
-  set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
-endif()
+target_compile_definitions(mtstudio_core PRIVATE -DMT_CORE_LIB -DVKR_LIB)
+set_property(TARGET mtstudio_core PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 if (WITH_CUDA)
   target_link_libraries(mtstudio PUBLIC ${CUDA_LIBRARIES})
@@ -215,20 +195,4 @@ foreach(project ${projects})
   add_subdirectory(${project})
   endif()
 endforeach()
-
-if (EXCLUSIVE_EXPERIMENT)
-  set(target_name ${EXCLUSIVE_EXPERIMENT}_experiment)
-  set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
-  target_link_libraries(${target_name} PUBLIC mtstudio_core)
-  target_include_directories(${target_name} PUBLIC
-	lib/vkrenderer/src
-	lib/imgui/examples
-	lib/imgui
-	lib/ImGuizmo/
-	lib/vkrenderer/libs/include/container
-	)
-
-  target_link_libraries(mtstudio PUBLIC ${target_name})
-  target_compile_definitions(${target_name} PUBLIC -DEXCLUSIVE_EXPERIMENT)
-endif()
 #=============================================================================

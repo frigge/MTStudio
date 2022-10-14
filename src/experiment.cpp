@@ -234,30 +234,27 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 // needs full path and '\' separator to work
 // as per:
 // https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
-#ifndef MT_MODULE_DIR
-#define MT_MODULE_DIR "modules\\"
-#endif
+		String module_dir = (std::filesystem::current_path().u8string() + "\\modules").c_str();
 
 #ifndef MT_DLL_PATH_DEBUG_OR_RELEASE
 #ifdef DEBUG
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "Debug\\"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "\\Debug\\"
 #else
-#define MT_DLL_PATH_DEBUG_OR_RELEASE "Release\\"
+#define MT_DLL_PATH_DEBUG_OR_RELEASE "\\Release\\"
 #endif
 #endif
 #else
 		const char *lib_pref = "lib";
 		const char *lib_ext  = ".so";
 
-#ifndef MT_MODULE_DIR
-#define MT_MODULE_DIR "./modules/"
-#endif
+		String module_dir =  "./modules/";
 
 #define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
 #endif
 
 		StringBuilder moduleFilenameBuilder;
-		moduleFilenameBuilder.add(MT_MODULE_DIR MT_DLL_PATH_DEBUG_OR_RELEASE);
+		moduleFilenameBuilder.add(module_dir);
+		moduleFilenameBuilder.add(MT_DLL_PATH_DEBUG_OR_RELEASE);
 		moduleFilenameBuilder.add(lib_pref);
 		moduleFilenameBuilder.add(name);
 		moduleFilenameBuilder.add(lib_ext);
