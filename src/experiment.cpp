@@ -204,14 +204,6 @@ bool Experiment::checkAndReload()
 
 extern "C" {
 
-#ifdef EXCLUSIVE_EXPERIMENT
-void init(App &               app,
-          GLFWwindow *        window,
-          RenderGraph::Graph &graph,
-          Renderer &          renderer,
-          const SceneConfig & cfg);
-#endif
-
 void load_experiments(App &              app,
                       Array<String> &    searchpaths,
                       const SceneConfig &cfg)
@@ -292,11 +284,6 @@ void init_experiments(App &               app,
                       Renderer &          renderer,
                       const SceneConfig & cfg)
 {
-#ifdef EXCLUSIVE_EXPERIMENT
-	init(app, app.pWindow, graph, renderer, cfg);
-	return;
-#endif
-
 	printf("\nInitializing Experiments ...\n\n");
 	if (graph.bufferNodeMap.contains("scene_geometry/vp")) {
 		auto &vpBufferNode = graph.getBufferNode("scene_geometry/vp");
