@@ -212,9 +212,10 @@ void init(App &               app,
           const SceneConfig & cfg);
 #endif
 
-void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &cfg)
+void load_experiments(App &              app,
+                      Array<String> &    searchpaths,
+                      const SceneConfig &cfg)
 {
-
 	for (const auto &name : cfg.experiment_files.list) {
 		StringBuilder rgSearchPathBuilder;
 		rgSearchPathBuilder.add("../projects/");
@@ -231,10 +232,11 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 		const char *lib_pref = "";
 		const char *lib_ext  = ".dll";
 
-// needs full path and '\' separator to work
-// as per:
-// https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
-		String module_dir = (std::filesystem::current_path().u8string() + "\\modules").c_str();
+		// needs full path and '\' separator to work
+		// as per:
+		// https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
+		String module_dir =
+		    (std::filesystem::current_path().u8string() + "\\modules").c_str();
 
 #ifndef MT_DLL_PATH_DEBUG_OR_RELEASE
 #ifdef DEBUG
@@ -249,7 +251,7 @@ void load_experiments(App &app, Array<String> &searchpaths, const SceneConfig &c
 
 		String module_dir =  "./modules/";
 
-#define MT_DLL_PATH_DEBUG_OR_RELEASE /**/
+#define MT_DLL_PATH_DEBUG_OR_RELEASE ""
 #endif
 
 		StringBuilder moduleFilenameBuilder;
