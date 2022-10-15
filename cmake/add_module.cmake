@@ -58,7 +58,7 @@ function(add_module name)
 	# the directory structure
 	if (GOSPEL_ON_DOME)
 		set(DOME_SHARE_LOCATION "\\\\CONTROL\\share\\PROJECTS\\mtstudio")
-		set(DOME_SHARE_MODULE_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)\\modules")
+		set(DOME_SHARE_MODULE_LOCATION "${DOME_SHARE_LOCATION}\\$(Platform)\\modules\\$(Configuration)")
 		string(REPLACE "${CMAKE_SOURCE_DIR}/projects/" "" PROJECT_RELATIVE_MODULE_LOCATION ${CMAKE_CURRENT_SOURCE_DIR})
 		set(DOME_SHARE_PROJECT_LOCATION "${DOME_SHARE_LOCATION}\\projects\\${PROJECT_RELATIVE_MODULE_LOCATION}")
 		set(DOME_COPY_CMD
