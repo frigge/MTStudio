@@ -357,6 +357,9 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
+	bool fullscreen = false;
+	if (argc > 2) { fullscreen = !strcmp(argv[2], "-f"); }
+
 	auto *scene_file   = argv[1];
 	auto  sceneConfig  = load_scene_config(scene_file);
 	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
@@ -388,7 +391,8 @@ int main(int argc, char **argv)
 		}
 
 		Renderer renderer(extensions);
-		app.pWindow = createWindow(renderer.ctx, sceneConfig.name.begin());
+		app.pWindow =
+		    createWindow(renderer.ctx, sceneConfig.name.begin(), fullscreen);
 
 		renderer.ctx.swapchain.setup(renderer.ctx);
 
