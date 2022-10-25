@@ -5,6 +5,10 @@
 #include "scene_config_parser.h"
 #include "list.h"
 
+#ifdef MAX_DEV_VIEWPORTS
+#undef MAX_DEV_VIEWPORTS
+#endif
+
 #define MAX_DEV_VIEWPORTS 16
 #define MAX_TOTAL_VIEWPORTS (1 << 16)
 
