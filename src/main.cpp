@@ -199,14 +199,14 @@ GLFWwindow *createWindow(Device &ctx, std::string name, bool fullscreen = false)
 		return nullptr;
 	}
 
-	printf("Successfully created VkSurface: %p\n", ctx.surface);
+	printf("Successfully created VkSurface: %p\n", (void*)ctx.surface);
 
 	return window;
 }
 
 void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 {
-	vkDeviceWaitIdle(renderer.ctx.dev);
+	renderer.waitIdle();
 	static Array<bool> outdated_images;
 	if (outdated_images.empty()) {
 		outdated_images.resize(graph.imageNodes.size());
@@ -300,7 +300,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
 			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
-			descriptorSet.images.clear();
+			descriptorSet.views.clear();
 			descriptorSet.buffers.clear();
 			descriptorSet.descriptors.clear();
 			descNode.init(&graph, &renderer);
@@ -484,7 +484,7 @@ int main(int argc, char **argv)
 
 			graph.configureRenderer(&renderer);
 			mainLoop(app, graph, renderer, sceneConfig);
-			vkDeviceWaitIdle(renderer.ctx.dev);
+			renderer.waitIdle();
 			app.experiments.clear();
 		}
 	}
