@@ -399,10 +399,6 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 		renderGraphView.bounding_rect |= nodeRect;
 	}
 
-	Array<Vec2f> yPositions;
-	yPositions.resize(graph.bufferNodes.size());
-	std::memset(yPositions.begin(), 0, yPositions.size() * sizeof(Vec2f));
-
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
 		const auto &dNode = graph.descriptorSetNodes[i];
 		if (!renderGraphView.descriptorSetNodeMap.contains(dNode.name))
@@ -417,7 +413,6 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 				    renderGraphView
 				        .nodes[renderGraphView.descriptorSetNodeMap[dNode.name]]
 				        .rect.tl;
-				yPositions[desc.idx] += Vec2f(1, descPos.y);
 				add_link(renderGraphView.descriptorSetNodeMap[dNode.name],
 				         renderGraphView.bufferNodeMap[bufferNode.name]);
 				break;
@@ -425,37 +420,6 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 			default: break;
 			}
 		}
-	}
-
-	struct OrderHelper
-	{
-		uint32_t idx;
-		float    height;
-	};
-
-	Array<OrderHelper> order;
-	order.resize(graph.bufferNodes.size());
-	for (uint32_t i = 0; i < graph.bufferNodes.size(); ++i) {
-		order[i].idx = i;
-		auto &bufferNode = graph.bufferNodes[i];
-		auto &node =
-		    renderGraphView.nodes[renderGraphView.bufferNodeMap[bufferNode.name]];
-		order[i].height = yPositions[i].y / yPositions[i].x;
-	}
-
-	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) {
-		return a.height < b.height;
-	});
-
-	for (uint32_t i = 0; i < order.size(); ++i) {
-		auto &bufferNode = graph.bufferNodes[order[i].idx];
-		auto &node       = renderGraphView
-		                 .nodes[renderGraphView.bufferNodeMap[bufferNode.name]];
-
-		float nodeYPos = renderGraphView.bounding_rect.tl.y +
-		                 (renderGraphView.bounding_rect.size().y) *
-		                     ((i + 0.5f) / order.size());
-		node.rect += Vec2f(0, nodeYPos - node.rect.tl.y);
 	}
 }
 
@@ -483,10 +447,6 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 		renderGraphView.bounding_rect |= nodeRect;
 	}
 
-	Array<Vec2f> yPositions;
-	yPositions.resize(nodeCnt);
-	std::memset(yPositions.begin(), 0, yPositions.size() * sizeof(Vec2f));
-
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
 		const auto &dNode = graph.descriptorSetNodes[i];
 		if (!renderGraphView.descriptorSetNodeMap.contains(dNode.name))
@@ -502,7 +462,6 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 				    renderGraphView
 				        .nodes[renderGraphView.descriptorSetNodeMap[dNode.name]]
 				        .rect.tl;
-				yPositions[imgIdx] += Vec2f(1, descPos.y);
 				add_link(renderGraphView.descriptorSetNodeMap[dNode.name],
 				         nodeMap[imageNode.name]);
 				break;
@@ -522,41 +481,9 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 			    renderGraphView
 			        .nodes[renderGraphView.renderPassNodeMap[rpNode.name]]
 			        .rect.tl;
-			yPositions[imgIdx] += Vec2f(1, rpPos.y);
 			add_link(renderGraphView.renderPassNodeMap[rpNode.name],
 			         nodeMap[imageNode.name]);
 		}
-	}
-
-	struct OrderHelper
-	{
-		uint32_t idx;
-		float    height;
-	};
-
-	Array<OrderHelper> order;
-	order.resize(graph.imageNodes.size());
-	for (uint32_t i = 0; i < graph.imageNodes.size(); ++i) {
-		order[i].idx    = i;
-		auto &imageNode = graph.imageNodes[i];
-		auto &node =
-		    renderGraphView.nodes[nodeMap[imageNode.name]];
-		order[i].height = yPositions[i].y / yPositions[i].x;
-	}
-
-	std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) {
-		return a.height < b.height;
-	});
-
-	for (uint32_t i = 0; i < order.size(); ++i) {
-		auto &imageNode = graph.imageNodes[order[i].idx];
-		auto &node =
-		    renderGraphView.nodes[nodeMap[imageNode.name]];
-
-		float nodeYPos = renderGraphView.bounding_rect.tl.y +
-		                 (renderGraphView.bounding_rect.size().y) *
-		                     ((i + 0.5f) / order.size());
-		node.rect += Vec2f(0, nodeYPos - node.rect.tl.y);
 	}
 }
 
