@@ -208,28 +208,51 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 	app.selected_output = imageNode.name;
 
-	ImGui::Columns(3, nullptr, false);
+	ImGui::Columns(4, nullptr, false);
 	int baselvl = imgMeta.baseMipLevel;
-	if (ImGui::DragInt("Mip Level", &baselvl, 1, 0, imageNode.levels - 1)) {
+	if (ImGui::SliderInt("Mip Level", &baselvl, 0, imageNode.levels - 1)) {
 		if (baselvl != imgMeta.baseMipLevel && baselvl < imageNode.levels) {
 			imgMeta.baseMipLevel = baselvl;
-			renderer.ctx.dev.waitIdle();
+			renderer.waitIdle();
 			auto &desc = renderer.descriptorSets[descNode.idx];
 			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 				auto &img = graph.imageStore[imageNode.idx[i]];
-				vkDestroyImageView(renderer.ctx.dev, desc.images[i], nullptr);
-				desc.images[i] = img.createView(imgMeta.baseMipLevel, 1);
+				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
+				desc.views[i] =
+				    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
+				                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+				                    .layerRangeStart = imgMeta.layerRangeStart,
+				                    .layerRangeEnd   = imgMeta.layerRangeStart + 1});
 			}
 			desc.updateDescriptorSets(renderer.ctx);
 		}
 	}
-	ImGui::SameLine();
+	ImGui::NextColumn();
+	int layer = imgMeta.layerRangeStart;
+	if (ImGui::SliderInt("Layer", &layer, 0, imageNode.layers - 1)) {
+		if (layer != imgMeta.layerRangeStart && layer < imageNode.layers) {
+			imgMeta.layerRangeStart = layer;
+			renderer.waitIdle();
+			auto &desc = renderer.descriptorSets[descNode.idx];
+			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+				auto &img = graph.imageStore[imageNode.idx[i]];
+				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
+				desc.views[i] =
+				    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
+				                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+				                    .layerRangeStart = uint32_t(layer),
+				                    .layerRangeEnd   = uint32_t(layer + 1)});
+			}
+			desc.updateDescriptorSets(renderer.ctx);
+		}
+	}
+	ImGui::NextColumn();
 	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
 	ImGui::NextColumn();
 	static String filename;
 	ImGui::InputText("Filename", filename.begin(), filename.capacity());
 	filename.updateSize();
-	ImGui::NextColumn();
+	ImGui::SameLine();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
 		int w = img.width >> baselvl;
