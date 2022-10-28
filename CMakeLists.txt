@@ -122,7 +122,7 @@ endif()
 
 add_executable(mtstudio src/main.cpp ${shaders})
 # add_dependencies(mtstudio compute_pdf)
-set_property(TARGET mtstudio PROPERTY CXX_STANDARD 17)
+set_property(TARGET mtstudio PROPERTY CXX_STANDARD 20)
 
 # Dome Stuff
 # needed since special behaviour for dome is inevitable

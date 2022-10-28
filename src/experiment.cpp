@@ -228,7 +228,7 @@ void load_experiments(App &              app,
 		// as per:
 		// https://docs.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexa
 		String module_dir =
-		    (std::filesystem::current_path().u8string() + "\\modules").c_str();
+		    (std::filesystem::current_path().string() + "\\modules").c_str();
 
 #ifndef MT_DLL_PATH_DEBUG_OR_RELEASE
 #ifdef DEBUG
