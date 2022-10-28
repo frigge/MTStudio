@@ -428,7 +428,7 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
                         int                        nodeCnt)
 {
 	float offset = renderGraphView.bounding_rect.tl.x -
-	               renderGraphView.outerNodeSize.x - 20;
+	               renderGraphView.outerNodeSize.x - 200;
 	for (uint32_t i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imageNode = graph.imageNodes[i];
 		Rect  nodeRect =
