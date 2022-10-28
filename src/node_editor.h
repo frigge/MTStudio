@@ -37,7 +37,7 @@ struct GraphView
 	Rect                               view;
 	Rect                               bounding_rect;
 	const Vec2f                        nodeSize{24};
-	const Vec2f                        outerNodeSize{96, 48};
+	const Vec2f                        outerNodeSize{128, 64};
 	float                              scale{1};
 	int                                selectedNode = ~0u;
 	bool                               initialized{false};
