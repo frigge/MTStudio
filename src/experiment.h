@@ -55,11 +55,11 @@ struct MT_DLL_EXPORT Experiment
 		ret = (F)GetProcAddress((HMODULE)handle, str.begin());
 #endif
 		if (!ret) {
-			fprintf(stderr,
-			        "ERROR: Experiment \"%s\" does not export a function "
-			        "called \"%s\"\n",
-			        name.begin(),
-			        str.begin());
+			//fprintf(stderr,
+			//        "ERROR: Experiment \"%s\" does not export a function "
+			//        "called \"%s\"\n",
+			//        name.begin(),
+			//        str.begin());
 		}
 		return ret;
 	}

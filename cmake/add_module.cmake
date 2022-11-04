@@ -35,7 +35,7 @@ function(add_module name)
 	set_property(TARGET ${target_name} PROPERTY LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 	set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
 	set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
-	set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 17)
+	set_property(TARGET ${target_name} PROPERTY CXX_STANDARD 20)
 	target_link_libraries(${target_name} PUBLIC mtstudio_core)
 	target_include_directories(${target_name} PUBLIC
 	  ${CMAKE_SOURCE_DIR}/src/
