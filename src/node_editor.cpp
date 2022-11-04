@@ -528,7 +528,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 						nodeRect += Vec2f(0, 20);
 						queueRect |= renderGraphView.nodes[idx].rect;
 						if (!moduleNodeIdx.empty()) {
-							renderGraphView.nodes[moduleNodeIdx.last()].rect |=
+							renderGraphView.nodes[moduleNodeIdx.top()].rect |=
 							    renderGraphView.nodes[idx].rect;
 						}
 					}
@@ -546,7 +546,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				moduleNodeIdx.push(renderGraphView.nodes.size());
 				moduleNames.push(newModuleName);
 				Color moduleColor;
-				moduleColor.col_int = frg_hash::xorshift32(moduleNodeIdx.last());
+				moduleColor.col_int = frg_hash::xorshift32(moduleNodeIdx.top());
 				moduleColor.a = 100;
 				renderGraphView.nodes.add({newModuleName,
 				                           {nodeRect.tl, -FLT_MAX},
@@ -558,7 +558,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				nodeRect += Vec2f(0, 20);
 			}
 			if (!moduleNodeIdx.empty())
-				renderGraphView.nodes[moduleNodeIdx.last()].rect |= nodeRect;
+				renderGraphView.nodes[moduleNodeIdx.top()].rect |= nodeRect;
 
 			renderGraphView.renderPassNodeMap.insert(
 			    rpNode.name, renderGraphView.nodes.size());
@@ -626,7 +626,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			renderGraphView.nodes[idx].rect.tl -= Vec2f(20, 0);
 			renderGraphView.nodes[idx].rect.br += 20;
 			if (!moduleNodeIdx.empty()) {
-				renderGraphView.nodes[moduleNodeIdx.last()].rect |=
+				renderGraphView.nodes[moduleNodeIdx.top()].rect |=
 				    renderGraphView.nodes[idx].rect;
 			}
 		}
