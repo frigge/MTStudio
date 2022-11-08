@@ -258,5 +258,12 @@ void update(App &               app,
 			}
 		}
 	}
+
+	uint32_t camIdx = app.scenes.sub(app.active_scene).camIdx;
+	app.reset |=
+	    app.state.mouse.moved ||
+	    (app.state.keyboard.pressed[GLFW_KEY_LAST] ||
+	     glm::dot(app.cameras[camIdx].vel, app.cameras[camIdx].vel) > 0.001f);
+
 }
 }
