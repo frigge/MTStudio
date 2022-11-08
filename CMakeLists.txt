@@ -191,7 +191,8 @@ target_include_directories(mtstudio PUBLIC
 file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
-  if (NOT ${project} STREQUAL "template")
+  if (NOT ${project} STREQUAL "template"
+  AND NOT ${project} STREQUAL ".DS_Store")
   add_subdirectory(${project})
   endif()
 endforeach()
