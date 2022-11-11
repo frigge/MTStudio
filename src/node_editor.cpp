@@ -189,6 +189,15 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 			if (pipelineNode.type == RenderGraph::PipelineType::Compute)
 				ImGui::Text("Compute Threads: %i",
 				            pipelineNode.compute_threads);
+
+			for (const auto &shaderInfo : pipelineNode.shaders) {
+				const  auto &shaderNode = graph.shaderNodes[shaderInfo.idx];
+
+				ImGui::Text("[%s:%s] %s",
+				            shaderNode.name.begin(),
+				            vk::to_string(shaderInfo.stage).c_str(),
+				            shaderNode.byteCodeFileName.begin());
+		    }
 			break;
 		}
 		case NodeType::Buffer: {
