@@ -50,10 +50,13 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 		auto &indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
 		auto &indexBuffer     = indexBufferNode.buffers[0];
 
-		auto &indirectBuffer = graph->bufferNodes[assetNode.indirectBufferIdx];
+		auto &indirectBufferNode =
+		    graph->bufferNodes[assetNode.indirectBufferIdx];
+		// auto &indirectBufferNode =
+		// graph->getBufferNode("multiview_indirect");
 
-		if (indirectBuffer.bufferRefs[i].vkbuffer) {
-			cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+		if (indirectBufferNode.bufferRefs[i].vkbuffer) {
+			cmd.drawIndexedIndirect(indirectBufferNode.bufferRefs[i].vkbuffer,
 			                        0,
 			                        assetNode.objectCount,
 			                        sizeof(VkDrawIndexedIndirectCommand));
@@ -206,6 +209,10 @@ void init(App &               app,
 	viewportsBuffer.size =
 	    sizeof(glm::ivec2) * 2 + sizeof(Viewport) * MAX_TOTAL_VIEWPORTS;
 	viewportGenBuffer.size = sizeof(genSettings);
+
+	auto &rpNode             = graph.getRenderPassNode(hostSettings.rpName);
+	auto &pNode              = graph.pipelineNodes[rpNode.pipelines[0]];
+	auto &assetNode          = graph.assetNodes[pNode.assets[0]];
 }
 
 void update(App &               app,
@@ -247,6 +254,43 @@ void update(App &               app,
 		if (graph.renderPassNodeMap.contains(hostSettings.rpName)) {
 			auto &rpNode = graph.renderPassNodes
 			                   [graph.renderPassNodeMap[hostSettings.rpName]];
+
+			//we need to copy the indirect Buffer
+			for (uint32_t &pNodeIdx : rpNode.pipelines) {
+				const auto &pNode = graph.pipelineNodes[pNodeIdx];
+				for (uint32_t assetNodeIdx : pNode.assets) {
+					const auto &assetNode = graph.assetNodes[assetNodeIdx];
+					auto       &indirectBufferNode =
+					    graph.bufferNodes[assetNode.indirectBufferIdx];
+					auto &multiviewIndirectBufferNode =
+					    graph.getBufferNode("multiview_indirect");
+
+					if (multiviewIndirectBufferNode.buffers.empty()) {
+						multiviewIndirectBufferNode.usage =
+						    indirectBufferNode.usage;
+						multiviewIndirectBufferNode.size =
+						    indirectBufferNode.size;
+						multiviewIndirectBufferNode.create(&graph, &renderer);
+					}
+					{
+						BufferMapper originalBufferMapper(
+						    indirectBufferNode.buffers[0]);
+						BufferMapper copyBufferMapper(
+						    multiviewIndirectBufferNode.buffers[0]);
+
+						auto *originalData = (VkDrawIndexedIndirectCommand *)
+						                         originalBufferMapper.data;
+						auto *copyData = (VkDrawIndexedIndirectCommand *)
+						                     copyBufferMapper.data;
+
+						for (int i = 0; i < assetNode.objectCount; ++i) {
+							copyData[i] = originalData[i];
+							copyData[i].instanceCount = MAX_DEV_VIEWPORTS;
+								
+						}
+					}
+				}
+			}
 			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 				fillCommandBuffer(rpNode, &graph, &renderer, i);
 			}

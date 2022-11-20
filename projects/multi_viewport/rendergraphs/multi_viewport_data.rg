@@ -1,5 +1,6 @@
 [Buffer:viewports]      hostvisible = true;
 [Buffer:viewport_setup] hostvisible = true;
+[Buffer:multiview_indirect] hostvisible = true;
 
 [Include:viewport_generation] path = modules/compute.rg;
 	shaderpath = shaders/viewport_generation.comp.spv;
