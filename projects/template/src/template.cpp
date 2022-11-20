@@ -4,6 +4,15 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+// Optional: When using the execution_engine, this include is needed,
+// the EXECUTION_ENGINE_INIT_INTERFACE callback needs to be called and
+// the eval callback CAN be used. mark_dirty needs to be called in the
+// update callback to signal changes and mark_finished needs to be
+// called in the eval function.
+
+
+// #include "../../utils/execution_engine/src/execution_engine.h"
+
 namespace
 {
 struct
@@ -24,6 +33,15 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
+// void MT_DLL_EXPORT eval(App &                    app,
+//                         RenderGraph::Graph &     graph,
+//                         Renderer &               renderer,
+//                         ExecutionEngine::Engine *engine,
+//                         uint32_t                 nIdx);
+
+// Optional
+// void MT_DLL_EXPORT destruct();
+
 void init(App &               app,
           GLFWwindow *        window,
           RenderGraph::Graph &graph,
@@ -31,6 +49,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	// EXECUTION_ENGINE_INIT_INTERFACE(app);
 }
 
 void update(App &               app,
@@ -40,4 +59,17 @@ void update(App &               app,
             float               delta)
 {
 }
+
+// void eval(App &                    app,
+//           RenderGraph::Graph &     graph,
+//           Renderer &               renderer,
+//           ExecutionEngine::Engine *engine,
+//           uint32_t                 nIdx)
+// {
+// }
+
+// void destruct()
+// {
+// }
+
 }
