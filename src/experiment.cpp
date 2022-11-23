@@ -66,7 +66,14 @@ void Experiment::close(bool destruct)
 	if (!handle) return;
 	printf("closing module handle %s\n", filename.begin());
 
-	if (destruct && destruct_fn) destruct_fn();
+	if (destruct) {
+		// in case any of the things stored in the settings have a
+		// destructor or reference anything in the lib really, we
+		// better call that before closing the library, otherwise the
+		// destructor is gone as well.
+		settings.clear();
+		if (destruct_fn) destruct_fn();
+	}
 
 #if defined(linux) || defined(__APPLE__)
 	dlclose(handle);
