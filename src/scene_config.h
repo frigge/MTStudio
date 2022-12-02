@@ -184,7 +184,8 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  void *          dst,
                                  glm::ivec2      offset,
                                  glm::ivec2      size,
-                                 int             level = 0);
+                                 int             level = 0,
+                                 int             layer = 0);
 
 MT_DLL_EXPORT void add_object(Scene &         scene,
                               const String &  name,

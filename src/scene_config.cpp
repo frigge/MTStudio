@@ -6,7 +6,8 @@ void downloadImage(const Renderer &renderer,
                    void *          dst,
                    glm::ivec2      offset,
                    glm::ivec2      size,
-                   int             level)
+                   int             level,
+                   int             layer)
 {
 	renderer.waitIdle();
 	size_t size_per_pixel = 0;
@@ -73,6 +74,7 @@ void downloadImage(const Renderer &renderer,
 			.setImageOffset({offset.x, offset.y, 0})
 		    .setImageExtent({uint32_t(size.x), uint32_t(size.y), 1})
 		    .imageSubresource.setAspectMask(vk::ImageAspectFlagBits::eColor)
+			.setBaseArrayLayer(layer)
 		    .setLayerCount(1)
 			.setMipLevel(level);
 
