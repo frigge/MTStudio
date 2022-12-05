@@ -25,13 +25,10 @@ layout (set = 1, binding = 0) buffer Transformation {
 	mat4 trans[];
 };
 layout(set = 1, binding = 1) buffer Viewports {
-	ivec2 viewportCount;
-	ivec2 viewportSize;
+	ivec2    viewportCount;
+	ivec2    viewportSize;
+	vec2     gridSize;
 	Viewport viewports[];
-};
-
-layout(set = 1, binding = 2) buffer ViewportGeneration {
-	vec2 gridSize;
 };
 
 layout (push_constant) uniform ViewportOffset {

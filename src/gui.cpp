@@ -202,57 +202,85 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	}
 
 	static int descIdx   = initialIdx;
+	static uint32_t array_idx = 0;
+
+	ImGui::BeginChild("Output Settings", ImVec2(250, 0));
+
+	bool imageChanged = false;
+	if (ImGui::Combo("Output Image", &descIdx, images.begin(), images.size())) {
+		auto &descNode  = graph.getDescriptorSetNode(images[descIdx]);
+		auto &imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
+		auto &imageNode = graph.imageNodes[imgMeta.imageIdx];
+		auto &desc = renderer.descriptorSets[descNode.idx];
+		array_idx = std::min(array_idx, imageNode.array_size);
+
+		//is array image
+		if (imageNode.array_size > 1 &&
+		    desc.views.size() > Renderer::MAX_FRAMES_IN_FLIGHT) {
+			desc.views.resize(Renderer::MAX_FRAMES_IN_FLIGHT);
+			desc.descriptors[0].count = 1;
+			desc.setupDescriptorSetLayout(renderer.ctx);
+		}
+		imageChanged = true;
+	}
 	auto &     descNode  = graph.getDescriptorSetNode(images[descIdx]);
 	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
+	auto &desc = renderer.descriptorSets[descNode.idx];
+	if (desc.descriptors.size() > 1) {
+		fprintf(
+		    stderr,
+		    "ERROR: Output DescriptorSets must only have one descriptor.\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
+	if (desc.descriptors[0].type != vk::DescriptorType::eCombinedImageSampler) {
+		fprintf(stderr,
+		        "ERROR: The image must be bound as a texture to the output "
+		        "DescriptorSet.\n");
+		assert(false);
+		exit(EXIT_FAILURE);
+	}
 
 	app.selected_output = imageNode.name;
 
-	ImGui::Columns(4, nullptr, false);
 	int baselvl = imgMeta.baseMipLevel;
+	int layer = imgMeta.layerRangeStart;
 	if (ImGui::SliderInt("Mip Level", &baselvl, 0, imageNode.levels - 1)) {
 		if (baselvl != imgMeta.baseMipLevel && baselvl < imageNode.levels) {
 			imgMeta.baseMipLevel = baselvl;
-			renderer.waitIdle();
-			auto &desc = renderer.descriptorSets[descNode.idx];
-			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-				auto &img = graph.imageStore[imageNode.idx[i]];
-				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
-				desc.views[i] =
-				    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
-				                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
-				                    .layerRangeStart = imgMeta.layerRangeStart,
-				                    .layerRangeEnd   = imgMeta.layerRangeStart + 1});
-			}
-			desc.updateDescriptorSets(renderer.ctx);
+			imageChanged = true;
 		}
 	}
-	ImGui::NextColumn();
-	int layer = imgMeta.layerRangeStart;
 	if (ImGui::SliderInt("Layer", &layer, 0, imageNode.layers - 1)) {
 		if (layer != imgMeta.layerRangeStart && layer < imageNode.layers) {
 			imgMeta.layerRangeStart = layer;
-			renderer.waitIdle();
-			auto &desc = renderer.descriptorSets[descNode.idx];
-			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-				auto &img = graph.imageStore[imageNode.idx[i]];
-				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
-				desc.views[i] =
-				    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
-				                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
-				                    .layerRangeStart = uint32_t(layer),
-				                    .layerRangeEnd   = uint32_t(layer + 1)});
-			}
-			desc.updateDescriptorSets(renderer.ctx);
+			imageChanged = true;
 		}
 	}
-	ImGui::NextColumn();
-	ImGui::Combo("Output Image", &descIdx, images.begin(), images.size());
-	ImGui::NextColumn();
+
+	if (imageChanged) {
+		renderer.waitIdle();
+		auto &desc = renderer.descriptorSets[descNode.idx];
+		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+			auto &img = graph.imageStore[imageNode.idx[i]];
+			if (!descNode.uniqueViews.empty()) {
+				// descNode.uniqueViews.clear();
+			} else {
+				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
+			}
+			desc.views[i] =
+			    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
+			                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+			                    .layerRangeStart = imgMeta.layerRangeStart,
+			                    .layerRangeEnd = imgMeta.layerRangeStart + 1});
+		}
+		desc.updateDescriptorSets(renderer.ctx);
+	}
+
 	static String filename;
 	ImGui::InputText("Filename", filename.begin(), filename.capacity());
 	filename.updateSize();
-	ImGui::SameLine();
 	if (ImGui::Button("Save Image")) {
 		auto &img = graph.imageStore[imageNode.idx[0]];
 		int w = img.width >> baselvl;
@@ -327,8 +355,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			}
 		}
 	    }
-	ImGui::Columns(1);
-
+	ImGui::EndChild();
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
 
@@ -400,12 +427,12 @@ void common_viewport_gui(App &               app,
 	uint32_t original_width  = width;
 	uint32_t original_height = height;
 
-	ImGui::BeginChild("ViewportImage",
-	                  ImVec2(0, 0),
-	                  false,
-	                  ImGuiWindowFlags_NoScrollbar |
-	                      ImGuiWindowFlags_NoScrollbar |
-	                      ImGuiWindowFlags_NoScrollWithMouse);
+	ImGui::SameLine();
+	ImGui::BeginChild(
+	    "ViewportImage",
+	    ImVec2(0, 0),
+	    false,
+	    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
 	ImVec2 windowSize = ImGui::GetWindowSize();
 

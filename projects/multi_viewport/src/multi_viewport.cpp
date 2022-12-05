@@ -20,20 +20,20 @@ struct Viewport
 	glm::mat4 proj;
 };
 
-struct
+struct GPUSettings
 {
 	glm::ivec2 viewportCount{4, 4};
 	glm::ivec2 viewportSize{256, 256};
-} settings;
+	glm::vec2  gridSize{1, 1};
+};
 
-struct
-{
-	glm::vec2 gridSize{1,1};
-} genSettings;
+struct MultiviewSettings {
+	String rpName{"gbuffer"};
+	GPUSettings gpu;
+	bool initialized;
+};
 
-struct HostSettings {
-	String rpName{"gbuffer/gbuffer"};
-} hostSettings;
+ordered_hashmap<String, MultiviewSettings> settingsMap;
 
 void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
                              RenderGraph::Graph *       graph,
@@ -68,18 +68,20 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 }
 
 void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
-                       RenderGraph::Graph *         graph,
-                       Renderer *                   renderer,
-                       uint32_t                     idx)
+                       RenderGraph::Graph          *graph,
+                       Renderer                    *renderer,
+                       uint32_t                     idx,
+                       MultiviewSettings            settings)
 {
-	int numViewports = settings.viewportCount.x * settings.viewportCount.y;
+	int numViewports =
+	    settings.gpu.viewportCount.x * settings.gpu.viewportCount.y;
 
 	uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
 	auto &   pass          = renderer->passes[renderPassIdx];
 	auto     cmd           = pass.beginSubCommandBuffer(idx);
 
-	glm::uvec2 viewportExtent{pass.width / settings.viewportCount.x,
-	                          pass.height / settings.viewportCount.y};
+	glm::uvec2 viewportExtent{pass.width / settings.gpu.viewportCount.x,
+	                          pass.height / settings.gpu.viewportCount.y};
 	for (uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
 		auto &pipeline     = renderer->graphicsPipelines[pipelineNode.idx];
@@ -95,8 +97,8 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 
 			for (int i = 0; i < viewportCnt; ++i) {
 				uint32_t viewportIdx = viewportOffset + i;
-				uint32_t x = viewportIdx % settings.viewportCount.x;
-				uint32_t y = viewportIdx / settings.viewportCount.x;
+				uint32_t x = viewportIdx % settings.gpu.viewportCount.x;
+				uint32_t y = viewportIdx / settings.gpu.viewportCount.x;
 				pipeline.scissors[i] =
 				    vk::Rect2D({int32_t(x * viewportExtent.x),
 				                int32_t(y * viewportExtent.y)},
@@ -166,53 +168,54 @@ void init(App &               app,
 
 {
 	for (auto node : cfg.nodes) {
-		if (node.type_string == "MultiViewport") {
-			for (auto &kv : node.settings.list) {
-				kv.value_parser.str = kv.value;
-				if (kv.key == "num_viewports") {
-					cfg::assert_token_type(
-					    kv.value_parser,
-					    cfg::peek_next_token(kv.value_parser),
-					    cfg::Token::Type::Number);
-					settings.viewportCount = glm::ivec2(
-					    cfg::parse_int(parse_next_token(kv.value_parser).str));
-					if (cfg::peek_next_token(kv.value_parser).type ==
-					    cfg::Token::Type::Number) {
-						settings.viewportCount.y = cfg::parse_int(
-						    parse_next_token(kv.value_parser).str);
-					}
-				} else if (kv.key == "grid_size") {
-					cfg::assert_token_type(
-					    kv.value_parser,
-					    cfg::peek_next_token(kv.value_parser),
-					    cfg::Token::Type::Number);
+		if (node.type_string != "MultiViewport") continue;
 
-					auto nextToken = parse_next_token(kv.value_parser);
-					genSettings.gridSize.x = cfg::parse_float(nextToken.str);
-					genSettings.gridSize.y = genSettings.gridSize.x;
+		MultiviewSettings settings;
+		if (settingsMap.contains(node.name)) {
+			settings = settingsMap[node.name];
+		}
 
-					if (cfg::peek_next_token(kv.value_parser).type ==
-					    cfg::Token::Type::Number) {
-						auto nextToken = parse_next_token(kv.value_parser);
-						genSettings.gridSize.y =
-						    cfg::parse_float(nextToken.str);
-					}
-				} else if (kv.key == "pass") {
-					hostSettings.rpName = kv.value;
+		for (auto &kv : node.settings.list) {
+			kv.value_parser.str = kv.value;
+			if (kv.key == "num_viewports") {
+				cfg::assert_token_type(kv.value_parser,
+				                       cfg::peek_next_token(kv.value_parser),
+				                       cfg::Token::Type::Number);
+				settings.gpu.viewportCount = glm::ivec2(
+				    cfg::parse_int(parse_next_token(kv.value_parser).str));
+				if (cfg::peek_next_token(kv.value_parser).type ==
+				    cfg::Token::Type::Number) {
+					settings.gpu.viewportCount.y =
+					    cfg::parse_int(parse_next_token(kv.value_parser).str);
 				}
+			} else if (kv.key == "grid_size") {
+				cfg::assert_token_type(kv.value_parser,
+				                       cfg::peek_next_token(kv.value_parser),
+				                       cfg::Token::Type::Number);
+
+				auto nextToken      = parse_next_token(kv.value_parser);
+				settings.gpu.gridSize.x = cfg::parse_float(nextToken.str);
+				settings.gpu.gridSize.y = settings.gpu.gridSize.x;
+
+				if (cfg::peek_next_token(kv.value_parser).type ==
+				    cfg::Token::Type::Number) {
+					auto nextToken      = parse_next_token(kv.value_parser);
+					settings.gpu.gridSize.y = cfg::parse_float(nextToken.str);
+				}
+			} else if (kv.key == "pass") {
+				settings.rpName = kv.value;
 			}
 		}
+
+		settingsMap.insert(node.name, settings);
 	}
 
-	auto &viewportsBuffer   = graph.getBufferNode("viewports");
-	auto &viewportGenBuffer = graph.getBufferNode("viewport_setup");
-	viewportsBuffer.size =
-	    sizeof(glm::ivec2) * 2 + sizeof(Viewport) * MAX_TOTAL_VIEWPORTS;
-	viewportGenBuffer.size = sizeof(genSettings);
-
-	auto &rpNode             = graph.getRenderPassNode(hostSettings.rpName);
-	auto &pNode              = graph.pipelineNodes[rpNode.pipelines[0]];
-	auto &assetNode          = graph.assetNodes[pNode.assets[0]];
+	for (int i = 0; i < settingsMap.list.size(); ++i) {
+		auto &viewportsBuffer =
+		    graph.getBufferNode((settingsMap.keys[i] + "viewports").build());
+		viewportsBuffer.size =
+		    sizeof(glm::ivec2) * 2 + sizeof(Viewport) * MAX_TOTAL_VIEWPORTS;
+	}
 }
 
 void update(App &               app,
@@ -221,89 +224,91 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	static bool initialized = false;
 	ImGui::Begin("Properties");
 	const auto &cam = app.cameras[app.scenes.sub(app.active_scene).camIdx];
 	if (ImGui::CollapsingHeader("Multi Viewport")) {
-		if (ImGui::InputInt2("Split", (int *)&settings.viewportCount)) {
-			settings.viewportCount = glm::clamp(
-			    settings.viewportCount, glm::ivec2(1), glm::ivec2(128));
-			initialized = false;
+		for (int i = 0; i < settingsMap.list.size(); ++i) {
+			auto &settings = settingsMap.list[i];
+			if (ImGui::InputInt2("Split", (int *)&settings.gpu.viewportCount)) {
+				settings.gpu.viewportCount = glm::clamp(
+				    settings.gpu.viewportCount, glm::ivec2(1), glm::ivec2(128));
+				settings.initialized = false;
+			}
+			settings.gpu.viewportSize = cam.res / settings.gpu.viewportCount;
+			ImGui::DragFloat2("Grid Size", (float *)&settings.gpu.gridSize);
+			ImGui::LabelText("Viewport Res",
+			                 "%ix%i px",
+			                 settings.gpu.viewportSize.x,
+			                 settings.gpu.viewportSize.y);
 		}
-		settings.viewportSize = cam.res / settings.viewportCount;
-		ImGui::DragFloat2("Grid Size", (float *)&genSettings.gridSize);
-		ImGui::LabelText("Viewport Res",
-		                 "%ix%i px",
-		                 settings.viewportSize.x,
-		                 settings.viewportSize.y);
-		ImGui::Separator();
 	}
 	ImGui::End();
 
-	auto &settingsBufferNode = graph.getBufferNode("viewports");
-	if (!initialized) {
-		initialized = true;
+	for (int i = 0; i < settingsMap.list.size(); ++i) {
+		String moduleName = settingsMap.keys[i];
+		auto &settings = settingsMap.list[i];
+		auto  &settingsBufferNode =
+		    graph.getBufferNode((moduleName + "viewports").build());
 
-		renderer.waitIdle();
-		for (auto &node : graph.pipelineNodes) {
-			if (node.name.endsWith("viewport_generation/pipe")) {
-				node.compute_threads =
-				    settings.viewportCount.x * settings.viewportCount.y + 64;
-			}
-		}
-		if (graph.renderPassNodeMap.contains(hostSettings.rpName)) {
-			auto &rpNode = graph.renderPassNodes
-			                   [graph.renderPassNodeMap[hostSettings.rpName]];
+		if (!settings.initialized) {
+			settings.initialized = true;
+			renderer.waitIdle();
 
-			//we need to copy the indirect Buffer
-			for (uint32_t &pNodeIdx : rpNode.pipelines) {
-				const auto &pNode = graph.pipelineNodes[pNodeIdx];
-				for (uint32_t assetNodeIdx : pNode.assets) {
-					const auto &assetNode = graph.assetNodes[assetNodeIdx];
-					auto       &indirectBufferNode =
-					    graph.bufferNodes[assetNode.indirectBufferIdx];
-					auto &multiviewIndirectBufferNode =
-					    graph.getBufferNode("multiview_indirect");
+			auto &pNode = graph.getPipelineNode((moduleName + "/pipe").build());
+			pNode.compute_threads =
+			    settings.gpu.viewportCount.x * settings.gpu.viewportCount.y +
+			    64;
+			String rpNodeName = (moduleName + "/" + settings.rpName).build();
+			if (graph.renderPassNodeMap.contains(rpNodeName)) {
+				auto &rpNode =
+				    graph.renderPassNodes[graph.renderPassNodeMap[rpNodeName]];
 
-					if (multiviewIndirectBufferNode.buffers.empty()) {
-						multiviewIndirectBufferNode.usage =
-						    indirectBufferNode.usage;
-						multiviewIndirectBufferNode.size =
-						    indirectBufferNode.size;
-						multiviewIndirectBufferNode.create(&graph, &renderer);
-					}
-					{
-						BufferMapper originalBufferMapper(
-						    indirectBufferNode.buffers[0]);
-						BufferMapper copyBufferMapper(
-						    multiviewIndirectBufferNode.buffers[0]);
+				// we need to copy the indirect Buffer
+				for (uint32_t &pNodeIdx : rpNode.pipelines) {
+					const auto &pNode = graph.pipelineNodes[pNodeIdx];
+					for (uint32_t assetNodeIdx : pNode.assets) {
+						const auto &assetNode = graph.assetNodes[assetNodeIdx];
+						auto       &indirectBufferNode =
+						    graph.bufferNodes[assetNode.indirectBufferIdx];
+						auto &multiviewIndirectBufferNode =
+						    graph.getBufferNode("multiview_indirect");
 
-						auto *originalData = (VkDrawIndexedIndirectCommand *)
-						                         originalBufferMapper.data;
-						auto *copyData = (VkDrawIndexedIndirectCommand *)
-						                     copyBufferMapper.data;
+						if (multiviewIndirectBufferNode.buffers.empty()) {
+							multiviewIndirectBufferNode.usage =
+							    indirectBufferNode.usage;
+							multiviewIndirectBufferNode.size =
+							    indirectBufferNode.size;
+							multiviewIndirectBufferNode.create(&graph,
+							                                   &renderer);
+						}
+						{
+							BufferMapper originalBufferMapper(
+							    indirectBufferNode.buffers[0]);
+							BufferMapper copyBufferMapper(
+							    multiviewIndirectBufferNode.buffers[0]);
 
-						for (int i = 0; i < assetNode.objectCount; ++i) {
-							copyData[i] = originalData[i];
-							copyData[i].instanceCount = MAX_DEV_VIEWPORTS;
-								
+							auto *originalData =
+							    (VkDrawIndexedIndirectCommand *)
+							        originalBufferMapper.data;
+							auto *copyData = (VkDrawIndexedIndirectCommand *)
+							                     copyBufferMapper.data;
+
+							for (int i = 0; i < assetNode.objectCount; ++i) {
+								copyData[i]               = originalData[i];
+								copyData[i].instanceCount = MAX_DEV_VIEWPORTS;
+							}
 						}
 					}
 				}
-			}
-			for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-				fillCommandBuffer(rpNode, &graph, &renderer, i);
+				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+					fillCommandBuffer(rpNode, settings, &graph, &renderer, i);
+				}
 			}
 		}
 	}
 	{
 		BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
 		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
-	}
-	{
-		auto &genSettingsNode = graph.getBufferNode("viewport_setup");
-		BufferMapper settingsMapper(genSettingsNode.buffers[0]);
-		std::memcpy(settingsMapper.data, &genSettings, sizeof(genSettings));
 	}
 }
 }

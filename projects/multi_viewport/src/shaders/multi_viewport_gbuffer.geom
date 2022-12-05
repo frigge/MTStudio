@@ -30,11 +30,8 @@ struct Viewport {
 layout(set = 1, binding = 1) buffer Viewports {
 	ivec2 viewportCount;
 	ivec2 viewportSize;
-	Viewport viewports[];
-};
-
-layout(set = 1, binding = 2) buffer ViewportGeneration {
 	vec2 gridSize;
+	Viewport viewports[];
 };
 
 void main(void)

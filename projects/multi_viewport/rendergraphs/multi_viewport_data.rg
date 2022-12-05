@@ -1,5 +1,4 @@
 [Buffer:viewports]      hostvisible = true;
-[Buffer:viewport_setup] hostvisible = true;
 [Buffer:multiview_indirect] hostvisible = true;
 
 [Include:viewport_generation] path = modules/compute.rg;
@@ -10,5 +9,5 @@
 		                 viewport_generation/desc;
 
 	[DescriptorSet:viewport_generation/desc]
-		storagebuffers = viewports:compute
-		                 viewport_setup:compute;
+		storagebuffers = viewports:compute;
+		                 
