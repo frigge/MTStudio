@@ -93,7 +93,6 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 			    std::min(MAX_DEV_VIEWPORTS, numViewports - viewportOffset);
 
 			pipeline.viewportCnt = viewportCnt;
-			pipeline.scissorCnt = viewportCnt;
 
 			for (int i = 0; i < viewportCnt; ++i) {
 				uint32_t viewportIdx = viewportOffset + i;
@@ -172,7 +171,7 @@ void init(App &               app,
 
 		MultiviewSettings settings;
 		if (settingsMap.contains(node.name)) {
-			settings = settingsMap[node.name];
+			settings = settingsMap.get(node.name);
 		}
 
 		for (auto &kv : node.settings.list) {
@@ -212,9 +211,9 @@ void init(App &               app,
 
 	for (int i = 0; i < settingsMap.list.size(); ++i) {
 		auto &viewportsBuffer =
-		    graph.getBufferNode((settingsMap.keys[i] + "viewports").build());
+		    graph.getBufferNode((settingsMap.keys[i] + "/viewports").build());
 		viewportsBuffer.size =
-		    sizeof(glm::ivec2) * 2 + sizeof(Viewport) * MAX_TOTAL_VIEWPORTS;
+		    sizeof(GPUSettings) + sizeof(Viewport) * MAX_TOTAL_VIEWPORTS;
 	}
 }
 
@@ -228,6 +227,7 @@ void update(App &               app,
 	const auto &cam = app.cameras[app.scenes.sub(app.active_scene).camIdx];
 	if (ImGui::CollapsingHeader("Multi Viewport")) {
 		for (int i = 0; i < settingsMap.list.size(); ++i) {
+			ImGui::Text("%s:", settingsMap.keys[i].begin());
 			auto &settings = settingsMap.list[i];
 			if (ImGui::InputInt2("Split", (int *)&settings.gpu.viewportCount)) {
 				settings.gpu.viewportCount = glm::clamp(
@@ -248,13 +248,14 @@ void update(App &               app,
 		String moduleName = settingsMap.keys[i];
 		auto &settings = settingsMap.list[i];
 		auto  &settingsBufferNode =
-		    graph.getBufferNode((moduleName + "viewports").build());
+		    graph.getBufferNode((moduleName + "/viewports").build());
 
 		if (!settings.initialized) {
 			settings.initialized = true;
 			renderer.waitIdle();
 
-			auto &pNode = graph.getPipelineNode((moduleName + "/pipe").build());
+			auto &pNode = graph.getPipelineNode(
+			    (moduleName + "/viewport_generation/pipe").build());
 			pNode.compute_threads =
 			    settings.gpu.viewportCount.x * settings.gpu.viewportCount.y +
 			    64;
@@ -270,8 +271,8 @@ void update(App &               app,
 						const auto &assetNode = graph.assetNodes[assetNodeIdx];
 						auto       &indirectBufferNode =
 						    graph.bufferNodes[assetNode.indirectBufferIdx];
-						auto &multiviewIndirectBufferNode =
-						    graph.getBufferNode("multiview_indirect");
+						auto &multiviewIndirectBufferNode = graph.getBufferNode(
+						    (moduleName + "/multiview_indirect").build());
 
 						if (multiviewIndirectBufferNode.buffers.empty()) {
 							multiviewIndirectBufferNode.usage =
@@ -301,14 +302,15 @@ void update(App &               app,
 					}
 				}
 				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-					fillCommandBuffer(rpNode, settings, &graph, &renderer, i);
+					fillCommandBuffer(rpNode, &graph, &renderer, i, settings);
 				}
 			}
 		}
-	}
-	{
-		BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
-		std::memcpy(settingsMapper.data, &settings, sizeof(settings));
+		{
+			BufferMapper settingsMapper(settingsBufferNode.buffers[0]);
+			std::memcpy(
+			    settingsMapper.data, &settings.gpu, sizeof(settings.gpu));
+		}
 	}
 }
 }

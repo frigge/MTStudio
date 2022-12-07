@@ -227,13 +227,13 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	auto &     imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 	auto &     imageNode = graph.imageNodes[imgMeta.imageIdx];
 	auto &desc = renderer.descriptorSets[descNode.idx];
-	if (desc.descriptors.size() > 1) {
-		fprintf(
-		    stderr,
-		    "ERROR: Output DescriptorSets must only have one descriptor.\n");
-		assert(false);
-		exit(EXIT_FAILURE);
-	}
+	// if (desc.descriptors.size() > 1) {
+	// 	fprintf(
+	// 	    stderr,
+	// 	    "ERROR: Output DescriptorSets must only have one descriptor.\n");
+	// 	assert(false);
+	// 	exit(EXIT_FAILURE);
+	// }
 	if (desc.descriptors[0].type != vk::DescriptorType::eCombinedImageSampler) {
 		fprintf(stderr,
 		        "ERROR: The image must be bound as a texture to the output "

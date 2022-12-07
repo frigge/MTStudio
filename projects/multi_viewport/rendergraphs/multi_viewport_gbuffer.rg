@@ -17,8 +17,8 @@
 
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics
-		                 viewports:allgraphics;
+		                 gbuffer/viewports:allgraphics;
 						 
 
 	[RenderPass:gbuffer/gbuffer]
-		dependencies = viewport_generation/rp;
+		dependencies = gbuffer/viewport_generation/rp;
