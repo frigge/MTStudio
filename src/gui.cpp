@@ -219,7 +219,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		    desc.views.size() > Renderer::MAX_FRAMES_IN_FLIGHT) {
 			desc.views.resize(Renderer::MAX_FRAMES_IN_FLIGHT);
 			desc.descriptors[0].count = 1;
-			desc.setupDescriptorSetLayout(renderer.ctx);
+			desc.update(renderer.ctx);
 		}
 		imageChanged = true;
 	}
@@ -275,7 +275,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			                    .layerRangeStart = imgMeta.layerRangeStart,
 			                    .layerRangeEnd = imgMeta.layerRangeStart + 1});
 		}
-		desc.updateDescriptorSets(renderer.ctx);
+		desc.update(renderer.ctx);
 	}
 
 	static String filename;
