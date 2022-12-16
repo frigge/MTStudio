@@ -12,19 +12,18 @@ void init_indirect_buffer(RenderGraph::Graph &    graph,
 
 	auto &bufferNode = graph.bufferNodes[assetNode.indirectBufferIdx];
 
-	// it is assumed that if the size was specified previoulsy, we did something
-	// manually.
 	if (!bufferNode.usage) return;
 
 	if (bufferNode.buffers.empty()) {
-		if (assetNode.indexBufferIdx < ~0u) {
-			bufferNode.size =
-					std::max(bufferNode.size, assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand));
-		} else {
-			bufferNode.size = std::max(bufferNode.size, assetNode.objectCount * sizeof(VkDrawIndirectCommand));
+		size_t needed_size = assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+		if (assetNode.indexBufferIdx == ~0u) {
+			needed_size = assetNode.objectCount * sizeof(VkDrawIndirectCommand);
 		}
 
-		bufferNode.create(&graph, &renderer);
+		if (needed_size > bufferNode.size) {
+			bufferNode.size = needed_size;
+			bufferNode.create(&graph, &renderer);
+		}
 
 		int num_objects = assetNode.objects.meshData.perMesh.triangleCnt.size();
 		int num_instances = assetNode.objectCount / num_objects;
