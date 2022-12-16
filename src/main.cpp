@@ -248,7 +248,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			descriptorSet.buffers.clear();
 			descriptorSet.descriptors.clear();
 			descNode.init(&graph, &renderer);
-			descriptorSet.updateDescriptorSets(renderer.ctx);
+			descriptorSet.update(renderer.ctx);
 		}
 	}
 

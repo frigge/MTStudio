@@ -14,41 +14,45 @@ void init_indirect_buffer(RenderGraph::Graph &    graph,
 
 	// it is assumed that if the size was specified previoulsy, we did something
 	// manually.
-	if (!bufferNode.usage || bufferNode.size > 0) return;
+	if (!bufferNode.usage) return;
 
-	if (assetNode.indexBufferIdx < ~0u) {
-		bufferNode.size =
-		    assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
-	} else {
-		bufferNode.size = assetNode.objectCount * sizeof(VkDrawIndirectCommand);
-	}
-
-	bufferNode.create(&graph, &renderer);
-
-	for (auto &buffer : bufferNode.buffers) {
-		BufferMapper mapper(buffer);
+	if (bufferNode.buffers.empty()) {
 		if (assetNode.indexBufferIdx < ~0u) {
-			auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
-			for (int i = 0; i < assetNode.objectCount; ++i) {
-				data[i].indexCount =
-				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-				data[i].firstIndex =
-				    assetNode.objects.meshData.perMesh.firstIndex[i];
-
-				data[i].instanceCount = 1;
-				data[i].vertexOffset  = 0;
-				data[i].firstInstance = 0;
-			}
+			bufferNode.size =
+					std::max(bufferNode.size, assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand));
 		} else {
-			auto *data = (VkDrawIndirectCommand *)mapper.data;
-			for (int i = 0; i < assetNode.objectCount; ++i) {
-				data[i].vertexCount =
-				    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-				data[i].firstVertex =
-				    assetNode.objects.meshData.perMesh.firstVertex[i];
+			bufferNode.size = std::max(bufferNode.size, assetNode.objectCount * sizeof(VkDrawIndirectCommand));
+		}
 
-				data[i].instanceCount = 1;
-				data[i].firstInstance = 0;
+		bufferNode.create(&graph, &renderer);
+
+		int num_objects = assetNode.objects.meshData.perMesh.triangleCnt.size();
+		int num_instances = assetNode.objectCount / num_objects;
+		for (auto &buffer : bufferNode.buffers) {
+			BufferMapper mapper(buffer);
+			if (assetNode.indexBufferIdx < ~0u) {
+				auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
+				for (int i = 0; i < num_objects; ++i) {
+					data[i].indexCount =
+							assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+					data[i].firstIndex =
+							assetNode.objects.meshData.perMesh.firstIndex[i];
+
+					data[i].instanceCount = num_instances;
+					data[i].vertexOffset  = 0;
+					data[i].firstInstance = 0;
+				}
+			} else {
+				auto *data = (VkDrawIndirectCommand *)mapper.data;
+				for (int i = 0; i < assetNode.objectCount; ++i) {
+					data[i].vertexCount =
+							assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+					data[i].firstVertex =
+							assetNode.objects.meshData.perMesh.firstVertex[i];
+
+					data[i].instanceCount = 1;
+					data[i].firstInstance = 0;
+				}
 			}
 		}
 	}
