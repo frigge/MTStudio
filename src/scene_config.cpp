@@ -108,20 +108,27 @@ void add_object(Scene &         scene,
 	}
 
 	String final_name = name;
-	for (uint32_t i = 1; scene.objectMap.contains(final_name); ++i) {
+	for (uint32_t i = 1; scene.objects.contains(final_name); ++i) {
 		final_name.format("%s%i", name.begin(), i);
 	}
 
 	SceObject obj;
-	obj.parentIdx         = ~0u;
-	obj.dataIdx           = dataIdx;
-	obj.transformationIdx = scene.transformations.size();
-	obj.nameIdx           = scene.names.size();
-	obj.type              = type;
-	scene.names.add(final_name);
+	obj.parentIdx = ~0u;
+	obj.dataIdx   = dataIdx;
+	obj.idx       = scene.objects.size();
+	obj.type      = type;
 	scene.transformations.add(trans);
-	scene.objectMap.insert(final_name, scene.objects.size());
-	scene.objects.add(obj);
+	scene.objects.insert(final_name, obj);
+}
+
+void add_mesh(App                &app,
+              Scene              &scene,
+              MeshDesc            mesh,
+              const String        name,
+              glm::mat4           trans)
+{
+	add_object(scene, name, SceneObjectType::MESH, app.meshes.size(), trans);
+	app.meshes.add(mesh);
 }
 
 void add_point_light(App &               app,
@@ -192,7 +199,7 @@ void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t li
         if (!lightBufferNode.buffers.empty()) {
 
             // Update lights of higher indices.
-            for(auto &obj : scene.objects) {
+            for(auto &obj : scene.objects.list) {
                 if(obj.type == SceneObjectType::POINTLIGHT) {
                     if (obj.dataIdx > lightIdx) --obj.dataIdx;
                     else if(obj.dataIdx == lightIdx) obj.dataIdx = ~0;
@@ -211,31 +218,36 @@ void remove_light(App &app, RenderGraph::Graph &graph, Scene &scene, uint32_t li
 
 void remove_object(Scene &scene, const String &name)
 {
-	uint32_t objIdx = scene.objectMap[name];
-	{
-		auto &obj = scene.objects[objIdx];
+	uint32_t objIdx = scene.objects.map[name];
+	auto    &obj    = scene.objects.sub(objIdx);
 
-		if (obj.parentIdx < ~0u) return;
-
-		if (obj.dataIdx == ~0) {
-			scene.names.remove(objIdx);
-			scene.transformations.remove(objIdx);
+	if (obj.parentIdx < ~0u) {
+		auto &parent = scene.objects.sub(obj.parentIdx);
+		uint32_t parent_this_idx = ~0u;
+		for (uint32_t i = 0; i < parent.children.size(); ++i) {
+			if (parent.children[i] == objIdx) {
+				parent_this_idx = i;
+			}
 		}
-		scene.objectMap.remove(name);
+		assert(parent_this_idx < ~0u);
+		parent.children.remove(parent_this_idx);
 	}
-	scene.objects.remove(objIdx);
+
+	scene.transformations.remove(objIdx);
+	scene.objects.remove(name);
 }
 
 glm::mat4 compute_local_to_world_space_trans(App &app, uint32_t objIdx)
 {
 	auto &    scene  = app.scenes.sub(app.active_scene);
-	auto *    object = &scene.objects[objIdx];
+	auto *    object = &scene.objects.sub(objIdx);
 	glm::mat4 localToWorld(1);
 
-	for (; object->parentIdx != ~0u; object = &scene.objects[object->parentIdx]) {
-		auto &parent = scene.objects[object->parentIdx];
+	for (; object->parentIdx != ~0u;
+	     object = &scene.objects.sub(object->parentIdx)) {
+		auto &parent = scene.objects.sub(object->parentIdx);
 		localToWorld =
-		    scene.transformations[parent.transformationIdx] * localToWorld;
+		    scene.transformations[parent.idx] * localToWorld;
 	}
 	return localToWorld;
 }
@@ -244,31 +256,31 @@ void set_parent(App &app, uint32_t childIdx, uint32_t parentIdx)
 {
 	assert(childIdx != parentIdx);
 	auto &scene  = app.scenes.sub(app.active_scene);
-	auto &child  = scene.objects[childIdx];
+	auto &child  = scene.objects.sub(childIdx);
 
 	if (child.parentIdx < ~0u) {
-		auto &parent       = scene.objects[child.parentIdx];
+		auto &parent       = scene.objects.sub(child.parentIdx);
 		auto  localToWorld =
 		    compute_local_to_world_space_trans(app, child.parentIdx) *
-		    scene.transformations[parent.transformationIdx];
-		auto &childTrans = scene.transformations[child.transformationIdx];
+		    scene.transformations[parent.idx];
+		auto &childTrans = scene.transformations[child.idx];
 
 		uint32_t idx = 0;
 		while (idx < parent.children.size() && parent.children[idx] != childIdx)
 			++idx;
 		if (idx < parent.children.size()) parent.children.remove(idx);
 
-		scene.transformations[child.transformationIdx] =
+		scene.transformations[child.idx] =
 		    localToWorld * childTrans;
 	}
 
 	if (parentIdx < ~0u) {
-		auto &parent       = scene.objects[parentIdx];
+		auto &parent       = scene.objects.sub(parentIdx);
 		auto localToWorld = compute_local_to_world_space_trans(app, parentIdx) *
-		                    scene.transformations[parent.transformationIdx];
-		auto &childTrans = scene.transformations[child.transformationIdx];
+		                    scene.transformations[parent.idx];
+		auto &childTrans = scene.transformations[child.idx];
 
-		scene.transformations[child.transformationIdx] =
+		scene.transformations[child.idx] =
 		    glm::inverse(localToWorld) * childTrans;
 		parent.children.add(childIdx);
 	}

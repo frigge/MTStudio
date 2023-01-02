@@ -55,10 +55,11 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 		// auto &indirectBufferNode =
 		// graph->getBufferNode("multiview_indirect");
 
+		//TODO need to change this to use the scene graph as well
 		if (indirectBufferNode.bufferRefs[i].vkbuffer) {
 			cmd.drawIndexedIndirect(indirectBufferNode.bufferRefs[i].vkbuffer,
 			                        0,
-			                        assetNode.objectCount,
+			                        assetNode.instanceCount,
 			                        sizeof(VkDrawIndexedIndirectCommand));
 		} else if (indexBuffer.ref.vkbuffer) {
 			cmd.drawIndexed(
@@ -294,7 +295,7 @@ void update(App &               app,
 							auto *copyData = (VkDrawIndexedIndirectCommand *)
 							                     copyBufferMapper.data;
 
-							for (int i = 0; i < assetNode.objectCount; ++i) {
+							for (int i = 0; i < assetNode.instanceCount; ++i) {
 								copyData[i]               = originalData[i];
 								copyData[i].instanceCount = MAX_DEV_VIEWPORTS;
 							}

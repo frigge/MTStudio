@@ -16,6 +16,16 @@ namespace
 }  // namespace
 
 extern "C" {
+//implemented in transformation_hierarchy.cpp
+void MT_DLL_EXPORT apply_transforms_to_leaves(App                &app,
+                                              RenderGraph::Graph &graph,
+                                              Renderer           &renderer,
+                                              uint32_t            objIdx,
+                                              glm::mat4  *meshTransformations,
+                                              PointLight *pointLights,
+                                              AreaLight  *areaLights,
+                                              glm::mat4   trans);
+
 void MT_DLL_EXPORT init(App &               app,
                     GLFWwindow *        window,
                     RenderGraph::Graph &graph,
@@ -37,8 +47,8 @@ void draw_object_gui(App &               app,
     if (ImGui::CollapsingHeader("Object")) {
         if (app.commonGPUState.current_selection < ~0u) {
             auto        objIdx = app.commonGPUState.current_selection;
-            auto &      obj    = scene.objects[objIdx];
-            const char *name   = scene.names[obj.nameIdx].begin();
+            auto &      obj    = scene.objects.sub(objIdx);
+            const char *name   = scene.objects.keys[obj.idx].begin();
 
             PointLight *pointLights    = nullptr;
             AreaLight * areaLights     = nullptr;
@@ -67,8 +77,9 @@ void draw_object_gui(App &               app,
                 }
             }
             ImGui::Text("%s", name);
+			ImGui::Text("Data Idx: %i", obj.dataIdx);
             bool  changed = false;
-            auto &trans   = scene.transformations[obj.transformationIdx];
+            auto &trans   = scene.transformations[obj.idx];
             changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
             glm::vec3 scale(glm::length(trans[0]),
                             glm::length(trans[1]),
@@ -84,17 +95,17 @@ void draw_object_gui(App &               app,
             }
             if (changed) {
                 // TODO: Look at better ways to have this available in viewport_ui as well.
-                apply_transforms_to_leaves(app,
-                                           graph,
-                                           renderer,
-                                           objIdx,
-                                           meshTransforms,
-                                           pointLights,
-                                           areaLights,
-                                           glm::mat4(1));
-            }
+				apply_transforms_to_leaves(app,
+				                           graph,
+				                           renderer,
+				                           objIdx,
+				                           meshTransforms,
+				                           pointLights,
+				                           areaLights,
+				                           glm::mat4(1));
+			}
 
-            switch (obj.type) {
+			switch (obj.type) {
                 case SceneObjectType::POINTLIGHT: {
                     app.reset |= ImGui::ColorEdit3(
                             name,
@@ -124,11 +135,15 @@ void draw_object_gui(App &               app,
                     str.format("%s/scene", scene.modulePath.begin());
                     auto &assetNode = graph.getAssetNode(str.begin());
                     auto &boundingBoxes = assetNode.objects.meshData.perMesh.boundingBoxes;
+					auto &mesh = app.meshes[obj.dataIdx];
                     auto &bbox = boundingBoxes[obj.dataIdx];
                     auto dim = bbox.bbmax - bbox.bbmin;
                     ImGui::Text("Dimensions: (%.2f, %.2f, %.2f)", dim.x, dim.y, dim.z);
-                }
-                default: break;
+				    ImGui::Text("Vertices: {%i, %i}",
+				                mesh.firstVertex,
+				                mesh.vertexCount);
+			    }
+			    default: break;
             }
             if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
             if (areaLights) { graph.getBufferNode("area_lights").buffers[0].unmap(); }
@@ -146,8 +161,8 @@ void draw_outliner_nodes(App & app,
 {
     auto &scene = app.scenes.sub(app.active_scene);
     for (uint32_t i : nodes) {
-        const auto &object = scene.objects[i];
-        StringView  name   = scene.names[object.nameIdx];
+        const auto &object = scene.objects.sub(i);
+        StringView  name   = scene.objects.keys[object.idx];
 
         ImGuiTreeNodeFlags flags = innerFlags;
         if (object.dataIdx < ~0u) { flags = leafFlags; }
@@ -206,27 +221,29 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
     }
 
     ImGui::SameLine();
-    if (ImGui::Button("Remove Empty")) {
+    if (ImGui::Button("Remove Object")) {
         if (app.commonGPUState.current_selection >= meshCnt) {
-            if (scene.objects[app.commonGPUState.current_selection].type ==
-            SceneObjectType::POINTLIGHT) {
-                remove_light(app,
-                             graph,
-                             scene,
-                             scene.objects[app.commonGPUState.current_selection]
-                             .dataIdx);
-            }
+			if (scene.objects.sub(app.commonGPUState.current_selection).type ==
+			    SceneObjectType::POINTLIGHT) {
+				remove_light(
+				    app,
+				    graph,
+				    scene,
+				    scene.objects.sub(app.commonGPUState.current_selection)
+				        .dataIdx);
+			}
 
-            remove_object(scene,
-                          scene.names[app.commonGPUState.current_selection]);
-        }
-    }
+			remove_object(
+			    scene,
+			    scene.objects.keys[app.commonGPUState.current_selection]);
+		}
+	}
 
-    bool noValidItemSelected =
-            app.commonGPUState.current_selection == ~0u ||
-            scene.objects[app.commonGPUState.current_selection].dataIdx < ~0u;
+	bool noValidItemSelected =
+	    app.commonGPUState.current_selection == ~0u ||
+	    scene.objects.sub(app.commonGPUState.current_selection).dataIdx < ~0u;
 
-    if (noValidItemSelected) {
+	if (noValidItemSelected) {
         ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha,
                             ImGui::GetStyle().Alpha * 0.5f);
@@ -252,8 +269,8 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
 
         for (uint32_t i = 0; i < scene.objects.size(); ++i) {
             ImGuiTreeNodeFlags flags  = leafFlags;
-            const auto &       object = scene.objects[i];
-            StringView         name   = scene.names[object.nameIdx];
+            const auto &       object = scene.objects.sub(i);
+            StringView         name   = scene.objects.keys[object.idx];
             if (popup_selection.contains(i))
                 flags |= ImGuiTreeNodeFlags_Selected;
 
@@ -308,16 +325,16 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
 
         for (uint32_t item : popup_selection) {
             set_parent(app, item, app.commonGPUState.current_selection);
-            apply_transforms_to_leaves(app,
-                                       graph,
-                                       renderer,
-                                       app.commonGPUState.current_selection,
-                                       transformationData,
-                                       pointLightData,
-                                       areaLightData,
-                                       glm::mat4(1));
-        }
-        popup_selection.clear();
+			apply_transforms_to_leaves(app,
+			                           graph,
+			                           renderer,
+			                           app.commonGPUState.current_selection,
+			                           transformationData,
+			                           pointLightData,
+			                           areaLightData,
+			                           glm::mat4(1));
+		}
+		popup_selection.clear();
         if (transformationData) {
             auto &transNode = graph.getBufferNode(str.begin());
             transNode.buffers[0].unmap();
@@ -334,14 +351,14 @@ void draw_outliner(App &app, RenderGraph::Graph &graph, Renderer &renderer) {
     filter.updateSize();
 
     ImGui::BeginChild("Outliner/List");
-    static Array<uint32_t> objects;
-    if (objects.capacity() != scene.objects.capacity()) {
-        objects.reserve(scene.objects.capacity());
-        objects.freeze_storage(true);
-    }
-    objects.clear();
-    for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-        if (scene.objects[i].parentIdx == ~0u) { objects.add(i); }
+	static Array<uint32_t> objects;
+	if (objects.capacity() != scene.objects.list.capacity()) {
+		objects.reserve(scene.objects.list.capacity());
+		objects.freeze_storage(true);
+	}
+	objects.clear();
+	for (uint32_t i = 0; i < scene.objects.size(); ++i) {
+        if (scene.objects.sub(i).parentIdx == ~0u) { objects.add(i); }
     }
     draw_outliner_nodes(app, graph, objects, filter);
     ImGui::EndChild();

@@ -4,8 +4,9 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 #include "ImGuizmo.h"
-#include "../../scene_outliner/src/transform_hierarchy.h"
 
+#define TRANSFORMATION_INTERFACE_IMPL
+#include "../../scene_outliner/src/transform_hierarchy.h"
 
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
@@ -145,11 +146,11 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
     ImGuiIO &io = ImGui::GetIO();
     if (io.KeyCtrl && objectIdx[0]) {
-        idx = scene.drawIdxMap[idx];
-        const auto &object = scene.objects[idx];
-        const char *name = scene.names[object.nameIdx].begin();
-        auto *drawList = ImGui::GetWindowDrawList();
-        auto color = IM_COL32(170, 170, 255, 255);
+        // idx = scene.drawIdxMap[idx];
+        const auto &object = scene.objects.sub(idx);
+		const char *name     = scene.objects.keys[object.idx].begin();
+		auto       *drawList = ImGui::GetWindowDrawList();
+		auto color = IM_COL32(170, 170, 255, 255);
         drawList->AddText(px + Vec2f(0, -20), color, name);
         app.commonGPUState.object_under_mouse = objectIdx[0];
         if (ImGui::IsItemClicked()) {
@@ -179,10 +180,9 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
     glm::mat4 proj =
             glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
 
-    auto view = glm::inverse(
-            scene.transformations[scene.objects[cam.objIdx].transformationIdx]);
+	auto view = glm::inverse(scene.transformations[cam.objIdx]);
 
-    bool point_hovered = false;
+	bool point_hovered = false;
     {
         String str;
         str.format("%s/transformations", scene.modulePath.begin());
@@ -216,12 +216,12 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 // Data now contains the gpu transformations
 
         for (uint32_t i = 0; i < scene.objects.size(); ++i) {
-            auto &object = scene.objects[i];
-            auto trans = scene.transformations[object.transformationIdx];
+            auto &object = scene.objects.sub(i);
+            auto trans = scene.transformations[object.idx];
 
             auto localToWorld = compute_local_to_world_space_trans(app, i);
             trans = localToWorld * trans;
-            const char *name = scene.names[object.nameIdx].begin();
+            const char *name = scene.objects.keys[object.idx].begin();
 
             glm::mat4 deltaTrans = trans;
             bool show_handle =
@@ -243,19 +243,19 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
             if (ImGuizmo::IsUsing() &&
                 i == app.commonGPUState.current_selection) {
                 deltaTrans = glm::inverse(deltaTrans) * trans;
-                scene.transformations[object.transformationIdx] *= deltaTrans;
+                scene.transformations[object.idx] *= deltaTrans;
 
-                apply_transforms_to_leaves(app,
-                                           graph,
-                                           renderer,
-                                           i,
-                                           data,
-                                           pointLights,
-                                           areaLights,
-                                           localToWorld);
-            }
+				Transformation::apply_xforms(app,
+				                             graph,
+				                             renderer,
+				                             i,
+				                             data,
+				                             pointLights,
+				                             areaLights,
+				                             localToWorld);
+			}
 
-            ++app.selection_idx;
+			++app.selection_idx;
         }
 
         if (data) { transNode.buffers[0].unmap(); }
@@ -278,6 +278,7 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	TRANSFORMATION_INIT_INTERFACE(app);
 }
 
 void update(App &               app,

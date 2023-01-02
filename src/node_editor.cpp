@@ -302,8 +302,8 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 			break;
 		}
 		case NodeType::Asset: {
-			auto &assetNode = graph.getAssetNode(node.name.begin());
-			ImGui::Text("ObjectCount: %i", assetNode.objectCount);
+			// auto &assetNode = graph.getAssetNode(node.name.begin());
+			// ImGui::Text("ObjectCount: %i", assetNode.objectCount);
 			break;
 		}
 		default: break;

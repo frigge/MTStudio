@@ -51,18 +51,18 @@ void updateCameraBuffer(App &               app,
 {
 	if (app.scenes.list.empty()) return;
 	auto &scene = app.scenes.sub(app.active_scene);
-	auto &obj   = scene.objects[scene.objectMap[camSettings.name]];
+	auto &obj   = scene.objects.get(camSettings.name);
 	auto &cam   = app.cameras[obj.dataIdx];
 
 	auto &bufferNode = graph.bufferNodes[camSettings.mvpBuffer];
 	{
-		auto &camobj = scene.objects[cam.objIdx];
+		auto &camobj = scene.objects.sub(cam.objIdx);
 		GPUCamera cam_struct;
 		cam_struct.near = cam.near;
 		cam_struct.far  = cam.far;
 		cam_struct.view =
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
-		                 scene.transformations[camobj.transformationIdx]);
+		                 scene.transformations[camobj.idx]);
 		float aspect = cam.res.x / float(cam.res.y);
 		if (camSettings.ortho) {
 			cam_struct.proj = glm::ortho(
@@ -115,8 +115,8 @@ void updateCamera(App &               app,
 
     auto &    scene  = app.scenes.sub(app.active_scene);
     auto &    cam    = app.cameras[scene.camIdx];
-    auto &    camobj = scene.objects[cam.objIdx];
-    auto &    model  = scene.transformations[camobj.transformationIdx];
+    auto &    camobj = scene.objects.sub(cam.objIdx);
+    auto &    model  = scene.transformations[camobj.idx];
     glm::mat3 rotation(model);
     glm::vec4 translation = model[3];
 
@@ -208,8 +208,7 @@ void init(App &               app,
 		uint32_t bufferNodeIdx = ~0u;
 
 		auto &scene = app.scenes.sub(app.active_scene);
-		if (scene.names[scene.objects[app.cameras[scene.camIdx].objIdx]
-		                    .nameIdx] == camName) {
+		if (scene.objects.keys[app.cameras[scene.camIdx].objIdx] == camName) {
 			bufferName = String().format("%s/vp", scene.modulePath.begin());
 		}
 

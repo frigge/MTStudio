@@ -3,11 +3,18 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+
 #include "transform_hierarchy.h"
 
-
 extern "C" {
-
+void MT_DLL_EXPORT apply_transforms_to_leaves(App                &app,
+                                              RenderGraph::Graph &graph,
+                                              Renderer           &renderer,
+                                              uint32_t            objIdx,
+                                              glm::mat4  *meshTransformations,
+                                              PointLight *pointLights,
+                                              AreaLight  *areaLights,
+                                              glm::mat4   trans);
 // @EXERCISE_FN 03
 void apply_transforms_to_leaves(App                &app,
                                 RenderGraph::Graph &graph,
@@ -19,8 +26,8 @@ void apply_transforms_to_leaves(App                &app,
                                 glm::mat4           trans)
 {
 	Scene     &scene       = app.scenes.sub(app.active_scene);
-	auto      &object      = scene.objects[objIdx];
-	glm::mat4 &objectTrans = scene.transformations[object.transformationIdx];
+	auto      &object      = scene.objects.sub(objIdx);
+	glm::mat4 &objectTrans = scene.transformations[object.idx];
 
 	// EXERCISE_TODO update passed through transformation to gather all
 	// transformations of the chain

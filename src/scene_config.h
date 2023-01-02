@@ -1,5 +1,6 @@
 #pragma once
 #include "rendergraph.h"
+#include <vulkan/vulkan_core.h>
 
 #if defined(linux) || defined(EXCLUSIVE_EXPERIMENT) || defined(__APPLE__)
 #define MT_DLL_EXPORT /**/
@@ -117,26 +118,29 @@ struct MT_DLL_EXPORT AreaLight
 	glm::vec4 color{1};
 };
 
-//TODO: [MEMORY/PERFORMANCE] maybe join transformationIdx and nameIdx ?
+struct MeshDesc
+{
+	uint32_t firstVertex;
+	uint32_t vertexCount;
+	uint32_t firstIndex;
+	uint32_t indexCount;
+};
+
 struct SceObject
 {
 	Array<uint32_t> children;
-	uint32_t        nameIdx;
-	uint32_t        parentIdx;
-	uint32_t        dataIdx;
-	uint32_t        transformationIdx;
 	SceneObjectType type;
+	uint32_t        idx;
+	uint32_t        parentIdx{~0u};
+	uint32_t        dataIdx{~0u};
 };
 
 struct Scene
 {
-	hashmap<String, uint32_t> objectMap;
-	Array<SceObject>          objects;
-	Array<String>             names;
-	Array<glm::mat4>          transformations;
-	Array<uint32_t>           drawIdxMap;  // TODO find a better place for this
-	String                    modulePath;
-	uint32_t                  camIdx;
+	ordered_hashmap<String, SceObject> objects;
+	Array<glm::mat4>                   transformations;
+	String          modulePath;
+	uint32_t        camIdx;
 };
 
 struct App
@@ -157,7 +161,7 @@ struct App
 
 	ImGuiID dockspace_id;
 
-	InputState     state;
+	InputState state;
 
 	bool initialized{false};
 	bool reset{true};
@@ -166,6 +170,9 @@ struct App
 
 	ordered_hashmap<String, Scene> scenes;
 	Array<Camera>                  cameras;
+	Array<MeshDesc>                meshes;
+	Array<PointLight>              pointLights;
+	Array<AreaLight>               areaLights;
 
 	int active_scene{0};
 
@@ -187,18 +194,25 @@ MT_DLL_EXPORT void downloadImage(const Renderer &renderer,
                                  int             level = 0,
                                  int             layer = 0);
 
+
 MT_DLL_EXPORT void add_object(Scene &         scene,
                               const String &  name,
                               SceneObjectType type    = SceneObjectType::OBJECT,
                               uint32_t        dataIdx = ~0u,
                               glm::mat4       trans = glm::mat4(1));
 
-MT_DLL_EXPORT void add_point_light(App &               app,
-                                   Scene &             scene,
+MT_DLL_EXPORT void add_mesh(App                &app,
+                            Scene              &scene,
+                            MeshDesc            mesh,
+                            const String        name,
+                            glm::mat4           trans = glm::mat4(1));
+
+MT_DLL_EXPORT void add_point_light(App                &app,
+                                   Scene              &scene,
                                    RenderGraph::Graph &graph,
-                                   Renderer &          renderer,
+                                   Renderer           &renderer,
                                    PointLight          light,
-                                   const String &      name = "PointLight");
+                                   const String       &name = "PointLight");
 
 MT_DLL_EXPORT void add_area_light(App &               app,
                                   Scene &             scene,

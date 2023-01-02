@@ -4,7 +4,87 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
-void init_indirect_buffer(RenderGraph::Graph &    graph,
+void update_from_scene_graph(App &app,
+							 RenderGraph::AssetNode  &assetNode,
+                             Scene                   &scene,
+                             RenderGraph::BufferNode &bufferNode)
+{
+	for (auto &buffer : bufferNode.buffers) {
+		BufferMapper mapper(buffer);
+		std::memset(mapper.data, 0, buffer.ref.size);
+
+		if (assetNode.indexBufferIdx < ~0u) {
+			auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
+			for (auto &obj : scene.objects.list) {
+				if (obj.type != SceneObjectType::MESH) continue;
+				MeshDesc &mesh = app.meshes[obj.dataIdx];
+				data[obj.dataIdx].indexCount = mesh.indexCount;
+				data[obj.dataIdx].firstIndex = mesh.firstIndex;
+				data[obj.dataIdx].instanceCount = 1;
+				data[obj.dataIdx].vertexOffset  = 0;
+				data[obj.dataIdx].firstInstance = 0;
+			}
+		} else {
+			auto *data = (VkDrawIndirectCommand *)mapper.data;
+			for (auto &obj : scene.objects.list) {
+				if (obj.type != SceneObjectType::MESH) continue;
+				data[obj.dataIdx].vertexCount =
+				    assetNode.objects.meshData.perMesh
+				        .triangleCnt[obj.dataIdx] *
+				    3;
+				data[obj.dataIdx].firstVertex =
+				    assetNode.objects.meshData.perMesh.firstVertex[obj.dataIdx];
+
+				data[obj.dataIdx].instanceCount = 1;
+				data[obj.dataIdx].firstInstance = 0;
+			}
+		}
+	}
+}
+
+void update_indirect_buffer(App                     &app,
+                            RenderGraph::AssetNode  &assetNode,
+                            RenderGraph::BufferNode &bufferNode)
+{
+	auto &scene = app.scenes.sub(app.active_scene);
+	if (assetNode.name.startsWith(scene.modulePath)) {
+		update_from_scene_graph(app, assetNode, scene, bufferNode);
+	} else {
+		for (auto &buffer : bufferNode.buffers) {
+			BufferMapper mapper(buffer);
+			//i am reasonably sure, this is never hit if i have an
+			// assetNode with host objects, i will very likely have a
+			// scene graph as well.
+			if (assetNode.indexBufferIdx < ~0u) {
+				auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
+				for (int i = 0; i < assetNode.instanceCount; ++i) {
+					data[i].indexCount =
+					    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+					data[i].firstIndex =
+					    assetNode.objects.meshData.perMesh.firstIndex[i];
+
+					data[i].instanceCount = 1;
+					data[i].vertexOffset  = 0;
+					data[i].firstInstance = 0;
+				}
+			} else {
+				auto *data = (VkDrawIndirectCommand *)mapper.data;
+				for (int i = 0; i < assetNode.instanceCount; ++i) {
+					data[i].vertexCount =
+					    assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
+					data[i].firstVertex =
+					    assetNode.objects.meshData.perMesh.firstVertex[i];
+
+					data[i].instanceCount = 1;
+					data[i].firstInstance = 0;
+				}
+			}
+		}
+	}
+}
+
+void init_indirect_buffer(App &app,
+						  RenderGraph::Graph &    graph,
                           Renderer &              renderer,
                           RenderGraph::AssetNode &assetNode)
 {
@@ -15,56 +95,30 @@ void init_indirect_buffer(RenderGraph::Graph &    graph,
 	if (!bufferNode.usage) return;
 
 	if (bufferNode.buffers.empty()) {
-		size_t needed_size = assetNode.objectCount * sizeof(VkDrawIndexedIndirectCommand);
+		size_t needed_size =
+		    assetNode.maxObjectCount * sizeof(VkDrawIndexedIndirectCommand);
 		if (assetNode.indexBufferIdx == ~0u) {
-			needed_size = assetNode.objectCount * sizeof(VkDrawIndirectCommand);
+			needed_size =
+			    assetNode.instanceCount * sizeof(VkDrawIndirectCommand);
 		}
 
-		if (needed_size > bufferNode.size) {
-			bufferNode.size = needed_size;
-			bufferNode.create(&graph, &renderer);
-		}
-
-		int num_objects = assetNode.objects.meshData.perMesh.triangleCnt.size();
-		int num_instances = assetNode.objectCount / num_objects;
-		for (auto &buffer : bufferNode.buffers) {
-			BufferMapper mapper(buffer);
-			if (assetNode.indexBufferIdx < ~0u) {
-				auto *data = (VkDrawIndexedIndirectCommand *)mapper.data;
-				for (int i = 0; i < num_objects; ++i) {
-					data[i].indexCount =
-							assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-					data[i].firstIndex =
-							assetNode.objects.meshData.perMesh.firstIndex[i];
-
-					data[i].instanceCount = num_instances;
-					data[i].vertexOffset  = 0;
-					data[i].firstInstance = 0;
-				}
-			} else {
-				auto *data = (VkDrawIndirectCommand *)mapper.data;
-				for (int i = 0; i < assetNode.objectCount; ++i) {
-					data[i].vertexCount =
-							assetNode.objects.meshData.perMesh.triangleCnt[i] * 3;
-					data[i].firstVertex =
-							assetNode.objects.meshData.perMesh.firstVertex[i];
-
-					data[i].instanceCount = 1;
-					data[i].firstInstance = 0;
-				}
-			}
-		}
+		if (needed_size > bufferNode.size) { bufferNode.size = needed_size; }
+		bufferNode.create(&graph, &renderer);
 	}
+
+	update_indirect_buffer(app, assetNode, bufferNode);
 }
 
-void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
-                             RenderGraph::Graph *graph,
-                             Renderer *renderer,
-                             uint32_t i,
-                             vk::CommandBuffer cmd,
-                             uint32_t width, uint32_t height) {
-    auto & graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
-    graphicsPipeline.bind(cmd);
+void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
+                             RenderGraph::Graph        *graph,
+                             Renderer                  *renderer,
+                             uint32_t                   i,
+                             vk::CommandBuffer          cmd,
+                             uint32_t                   width,
+                             uint32_t                   height)
+{
+	auto &graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
+	graphicsPipeline.bind(cmd);
 
     pipeline.bindDescriptorSets(graph, renderer, i, cmd);
 
@@ -87,39 +141,43 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode & pipeline,
 			}
 			pointCount = idxBufRef.size / indexSize;
 		} else {
-			pointCount = assetNode.objectCount;
+			pointCount = assetNode.instanceCount;
 		}
 
 		if (assetNode.indirectBufferIdx != ~0u) {
 			auto &indirectBuffer =
 			    graph->bufferNodes[assetNode.indirectBufferIdx];
 			if (indexBuffer) {
-				#ifdef __APPLE__
-					BufferMapper indirectMapper(indirectBuffer.buffers[0]);
-					auto *       indirectData =
-					    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
-					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
-					     ++objIdx) {
-						cmd.pushConstants(graphicsPipeline.pipelineLayout,
-						                  vk::ShaderStageFlagBits::eVertex,
-						                  0,
-						                  sizeof(uint32_t),
-						                  &objIdx);
-					}
-				#else
+#ifdef __APPLE__
+				BufferMapper indirectMapper(indirectBuffer.buffers[0]);
+				auto        *indirectData =
+				    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
+				//TODO iterate over the scene graph directly
+				for (uint32_t objIdx = 0; objIdx < assetNode.instanceCount;
+				     ++objIdx) {
+					cmd.pushConstants(graphicsPipeline.pipelineLayout,
+					                  vk::ShaderStageFlagBits::eVertex,
+					                  0,
+					                  sizeof(uint32_t),
+					                  &objIdx);
+				}
+#else
+				size_t command_size = sizeof(VkDrawIndexedIndirectCommand);
+				size_t num_objects =
+				    indirectBuffer.bufferRefs[i].size / command_size;
 				cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
 				                        0,
-				                        assetNode.objectCount,
-				                        sizeof(VkDrawIndexedIndirectCommand));
-				#endif
+				                        num_objects,
+				                        command_size);
+#endif
 			} else {
 				cmd.drawIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
 				                 0,
-				                 assetNode.objectCount,
+				                 assetNode.instanceCount,
 				                 sizeof(VkDrawIndirectCommand));
 			}
 		} else if (indexBuffer) {
-			cmd.drawIndexed(pointCount, assetNode.objectCount, 0, 0, 0);
+			cmd.drawIndexed(pointCount, assetNode.instanceCount, 0, 0, 0);
 		} else {
 			cmd.draw(pointCount, 1, assetNode.vertexOffset, 0);
 		}
@@ -254,7 +312,10 @@ void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
-    if(pass.commandBuffers[i].initialized) return;
+    if(pass.commandBuffers[i].initialized) {
+		pass.commandBuffers[i].reset();
+	}
+    // if(pass.commandBuffers[i].initialized) return;
 
     auto cmd = pass.beginSubCommandBuffer(i);
 	if (!pass.isGraphicsPass)
@@ -320,7 +381,7 @@ void init(App &               app,
 #endif
 			for (auto assetNodeIdx : pNode.assets) {
 				auto &assetNode = graph.assetNodes[assetNodeIdx];
-				init_indirect_buffer(graph, renderer, assetNode);
+				init_indirect_buffer(app, graph, renderer, assetNode);
 			}
 		}
 		default: continue;
@@ -334,16 +395,16 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
+	// for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
 		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
 		     ++rpIdx) {
 			auto &rpNode = graph.renderPassNodes[rpIdx];
 			// TODO since this is called before the imgui update/rendering
 			// stuff, we have to hardcode this here for now.
 			if (rpNode.name != "imgui/imgui") {
-				recordCommandBuffer(rpNode, &graph, &renderer, i);
+				recordCommandBuffer(rpNode, &graph, &renderer, idx);
 			}
 		}
-	}
+	// }
 }
 }

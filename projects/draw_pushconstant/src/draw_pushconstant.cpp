@@ -70,7 +70,7 @@ void update(App &               app,
 					    graph.bufferNodes[assetNode.indexBufferIdx];
 					auto &indexBuffer = indexBufferNode.buffers[idx];
 
-					for (uint32_t objIdx = 0; objIdx < assetNode.objectCount;
+					for (uint32_t objIdx = 0; objIdx < assetNode.instanceCount;
 					     ++objIdx) {
 						cmd.pushConstants(pipeline.pipelineLayout,
 						                  vk::ShaderStageFlagBits::eVertex,
