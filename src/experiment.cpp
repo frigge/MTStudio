@@ -41,6 +41,7 @@ Experiment::Experiment(Experiment &&other) :
     handle(std::move(other.handle)),
     init_fn(std::move(other.init_fn)),
     update_fn(std::move(other.update_fn)),
+    present_fn(std::move(other.present_fn)),
     destruct_fn(std::move(other.destruct_fn)),
     load_time(std::move(other.load_time))
 {
@@ -54,6 +55,7 @@ Experiment & Experiment::operator=(Experiment &&other)
 	settings     = std::move(other.settings);
 	init_fn      = std::move(other.init_fn);
 	update_fn    = std::move(other.update_fn);
+	present_fn   = std::move(other.present_fn);
 	destruct_fn  = std::move(other.destruct_fn);
 	handle       = std::move(other.handle);
 	load_time    = std::move(other.load_time);
@@ -82,6 +84,7 @@ void Experiment::close(bool destruct)
 #endif
 	handle      = nullptr;
 	update_fn   = nullptr;
+	present_fn  = nullptr;
 	destruct_fn = nullptr;
 	init_fn     = nullptr;
 }
@@ -103,6 +106,14 @@ void Experiment::update(App &               app,
                         float               delta)
 {
 	if (update_fn) update_fn(app, graph, renderer, idx, delta);
+}
+
+void Experiment::present(App &               app,
+                         RenderGraph::Graph &graph,
+                         Renderer &          renderer,
+                         uint32_t            idx)
+{
+	if (present_fn) present_fn(app, graph, renderer, idx);
 }
 
 void Experiment::try_load()
@@ -127,6 +138,7 @@ void Experiment::try_load()
 		exit(EXIT_FAILURE);
 	}
 	update_fn   = (update_fn_t)dlsym(new_handle, "update");
+	present_fn  = (present_fn_t)dlsym(new_handle, "present");
 	destruct_fn = (destruct_fn_t)dlsym(new_handle, "destruct");
 
 #elif defined(WIN32)
@@ -166,6 +178,7 @@ void Experiment::try_load()
 
 	init_fn = (init_fn_t)GetProcAddress((HMODULE)new_handle, "init");
 	update_fn = (update_fn_t)GetProcAddress((HMODULE)new_handle, "update");
+	present_fn = (present_fn_t)GetProcAddress((HMODULE)new_handle, "present");
 	destruct_fn =
 	    (destruct_fn_t)GetProcAddress((HMODULE)new_handle, "destruct");
 #endif

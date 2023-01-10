@@ -19,6 +19,44 @@
 
 #include "gui.h"
 
+typedef bool (*get_instance_extensions_fn)(
+    Array<String>              &instanceExtensionsOut,
+    vk::PhysicalDeviceFeatures &deviceFeaturesOut);
+
+void acquire_instance_extensions(App           &app,
+                                 Array<String> &instanceExtensionsOut,
+                                 vk::PhysicalDeviceFeatures &deviceFeaturesOut)
+{
+	// give every experiment the chance to invite its instance-level extensions
+	// to the party
+	for (auto &cur : app.experiments.list) {
+		auto inst_fn = cur.get_proc_addr<get_instance_extensions_fn>(
+		    "get_instance_extensions", false);
+		if (inst_fn) { inst_fn(instanceExtensionsOut, deviceFeaturesOut); }
+	}
+
+	// extra: glfw instance extensions
+	uint32_t     count;
+	char const **glfwext = glfwGetRequiredInstanceExtensions(&count);
+	printf("required vulkan extensions by glfw:\n");
+	for (uint32_t i = 0u; i < count; i++) {
+		instanceExtensionsOut.add(glfwext[i]);
+		printf("\t%s\n", glfwext[i]);
+	}
+}
+
+void acquire_device_extensions(App               &app,
+                               vk::PhysicalDevice physicalDevice,
+                               Array<String>     &deviceExtensionsOut)
+{
+	// every experiment gets the chance to add its device extensions
+	for (auto &cur : app.experiments.list) {
+		auto dev_fn = cur.get_proc_addr<get_device_extensions_fn>(
+		    "get_device_extensions", false);
+		if (dev_fn) { dev_fn(physicalDevice, deviceExtensionsOut); }
+	}
+}
+
 void update(App                &app,
             RenderGraph::Graph &graph,
             Renderer           &renderer,
@@ -52,6 +90,18 @@ void update(App                &app,
 		gui_update(app, graph, renderer, delta, renderer.currentFrame);
 		gui_end(graph, renderer, idx);
 	}
+}
+
+bool present(App                &app,
+             RenderGraph::Graph &graph,
+             Renderer           &renderer,
+             uint32_t            idx)
+{
+	for (auto &experiment : app.experiments.list) {
+		experiment.checkAndReload();
+		experiment.present(app, graph, renderer, idx);
+	}
+	return renderer.present(idx);
 }
 App app;
 
@@ -279,6 +329,7 @@ void mainLoop(App                &app,
 	auto start = clock::now();
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
+
 	while (!app.finished) {
 		start = clock::now();
 		glfwPollEvents();
@@ -290,7 +341,7 @@ void mainLoop(App                &app,
 			continue;
 		}
 
-		if (!renderer.present(idx)) {
+		if (!present(app, graph, renderer, idx)) {
 			resize(graph, renderer, sceneConfig);
 			continue;
 		}
@@ -373,18 +424,24 @@ int main(int argc, char **argv)
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
-		uint32_t            count;
-		Array<const char *> extensions;
-		const char        **glfwext = glfwGetRequiredInstanceExtensions(&count);
-		extensions.resize(count);
-		std::memcpy(extensions.begin(), glfwext, count * sizeof(char *));
+		Array<String>              instanceExtensions, deviceExtensions;
+		vk::PhysicalDeviceFeatures deviceFeatures;
 
-		printf("required vulkan extensions by glfw:\n");
-		for (int i = 0; i < extensions.size(); ++i) {
-			printf("\t%s\n", extensions[i]);
-		}
+		// get instance extensions and device features
+		// latter will be used to query compatible physical device
+		acquire_instance_extensions(app, instanceExtensions, deviceFeatures);
 
-		Renderer renderer(extensions);
+		// renderer ctor creates only a context with
+		// a physical device / not logical
+		Renderer renderer(instanceExtensions, deviceFeatures);
+
+		// now desired device extensions can be queried
+		acquire_device_extensions(
+		    app, renderer.ctx.physicalDevice, deviceExtensions);
+
+		// and the context can be fully created (logical)
+		renderer.ctx.finishLogicalCreation(deviceExtensions, deviceFeatures);
+
 		app.pWindow =
 		    createWindow(renderer.ctx, sceneConfig.name.begin(), fullscreen);
 

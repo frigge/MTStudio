@@ -23,6 +23,8 @@ typedef void (*init_fn_t)(App &               app,
 typedef void (*update_fn_t)(
     App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
+typedef void (*present_fn_t)(App &, RenderGraph::Graph &, Renderer &, uint32_t);
+
 typedef void (*destruct_fn_t)();
 
 struct MT_DLL_EXPORT Experiment
@@ -45,8 +47,10 @@ struct MT_DLL_EXPORT Experiment
 
 	void update(App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
+	void present(App &app, RenderGraph::Graph &, Renderer &, uint32_t);
+
 	template<typename F>
-	F get_proc_addr(String str)
+	F get_proc_addr(String str, bool verbose = true)
 	{
 		F ret = nullptr;
 #if defined(linux) || defined(__APPLE__)
@@ -73,6 +77,7 @@ struct MT_DLL_EXPORT Experiment
 	Array<Any>    settings;
 	init_fn_t     init_fn{nullptr};
 	update_fn_t   update_fn{nullptr};
+	present_fn_t  present_fn{nullptr};
 	destruct_fn_t destruct_fn{nullptr};
 	void *        handle{nullptr};
 	uint64_t      load_time{0};
