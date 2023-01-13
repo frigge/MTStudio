@@ -4,12 +4,12 @@
 	asset = scene_geometry/scene;
 	hits  = hits;
 
-	[Shader:gbuffer/vert] path = shaders/multi_viewport_gbuffer.vert.spv;
+	# [Shader:gbuffer/vert] path = shaders/multi_viewport_gbuffer.vert.spv;
 
 	[Pipeline:gbuffer/pipeline]
 		descriptorsets = scene_geometry/common_state
-		                 pbr_materials/materials
-		                 gbuffer/desc;
+		                 gbuffer/desc
+		                 pbr_materials/materials;
 		shaders =        gbuffer/vert:vertex:main
 		                 geom:geometry:main
 		                 gbuffer/frag:fragment:main;

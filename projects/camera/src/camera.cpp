@@ -8,9 +8,8 @@ namespace
 {
 struct CamSettings
 {
-	String   name;
-	uint32_t mvpBuffer;
-	bool     ortho;
+	uint32_t mvpBuffer = ~0u;
+	bool     ortho     = false;
 };
 
 struct GPUCamera
@@ -23,7 +22,7 @@ struct GPUCamera
 
 struct CameraInterface
 {
-	Array<CamSettings> camSettings;
+	ordered_hashmap<String, CamSettings> camSettings;
 };
 
 CameraInterface *interface_ = nullptr;
@@ -43,20 +42,21 @@ void MT_DLL_EXPORT update(App &               app,
                       float               delta);
 
 // @EXERCISE_FN 04
-void updateCameraBuffer(App &               app,
+void updateCameraBuffer(App                &app,
                         RenderGraph::Graph &graph,
-                        Renderer &          renderer,
-                        const CamSettings & camSettings,
+                        Renderer           &renderer,
+                        const String       &camName,
+                        const CamSettings  &camSettings,
                         uint32_t            idx)
 {
 	if (app.scenes.list.empty()) return;
 	auto &scene = app.scenes.sub(app.active_scene);
-	auto &obj   = scene.objects.get(camSettings.name);
+	auto &obj   = scene.objects.get(camName);
 	auto &cam   = app.cameras[obj.dataIdx];
 
 	auto &bufferNode = graph.bufferNodes[camSettings.mvpBuffer];
 	{
-		auto &camobj = scene.objects.sub(cam.objIdx);
+		auto     &camobj = scene.objects.sub(cam.objIdx);
 		GPUCamera cam_struct;
 		cam_struct.near = cam.near;
 		cam_struct.far  = cam.far;
@@ -68,21 +68,20 @@ void updateCameraBuffer(App &               app,
 			cam_struct.proj = glm::ortho(
 			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
 		} else {
-			cam_struct.proj = glm::perspective(glm::radians(cam.fov),
-			                        aspect,
-			                        cam.near,
-			                        cam.far);
+			cam_struct.proj = glm::perspective(
+			    glm::radians(cam.fov), aspect, cam.near, cam.far);
 
 			cam_struct.proj[1][1] *= -1.f;
 		}
 
-		auto         device     = renderer.ctx.dev;
+		auto         device = renderer.ctx.dev;
 		BufferMapper mapper(bufferNode.buffers[std::min(
 		    size_t(idx), bufferNode.buffers.size() - 1)]);
-		auto *data = (GPUCamera*)mapper.data;
-		*data = cam_struct;
+		auto        *data = (GPUCamera *)mapper.data;
+		*data             = cam_struct;
 	}
 }
+
 glm::mat3 yawCamera(float value)
 {
     auto axis = glm::vec3(0, 1, 0);
@@ -195,17 +194,21 @@ void init(App &               app,
 		if (node.type_string != "Camera") continue;
 		String camName = node.name;
 		if (camName.empty()) { camName = "Camera"; }
+
 		String bufferName;
-		bool   ortho = false;
+		CamSettings cam;
+		if (settings.camSettings.contains(camName)) {
+			cam = settings.camSettings.get(camName);
+		}
+
 		for (auto kv : node.settings.list) {
 			if (kv.key == "buffer") {
 				bufferName = kv.value;
 			}
 			else if (kv.key == "ortho") {
-				ortho = cfg::parse_bool(kv.value);
+				cam.ortho = cfg::parse_bool(kv.value);
 			}
 		}
-		uint32_t bufferNodeIdx = ~0u;
 
 		auto &scene = app.scenes.sub(app.active_scene);
 		if (scene.objects.keys[app.cameras[scene.camIdx].objIdx] == camName) {
@@ -213,7 +216,7 @@ void init(App &               app,
 		}
 
 		if (graph.bufferNodeMap.contains(bufferName)) {
-			bufferNodeIdx = graph.bufferNodeMap[bufferName];
+			cam.mvpBuffer = graph.bufferNodeMap[bufferName];
 		}
 		else {
 			if (!bufferName.empty()) {
@@ -224,12 +227,15 @@ void init(App &               app,
 				exit(EXIT_FAILURE);
 			}
 		}
-		//we might occasionally want to put something else in there, too
-		if (bufferNodeIdx < ~0u) {
-			auto &bufferNode = graph.bufferNodes[bufferNodeIdx];
+		settings.camSettings.insert(camName, cam);
+	}
+
+	for (auto &cam : settings.camSettings.list) {
+		// we might occasionally want to put something else in there, too
+		if (cam.mvpBuffer < ~0u) {
+			auto &bufferNode = graph.bufferNodes[cam.mvpBuffer];
 			bufferNode.size  = std::max(bufferNode.size, sizeof(GPUCamera));
 		}
-		settings.camSettings.add({camName, bufferNodeIdx, ortho});
 	}
 }
 
@@ -247,11 +253,14 @@ void update(App &               app,
 
 	if (!app.scenes.list.empty()) {
 		updateCamera(app, app.pWindow, graph, renderer, delta, 0.2f);
-		for (const auto &camSettings : settings.camSettings) {
+		for (int i = 0; i < settings.camSettings.size(); ++i) {
+			auto &camSettings = settings.camSettings.list[i];
+			auto &camName     = settings.camSettings.keys[i];
 			if (camSettings.mvpBuffer < ~0u) {
 				updateCameraBuffer(app,
 				                   graph,
 				                   renderer,
+				                   camName,
 				                   camSettings,
 				                   renderer.currentFrame);
 			}

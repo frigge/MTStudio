@@ -2,13 +2,8 @@
 
 #extension GL_ARB_viewport_array : enable
 
-#include "modules/common_inputs.glsl"
-
 layout (triangles, invocations = 16) in;
 layout (triangle_strip, max_vertices = 3) out;
-layout (push_constant) uniform ViewportOffset {
-	int offsetIdx;
-};
 
 layout(location = 0) in vec4 inPosition[];
 layout(location = 1) in vec4 inNormal[];
@@ -22,6 +17,13 @@ layout(location = 2) out vec4 outTangent;
 layout(location = 3) out vec2 outUVs;
 layout(location = 4) out int  outDrawID;
 
+#include "modules/common_inputs.glsl"
+
+//gbuffer/desc; gbuffer/viewports is appended to that set
+layout (set = 1, binding = 0) buffer Transformation {
+	mat4 trans[];
+};
+
 struct Viewport {
 	mat4 view;
 	mat4 proj;
@@ -34,21 +36,27 @@ layout(set = 1, binding = 1) buffer Viewports {
 	Viewport viewports[];
 };
 
-void main(void)
+layout (push_constant) uniform ViewportOffset {
+	int offsetIdx;
+};
+
+void main()
 {
-	uint idx = gl_InvocationID + offsetIdx;
-	if(idx >= (viewportCount.x * viewportCount.y)) {
+	// uint idx = gl_InvocationID + offsetIdx;
+	uint idx = gl_InvocationID;
+	ivec2 vc = viewportCount;
+	if(idx >= (vc.x * vc.y)) {
 		return;
 	}
 
-	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
-	vec2 uv = vec2(coord) / vec2(viewportCount - 1) - 0.5;
+	ivec2 coord = ivec2(int(idx % vc.x), int(idx / vc.x));
+	vec2 uv = vec2(coord) / vec2(vc - 1) - 0.5;
 	uv *= vec2(-1, 1);
 	vec2 offset = uv * gridSize;
 
 	for (int i = 0; i < gl_in.length(); i++) {
 		gl_Position = vp.proj * ((vp.view * gl_in[i].gl_Position) + vec4(offset, 0, 0));
-		// gl_Position = viewproj * (gl_in[i].gl_Position);
+		// gl_Position = vp.proj * vp.view * gl_in[i].gl_Position;
 		outPosition = inPosition[i];
 		outNormal   = inNormal[i];
 		outTangent  = inTangent[i];

@@ -11,5 +11,5 @@
 	geometry = ../resources/cornell/cornell_box.obj;
 	recenter = true;
 
-[MultiViewport]
+[MultiViewport:gbuffer]
     num_viewports = 1;

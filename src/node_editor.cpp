@@ -203,6 +203,8 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 		case NodeType::Buffer: {
 			auto &bufferNode = graph.getBufferNode(node.name.begin());
 			ImGui::Text("Size %zu", bufferNode.size);
+			ImGui::Text("Double Buffered: %s",
+			            bufferNode.per_swapchain_image ? "ON" : "OFF");
 			break;
 		}
 		case NodeType::Image: {
