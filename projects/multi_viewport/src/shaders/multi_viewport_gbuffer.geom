@@ -55,7 +55,7 @@ void main()
 	vec2 offset = uv * gridSize;
 
 	for (int i = 0; i < gl_in.length(); i++) {
-		gl_Position = vp.proj * ((vp.view * gl_in[i].gl_Position) + vec4(offset, 0, 0));
+		gl_Position = vp.proj * ((vp.view * inPosition[i]) + vec4(offset, 0, 0));
 		// gl_Position = vp.proj * vp.view * gl_in[i].gl_Position;
 		outPosition = inPosition[i];
 		outNormal   = inNormal[i];

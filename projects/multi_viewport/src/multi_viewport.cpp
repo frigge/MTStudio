@@ -91,7 +91,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 
 	glm::uvec2 viewportExtent{pass.width / settings.gpu.viewportCount.x,
 	                          pass.height / settings.gpu.viewportCount.y};
-	rpNode.preTransitions(graph, renderer, idx);
+	// rpNode.preTransitions(graph, renderer, idx);
 	for (uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
 		auto &pipeline     = renderer->graphicsPipelines[pipelineNode.idx];
@@ -151,7 +151,7 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 			// }
 		}
 	}
-	rpNode.postTransitions(graph, renderer, idx);
+	// rpNode.postTransitions(graph, renderer, idx);
 	CHECK_VK_ERROR(cmd.end());
 }
 

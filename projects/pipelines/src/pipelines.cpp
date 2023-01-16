@@ -307,15 +307,15 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
                          RenderGraph::Graph* graph,
                          Renderer* renderer,
-                         uint32_t i) {
-
+                         uint32_t i)
+{
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
-    if(pass.commandBuffers[i].initialized) {
-		pass.commandBuffers[i].reset();
-	}
-    // if(pass.commandBuffers[i].initialized) return;
+    // if(pass.commandBuffers[i].initialized) {
+	// 	pass.commandBuffers[i].reset();
+	// }
+    if(pass.commandBuffers[i].initialized) return;
 
     auto cmd = pass.beginSubCommandBuffer(i);
 	if (!pass.isGraphicsPass)
