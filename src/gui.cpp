@@ -258,12 +258,18 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			imageChanged = true;
 		}
 	}
+	if (ImGui::SliderInt(
+	        "Array Index", (int *)&array_idx, 0, imageNode.array_size - 1)) {
+		imageChanged = true;
+	}
 
 	if (imageChanged) {
 		renderer.waitIdle();
 		auto &desc = renderer.descriptorSets[descNode.idx];
 		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			auto &img = graph.imageStore[imageNode.idx[i]];
+			auto &img =
+			    graph.imageStore
+			        [imageNode.idx[i * imageNode.array_size + array_idx]];
 			if (!descNode.uniqueViews.empty()) {
 				// descNode.uniqueViews.clear();
 			} else {
