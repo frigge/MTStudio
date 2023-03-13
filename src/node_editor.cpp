@@ -87,6 +87,8 @@ bool is_node_hovered(const Node &node, const Rect &view)
 void draw_node_include_chain(const RenderGraph::Graph &graph,
                              const String             &nodeIDStr)
 {
+	if (!graph.parser.nodeMap.contains(nodeIDStr)) { return; }
+
 	for (uint32_t nodeIdx : graph.parser.nodeMap[nodeIDStr]) {
 		const cfg::Node &node = graph.parser.nodes[nodeIdx];
 		String module_msg     = include_chain_as_string(node.parser_state);
@@ -788,6 +790,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 					ImGui::Text("Width: %i Height: %i",
 					            imageNode.width,
 					            imageNode.height);
+					ImGui::Text("Array Size: %i", imageNode.array_size);
 					ImGui::Text("Format: %s",
 					            vk::to_string(imageNode.format).c_str());
 					ImGui::Text("Double Buffered: %s",
@@ -835,10 +838,10 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 							             ImVec2(width, height));
 						}
 					}
+					draw_node_include_chain(graph,
+					                        ("ImageNode:" + node.name).build());
 					ImGui::TreePop();
 				}
-				draw_node_include_chain(graph,
-				                        ("ImageNode:" + node.name).build());
 			}
 			ImGui::TreePop();
 		}
