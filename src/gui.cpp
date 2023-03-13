@@ -620,20 +620,24 @@ void draw_viewport(App &               app,
 	ImGui::End();
 }
 
-void drawGUI(App &               app,
-             RenderGraph::Graph &graph,
-             Renderer &          renderer,
-             float               delta)
+void draw_properties_gui(App                &app,
+                         RenderGraph::Graph &graph,
+                         Renderer           &renderer,
+                         float               delta)
 {
-	draw_node_graph(app, graph, renderer);
-
 	if (ImGui::Begin("Properties")) {
 		common_properties_gui(app, graph, renderer, delta);
-		// for (auto cb : app.gui_callbacks) {
-		// 	if (cb.type == GuiCallbackType::PROPERTIES) cb.cb();
-		// }
 	}
 	ImGui::End();
+}
+
+void draw_gui(App                &app,
+              RenderGraph::Graph &graph,
+              Renderer           &renderer,
+              float               delta)
+{
+	draw_node_graph(app, graph, renderer);
+	draw_properties_gui(app, graph, renderer, delta);
 }
 
 extern "C" {
@@ -662,7 +666,7 @@ void gui_update(App &               app,
                 uint32_t            idx)
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(app, graph, renderer, delta);
+		draw_gui(app, graph, renderer, delta);
 	}
 }
 
