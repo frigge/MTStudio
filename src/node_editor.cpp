@@ -103,26 +103,34 @@ void draw_node_include_chain(const RenderGraph::Graph &graph,
 	}
 }
 
+void show_links(uint32_t nodeIdx)
+{
+	if (!renderGraphView.linkMap.contains(nodeIdx)) { return; }
+	renderGraphView.any_node_hovered = true;
+	for (auto &linkIdx : renderGraphView.linkMap[nodeIdx]) {
+		auto &link       = renderGraphView.links[linkIdx];
+		auto &startNode  = renderGraphView.nodes[link.start];
+		auto &endNode    = renderGraphView.nodes[link.end];
+		startNode.active = true;
+		endNode.active   = true;
+		renderGraphView.links[linkIdx].color.col_int = IM_COL32(255, 0, 0, 255);
+	}
+}
+
 bool draw_node(RenderGraph::Graph &graph,
                GraphView &         graphView,
                int                 i,
                StringView          display_name)
 {
 	auto &node = graphView.nodes[i];
+	if (node.color.col_int == 0) return false;
 
 	bool hovered = is_node_hovered(node, renderGraphView.view);
 	bool clicked = renderGraphView.selectedNode == i;
 
 	auto *drawlist = ImGui::GetWindowDrawList();
 
-	if (renderGraphView.linkMap.contains(i)) {
-		if (hovered) {
-			for (auto &linkIdx : renderGraphView.linkMap[i]) {
-				renderGraphView.links[linkIdx].color.col_int =
-				    IM_COL32(255, 0, 0, 255);
-			}
-		}
-	}
+	if (hovered) { show_links(i); }
 
 	auto outerNodeRect = get_outer_node_rect(i);
 
@@ -317,7 +325,7 @@ void layout_descriptorset_nodes(const RenderGraph::Graph &graph)
 		const auto &descNode = graph.descriptorSetNodes[descNodeIdx];
 		renderGraphView.descriptorSetNodeMap.insert(
 		    descNode.name, renderGraphView.nodes.size());
-		renderGraphView.nodes.add({descNode.name, {}, ~0u, true, true, false});
+		renderGraphView.nodes.add({descNode.name, {}, 0, true, true, false});
 		renderGraphView.nodeTypes.add(NodeType::DescriptorSet);
 
 	}
@@ -339,7 +347,7 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 		renderGraphView.bufferNodeMap.insert(bufferNode.name,
 		                                     renderGraphView.nodes.size());
 		renderGraphView.nodes.add(
-		    {bufferNode.name, {}, ~0u, true, true, false});
+		    {bufferNode.name, {}, 0, true, true, false});
 		renderGraphView.nodeTypes.add(NodeType::Buffer);
 	}
 
@@ -369,7 +377,7 @@ void layout_image_nodes(const RenderGraph::Graph & graph)
 		auto &imageNode = graph.imageNodes[i];
 		renderGraphView.imageNodeMap.insert(imageNode.name,
 		                                    renderGraphView.nodes.size());
-		renderGraphView.nodes.add({imageNode.name, {}, ~0u, true, true, false});
+		renderGraphView.nodes.add({imageNode.name, {}, 0, true, true, false});
 		renderGraphView.nodeTypes.add(NodeType::Image);
 	}
 
@@ -628,16 +636,15 @@ void begin_node_graph(GraphView &graphView)
 	for (auto &link : graphView.links) {
 		auto &startNode = graphView.nodes[link.start];
 		auto &endNode   = graphView.nodes[link.end];
-		if (link.color.col_int < ~0u) {
-			auto *drawList   = ImGui::GetWindowDrawList();
-			startNode.active = true;
-			endNode.active   = true;
+		if (link.color.col_int > 0 && startNode.color.col_int > 0 &&
+		    endNode.color.col_int > 0) {
+			auto *drawList = ImGui::GetWindowDrawList();
 			drawList->AddLine(
 			    graph_to_screen_coords(startNode.rect.center(), graphView.view),
 			    graph_to_screen_coords(endNode.rect.center(), graphView.view),
 			    link.color.col_int,
 			    2.f);
-			link.color.col_int = ~0u;
+			link.color.col_int = 0;
 		} else if (!renderGraphView.any_node_hovered) {
 			startNode.active = true;
 			endNode.active   = true;
@@ -662,17 +669,16 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
 		                           ImGuiTreeNodeFlags_OpenOnDoubleClick;
 
-		ImGuiTreeNodeFlags leafFlags = flags;
-		// ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
-		//                                ImGuiTreeNodeFlags_NoTreePushOnOpen |
-		//                                ImGuiTreeNodeFlags_Bullet;
 		static String filter;
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		filter.updateSize();
 		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
+			static String selectedNode;
 			for (const auto &node : graph.descriptorSetNodes) {
 				if (!filter.empty() && !node.name.contains(filter)) continue;
-				if (ImGui::TreeNodeEx(node.name.begin(), leafFlags)) {
+				auto nodeFlags = flags;
+				if (selectedNode == node.name) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
 					auto &descNode =
 					    graph.getDescriptorSetNode(node.name.begin());
 					for (const auto &desc : descNode.descriptors) {
@@ -715,13 +721,17 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 					    graph, ("DescriptorSet:" + node.name).build());
 					ImGui::TreePop();
 				}
+				if (ImGui::IsItemClicked()) { selectedNode = node.name; }
+			}
+			if (!selectedNode.empty()) {
+				show_links(renderGraphView.descriptorSetNodeMap[selectedNode]);
 			}
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNodeEx("Buffers", flags)) {
 			for (const auto &node : graph.bufferNodes) {
 				if (!filter.empty() && !node.name.contains(filter)) continue;
-				if (ImGui::TreeNodeEx(node.name.begin(), leafFlags)) {
+				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
 					auto &bufferNode = graph.getBufferNode(node.name.begin());
 					ImGui::Text("Size %zu", bufferNode.size);
 					ImGui::Text("Double Buffered: %s",
@@ -736,7 +746,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		if (ImGui::TreeNodeEx("Images", flags)) {
 			for (const auto &node : graph.imageNodes) {
 				if (!filter.empty() && !node.name.contains(filter)) continue;
-				if (ImGui::TreeNodeEx(node.name.begin(), leafFlags)) {
+				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
 					uint32_t    imgNodeIdx = graph.imageNodeMap[node.name];
 					auto       &imageNode  = graph.imageNodes[imgNodeIdx];
 					const char *inherit_mode{nullptr};
