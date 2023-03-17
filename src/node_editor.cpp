@@ -7,7 +7,8 @@
 
 enum class NodeType
 {
-	Overlay,
+	RenderQueue,
+	Module,
 	RenderPass,
 	Pipeline,
 	DescriptorSet,
@@ -151,15 +152,20 @@ bool draw_node(RenderGraph::Graph &graph,
 
 	drawlist->AddRectFilled(drawRect.tl, drawRect.br, col.col_int, 2.f);
 
-	if (node.active && !node.is_overlay_node) {
-		Vec2f nodeSize = drawRect.size();
+	bool is_renderqueue = renderGraphView.nodeTypes[i] == NodeType::RenderQueue;
+	if (node.active || is_renderqueue) {
+		if (!is_renderqueue) {
+			Vec2f nodeSize = drawRect.size();
 
-		Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
-		Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
-		if (textSize.x > nodeSize.x && !hovered)
-			display_name =
-			    (StringBuilder() + StringView(display_name.begin(), 5) + "...")
-			        .build();
+			Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
+			Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
+			if (textSize.x > nodeSize.x && !hovered)
+				display_name = (StringBuilder() +
+				                StringView(display_name.begin(), 5) + "...")
+				                   .build();
+		} else {
+			display_name = node.name;
+		}
 
 		if (!hovered) {
 			drawlist->AddText(drawRect.tl,
@@ -280,27 +286,43 @@ void draw_rendergraph_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 void draw_overview(const GraphView &graphView)
 {
 	auto *drawlist = ImGui::GetWindowDrawList();
-	Rect  viewRect = renderGraphView.view;
-	Rect  boundingRect = renderGraphView.bounding_rect;
-	Vec2f view_size = viewRect.size();
-	Vec2f window_size = ImGui::GetWindowSize();
 
-	float aspect = window_size.x / window_size.y;
-	viewRect -= ImGui::GetWindowPos();
-	float scale = view_size.x;
-	if (view_size.x < view_size.y) {
-		scale = view_size.y;
-	}
-	viewRect *= scale;
-	viewRect *= 90;
-	viewRect += window_size - Vec2f{100 * aspect, 100} - Vec2f{10, 10};
-	boundingRect -= ImGui::GetWindowPos();
-	boundingRect *= scale;
-	boundingRect *= 90;
-	boundingRect += window_size - Vec2f{100 * aspect, 100} - Vec2f{10, 10};
+	Rect viewRect     = renderGraphView.view;
+	Rect boundingRect = renderGraphView.bounding_rect;
 
-	drawlist->AddRectFilled(boundingRect.tl, boundingRect.br, IM_COL32(50, 50, 50, 255));
-	drawlist->AddRectFilled(viewRect.tl, viewRect.br, IM_COL32(100, 100, 100, 150));
+	Vec2f bounding_rect_size = boundingRect.size();
+	Vec2f view_rect_size     = viewRect.size();
+	Vec2f window_size        = ImGui::GetWindowSize();
+
+	float bounds_aspect = bounding_rect_size.x / bounding_rect_size.y;
+	float view_aspect   = view_rect_size.x / view_rect_size.y;
+	Vec2f scale         = view_rect_size.x / bounding_rect_size.x;
+
+	Vec2f view_offset = (viewRect.tl - boundingRect.tl);
+
+	const float overview_rect_size = 100;
+	const Vec2f margin             = {20, 20};
+
+	Rect overview_bound_rect = {
+	    {0, 0}, {overview_rect_size * bounds_aspect, overview_rect_size}};
+
+	Rect overview_view_rect = {
+	    {0, 0}, {overview_rect_size * view_aspect, overview_rect_size}};
+
+	overview_view_rect *= scale;
+
+	Vec2f offset = ImGui::GetWindowPos() +
+	               (window_size - overview_bound_rect.size() - margin);
+
+	overview_bound_rect += offset;
+	overview_view_rect += offset;
+
+	drawlist->AddRectFilled(overview_bound_rect.tl,
+	                        overview_bound_rect.br,
+	                        IM_COL32(50, 50, 50, 255));
+	drawlist->AddRectFilled(overview_view_rect.tl,
+	                        overview_view_rect.br,
+	                        IM_COL32(70, 70, 70, 150));
 }
 
 void add_link(uint32_t start, uint32_t end)
@@ -427,14 +449,10 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		const auto &queue = graph.queues[queueIdx];
 
 		uint32_t queueRectIdx = renderGraphView.nodes.size();
-		String name = String().format("Queue %i", queueIdx);
-		renderGraphView.nodes.add({name,
-		                           queueRect,
-		                           IM_COL32(80, 50, 20, 100),
-		                           true,
-		                           false,
-		                           true});
-		renderGraphView.nodeTypes.add(NodeType::Overlay);
+		String name = graph.renderPassNodes[queue.queue[queue.queue.size() - 1]].name;
+		renderGraphView.nodes.add(
+		    {name, queueRect, IM_COL32(80, 50, 20, 100), true, false, true});
+		renderGraphView.nodeTypes.add(NodeType::RenderQueue);
 
 		Stack<String>   moduleNames;
 		Stack<uint32_t> moduleNodeIdx;
@@ -484,7 +502,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				                           true,
 				                           false,
 				                           true});
-				renderGraphView.nodeTypes.add(NodeType::Overlay);
+				renderGraphView.nodeTypes.add(NodeType::Module);
 				nodeRect += Vec2f(0, 20);
 			}
 			if (!moduleNodeIdx.empty())
@@ -545,16 +563,15 @@ void layout_nodes(const RenderGraph::Graph &graph)
 	layout_buffer_nodes(graph);
 }
 
-void center_view()
+void reset_view()
 {
-	auto view_rect = renderGraphView.view.size();
-	view_rect *= 0.8;
+	renderGraphView.view = {ImGui::GetWindowPos(),
+	                        ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+	auto view_rect       = renderGraphView.view.size();
 	Vec2f scale = renderGraphView.bounding_rect.size() / view_rect;
 
 	float final_scale = scale.x;
-	if (scale.y > scale.x) {
-		final_scale = scale.y;
-	} 
+	if (scale.y > scale.x) { final_scale = scale.y; }
 
 	renderGraphView.view *= final_scale;
 
@@ -571,16 +588,19 @@ void begin_node_graph(GraphView &graphView)
 	if (!graphView.initialized) {
 		graphView.initialized      = true;
 		graphView.any_node_hovered = false;
-		graphView.view             = {ImGui::GetWindowPos(),
-		                              ImGui::GetWindowPos() + ImGui::GetWindowSize()};
-		center_view();
+		reset_view();
 	}
 
-	Vec2f window_size   = ImGui::GetWindowSize();
-	float window_aspect = window_size.x / window_size.y;
-	float view_aspect   = graphView.view.aspect();
+	//correcting aspect ratio in case window size has changed
+	// Vec2f window_size   = ImGui::GetWindowSize();
+	// float window_aspect = window_size.x / window_size.y;
+	// float view_aspect   = graphView.view.aspect();
 
-	graphView.view.br.x *= window_aspect / view_aspect;
+	// Vec2f tl = graphView.view.tl;
+	// graphView.view.tl -= tl;
+	// graphView.view.br.x = graphView.view.br.y * window_aspect;
+	// // graphView.view *= window_aspect / view_aspect;
+	// graphView.view.tl += tl;
 
 	static bool  was_pressed  = false;
 	static bool  dragging     = false;
@@ -817,18 +837,17 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			}
 			ImGui::TreePop();
 		}
-		if (ImGui::Button("Recenter View")) { center_view(); }
+		if (ImGui::Button("Recenter View")) { renderGraphView.initialized = false; }
 	}
 	ImGui::EndChild();
 	ImGui::SameLine();
 	if (renderGraphView.nodes.empty()) {
 		layout_nodes(graph);
-		center_view();
 	}
 	if (ImGui::BeginChild("Node Editor")) {
 		begin_node_graph(renderGraphView);
-		// draw_overview();
 		draw_rendergraph_nodes(graph, renderer);
+		draw_overview(renderGraphView);
 	}
 	ImGui::EndChild();
 	ImGui::End();
