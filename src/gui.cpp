@@ -212,7 +212,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		auto &imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 		auto &imageNode = graph.imageNodes[imgMeta.imageIdx];
 		auto &desc = renderer.descriptorSets[descNode.idx];
-		array_idx = std::min(array_idx, imageNode.array_size);
+		array_idx = std::min(array_idx, imageNode.array_size - 1);
 
 		//is array image
 		if (imageNode.array_size > 1 &&

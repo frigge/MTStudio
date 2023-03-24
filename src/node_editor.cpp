@@ -222,6 +222,11 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 		case NodeType::Pipeline: {
 			nodeIDBuilder.add("Pipeline:");
 			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
+			ImGui::Text("DescriptorSets:");
+			for (const auto &dNodeIdx : pipelineNode.descriptorSets) {
+				const auto &dNode = graph.descriptorSetNodes[dNodeIdx];
+				ImGui::Text("\t%s", dNode.name.begin());
+			}
 			if (pipelineNode.type == RenderGraph::PipelineType::Compute)
 				ImGui::Text("Compute Threads: %i",
 				            pipelineNode.compute_threads);
@@ -296,9 +301,7 @@ void draw_overview(const GraphView &graphView)
 
 	float bounds_aspect = bounding_rect_size.x / bounding_rect_size.y;
 	float view_aspect   = view_rect_size.x / view_rect_size.y;
-	Vec2f scale         = view_rect_size.x / bounding_rect_size.x;
-
-	Vec2f view_offset = (viewRect.tl - boundingRect.tl);
+	float scale         = view_rect_size.x / bounding_rect_size.x;
 
 	const float overview_rect_size = 100;
 	const Vec2f margin             = {20, 20};
@@ -316,6 +319,7 @@ void draw_overview(const GraphView &graphView)
 
 	overview_bound_rect += offset;
 	overview_view_rect += offset;
+	// overview_view_rect += overview_view_offset;
 
 	drawlist->AddRectFilled(overview_bound_rect.tl,
 	                        overview_bound_rect.br,
@@ -847,7 +851,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	if (ImGui::BeginChild("Node Editor")) {
 		begin_node_graph(renderGraphView);
 		draw_rendergraph_nodes(graph, renderer);
-		draw_overview(renderGraphView);
+		// draw_overview(renderGraphView);
 	}
 	ImGui::EndChild();
 	ImGui::End();
