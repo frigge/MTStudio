@@ -260,28 +260,24 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 
 void draw_rendergraph_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &pass = renderer.passes[i];
-		bool enabled = pass.enabled;
-		auto &rpname = graph.renderPassNodes[i].name;
-		if (!renderGraphView.renderPassNodeMap.contains(rpname)) continue;
-		uint32_t nIdx = renderGraphView.renderPassNodeMap[rpname];
-		renderGraphView.nodes[nIdx].enabled = enabled;
-		const auto &rpNode = graph.renderPassNodes[i];
-		for (uint32_t pIdx : rpNode.pipelines) {
-			const auto &pNode = graph.pipelineNodes[pIdx];
-			if (!renderGraphView.pipelineNodeMap.contains(pNode.name)) continue;
-			uint32_t nIdx = renderGraphView.pipelineNodeMap[pNode.name];
-			enabled = enabled && pNode.enabled;
-			renderGraphView.nodes[nIdx].enabled = enabled;
-			// for (uint32_t dIdx : pNode.descriptorSets) {
-			// 	const auto &dNode = graph.descriptorSetNodes[dIdx];
-			// 	if (!renderGraphView.descriptorSetNodeMap.contains(dNode.name)) continue;
-			// 	uint32_t nIdx = renderGraphView.descriptorSetNodeMap[dNode.name];
-			// 	renderGraphView.nodes[nIdx].enabled = enabled;
-			// }
-		}
-	}
+	// for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
+	// 	auto &pass = renderer.passes[i];
+	// 	bool enabled = pass.enabled;
+	// 	auto &rpname = graph.renderPassNodes[i].name;
+	// 	if (!renderGraphView.renderPassNodeMap.contains(rpname)) continue;
+
+	// 	//TODO only the last instance of this node is enabled/disabled
+	// 	uint32_t nIdx = renderGraphView.renderPassNodeMap[rpname];
+	// 	renderGraphView.nodes[nIdx].enabled = enabled;
+	// 	const auto &rpNode = graph.renderPassNodes[i];
+	// 	for (uint32_t pIdx : rpNode.pipelines) {
+	// 		const auto &pNode = graph.pipelineNodes[pIdx];
+	// 		if (!renderGraphView.pipelineNodeMap.contains(pNode.name)) continue;
+	// 		uint32_t nIdx = renderGraphView.pipelineNodeMap[pNode.name];
+	// 		enabled = enabled && pNode.enabled;
+	// 		renderGraphView.nodes[nIdx].enabled = enabled;
+	// 	}
+	// }
 
 	for (uint32_t i = 0; i < renderGraphView.nodes.size(); ++i) {
 		renderGraphView.any_node_hovered |= draw_rendergraph_node(graph, renderer, i);
@@ -433,10 +429,6 @@ void layout_image_nodes(const RenderGraph::Graph & graph)
 
 		for (const uint32_t imgIdx : rpNode.outputs) {
 			const auto &imageNode = graph.imageNodes[imgIdx];
-			const Vec2f rpPos =
-			    renderGraphView
-			        .nodes[renderGraphView.renderPassNodeMap[rpNode.name]]
-			        .rect.tl;
 			add_link(renderGraphView.renderPassNodeMap[rpNode.name],
 			         renderGraphView.imageNodeMap[imageNode.name]);
 		}
@@ -471,6 +463,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			StringView nodeName(rpNode.name);
 			for (int i = 0; i < moduleNames.size(); ++i) {
 				auto moduleName = cfg::get_module_node_name(nodeName);
+				//Module path is diverging from previous one, finish all module nodes
 				if (StringView(moduleNames[i]) != moduleName) {
 					while(moduleNames.size() > i) {
 						moduleNames.pop();
@@ -498,9 +491,14 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				moduleNodeIdx.push(renderGraphView.nodes.size());
 				moduleNames.push(newModuleName);
 				Color moduleColor;
-				moduleColor.col_int = frg_hash::xorshift32(moduleNodeIdx.top());
 				moduleColor.a = 100;
-				renderGraphView.nodes.add({newModuleName,
+				StringBuilder fullModuleNameBuilder;
+				for (auto &name : moduleNames) {
+					fullModuleNameBuilder.add(name);
+				}	
+				String fullModuleName = fullModuleNameBuilder.build();
+				moduleColor.col_int = frg_hash::hash<String>::compute_hash(fullModuleName);
+				renderGraphView.nodes.add({fullModuleName,
 				                           {nodeRect.tl, -FLT_MAX},
 				                           moduleColor.col_int,
 				                           true,
@@ -512,8 +510,8 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			if (!moduleNodeIdx.empty())
 				renderGraphView.nodes[moduleNodeIdx.top()].rect |= nodeRect;
 
-			renderGraphView.renderPassNodeMap.insert(
-			    rpNode.name, renderGraphView.nodes.size());
+			uint32_t rpNodeIdx = renderGraphView.nodes.size();
+			renderGraphView.renderPassNodeMap.insert(rpNode.name, rpNodeIdx);
 			renderGraphView.nodes.add({rpNode.name,
 			                           nodeRect,
 			                           IM_COL32(200, 150, 150, 255),
@@ -533,7 +531,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				queueRect |= nodeRect;
 
 				uint32_t pipeNodeIdx = renderGraphView.nodes.size();
-				add_link(pipeNodeIdx, renderGraphView.renderPassNodeMap[rpNode.name]);
+				add_link(pipeNodeIdx, rpNodeIdx);
 				renderGraphView.pipelineNodeMap.insert(pipeNode.name,
 				                                       pipeNodeIdx);
 				renderGraphView.nodes.add({pipeNode.name,
@@ -696,9 +694,9 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		static String filter;
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		filter.updateSize();
-		Array<uint32_t> *selectedLinks = nullptr;
-		auto is_linked_to_selection = [selectedLinks] (uint32_t viewNodeIdx) {
-			if (selectedLinks != nullptr) {
+		static Array<uint32_t> *selectedLinks = nullptr;
+		auto is_linked_to_selection = [&selectedLinks] (uint32_t viewNodeIdx) {
+			if (selectedLinks) {
 				for (uint32_t linkIdx : *selectedLinks) {
 					const auto &link = renderGraphView.links[linkIdx];
 					if (link.start == viewNodeIdx || link.end == viewNodeIdx) {
@@ -712,9 +710,12 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
 			for (const auto &node : graph.descriptorSetNodes) {
 				uint32_t viewNodeIdx = renderGraphView.descriptorSetNodeMap[node.name];
-				if (!(filter.empty()
-				      || node.name.contains(filter)
-				      || is_linked_to_selection(viewNodeIdx))) continue;
+
+				if (selectedLinks) {
+					if (!is_linked_to_selection(viewNodeIdx)) continue;
+				} else if (!(filter.empty() || node.name.contains(filter))) {
+					continue;
+				}
 				auto nodeFlags = flags;
 				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
 				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
@@ -765,9 +766,6 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 						selectedNodeIdx = ~0u;
 					} else {
 						selectedNodeIdx = viewNodeIdx;
-						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
-							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
-						}
 					}
 				}
 			}
@@ -779,7 +777,9 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				if (!(filter.empty()
 				      || node.name.contains(filter)
 				      || is_linked_to_selection(viewNodeIdx))) continue;
-				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
+				auto nodeFlags = flags;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
 					auto &bufferNode = graph.getBufferNode(node.name.begin());
 					ImGui::Text("Size %zu", bufferNode.size);
 					ImGui::Text("Double Buffered: %s",
@@ -803,11 +803,13 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		}
 		if (ImGui::TreeNodeEx("Images", flags)) {
 			for (const auto &node : graph.imageNodes) {
-				uint32_t viewNodeIdx = renderGraphView.bufferNodeMap[node.name];
+				uint32_t viewNodeIdx = renderGraphView.imageNodeMap[node.name];
 				if (!(filter.empty()
 				      || node.name.contains(filter)
 				      || is_linked_to_selection(viewNodeIdx))) continue;
-				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
+				auto nodeFlags = flags;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
 					uint32_t imgNodeIdx = graph.imageNodeMap[node.name];
 					auto    &imageNode  = graph.imageNodes[imgNodeIdx];
 					const char *inherit_mode{nullptr};
