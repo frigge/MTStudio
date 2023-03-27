@@ -668,11 +668,11 @@ void begin_node_graph(GraphView &graphView)
 			    graph_to_screen_coords(endNode.rect.center(), graphView.view),
 			    link.color.col_int,
 			    2.f);
-			link.color.col_int = 0;
 		} else if (!renderGraphView.any_node_hovered) {
 			startNode.active = true;
 			endNode.active   = true;
 		}
+		link.color.col_int = 0;
 	}
 
 	// we need the information from last time for the links
@@ -696,12 +696,27 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		static String filter;
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		filter.updateSize();
+		Array<uint32_t> *selectedLinks = nullptr;
+		auto is_linked_to_selection = [selectedLinks] (uint32_t viewNodeIdx) {
+			if (selectedLinks != nullptr) {
+				for (uint32_t linkIdx : *selectedLinks) {
+					const auto &link = renderGraphView.links[linkIdx];
+					if (link.start == viewNodeIdx || link.end == viewNodeIdx) {
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		static uint32_t selectedNodeIdx = ~0u;
 		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
-			static String selectedNode;
 			for (const auto &node : graph.descriptorSetNodes) {
-				if (!filter.empty() && !node.name.contains(filter)) continue;
+				uint32_t viewNodeIdx = renderGraphView.descriptorSetNodeMap[node.name];
+				if (!(filter.empty()
+				      || node.name.contains(filter)
+				      || is_linked_to_selection(viewNodeIdx))) continue;
 				auto nodeFlags = flags;
-				if (selectedNode == node.name) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
 				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
 					auto &descNode =
 					    graph.getDescriptorSetNode(node.name.begin());
@@ -745,34 +760,56 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 					    graph, ("DescriptorSet:" + node.name).build());
 					ImGui::TreePop();
 				}
-				if (ImGui::IsItemClicked()) { selectedNode = node.name; }
-			}
-			if (!selectedNode.empty()) {
-				show_links(renderGraphView.descriptorSetNodeMap[selectedNode]);
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
+							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
+						}
+					}
+				}
 			}
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNodeEx("Buffers", flags)) {
 			for (const auto &node : graph.bufferNodes) {
-				if (!filter.empty() && !node.name.contains(filter)) continue;
+				uint32_t viewNodeIdx = renderGraphView.bufferNodeMap[node.name];
+				if (!(filter.empty()
+				      || node.name.contains(filter)
+				      || is_linked_to_selection(viewNodeIdx))) continue;
 				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
 					auto &bufferNode = graph.getBufferNode(node.name.begin());
 					ImGui::Text("Size %zu", bufferNode.size);
 					ImGui::Text("Double Buffered: %s",
 					            bufferNode.per_swapchain_image ? "ON" : "OFF");
+					draw_node_include_chain(graph,
+											("BufferNode:" + node.name).build());
 					ImGui::TreePop();
 				}
-				draw_node_include_chain(graph,
-				                        ("BufferNode:" + node.name).build());
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
+							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
+						}
+					}
+				}
 			}
 			ImGui::TreePop();
 		}
 		if (ImGui::TreeNodeEx("Images", flags)) {
 			for (const auto &node : graph.imageNodes) {
-				if (!filter.empty() && !node.name.contains(filter)) continue;
+				uint32_t viewNodeIdx = renderGraphView.bufferNodeMap[node.name];
+				if (!(filter.empty()
+				      || node.name.contains(filter)
+				      || is_linked_to_selection(viewNodeIdx))) continue;
 				if (ImGui::TreeNodeEx(node.name.begin(), flags)) {
-					uint32_t    imgNodeIdx = graph.imageNodeMap[node.name];
-					auto       &imageNode  = graph.imageNodes[imgNodeIdx];
+					uint32_t imgNodeIdx = graph.imageNodeMap[node.name];
+					auto    &imageNode  = graph.imageNodes[imgNodeIdx];
 					const char *inherit_mode{nullptr};
 					switch (imageNode.inherit_swapchain_resolution) {
 					case RenderGraph::ImageNode::SWAPCHAIN:
@@ -838,10 +875,27 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 					                        ("ImageNode:" + node.name).build());
 					ImGui::TreePop();
 				}
+
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
+							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
+						}
+					}
+				}
 			}
 			ImGui::TreePop();
 		}
 		if (ImGui::Button("Recenter View")) { renderGraphView.initialized = false; }
+
+		if (selectedNodeIdx < ~0u) {
+			show_links(selectedNodeIdx);
+		} else {
+			selectedLinks = nullptr;
+		}
 	}
 	ImGui::EndChild();
 	ImGui::SameLine();
