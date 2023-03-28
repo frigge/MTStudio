@@ -707,6 +707,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			return false;
 		};
 		static uint32_t selectedNodeIdx = ~0u;
+		static uint32_t hoveredNodeIdx = ~0u;
 		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
 			for (const auto &node : graph.descriptorSetNodes) {
 				uint32_t viewNodeIdx = renderGraphView.descriptorSetNodeMap[node.name];
@@ -761,6 +762,10 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 					    graph, ("DescriptorSet:" + node.name).build());
 					ImGui::TreePop();
 				}
+				if (ImGui::IsItemHovered()) {
+					hoveredNodeIdx = viewNodeIdx;
+				}
+						
 				if (ImGui::IsItemClicked()) {
 					if (selectedNodeIdx == viewNodeIdx) {
 						selectedNodeIdx = ~0u;
@@ -895,6 +900,8 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 		if (selectedNodeIdx < ~0u) {
 			show_links(selectedNodeIdx);
+		} else if (hoveredNodeIdx < ~0u) {
+			show_links(hoveredNodeIdx);
 		} else {
 			selectedLinks = nullptr;
 		}
