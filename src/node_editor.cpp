@@ -27,16 +27,6 @@ struct RenderGraphView : GraphView
 	Array<NodeType>           nodeTypes;
 } renderGraphView;
 
-Rect get_inner_node_rect(int i)
-{
-	return renderGraphView.nodes[i].rect;
-}
-
-Rect get_outer_node_rect(int i)
-{
-	return renderGraphView.nodes[i].rect;
-}
-
 Vec2f screen_to_graph_coords(Vec2f pos, const Rect &view)
 {
 	pos -= ImGui::GetWindowPos();
@@ -133,7 +123,7 @@ bool draw_node(RenderGraph::Graph &graph,
 
 	if (hovered) { show_links(i); }
 
-	auto outerNodeRect = get_outer_node_rect(i);
+	auto outerNodeRect = renderGraphView.nodes[i].rect;
 
 	Rect drawRect = graph_to_screen_coords(outerNodeRect, renderGraphView.view);
 	Color col = node.color;

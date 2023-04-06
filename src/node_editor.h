@@ -44,8 +44,6 @@ struct GraphView
 	bool                               any_node_hovered = false;
 };
 
-Rect  get_inner_node_rect(int i);
-Rect  get_outer_node_rect(int i);
 Vec2f screen_to_graph_coords(Vec2f pos, const Rect &view);
 Vec2f graph_to_screen_coords(Vec2f pos, const Rect &view);
 Rect  graph_to_screen_coords(const Rect &r, const Rect &view);
