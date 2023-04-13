@@ -555,45 +555,24 @@ void layout_nodes(const RenderGraph::Graph &graph)
 	layout_buffer_nodes(graph);
 }
 
-void reset_view()
+void reset_view(const Rect &bounding_rect, Rect &view)
 {
-	renderGraphView.view = {ImGui::GetWindowPos(),
-	                        ImGui::GetWindowPos() + ImGui::GetWindowSize()};
-	auto view_rect       = renderGraphView.view.size();
-	Vec2f scale = renderGraphView.bounding_rect.size() / view_rect;
+	view            = {ImGui::GetWindowPos(),
+	                   ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+	auto  view_rect = view.size();
+	Vec2f scale     = bounding_rect.size() / view_rect;
 
 	float final_scale = scale.x;
 	if (scale.y > scale.x) { final_scale = scale.y; }
 
-	renderGraphView.view *= final_scale;
+	view *= final_scale;
 
-	Vec2f offset =
-	    renderGraphView.view.center() - renderGraphView.bounding_rect.center();
-	renderGraphView.view -= offset;
+	Vec2f offset = view.center() - bounding_rect.center();
+	view -= offset;
 }
 
-void begin_node_graph(GraphView &graphView)
+void handle_mouse(Rect &view)
 {
-	float buttonHeight = ImGui::GetItemRectSize().x;
-	ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
-
-	if (!graphView.initialized) {
-		graphView.initialized      = true;
-		graphView.any_node_hovered = false;
-		reset_view();
-	}
-
-	//correcting aspect ratio in case window size has changed
-	// Vec2f window_size   = ImGui::GetWindowSize();
-	// float window_aspect = window_size.x / window_size.y;
-	// float view_aspect   = graphView.view.aspect();
-
-	// Vec2f tl = graphView.view.tl;
-	// graphView.view.tl -= tl;
-	// graphView.view.br.x = graphView.view.br.y * window_aspect;
-	// // graphView.view *= window_aspect / view_aspect;
-	// graphView.view.tl += tl;
-
 	static bool  was_pressed  = false;
 	static bool  dragging     = false;
 	bool         was_dragging = dragging;
@@ -626,8 +605,7 @@ void begin_node_graph(GraphView &graphView)
 
 	ImGuiIO &io = ImGui::GetIO();
 	if (io.MouseWheel != 0 && ImGui::IsWindowHovered()) {
-		Vec2f mpos = get_graph_cursor_pos(graphView.view);
-		Rect  view = graphView.view;
+		Vec2f mpos = get_graph_cursor_pos(view);
 		view -= mpos;
 
 		// scale view
@@ -640,11 +618,35 @@ void begin_node_graph(GraphView &graphView)
 		}
 		view *= new_scale;
 		view += mpos;
-		graphView.view = view;
 	}
-	dragDelta *= (graphView.view.size()) / ImGui::GetWindowSize();
-	graphView.view -= dragDelta;
+	dragDelta *= (view.size()) / ImGui::GetWindowSize();
+	view -= dragDelta;
 
+}
+
+void begin_node_graph(GraphView &graphView)
+{
+	float buttonHeight = ImGui::GetItemRectSize().x;
+	ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
+
+	if (!graphView.initialized) {
+		graphView.initialized      = true;
+		graphView.any_node_hovered = false;
+		reset_view(renderGraphView.bounding_rect, renderGraphView.view);
+	}
+
+	//correcting aspect ratio in case window size has changed
+	// Vec2f window_size   = ImGui::GetWindowSize();
+	// float window_aspect = window_size.x / window_size.y;
+	// float view_aspect   = graphView.view.aspect();
+
+	// Vec2f tl = graphView.view.tl;
+	// graphView.view.tl -= tl;
+	// graphView.view.br.x = graphView.view.br.y * window_aspect;
+	// // graphView.view *= window_aspect / view_aspect;
+	// graphView.view.tl += tl;
+
+	handle_mouse(graphView.view);
 	for (auto &link : graphView.links) {
 		auto &startNode = graphView.nodes[link.start];
 		auto &endNode   = graphView.nodes[link.end];

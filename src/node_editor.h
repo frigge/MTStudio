@@ -49,5 +49,7 @@ Vec2f graph_to_screen_coords(Vec2f pos, const Rect &view);
 Rect  graph_to_screen_coords(const Rect &r, const Rect &view);
 Vec2f get_graph_cursor_pos(const Rect &view);
 bool  inside_rect(Rect rect, Vec2f pos);
+void  reset_view(const Rect &bounding_rect, Rect &view);
+void  handle_mouse(Rect &view);
 
 void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer);
