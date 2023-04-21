@@ -27,6 +27,7 @@ Download and install [CMake](https://cmake.org/download/).
 (GLM, GLFW, Assimp)
 
 *Windows*: Download [ZIP file](https://graphics.tu-bs.de/gospel/download/ftp.php?f=grogorick/ECG/ThirdPartyLibraries_mtstudio_windows.zip) and extract inside the `mtstudio/` directory.
+    curl ftp://europa.cg.cs.tu-bs.de/pub/public/people/grogorick/ECG/ThirdPartyLibraries_mtstudio_windows.zip --output ThirdPartyLibraries_mtstudio_windows.zip
 
 *Unix*: Install using your preferred package manager.
 
