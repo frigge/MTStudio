@@ -44,12 +44,12 @@ struct GraphView
 	bool                               any_node_hovered = false;
 };
 
-Vec2f screen_to_graph_coords(Vec2f pos, const Rect &view);
-Vec2f graph_to_screen_coords(Vec2f pos, const Rect &view);
-Rect  graph_to_screen_coords(const Rect &r, const Rect &view);
-Vec2f get_graph_cursor_pos(const Rect &view);
-bool  inside_rect(Rect rect, Vec2f pos);
-void  reset_view(const Rect &bounding_rect, Rect &view);
-void  handle_mouse(Rect &view);
+Vec2f MT_DLL_EXPORT screen_to_graph_coords(Vec2f pos, const Rect &view);
+Vec2f MT_DLL_EXPORT graph_to_screen_coords(Vec2f pos, const Rect &view);
+Rect  MT_DLL_EXPORT graph_to_screen_coords(const Rect &r, const Rect &view);
+Vec2f MT_DLL_EXPORT get_graph_cursor_pos(const Rect &view);
+bool  MT_DLL_EXPORT inside_rect(Rect rect, Vec2f pos);
+void  MT_DLL_EXPORT reset_view(const Rect &bounding_rect, Rect &view);
+void  MT_DLL_EXPORT handle_mouse(Rect &view);
 
-void draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer);
+void MT_DLL_EXPORT draw_node_graph(App &app, RenderGraph::Graph &graph,  Renderer &renderer);
