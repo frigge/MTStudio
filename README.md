@@ -44,4 +44,4 @@ Start `cmake-gui`
 - Build mtstudio using `make`
 
 ### Resource files
-Download [ZIP file](https://graphics.tu-bs.de/gospel/download/ftp.php?f=grogorick/ECG/ECG_Resources.zip) using `wget` and extract 3D models inside the `ecg_exercises00/` directory.
+Download [ZIP file](https://graphics.tu-bs.de/gospel/download/ftp.php?f=grogorick/ECG/ECG_Resources.zip) using `wget` and extract 3D models inside the `mtstudio/` directory.
