@@ -9,10 +9,9 @@ Go to projects folder
 `cd mtstudio/projects`
 
 Clone Rendering and Utils repo to projects folder
-'''
-git clone gogs@git.cg.cs.tu-bs.de:Sascha/mtstudio_rendering.git rendering
-git clone gogs@git.cg.cs.tu-bs.de:Sascha/mtstudio_utils.git utils
-'''
+    git clone gogs@git.cg.cs.tu-bs.de:Sascha/mtstudio_rendering.git rendering
+    git clone gogs@git.cg.cs.tu-bs.de:Sascha/mtstudio_utils.git utils
+
 
 
 
