@@ -403,9 +403,15 @@ int main(int argc, char **argv)
 	}
 
 	bool fullscreen = false;
-	if (argc > 2) { fullscreen = !strcmp(argv[2], "-f"); }
+	uint32_t preferredDeviceIdx = 0;
+	for (int i = 0; i < argc; ++i) {
+		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
+		if (!strcmp(argv[i], "--device")) {
+			preferredDeviceIdx = atoi(argv[++i]);
+		}
+	}
 
-	auto *scene_file   = argv[1];
+	auto *scene_file   = argv[argc - 1];
 	auto  sceneConfig  = load_scene_config(scene_file);
 	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
 	app.filename       = scene_file;
@@ -433,14 +439,14 @@ int main(int argc, char **argv)
 
 		// renderer ctor creates only a context with
 		// a physical device / not logical
-		Renderer renderer(instanceExtensions, deviceFeatures);
+		Renderer renderer(instanceExtensions, preferredDeviceIdx);
 
 		// now desired device extensions can be queried
 		acquire_device_extensions(
 		    app, renderer.ctx.physicalDevice, deviceExtensions);
 
 		// and the context can be fully created (logical)
-		renderer.ctx.finishLogicalCreation(deviceExtensions, deviceFeatures);
+		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
 		app.pWindow =
 		    createWindow(renderer.ctx, sceneConfig.name.begin(), fullscreen);
