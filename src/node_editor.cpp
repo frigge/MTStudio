@@ -669,6 +669,8 @@ void begin_node_graph(GraphView &graphView)
 	graphView.any_node_hovered = false;
 }
 
+Array<uint32_t> *selectedLinks = nullptr;
+
 void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	if (!app.windows.set.contains("RenderGraph")) return;
@@ -686,8 +688,7 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		static String filter;
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		filter.updateSize();
-		static Array<uint32_t> *selectedLinks = nullptr;
-		auto is_linked_to_selection = [&selectedLinks] (uint32_t viewNodeIdx) {
+		auto is_linked_to_selection = [] (uint32_t viewNodeIdx) {
 			if (selectedLinks) {
 				for (uint32_t linkIdx : *selectedLinks) {
 					const auto &link = renderGraphView.links[linkIdx];
