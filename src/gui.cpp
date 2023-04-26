@@ -656,7 +656,7 @@ void gui_begin(App &               app,
 void gui_end(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
 	ImGui::EndFrame();
-	renderImGui(graph, renderer, idx);
+	renderImGui(graph, renderer);
 }
 
 void gui_update(App &               app,

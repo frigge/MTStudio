@@ -51,8 +51,8 @@ void update(App &               app,
 		if (isGraphicsPass) {
 			auto &pass = renderer.passes[rpIdx];
 			if (pass.commandBuffers[idx].initialized) continue;
-			auto cmd = pass.beginSubCommandBuffer(idx);
-			rpNode.preTransitions(&graph, &renderer, idx);
+			auto cmd = pass.beginSubCommandBuffer();
+			rpNode.preTransitions(&graph, &renderer);
 			for (uint32_t pipelineIdx : rpNode.pipelines) {
 				auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
 				auto &pipeline = renderer.graphicsPipelines[pipelineNode.idx];
@@ -60,15 +60,15 @@ void update(App &               app,
 				if (!pipelineNode.enabled) return;
 				pipeline.bind(cmd);
 
-				pipelineNode.bindDescriptorSets(&graph, &renderer, idx, cmd);
+				pipelineNode.bindDescriptorSets(&graph, &renderer, cmd);
 				for (auto assetIdx : pipelineNode.assets) {
 					auto &assetNode = graph.assetNodes[assetIdx];
 					if (assetNode.name == "imgui/asset") continue;
-					assetNode.bindAttributes(&graph, &renderer, idx, cmd);
+					assetNode.bindAttributes(&graph, &renderer, cmd);
 
 					auto &indexBufferNode =
 					    graph.bufferNodes[assetNode.indexBufferIdx];
-					auto &indexBuffer = indexBufferNode.buffers[idx];
+					auto &indexBuffer = indexBufferNode.getBuffer();
 
 					for (uint32_t objIdx = 0; objIdx < assetNode.instanceCount;
 					     ++objIdx) {
@@ -98,25 +98,12 @@ void update(App &               app,
 							auto &bufferNode =
 							    graph.bufferNodes[descriptor.idx];
 							assert(!bufferNode.buffers.empty());
-							// cmd.pipelineBarrier(
-							//     vk::PipelineStageFlagBits::eBottomOfPipe,
-							//     vk::PipelineStageFlagBits::eTopOfPipe,
-							//     {},
-							//     {vk::MemoryBarrier(
-							//         vk::AccessFlagBits::eMemoryWrite,
-							//         vk::AccessFlagBits::eMemoryRead |
-							//             vk::AccessFlagBits::eMemoryWrite)},
-							//     {},
-							//     {});
-							bufferNode
-							    .buffers[std::min(
-							        size_t(idx), bufferNode.buffers.size() - 1)]
-							    .memoryBarrier(cmd);
+							bufferNode.getBuffer().memoryBarrier(cmd);
 						}
 					}
 				}
 			}
-			rpNode.postTransitions(&graph, &renderer, idx);
+			rpNode.postTransitions(&graph, &renderer);
 			CHECK_VK_ERROR(cmd.end());
 		}
 	}

@@ -112,7 +112,6 @@ void init_indirect_buffer(App &app,
 void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
                              RenderGraph::Graph        *graph,
                              Renderer                  *renderer,
-                             uint32_t                   i,
                              vk::CommandBuffer          cmd,
                              uint32_t                   width,
                              uint32_t                   height)
@@ -120,11 +119,11 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 	auto &graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
 	graphicsPipeline.bind(cmd);
 
-    pipeline.bindDescriptorSets(graph, renderer, i, cmd);
+    pipeline.bindDescriptorSets(graph, renderer, cmd);
 
     for (auto assetIdx : pipeline.assets) {
         auto &assetNode = graph->assetNodes[assetIdx];
-		assetNode.bindAttributes(graph, renderer, i, cmd);
+		assetNode.bindAttributes(graph, renderer, cmd);
 
 		uint32_t pointCount = 0;
 		VkBuffer indexBuffer = nullptr;
@@ -132,7 +131,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 			auto &indexBufferNode =
 			    graph->bufferNodes[assetNode.indexBufferIdx];
 			//TODO there could be one index buffer per frame in flight
-			auto idxBufRef = indexBufferNode.buffers[0].ref;
+			auto idxBufRef = indexBufferNode.getBuffer().ref;
 			indexBuffer    = idxBufRef.vkbuffer;
 
 			uint32_t indexSize = sizeof(uint32_t);
@@ -149,7 +148,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 			    graph->bufferNodes[assetNode.indirectBufferIdx];
 			if (indexBuffer) {
 #ifdef __APPLE__
-				BufferMapper indirectMapper(indirectBuffer.buffers[0]);
+				BufferMapper indirectMapper(indirectBuffer.getBuffer());
 				auto        *indirectData =
 				    (VkDrawIndexedIndirectCommand *)indirectMapper.data;
 				//TODO iterate over the scene graph directly
@@ -164,14 +163,14 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 #else
 				size_t command_size = sizeof(VkDrawIndexedIndirectCommand);
 				size_t num_objects =
-				    indirectBuffer.bufferRefs[i].size / command_size;
-				cmd.drawIndexedIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+				    indirectBuffer.getBuffer().ref.size / command_size;
+				cmd.drawIndexedIndirect(indirectBuffer.getBuffer().ref.vkbuffer,
 				                        0,
 				                        num_objects,
 				                        command_size);
 #endif
 			} else {
-				cmd.drawIndirect(indirectBuffer.bufferRefs[i].vkbuffer,
+				cmd.drawIndirect(indirectBuffer.getBuffer().ref.vkbuffer,
 				                 0,
 				                 assetNode.instanceCount,
 				                 sizeof(VkDrawIndirectCommand));
@@ -187,13 +186,12 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
                             RenderGraph::Graph *       graph,
                             Renderer *                 renderer,
-                            uint32_t                   i,
                             vk::CommandBuffer          cmd)
 {
 	auto &computePipeline = renderer->computePipelines[pipeline.idx];
 	computePipeline.bind(cmd);
 
-    pipeline.bindDescriptorSets(graph, renderer, i, cmd);
+    pipeline.bindDescriptorSets(graph, renderer, cmd);
 
     if (pipeline.compute_threads > 0)
 		cmd.dispatch(pipeline.compute_threads / 64, 1, 1);
@@ -202,7 +200,6 @@ void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
 void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
                                RenderGraph::Graph        *graph,
                                Renderer                  *renderer,
-                               uint32_t                   i,
                                vk::CommandBuffer          cmd,
                                uint32_t                   width,
                                uint32_t                   height)
@@ -212,7 +209,7 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
 
     if (!renderer->ctx.supportedDeviceExtensions.contains("VK_NV_ray_tracing"))
         return;
-    pipeline.bindDescriptorSets(graph, renderer, i, cmd);
+    pipeline.bindDescriptorSets(graph, renderer, cmd);
 
     size_t stride = pipeline.shaderBindingTable.ref.size / pipeline.shaders.size();
     vk::Buffer missShader;
@@ -258,7 +255,6 @@ void MT_DLL_EXPORT update(App &               app,
 void executePipeline(RenderGraph::PipelineNode &pNode,
                      RenderGraph::Graph *       graph,
                      Renderer *                 renderer,
-                     uint32_t                   i,
                      vk::CommandBuffer          cmd,
                      uint32_t                   width,
                      uint32_t                   height)
@@ -266,11 +262,11 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 	if (!pNode.enabled) return;
 	switch (pNode.type) {
 	case RenderGraph::PipelineType::Graphics: {
-		executeGraphicsPipeline(pNode, graph, renderer, i, cmd, width, height);
+		executeGraphicsPipeline(pNode, graph, renderer, cmd, width, height);
 		break;
 	}
 	case RenderGraph::PipelineType::Compute: {
-		executeComputePipeline(pNode, graph, renderer, i, cmd);
+		executeComputePipeline(pNode, graph, renderer, cmd);
 		break;
 	}
 	case RenderGraph::PipelineType::Raytracing: {
@@ -278,7 +274,7 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 		        "VK_NV_ray_tracing"))
 			return;
 		executeRaytracingPipeline(
-		    pNode, graph, renderer, i, cmd, width, height);
+		    pNode, graph, renderer, cmd, width, height);
 		break;
 	}
 	default: break;
@@ -306,29 +302,25 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 
 void recordCommandBuffer(RenderGraph::RenderPassNode & rpNode,
                          RenderGraph::Graph* graph,
-                         Renderer* renderer,
-                         uint32_t i)
+                         Renderer* renderer)
 {
     uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
     auto &pass = renderer->passes[renderPassIdx];
 
-    // if(pass.commandBuffers[i].initialized) {
-	// 	pass.commandBuffers[i].reset();
-	// }
-    if(pass.commandBuffers[i].initialized) return;
+    if(pass.getCommandBuffer().initialized) return;
 
-    auto cmd = pass.beginSubCommandBuffer(i);
+    auto cmd = pass.beginSubCommandBuffer();
 	if (!pass.isGraphicsPass)
-		rpNode.preTransitions(graph, renderer, i);
+		rpNode.preTransitions(graph, renderer);
 
 	for (uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
 		executePipeline(
-		    pipelineNode, graph, renderer, i, cmd, rpNode.width, rpNode.height);
+		    pipelineNode, graph, renderer, cmd, rpNode.width, rpNode.height);
 	}
 
 	if (!pass.isGraphicsPass)
-		rpNode.postTransitions(graph, renderer, i);
+		rpNode.postTransitions(graph, renderer);
 
     CHECK_VK_ERROR(cmd.end());
 }
@@ -395,16 +387,13 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	// for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
-		     ++rpIdx) {
-			auto &rpNode = graph.renderPassNodes[rpIdx];
-			// TODO since this is called before the imgui update/rendering
-			// stuff, we have to hardcode this here for now.
-			if (rpNode.name != "imgui/imgui") {
-				recordCommandBuffer(rpNode, &graph, &renderer, idx);
-			}
+	for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size(); ++rpIdx) {
+		auto &rpNode = graph.renderPassNodes[rpIdx];
+		// TODO since this is called before the imgui update/rendering
+		// stuff, we have to hardcode this here for now.
+		if (rpNode.name != "imgui/imgui") {
+			recordCommandBuffer(rpNode, &graph, &renderer);
 		}
-	// }
+	}
 }
 }

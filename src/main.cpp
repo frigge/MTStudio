@@ -304,8 +304,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) {
-			auto &pass = renderer.passes[rpNode.idx];
-			for (auto &cmd : pass.commandBuffers) { cmd.reset(); }
+			renderer.passes[rpNode.idx].invalidate();
 			continue;
 		}
 		rpNode.init(&graph, &renderer);
@@ -473,7 +472,7 @@ int main(int argc, char **argv)
 			// }
 			// exit(EXIT_SUCCESS);
 
-			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
+			RenderGraph::Graph graph = cfg::parse_render_graph(&renderer, parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");

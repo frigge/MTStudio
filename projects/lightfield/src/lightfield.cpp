@@ -91,6 +91,7 @@ void init(App &               app,
 		printf("loaded image %s\n", path.begin());
 	}
 
+	//TODO outdated
 	for (int j = 0; j < Renderer::MAX_FRAMES_IN_FLIGHT; ++j) {
 		for (int i = firstImageIdx; i < graph.imageStore.size(); ++i) {
 			lfImageNode.idx.add(i);
