@@ -125,7 +125,7 @@ void picking(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
     if (!graph.imageNodeMap.contains("gbuffer/objectidx")) return;
     auto objectIdxImageNode = graph.getImageNode("gbuffer/objectidx");
-    auto &objectIdxImg = graph.imageStore[objectIdxImageNode.idx[0]];
+    auto &objectIdxImg = objectIdxImageNode.getImage();
     auto &scene = app.scenes.sub(app.active_scene);
 
     cursor *= 1.f / app.viewport_image_scale;

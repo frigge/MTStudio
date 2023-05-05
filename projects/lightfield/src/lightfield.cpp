@@ -76,26 +76,21 @@ void init(App &               app,
 		lfImageNode.width  = tx.width();
 		lfImageNode.height = tx.height();
 		lfImageNode.format = (vk::Format)tx.format();
-		graph.imageStore.add(Image(renderer.ctx.vma_allocator,
-								   renderer.ctx.dev,
-		                           tx.width(),
-		                           tx.height(),
-		                           1,
-		                           1,
-								   1,
-		                           lfImageNode.format,
-		                           (vk::ImageUsageFlags)lfImageNode.usage,
-		                           vk::ImageAspectFlagBits::eColor));
+
+		//TODO might wanna fix this
+		// graph.imageStore.add(Image(renderer.ctx.vma_allocator,
+		// 						   renderer.ctx.dev,
+		//                            tx.width(),
+		//                            tx.height(),
+		//                            1,
+		//                            1,
+		// 						   1,
+		//                            lfImageNode.format,
+		//                            (vk::ImageUsageFlags)lfImageNode.usage,
+		//                            vk::ImageAspectFlagBits::eColor));
 
 		RenderGraph::uploadTexture(&renderer, tx, graph.imageStore.last());
 		printf("loaded image %s\n", path.begin());
-	}
-
-	//TODO outdated
-	for (int j = 0; j < Renderer::MAX_FRAMES_IN_FLIGHT; ++j) {
-		for (int i = firstImageIdx; i < graph.imageStore.size(); ++i) {
-			lfImageNode.idx.add(i);
-		}
 	}
 }
 
