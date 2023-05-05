@@ -293,12 +293,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			}
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
-			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
-			descriptorSet.views.clear();
-			descriptorSet.buffers.clear();
-			descriptorSet.descriptors.clear();
-			descNode.init(&graph, &renderer);
-			descriptorSet.update(renderer.ctx);
+			// auto &descriptorSet = renderer.descriptorSets[descNode.idx];
+			descNode.update();
 		}
 	}
 

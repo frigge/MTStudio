@@ -215,11 +215,10 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		array_idx = std::min(array_idx, imageNode.array_size - 1);
 
 		//is array image
-		if (imageNode.array_size > 1 &&
-		    desc.views.size() > Renderer::MAX_FRAMES_IN_FLIGHT) {
-			desc.views.resize(Renderer::MAX_FRAMES_IN_FLIGHT);
+		if (imageNode.array_size > 1) {
+			//TODO this doesn't work because the layout changes
 			desc.descriptors[0].count = 1;
-			desc.update(renderer.ctx);
+			descNode.update();
 		}
 		imageChanged = true;
 	}
@@ -266,29 +265,23 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	if (imageChanged) {
 		renderer.waitIdle();
 		auto &desc = renderer.descriptorSets[descNode.idx];
-		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			auto &img =
-			    graph.imageStore
-			        [imageNode.idx[i * imageNode.array_size + array_idx]];
-			if (!descNode.uniqueViews.empty()) {
-				// descNode.uniqueViews.clear();
-			} else {
-				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
-			}
-			desc.views[i] =
-			    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
-			                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
-			                    .layerRangeStart = imgMeta.layerRangeStart,
-			                    .layerRangeEnd = imgMeta.layerRangeStart + 1});
-		}
-		desc.update(renderer.ctx);
+		auto &img  = graph.imageStore[imageNode.idx + array_idx];
+		// if (!descNode.uniqueViews.empty()) {
+		// 	descNode.uniqueViews.clear();
+		// } 
+		// desc.views[0] =
+		//     img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
+		//                     .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+		//                     .layerRangeStart = imgMeta.layerRangeStart,
+		//                     .layerRangeEnd   = imgMeta.layerRangeStart + 1});
 	}
+	descNode.update();
 
 	static String filename;
 	ImGui::InputText("Filename", filename.begin(), filename.capacity());
 	filename.updateSize();
 	if (ImGui::Button("Save Image")) {
-		auto &img = graph.imageStore[imageNode.idx[0]];
+		auto &img = graph.imageStore[imageNode.idx];
 		int w = img.width >> baselvl;
 		int h = img.height >> baselvl;
 		if (filename.endsWith(".holo")) {
