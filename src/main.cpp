@@ -71,7 +71,7 @@ void update(App                &app,
 
 	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
 		if (bufferNode.name.endsWith("common_state") && bufferNode.usage) {
-			BufferMapper mapper(bufferNode.buffers[idx]);
+			BufferMapper mapper(bufferNode.getBuffer());
 			std::memcpy(
 			    mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
