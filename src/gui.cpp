@@ -265,7 +265,7 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	if (imageChanged) {
 		renderer.waitIdle();
 		auto &desc = renderer.descriptorSets[descNode.idx];
-		auto &img  = graph.imageStore[imageNode.idx + array_idx];
+		auto &img  = imageNode.getImage(array_idx);
 		// if (!descNode.uniqueViews.empty()) {
 		// 	descNode.uniqueViews.clear();
 		// } 
