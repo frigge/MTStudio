@@ -95,8 +95,6 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 		//is array image
 		if (imageNode.array_size > 1) {
-			//TODO this doesn't work because the layout changes
-			desc.descriptors[0].count = 1;
 			descNode.update();
 		}
 		imageChanged = true;
@@ -143,18 +141,18 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 
 	if (imageChanged) {
 		renderer.waitIdle();
-		auto &desc = renderer.descriptorSets[descNode.idx];
-		auto &img  = imageNode.getImage(array_idx);
-		// if (!descNode.uniqueViews.empty()) {
-		// 	descNode.uniqueViews.clear();
-		// } 
-		// desc.views[0] =
-		//     img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
-		//                     .mipRangeEnd     = imgMeta.baseMipLevel + 1,
-		//                     .layerRangeStart = imgMeta.layerRangeStart,
-		//                     .layerRangeEnd   = imgMeta.layerRangeStart + 1});
+		auto &descSet = renderer.descriptorSets[descNode.idx];
+		auto &img     = imageNode.getImage(array_idx);
+		auto  view    = img.getView({.mipRangeStart   = imgMeta.baseMipLevel,
+		                             .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+		                             .layerRangeStart = imgMeta.layerRangeStart,
+		                             .layerRangeEnd = imgMeta.layerRangeStart + 1});
+
+		auto &desc = descSet.descriptors[0];
+		desc.count = 1;
+
+		descSet.updateTextureBinding(0, {view});
 	}
-	descNode.update();
 
 	ImGui::EndChild();
 	return graph.descriptorSetNodeMap[images[descIdx]];
