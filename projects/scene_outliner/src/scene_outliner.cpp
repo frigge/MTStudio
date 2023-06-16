@@ -5,6 +5,9 @@
 #include "scene_config_parser.h"
 #include "transform_hierarchy.h"
 
+#define EXECUTION_ENGINE_INTERFACE_IMPL
+#include "../../utils/execution_engine/src/execution_engine.h"
+
 namespace
 {
     ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
@@ -13,6 +16,12 @@ namespace
     ImGuiTreeNodeFlags innerFlags =
             ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
 
+	struct {
+		uint32_t transformNodeIdx = ~0u;
+		uint32_t pointLightsNodeIdx = ~0u;
+		uint32_t areaLightsNodeIdx = ~0u;
+		uint32_t cameraNodeIdx = ~0u;
+	} settings;
 }  // namespace
 
 extern "C" {
@@ -38,6 +47,11 @@ void MT_DLL_EXPORT update(App &               app,
                       uint32_t            idx,
                       float               delta);
 
+void MT_DLL_EXPORT eval(App &                    app,
+                        RenderGraph::Graph &     graph,
+                        Renderer &               renderer,
+                        ExecutionEngine::Engine *engine,
+                        uint32_t                 nIdx);
 
 void draw_object_gui(App &               app,
                      RenderGraph::Graph &graph,
@@ -372,6 +386,32 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	EXECUTION_ENGINE_INIT_INTERFACE(app);
+
+	using namespace ExecutionEngine;
+	auto *engine = get_engine();
+	auto &scene = app.scenes.sub(app.active_scene);
+	uint32_t nodeTypeIdx = engine->nodeTypes.map["scene_outliner"];
+
+	for (uint32_t i = 0; i < scene.objects.list.size(); ++i) {
+		engine->addNode(scene.objects.keys[i], nodeTypeIdx);
+	}
+
+	String str =
+	    String().format("%s/transformations", scene.modulePath.begin());
+	if (graph.bufferNodeMap.contains(str)) {
+		settings.transformNodeIdx = graph.bufferNodeMap[str];
+	}
+
+	if (graph.bufferNodeMap.contains("lights") &&
+	    !graph.getBufferNode("lights").buffers.empty()) {
+		settings.pointLightsNodeIdx = graph.bufferNodeMap["lights"];
+	}
+
+	if (graph.bufferNodeMap.contains("area_lights") &&
+	    !graph.getBufferNode("area_lights").buffers.empty()) {
+		settings.areaLightsNodeIdx = graph.bufferNodeMap["area_lights"];
+	}
 }
 
 void update(App &               app,
@@ -389,26 +429,19 @@ void update(App &               app,
         PointLight *pointLightData     = nullptr;
         AreaLight * areaLightData      = nullptr;
 
-		String      str =
-		    String().format("%s/transformations", scene.modulePath.begin());
-		if (graph.bufferNodeMap.contains(str)) {
-			auto &transNode    = graph.getBufferNode(str.begin());
-			if (!transNode.buffers.empty()) {
-				transformationData = (glm::mat4 *)transNode.buffers[0].map();
-			}
+		if (settings.transformNodeIdx < ~0u) {
+			auto &transNode   = graph.bufferNodes[settings.transformNodeIdx];
+			transformationData = (glm::mat4 *)transNode.getBuffer().map();
+		}
+		if (settings.pointLightsNodeIdx < ~0u) {
+			auto &lightNode = graph.bufferNodes[settings.pointLightsNodeIdx];
+			pointLightData  = (PointLight *)lightNode.getBuffer().map();
+		}
+		if (settings.areaLightsNodeIdx < ~0u) {
+			auto &lightNode = graph.bufferNodes[settings.areaLightsNodeIdx];
+			areaLightData   = (AreaLight *)lightNode.getBuffer().map();
 		}
 
-		if (graph.bufferNodeMap.contains("lights") &&
-        !graph.getBufferNode("lights").buffers.empty()) {
-            pointLightData =
-                    (PointLight *)graph.getBufferNode("lights").buffers[0].map();
-        }
-		if (graph.bufferNodeMap.contains("area_lights") &&
-		    !graph.getBufferNode("area_lights").buffers.empty()) {
-			areaLightData = (AreaLight *)graph.getBufferNode("area_lights")
-			                 .buffers[0]
-			                 .map();
-		}
 		for (int i = 0; i < scene.objects.size(); ++i) {
 			apply_transforms_to_leaves(app,
 			                           graph,
@@ -419,13 +452,14 @@ void update(App &               app,
 			                           areaLightData,
 			                           glm::mat4(1));
 		}
-		if (pointLightData) { graph.getBufferNode("lights").buffers[0].unmap(); }
+		if (pointLightData) {
+			graph.bufferNodes[settings.pointLightsNodeIdx].getBuffer().unmap();
+		}
 		if (areaLightData) {
-			graph.getBufferNode("area_lights").buffers[0].unmap();
+			graph.bufferNodes[settings.areaLightsNodeIdx].getBuffer().unmap();
 		}
 		if (transformationData) {
-			auto &transNode = graph.getBufferNode(str.begin());
-			transNode.buffers[0].unmap();
+			graph.bufferNodes[settings.transformNodeIdx].getBuffer().unmap();
 		}
 	}
 	draw_outliner(app, graph, renderer);
@@ -435,5 +469,53 @@ void update(App &               app,
         draw_object_gui(app, graph, renderer, scene);
     }
     ImGui::End();
+}
+
+void eval(App                     &app,
+          RenderGraph::Graph      &graph,
+          Renderer                &renderer,
+          ExecutionEngine::Engine *engine,
+          uint32_t                 nIdx)
+{
+	auto &node = engine->nodes.sub(nIdx);
+	glm::mat4  *transformationData = nullptr;
+	PointLight *pointLightData     = nullptr;
+	AreaLight  *areaLightData      = nullptr;
+
+	auto &scene = app.scenes.sub(app.active_scene);
+
+	if (settings.transformNodeIdx < ~0u) {
+		auto &transNode   = graph.bufferNodes[settings.transformNodeIdx];
+		transformationData = (glm::mat4 *)transNode.getBuffer().map();
+	}
+	if (settings.pointLightsNodeIdx < ~0u) {
+		auto &lightNode = graph.bufferNodes[settings.pointLightsNodeIdx];
+		pointLightData  = (PointLight *)lightNode.getBuffer().map();
+	}
+	if (settings.areaLightsNodeIdx < ~0u) {
+		auto &lightNode = graph.bufferNodes[settings.areaLightsNodeIdx];
+		areaLightData   = (AreaLight *)lightNode.getBuffer().map();
+	}
+
+	if (engine->nodeTypes.map["scene_outliner"] == node.nodeType) {
+		apply_transforms_to_leaves(app,
+		                           graph,
+		                           renderer,
+		                           scene.objects.map[node.name],
+		                           transformationData,
+		                           pointLightData,
+		                           areaLightData,
+		                           glm::mat4(1));
+		ExecutionEngine::mark_finished(nIdx);
+	}
+	if (pointLightData) {
+		graph.bufferNodes[settings.pointLightsNodeIdx].getBuffer().unmap();
+	}
+	if (areaLightData) {
+		graph.bufferNodes[settings.areaLightsNodeIdx].getBuffer().unmap();
+	}
+	if (transformationData) {
+		graph.bufferNodes[settings.transformNodeIdx].getBuffer().unmap();
+	}
 }
 }
