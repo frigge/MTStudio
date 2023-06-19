@@ -8,6 +8,9 @@
 #define TRANSFORMATION_INTERFACE_IMPL
 #include "../../scene_outliner/src/transform_hierarchy.h"
 
+#define EXECUTION_ENGINE_INTERFACE_IMPL
+#include "../../utils/execution_engine/src/execution_engine.h"
+
 extern "C" {
 void MT_DLL_EXPORT init(App &               app,
                         GLFWwindow *        window,
@@ -245,6 +248,14 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
                 deltaTrans = glm::inverse(deltaTrans) * trans;
                 scene.transformations[object.idx] *= deltaTrans;
 
+				if (app.experiments.contains("execution_engine")) {
+					auto *engine = ExecutionEngine::get_engine();
+					auto &name = scene.objects.keys[object.idx];
+					if (engine->nodes.contains(name)) {
+						ExecutionEngine::mark_dirty(name);
+					}
+				}
+					
 				Transformation::apply_xforms(app,
 				                             graph,
 				                             renderer,
@@ -279,6 +290,7 @@ void init(App &               app,
 
 {
 	TRANSFORMATION_INIT_INTERFACE(app);
+	EXECUTION_ENGINE_INIT_INTERFACE(app);
 }
 
 void update(App &               app,

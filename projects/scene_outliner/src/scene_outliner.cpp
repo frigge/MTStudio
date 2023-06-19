@@ -107,41 +107,30 @@ void draw_object_gui(App &               app,
                         scale.z > 0 ? glm::normalize(trans[2]) * scale.z : trans[2];
                 changed = true;
             }
-            if (changed) {
-                // TODO: Look at better ways to have this available in viewport_ui as well.
-				apply_transforms_to_leaves(app,
-				                           graph,
-				                           renderer,
-				                           objIdx,
-				                           meshTransforms,
-				                           pointLights,
-				                           areaLights,
-				                           glm::mat4(1));
-			}
 
 			switch (obj.type) {
                case SceneObjectType::POINTLIGHT: {
-                    app.reset |= ImGui::ColorEdit3(
+                    changed |= ImGui::ColorEdit3(
                             name,
                             (float *)&pointLights[obj.dataIdx].color,
                             ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-                    app.reset |= ImGui::DragFloat(
+                    changed |= ImGui::DragFloat(
                             "Angle", &pointLights[obj.dataIdx].pos.w, .1f, 0.f, 1.f);
                     break;
                 }
                 case SceneObjectType::RECTLIGHT: {
-                    app.reset |= ImGui::ColorEdit3(
-                            name,
-                            (float *)&areaLights[obj.dataIdx].color,
-                            ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-                    break;
-                }
+				    changed |= ImGui::ColorEdit3(
+				        name,
+				        (float *)&areaLights[obj.dataIdx].color,
+				        ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+				    break;
+			    }
                 case SceneObjectType::CAMERA: {
                     auto &cam = app.cameras[obj.dataIdx];
-                    app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
-                    app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
-                    app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
-                    app.reset |= ImGui::DragFloat("Speed", &cam.speed);
+                    changed |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
+                    changed |= ImGui::DragFloat("Near Plane", &cam.near);
+                    changed |= ImGui::DragFloat("Far Plane", &cam.far);
+                    changed |= ImGui::DragFloat("Speed", &cam.speed);
                     ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
                     break;
                 }
@@ -159,10 +148,28 @@ void draw_object_gui(App &               app,
 			    }
 			    default: break;
             }
-            if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
-            if (areaLights) { graph.getBufferNode("area_lights").buffers[0].unmap(); }
+            if (pointLights) { graph.getBufferNode("lights").getBuffer().unmap(); }
+            if (areaLights) { graph.getBufferNode("area_lights").getBuffer().unmap(); }
             if (meshTransforms) {
-                graph.bufferNodes[transNodeIdx].buffers[0].unmap();
+                graph.bufferNodes[transNodeIdx].getBuffer().unmap();
+			}
+
+            if (changed) {
+				if (app.experiments.contains("execution_engine")) {
+					auto *engine = ExecutionEngine::get_engine();
+					if (engine->nodes.contains(name)) {
+						ExecutionEngine::mark_dirty(name);
+					}
+				}
+						
+				apply_transforms_to_leaves(app,
+				                           graph,
+				                           renderer,
+				                           objIdx,
+				                           meshTransforms,
+				                           pointLights,
+				                           areaLights,
+				                           glm::mat4(1));
             }
         }
     }
@@ -478,6 +485,8 @@ void eval(App                     &app,
 
 	auto &scene = app.scenes.sub(app.active_scene);
 
+	if (engine->nodeTypes.map["scene_outliner"] != node.nodeType) { return; }
+
 	if (settings.transformNodeIdx < ~0u) {
 		auto &transNode   = graph.bufferNodes[settings.transformNodeIdx];
 		transformationData = (glm::mat4 *)transNode.getBuffer().map();
@@ -491,17 +500,16 @@ void eval(App                     &app,
 		areaLightData   = (AreaLight *)lightNode.getBuffer().map();
 	}
 
-	if (engine->nodeTypes.map["scene_outliner"] == node.nodeType) {
-		apply_transforms_to_leaves(app,
-		                           graph,
-		                           renderer,
-		                           scene.objects.map[node.name],
-		                           transformationData,
-		                           pointLightData,
-		                           areaLightData,
-		                           glm::mat4(1));
-		ExecutionEngine::mark_finished(nIdx);
-	}
+	apply_transforms_to_leaves(app,
+	                           graph,
+	                           renderer,
+	                           scene.objects.map[node.name],
+	                           transformationData,
+	                           pointLightData,
+	                           areaLightData,
+	                           glm::mat4(1));
+	ExecutionEngine::mark_finished(nIdx);
+
 	if (pointLightData) {
 		graph.bufferNodes[settings.pointLightsNodeIdx].getBuffer().unmap();
 	}
