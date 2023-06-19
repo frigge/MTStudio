@@ -120,7 +120,7 @@ void draw_object_gui(App &               app,
 			}
 
 			switch (obj.type) {
-                case SceneObjectType::POINTLIGHT: {
+               case SceneObjectType::POINTLIGHT: {
                     app.reset |= ImGui::ColorEdit3(
                             name,
                             (float *)&pointLights[obj.dataIdx].color,
@@ -389,13 +389,7 @@ void init(App &               app,
 	EXECUTION_ENGINE_INIT_INTERFACE(app);
 
 	using namespace ExecutionEngine;
-	auto *engine = get_engine();
 	auto &scene = app.scenes.sub(app.active_scene);
-	uint32_t nodeTypeIdx = engine->nodeTypes.map["scene_outliner"];
-
-	for (uint32_t i = 0; i < scene.objects.list.size(); ++i) {
-		engine->addNode(scene.objects.keys[i], nodeTypeIdx);
-	}
 
 	String str =
 	    String().format("%s/transformations", scene.modulePath.begin());
