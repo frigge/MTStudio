@@ -702,6 +702,10 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		};
 		static uint32_t selectedNodeIdx = ~0u;
 		static uint32_t hoveredNodeIdx = ~0u;
+		if (ImGui::Button("Unselect")) {
+			selectedNodeIdx = ~0u;
+			hoveredNodeIdx  = ~0u;
+		}
 		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
 			for (const auto &node : graph.descriptorSetNodes) {
 				uint32_t viewNodeIdx = renderGraphView.descriptorSetNodeMap[node.name];
