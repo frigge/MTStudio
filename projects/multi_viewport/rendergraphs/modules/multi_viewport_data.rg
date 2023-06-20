@@ -1,4 +1,4 @@
-[Buffer:viewports]      hostvisible = true;
+[Buffer:viewports]          hostvisible = true;
 [Buffer:multiview_indirect] hostvisible = true;
 
 [Include:viewport_generation] path = modules/compute.rg;

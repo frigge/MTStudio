@@ -213,9 +213,10 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 			nodeIDBuilder.add("Pipeline:");
 			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
 			ImGui::Text("DescriptorSets:");
-			for (const auto &dNodeIdx : pipelineNode.descriptorSets) {
-				const auto &dNode = graph.descriptorSetNodes[dNodeIdx];
-				ImGui::Text("\t%s", dNode.name.begin());
+			for (uint32_t i = 0; i < pipelineNode.descriptorSets.size(); ++i) {
+				uint32_t    dNodeIdx = pipelineNode.descriptorSets[i];
+				const auto &dNode    = graph.descriptorSetNodes[dNodeIdx];
+				ImGui::Text("\t%i: %s", i, dNode.name.begin());
 			}
 			if (pipelineNode.type == RenderGraph::PipelineType::Compute)
 				ImGui::Text("Compute Threads: %i",
