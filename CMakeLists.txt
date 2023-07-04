@@ -79,10 +79,10 @@ set(files
   src/gui.cpp
   src/node_editor.cpp)
 
-set(shader_src
-  ${CMAKE_SOURCE_DIR}/src/shaders/imgui.vert
-  ${CMAKE_SOURCE_DIR}/src/shaders/imgui.frag
-  ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp)
+# set(shader_src
+#   ${CMAKE_SOURCE_DIR}/src/shaders/imgui.vert
+#   ${CMAKE_SOURCE_DIR}/src/shaders/imgui.frag
+#   ${CMAKE_SOURCE_DIR}/src/shaders/overlay.comp)
 
 set(imgui_files
   lib/imgui/imgui.cpp
@@ -109,10 +109,10 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
 # add_hlsl_shader_module(compute_pdf src/shaders/compute_pdf.hlsl rgba32 compute)
 
-foreach(shader ${shader_src})
-  add_glsl_shader(${shader})
-  list(APPEND shaders ${shader})
-endforeach()
+# foreach(shader ${shader_src})
+#   add_glsl_shader(${shader})
+#   list(APPEND shaders ${shader})
+# endforeach()
 
 add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
 target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
