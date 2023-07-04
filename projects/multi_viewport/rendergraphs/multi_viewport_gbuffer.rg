@@ -4,8 +4,6 @@
 	asset = scene_geometry/scene;
 	hits  = hits;
 
-	# [Shader:gbuffer/vert] path = shaders/multi_viewport_gbuffer.vert.spv;
-
 	[Pipeline:gbuffer/pipeline]
 		descriptorsets = scene_geometry/common_state
 		                 gbuffer/desc
@@ -18,7 +16,6 @@
 	[DescriptorSet:gbuffer/desc]
 		storagebuffers = scene_geometry/transformations:allgraphics
 		                 gbuffer/viewports:allgraphics;
-						 
 
 	[RenderPass:gbuffer/gbuffer]
 		dependencies = gbuffer/viewport_generation/rp;
