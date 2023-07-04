@@ -1,0 +1,76 @@
+#version 450
+#extension GL_ARB_separate_shader_objects : enable
+
+layout (local_size_x = 64) in;
+
+#include "modules/common_inputs.glsl"
+
+layout (binding = 2)        uniform sampler2D positionTx;
+layout (binding = 3)        uniform sampler2D normalTx;
+layout (binding = 4, r32f)  uniform image2D   image;
+layout (binding = 5, r16ui) uniform uimage2D  objectIdx;
+
+float[] triangle_kernel = float[](1.f, 2.f, 1.f);
+float[] kernel          = triangle_kernel;
+
+float sobel_overlay(ivec2 coord, ivec2 size, float fill, uint idx)
+{
+	vec2 sobel              = vec2(0.f);
+	if (coord.x < 1 || coord.x >= (size.x - 1) || coord.y < 1 ||
+	    coord.y >= (size.y - 1)) {
+	} else {
+		for (int y = -1; y < 2; y++) {
+			for (int x = -1; x < 2; x++) {
+				float px_horizontal =
+				    float((imageLoad(objectIdx, coord + ivec2(x, y)).r - 1) == idx) *
+				    kernel[x + 1] * float(x);
+
+				float px_vertical =
+				    float((imageLoad(objectIdx, coord + ivec2(x, y)).r - 1) == idx) *
+				    kernel[y + 1] * float(y);
+				sobel += vec2(px_horizontal, px_vertical);
+			}
+		}
+		sobel /= 9.f;
+	}
+
+	float contour = min(abs(sobel.x) + abs(sobel.y), 1.f);
+
+	return mix(fill * float((imageLoad(objectIdx, coord).r - 1) == idx), contour, contour);
+}
+
+void main()
+{
+	uint idx = gl_GlobalInvocationID.x;
+	ivec2 size = imageSize(image).xy;
+	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+	vec2 uv = vec2(coord) / vec2(size);
+
+	vec3 input_value = imageLoad(image, coord).rgb;
+
+	vec3 selection_color = vec3(1, 1, 0);
+	vec3 highlight_color = vec3(0.2, 1, 1);
+	vec4 normal          = texture(normalTx, uv);
+	vec4 pos             = texture(positionTx, uv);
+	vec3 n               = normalize(normal.xyz);
+	vec3 eye             = normalize((vp.view * pos).xyz);
+
+	vec3 overlay = input_value;
+	if (imageLoad(objectIdx, coord).r > 0) {
+		float highlight_overlay_value =
+		    sobel_overlay(coord,
+		                  size,
+		                  min(.1f, 1.f - dot(n, -eye)),
+		                  commonState.object_under_mouse);
+
+		float selection_overlay_value =
+		    sobel_overlay(coord,
+		                  size,
+		                  min(.05f, 1.f - dot(n, -eye)),
+		                  commonState.current_selection);
+		overlay = mix(input_value, selection_color, selection_overlay_value);
+		overlay = mix(overlay, highlight_color, highlight_overlay_value);
+	}
+
+	imageStore(image, coord, vec4(overlay, 1));
+}
