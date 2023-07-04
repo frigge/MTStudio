@@ -7,5 +7,4 @@ add_module(misc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/alpha_over.comp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/imgui.frag
   ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/imgui.vert
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/alpha_over.comp
 )

@@ -214,6 +214,7 @@ void update(App &               app,
 	const auto &cam = app.cameras[app.scenes.sub(app.active_scene).camIdx];
 	if (ImGui::CollapsingHeader("Multi Viewport")) {
 		for (int i = 0; i < settingsMap.list.size(); ++i) {
+			ImGui::PushID(i);
 			ImGui::Text("%s:", settingsMap.keys[i].begin());
 			auto &settings = settingsMap.list[i];
 			if (ImGui::InputInt2("Split", (int *)&settings.gpu.viewportCount)) {
@@ -227,6 +228,7 @@ void update(App &               app,
 			                 "%ix%i px",
 			                 settings.gpu.viewportSize.x,
 			                 settings.gpu.viewportSize.y);
+			ImGui::PopID();
 		}
 	}
 	ImGui::End();
