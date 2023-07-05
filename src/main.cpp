@@ -1,8 +1,10 @@
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 #include <filesystem>
 
+#include "parser_base.h"
 #include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
@@ -380,6 +382,15 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	app.windows.insert("RenderGraph");
 }
 
+void print_modules(SceneConfig &cfg)
+{
+	printf("Modules:\n");
+	for (const String &moduleName : cfg.experiment_files.list) {
+		if (moduleName.contains("/")) {continue;}
+		printf("\t%s\n", moduleName.begin());
+	}
+}
+
 int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
@@ -397,19 +408,21 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
-	bool fullscreen = false;
+	bool     fullscreen         = false;
+	bool     printModules       = false;
 	uint32_t preferredDeviceIdx = 0;
 	for (int i = 0; i < argc; ++i) {
 		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
 		if (!strcmp(argv[i], "--device")) {
 			preferredDeviceIdx = atoi(argv[++i]);
 		}
+		if (!strcmp(argv[i], "--print-modules")) { printModules = true; }
 	}
 
-	auto *scene_file   = argv[argc - 1];
-	auto  sceneConfig  = load_scene_config(scene_file);
-	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
-	app.filename       = scene_file;
+	auto       *scene_file   = argv[argc - 1];
+	SceneConfig sceneConfig  = load_scene_config(scene_file);
+	StringView  scene_folder = cfg::extract_folder(StringView(scene_file));
+	app.filename             = scene_file;
 
 	app.argc = argc;
 	app.argv = argv;
@@ -422,6 +435,12 @@ int main(int argc, char **argv)
 	rendergraph_searchpaths.add("./");
 	rendergraph_searchpaths.add("../");
 	rendergraph_searchpaths.add(String(scene_folder));
+
+	if (printModules) {
+		print_modules(sceneConfig);
+		return EXIT_SUCCESS;
+	}
+
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
