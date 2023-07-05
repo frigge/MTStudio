@@ -16,9 +16,6 @@ pub const Module = struct {
 };
 
 fn buildShaderDependencies(b: *std.Build, module: *const Module, shader: *const Shader) *std.Build.Step {
-    // for (shader.defines) |define| {
-    //     b.addFileDependency(define);
-    // }
     const depCreation = b.addSystemCommand(&[_][]const u8 {
         "glslc",
         "-M",
@@ -39,17 +36,6 @@ fn buildShaderDependencies(b: *std.Build, module: *const Module, shader: *const 
     }
 
     return &depCreation.step;
-
-  // #create makefile dependencies
-  // add_custom_command(
-  //   COMMAND
-  //   	glslc
-  //   	${filepath}
-  //   	-M
-  //   	${defines}
-  //   	${include_path} > ${depfile}
-  //   OUTPUT ${depfile}
-  //   MAIN_DEPENDENCY ${filepath})
 }
 
 
@@ -126,18 +112,9 @@ pub fn buildModule(b: *std.Build,
     lib.linkSystemLibrary("c++");
     lib.addLibraryPath("zig-out/lib");
     lib.linkSystemLibrary("mtstudio_core");
-    // lib.addRpath("../");
 
     std.debug.print("build module {s}\n", .{module.name});
-	//set_property(TARGET ${target_name} PROPERTY POSITION_INDEPENDENT_CODE ON)
-	//set_property(TARGET ${target_name} PROPERTY BUILD_RPATH "../")
-	
-	//if (WITH_CUDA)
-	//  set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
-	//  target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
-	//endif ()
-
-    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-DVKR_LIB", "-DMT_MODULE_LIB" };
+    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-fno-sanitize=undefined", "-Dlinux", "-DVKR_LIB", "-DMT_MODULE_LIB" };
     lib.addCSourceFiles(module.sourceFiles, &flags);
     b.installArtifact(lib);
 }
