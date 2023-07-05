@@ -5,14 +5,15 @@ const mtstudio = @import("build.zig");
 
 pub const Shader = struct {
     source: []const u8,
-    defines: []const []const u8,
+    defines: ?[]const []const u8 = null,
+    output: ?[]const u8 = null,
 };
 
 pub const Module = struct {
     name: []const u8,
-    sourceFiles: []const []const u8,
-    shaders: []const Shader,
-    shaderIncludes: []const []const u8,
+    sourceFiles:  ?[]const []const u8 = null,
+    shaders: ?[]const Shader = null,
+    shaderIncludes: ?[]const []const u8 = null,
 };
 
 fn buildShaderDependencies(b: *std.Build, module: *const Module, shader: *const Shader) *std.Build.Step {
@@ -24,15 +25,16 @@ fn buildShaderDependencies(b: *std.Build, module: *const Module, shader: *const 
 
     var depFile = depCreation.captureStdOut();
     _ = depFile;
-    if (module.shaderIncludes.len > 0) {
-        depCreation.addArg("-I");
-        for (module.shaderIncludes) |include| {
-            depCreation.addArg(include);
+    if (module.shaderIncludes) |includes| {
+        for (includes) |inc| {
+            depCreation.addArg("-I");
+            depCreation.addArg(inc);
         }
     }
-    for (shader.defines) |define| {
-        depCreation.addArg("-D");
-        depCreation.addArg(define);
+    if (shader.defines) |defines| {
+        for (defines) |def| {
+            depCreation.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{def}) catch unreachable);
+        }
     }
 
     return &depCreation.step;
@@ -50,24 +52,28 @@ fn buildShader(b: *std.Build, module: *const Module, shader: *const Shader) *std
         "glslc",
         shader.source,
     });
-    if (module.shaderIncludes.len > 0) {
-        run.addArg("-I");
-        for (module.shaderIncludes) |include| {
-            run.addArg(include);
+    run.addArg("--target-env=vulkan1.3");
+    if (module.shaderIncludes) |includes| {
+        for (includes) |inc| {
+            run.addArg("-I");
+            run.addArg(inc);
         }
     }
 
-    for (shader.defines) |define| {
-        run.addArg("-D");
-        run.addArg(define);
+    if (shader.defines) |defines| {
+        for (defines) |define| {
+            run.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{define}) catch unreachable);
+        }
     }
     run.addArg("-o");
-    var outputFileName = std.fmt.allocPrint(b.allocator,
-                                            "{s}.spv",
-                                            .{std.fs.path.basename(shader.source)})
-        catch {
-            @panic("dafuq, no memory for shader file name?");
-        };
+
+    var outputFileName: []const u8 = undefined;
+    if (shader.output) |output| {
+        var ext = std.fs.path.extension(shader.source);
+        outputFileName = std.fmt.allocPrint(b.allocator, "{s}{s}.spv", .{output, ext}) catch unreachable;
+    } else {
+        outputFileName = std.fmt.allocPrint(b.allocator, "{s}.spv", .{std.fs.path.basename(shader.source)}) catch unreachable;
+    }
 
     run.addArg(b.pathJoin(&[_][]const u8 {shaderDir, outputFileName}));
 
@@ -83,12 +89,14 @@ pub fn buildModule(b: *std.Build,
     var moduleStep = b.step(module.name, "");
     b.default_step.dependOn(moduleStep);
 
-    for (module.shaders) |shader| {
-        var shaderStep = buildShader(b, &module, &shader);
-        moduleStep.dependOn(shaderStep);
+    if (module.shaders) |shaders| {
+        for (shaders) |shader| {
+            var shaderStep = buildShader(b, &module, &shader);
+            moduleStep.dependOn(shaderStep);
+        }
     }
 
-    if (module.sourceFiles.len == 0) {
+    if (module.sourceFiles == null) {
         return;
     }
 
@@ -114,8 +122,8 @@ pub fn buildModule(b: *std.Build,
     lib.linkSystemLibrary("mtstudio_core");
 
     std.debug.print("build module {s}\n", .{module.name});
-    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-fno-sanitize=undefined", "-Dlinux", "-DVKR_LIB", "-DMT_MODULE_LIB" };
-    lib.addCSourceFiles(module.sourceFiles, &flags);
+    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-fno-sanitize=undefined", "-DVKR_LIB", "-DMT_MODULE_LIB" };
+    lib.addCSourceFiles(module.sourceFiles.?, &flags);
     b.installArtifact(lib);
 }
 

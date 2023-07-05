@@ -32,7 +32,7 @@ pub const MTStudioCoreLib = struct {
             .optimize = optimize,
         });
 
-        const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-DMT_CORE_LIB", "-DVKR_LIB" };
+        const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-fno-sanitize=undefined", "-DMT_CORE_LIB", "-DVKR_LIB" };
 
 
         lib.addIncludePath("lib/imgui/backends");
@@ -92,7 +92,7 @@ pub fn build(b: *std.build.Builder) !void {
         .optimize = optimize,
     });
 
-    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux" };
+    const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-fno-sanitize=undefined" };
     exe.addCSourceFile("src/main.cpp", &flags);
 
     exe.addIncludePath("lib/imgui");
