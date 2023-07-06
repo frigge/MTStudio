@@ -26,22 +26,31 @@ const ReadDependencies = struct {
     const Self = @This();
 
     fn make(step: *std.Build.Step, prog_node: *std.Progress.Node) !void {
-        const b = step.owner;
-        const self = @fieldParentPtr(ReadDependencies, "step", step);
         _ = prog_node;
+        const b = step.owner;
+        _ = b;
+        const self = @fieldParentPtr(ReadDependencies, "step", step);
 
-        var file = std.fs.cwd().openFile(self.file.?.generated.getPath(), .{.mode = .read_only}) catch unreachable;
-        defer file.close();
-
-        const fileSize = file.getEndPos() catch unreachable;
-        var contents = b.allocator.alloc(u8, fileSize) catch unreachable;
-        defer b.allocator.free(contents);
-        _ = file.readAll(contents) catch unreachable;
-
-        var iter = std.mem.splitScalar(u8, contents, '\n');
-        while (iter.next()) |line| {
-            std.debug.print("line: {s}\n", .{line});
+        if (self.file == null) {
+            return;
         }
+        if (self.file.?.* != .generated) {
+            return;
+        }
+
+        std.debug.print("reading dependencies from {s}\n", .{self.file.?.generated.getPath()});
+        // var file = std.fs.cwd().openFile(self.file.?.generated.getPath(), .{.mode = .read_only}) catch unreachable;
+        // defer file.close();
+
+        // const fileSize = file.getEndPos() catch unreachable;
+        // var contents = b.allocator.alloc(u8, fileSize) catch unreachable;
+        // defer b.allocator.free(contents);
+        // _ = file.readAll(contents) catch unreachable;
+
+        // var iter = std.mem.splitScalar(u8, contents, '\n');
+        // while (iter.next()) |line| {
+        //     std.debug.print("line: {s}\n", .{line});
+        // }
     }
     
     pub fn create(owner: *std.Build, name: []const u8) *ReadDependencies {
@@ -75,6 +84,13 @@ pub fn buildShaders(b: *std.Build, shaders: ShadersDesc) void {
             "-M",
         });
         depCreation.addFileSourceArg(.{.path = shader.source});
+
+        if (shader.defines) |defines| {
+            for (defines) |def| {
+                depCreation.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{def}) catch unreachable);
+            }
+        }
+
         if (shaders.includes) |includes| {
             for (includes) |inc| {
                 depCreation.addArg("-I");
@@ -83,20 +99,14 @@ pub fn buildShaders(b: *std.Build, shaders: ShadersDesc) void {
         }
         var depFile = depCreation.captureStdOut();
         var readDependencies = addBuildShaderDependencies(b, "", &depFile);
-        readDependencies.step.dependOn(&depCreation.step);
-
-        if (shader.defines) |defines| {
-            for (defines) |def| {
-                depCreation.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{def}) catch unreachable);
-            }
-        }
+        readDependencies.step.dependOn(depFile.generated.step);
 
         const run =
             b.addSystemCommand(&[_][]const u8 {
                 "glslc",
                 shader.source,
+                "--target-env=vulkan1.3",
         });
-        run.addArg("--target-env=vulkan1.3");
         if (shaders.includes) |includes| {
             for (includes) |inc| {
                 run.addArg("-I");
