@@ -19,59 +19,48 @@ pub const Module = struct {
     sourceFiles:  []const []const u8,
 };
 
-const ReadDependencies = struct {
-    step: std.build.Step,
-    file: ?*std.Build.FileSource = null,
-    owner: *std.Build,
-    const Self = @This();
+fn addBuildShaderDependencies(b: *std.Build, name_: []const u8, depFile: std.Build.FileSource) *std.Build.Step {
+    const readDependencies = struct {
+        step: std.build.Step,
+        file: ?std.Build.FileSource = null,
+        owner: *std.Build,
+        const Self = @This();
 
-    fn make(step: *std.Build.Step, prog_node: *std.Progress.Node) !void {
-        _ = prog_node;
-        const b = step.owner;
-        _ = b;
-        const self = @fieldParentPtr(ReadDependencies, "step", step);
+        fn make(step: *std.Build.Step, prog_node: *std.Progress.Node) !void {
+            _ = prog_node;
+            const self = @fieldParentPtr(Self, "step", step);
 
-        if (self.file == null) {
-            return;
+            if (self.file == null) {return;}
+            if (self.file.? != .generated) {return;}
+
+            var man = self.owner.cache.obtain();
+            defer man.deinit();
+            var filePath = self.file.?.generated.getPath();
+
+            if (try step.cacheHit(&man)) {
+                step.result_cached = true;
+                return;
+            }
+            try man.addDepFilePost(std.fs.cwd(), filePath);
         }
-        if (self.file.?.* != .generated) {
-            return;
-        }
-
-        std.debug.print("reading dependencies from {s}\n", .{self.file.?.generated.getPath()});
-        // var file = std.fs.cwd().openFile(self.file.?.generated.getPath(), .{.mode = .read_only}) catch unreachable;
-        // defer file.close();
-
-        // const fileSize = file.getEndPos() catch unreachable;
-        // var contents = b.allocator.alloc(u8, fileSize) catch unreachable;
-        // defer b.allocator.free(contents);
-        // _ = file.readAll(contents) catch unreachable;
-
-        // var iter = std.mem.splitScalar(u8, contents, '\n');
-        // while (iter.next()) |line| {
-        //     std.debug.print("line: {s}\n", .{line});
-        // }
-    }
     
-    pub fn create(owner: *std.Build, name: []const u8) *ReadDependencies {
-        const self = owner.allocator.create(ReadDependencies) catch @panic("alloc failed");
-        self.* = .{
-            .step = std.Build.Step.init(.{
-                .id = .custom,
-                .name = name,
-                .owner = owner,
-                .makeFn = &make,
+        pub fn create(owner: *std.Build, name: []const u8) *Self {
+            const self = owner.allocator.create(Self) catch @panic("alloc failed");
+            self.* = .{
+                .step = std.Build.Step.init(.{
+                    .id = .custom,
+                    .name = name,
+                    .owner = owner,
+                    .makeFn = &make,
                 }),
-            .owner = owner,
-        };
-        return self;
-    }
-};
+                .owner = owner,
+            };
+            return self;
+        }
+    }.create(b, name_);
 
-fn addBuildShaderDependencies(b: *std.Build, name: []const u8, depFile: *std.Build.FileSource) *ReadDependencies {
-    const readDependencies = ReadDependencies.create(b, b.fmt("{s}.d", .{name}));
     readDependencies.file = depFile;
-    return readDependencies;
+    return &readDependencies.step;
 }
 
 pub fn buildShaders(b: *std.Build, shaders: ShadersDesc) void {
@@ -79,59 +68,52 @@ pub fn buildShaders(b: *std.Build, shaders: ShadersDesc) void {
     std.fs.cwd().makeDir(shaderDir) catch {};
 
     for (shaders.shaders) |shader| {
-        const depCreation = b.addSystemCommand(&[_][]const u8 {
-            "glslc",
-            "-M",
-        });
+        const depCreation = b.addSystemCommand(&[_][]const u8 {"glslc", "-M",});
         depCreation.addFileSourceArg(.{.path = shader.source});
 
         if (shader.defines) |defines| {
             for (defines) |def| {
-                depCreation.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{def}) catch unreachable);
+                depCreation.addArg(b.fmt("-D{s}", .{def}));
             }
         }
 
         if (shaders.includes) |includes| {
             for (includes) |inc| {
-                depCreation.addArg("-I");
-                depCreation.addArg(inc);
+                depCreation.addArg(b.fmt("-I{s}", .{inc}));
             }
         }
+
+        var outputFileName: []const u8 = undefined;
+        if (shader.output) |output| {
+            var ext = std.fs.path.extension(shader.source);
+            outputFileName = b.fmt("{s}{s}.spv", .{output, ext});
+        } else {
+            outputFileName = b.fmt("{s}.spv", .{std.fs.path.basename(shader.source)});
+        }
+
         var depFile = depCreation.captureStdOut();
-        var readDependencies = addBuildShaderDependencies(b, "", &depFile);
-        readDependencies.step.dependOn(depFile.generated.step);
+        const name = b.fmt("{s}.d", .{outputFileName});
+        var readDependenciesStep = addBuildShaderDependencies(b, name, depFile);
+        readDependenciesStep.dependOn(depFile.generated.step);
 
-        const run =
-            b.addSystemCommand(&[_][]const u8 {
-                "glslc",
-                shader.source,
-                "--target-env=vulkan1.3",
-        });
+        const run = b.addSystemCommand(&[_][]const u8 {"glslc", shader.source, "--target-env=vulkan1.3",});
         if (shaders.includes) |includes| {
             for (includes) |inc| {
-                run.addArg("-I");
-                run.addArg(inc);
+                run.addArg(b.fmt("-I{s}", .{inc}));
             }
         }
 
         if (shader.defines) |defines| {
             for (defines) |define| {
-                run.addArg(std.fmt.allocPrint(b.allocator, "-D{s}", .{define}) catch unreachable);
+                run.addArg(b.fmt("-D{s}", .{define}));
             }
         }
         run.addArg("-o");
 
-        var outputFileName: []const u8 = undefined;
-        if (shader.output) |output| {
-            var ext = std.fs.path.extension(shader.source);
-            outputFileName = std.fmt.allocPrint(b.allocator, "{s}{s}.spv", .{output, ext}) catch unreachable;
-        } else {
-            outputFileName = std.fmt.allocPrint(b.allocator, "{s}.spv", .{std.fs.path.basename(shader.source)}) catch unreachable;
-        }
+        var outputFile = b.pathJoin(&[_][]const u8 {shaderDir, outputFileName});
+        run.addArg(outputFile);
 
-        run.addFileSourceArg(.{ .path = b.pathJoin(&[_][]const u8 {shaderDir, outputFileName}) });
-
-        run.step.dependOn(&readDependencies.step);
+        run.step.dependOn(readDependenciesStep);
         b.default_step.dependOn(&run.step);
     }
 }
