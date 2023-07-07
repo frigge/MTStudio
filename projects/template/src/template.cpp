@@ -58,14 +58,21 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
+	// if you want your node to be executed, mark it as dirty in the update fn
+	// ExecutionEngine::mark_dirty("node_name");
 }
 
-// void eval(App &                    app,
-//           RenderGraph::Graph &     graph,
-//           Renderer &               renderer,
+// void eval(App                     &app,
+//           RenderGraph::Graph      &graph,
+//           Renderer                &renderer,
 //           ExecutionEngine::Engine *engine,
 //           uint32_t                 nIdx)
 // {
+//  // modules can have multiple nodes associated with it
+// 	if (engine->nodes.sub(nIdx).name == "node_name") {
+// 		// ... work
+// 		ExecutionEngine::mark_finished(nIdx);
+// 	}
 // }
 
 // void destruct()

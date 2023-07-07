@@ -38,33 +38,29 @@ ordered_hashmap<String, MultiviewSettings> settingsMap;
 void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
                              RenderGraph::Graph        *graph,
                              Renderer                  *renderer,
-                             uint32_t                   frame_idx,
                              vk::CommandBuffer          cmd,
                              const String              &moduleName)
 {
-	pipeline.bindDescriptorSets(graph, renderer, frame_idx, cmd);
+	pipeline.bindDescriptorSets(graph, renderer, cmd);
 
 	for (auto assetIdx : pipeline.assets) {
 		auto &assetNode = graph->assetNodes[assetIdx];
-		assetNode.bindAttributes(graph, renderer, frame_idx, cmd);
+		assetNode.bindAttributes(graph, renderer, cmd);
 
 		auto &indexBufferNode = graph->bufferNodes[assetNode.indexBufferIdx];
-		auto &indexBuffer     = indexBufferNode.buffers[0];
+		auto &indexBuffer     = indexBufferNode.getBuffer();
 
 		auto &indirectBufferNode =
 		    graph->bufferNodes[assetNode.indirectBufferIdx];
-		// auto &multiviewIndirectBufferNode =
-		//     graph->getBufferNode((moduleName +
-		//     "/multiview_indirect").build());
 
 		// TODO need to change this to use the scene graph as well
 		size_t command_size = sizeof(VkDrawIndexedIndirectCommand);
 		size_t num_objects =
-		    indirectBufferNode.bufferRefs[frame_idx].size / command_size;
+		    indirectBufferNode.getBuffer().ref.size / command_size;
 		assert(num_objects == assetNode.maxObjectCount);
-		if (indirectBufferNode.bufferRefs[frame_idx].vkbuffer) {
+		if (indirectBufferNode.getBuffer().ref.vkbuffer) {
 			cmd.drawIndexedIndirect(
-			    indirectBufferNode.bufferRefs[frame_idx].vkbuffer,
+			    indirectBufferNode.getBuffer().ref.vkbuffer,
 			    0,
 			    assetNode.maxObjectCount,
 			    command_size);
@@ -78,7 +74,6 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
                        RenderGraph::Graph          *graph,
                        Renderer                    *renderer,
-                       uint32_t                     idx,
                        const String                &moduleName,
                        const MultiviewSettings     &settings)
 {
@@ -87,11 +82,11 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 
 	uint32_t renderPassIdx = graph->renderPassNodeMap[rpNode.name];
 	auto &   pass          = renderer->passes[renderPassIdx];
-	auto     cmd           = pass.beginSubCommandBuffer(idx);
+	auto     cmd           = pass.beginSubCommandBuffer();
 
 	glm::uvec2 viewportExtent{pass.width / settings.gpu.viewportCount.x,
 	                          pass.height / settings.gpu.viewportCount.y};
-	// rpNode.preTransitions(graph, renderer, idx);
+	// rpNode.preTransitions(graph, renderer);
 	for (uint32_t pipelineIdx : rpNode.pipelines) {
 		auto &pipelineNode = graph->pipelineNodes[pipelineIdx];
 		auto &pipeline     = renderer->graphicsPipelines[pipelineNode.idx];
@@ -129,29 +124,10 @@ void fillCommandBuffer(RenderGraph::RenderPassNode &rpNode,
 			                  sizeof(uint32_t),
 			                  &viewportOffset);
 			executeGraphicsPipeline(
-			    pipelineNode, graph, renderer, idx, cmd, moduleName);
-			// for (uint32_t idx : pipelineNode.descriptorSets) {
-			// 	auto &descNode = graph->descriptorSetNodes[idx];
-			// 	for (const auto &descriptor : descNode.descriptors) {
-			// 		if (descriptor.type == vk::DescriptorType::eStorageBuffer) {
-			// 			auto &bufferNode = graph->bufferNodes[descriptor.idx];
-			// 			assert(!bufferNode.buffers.empty());
-			// 			cmd.pipelineBarrier(
-			// 			    vk::PipelineStageFlagBits::eBottomOfPipe,
-			// 			    vk::PipelineStageFlagBits::eTopOfPipe,
-			// 			    {},
-			// 			    {vk::MemoryBarrier(
-			// 			        vk::AccessFlagBits::eMemoryWrite,
-			// 			        vk::AccessFlagBits::eMemoryRead |
-			// 			            vk::AccessFlagBits::eMemoryWrite)},
-			// 			    {},
-			// 			    {});
-			// 		}
-			// 	}
-			// }
+			    pipelineNode, graph, renderer, cmd, moduleName);
 		}
 	}
-	// rpNode.postTransitions(graph, renderer, idx);
+	// rpNode.postTransitions(graph, renderer);
 	CHECK_VK_ERROR(cmd.end());
 }
 
@@ -238,6 +214,7 @@ void update(App &               app,
 	const auto &cam = app.cameras[app.scenes.sub(app.active_scene).camIdx];
 	if (ImGui::CollapsingHeader("Multi Viewport")) {
 		for (int i = 0; i < settingsMap.list.size(); ++i) {
+			ImGui::PushID(i);
 			ImGui::Text("%s:", settingsMap.keys[i].begin());
 			auto &settings = settingsMap.list[i];
 			if (ImGui::InputInt2("Split", (int *)&settings.gpu.viewportCount)) {
@@ -251,6 +228,7 @@ void update(App &               app,
 			                 "%ix%i px",
 			                 settings.gpu.viewportSize.x,
 			                 settings.gpu.viewportSize.y);
+			ImGui::PopID();
 		}
 	}
 	ImGui::End();
@@ -275,47 +253,8 @@ void update(App &               app,
 				auto &rpNode =
 				    graph.renderPassNodes[graph.renderPassNodeMap[rpNodeName]];
 
-				// we need to copy the indirect Buffer
-				for (uint32_t &pNodeIdx : rpNode.pipelines) {
-					const auto &pNode = graph.pipelineNodes[pNodeIdx];
-					for (uint32_t assetNodeIdx : pNode.assets) {
-						const auto &assetNode = graph.assetNodes[assetNodeIdx];
-						auto       &indirectBufferNode =
-						    graph.bufferNodes[assetNode.indirectBufferIdx];
-						// auto &multiviewIndirectBufferNode = graph.getBufferNode(
-						//     (moduleName + "/multiview_indirect").build());
-
-						// if (multiviewIndirectBufferNode.buffers.empty()) {
-						// 	multiviewIndirectBufferNode.usage =
-						// 	    indirectBufferNode.usage;
-						// 	multiviewIndirectBufferNode.size =
-						// 	    indirectBufferNode.size;
-						// 	multiviewIndirectBufferNode.create(&graph,
-						// 	                                   &renderer);
-						// }
-						{
-							// BufferMapper originalBufferMapper(
-							//     indirectBufferNode.buffers[0]);
-							// BufferMapper copyBufferMapper(
-							//     multiviewIndirectBufferNode.buffers[0]);
-
-							// auto *originalData =
-							//     (VkDrawIndexedIndirectCommand *)
-							//         originalBufferMapper.data;
-							// auto *copyData = (VkDrawIndexedIndirectCommand *)
-							//                      copyBufferMapper.data;
-
-							// for (int i = 0; i < assetNode.maxObjectCount; ++i) {
-							// 	copyData[i]               = originalData[i];
-							// 	copyData[i].instanceCount = MAX_DEV_VIEWPORTS;
-							// }
-						}
-					}
-				}
-				for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-					fillCommandBuffer(
-					    rpNode, &graph, &renderer, i, moduleName, settings);
-				}
+				fillCommandBuffer(
+				    rpNode, &graph, &renderer, moduleName, settings);
 			}
 		}
 		{

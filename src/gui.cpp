@@ -6,7 +6,6 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "imgui_vkrenderer.h"
-#include "img_io.h"
 
 #include "node_editor.h"
 #include "gui.h"
@@ -65,126 +64,6 @@ bool drawMainWindow(App &app)
 	return true;
 }
 
-#pragma pack(push, 1)
-struct alignas(64) HoloFileHeader
-{
-	const char magic[4]      = {'H', 'O', 'L', 'O'};
-	uint16_t   versionNumber = 1u;
-	uint16_t   bitsPerPixel  = 4 * sizeof(char);
-	uint32_t   width         = 0;
-	uint32_t   height        = 0;
-	uint32_t   numImages     = 1;
-	uint64_t   rawSize       = 0;
-	uint8_t    endianness    = 0;  // 0 = little endian, 1 = big endian
-};
-#pragma pack(pop)
-
-void exportHoloFile(const Renderer &renderer,
-                    Image &         img,
-                    const char *    out = NULL)
-{
-	HoloFileHeader header;
-	header.width        = img.width;
-	header.height       = img.height;
-	header.bitsPerPixel = 8;
-	size_t im_bytes_per_pixel = 0;
-	switch ((VkFormat)img.format) {
-	case VK_FORMAT_R8G8B8A8_SNORM:
-		im_bytes_per_pixel = sizeof(char) * 4;
-		break;
-	case VK_FORMAT_R8G8B8A8_UNORM:
-		im_bytes_per_pixel      = sizeof(char) * 4;
-		break;
-	case VK_FORMAT_R32G32B32A32_SFLOAT:
-		im_bytes_per_pixel      = sizeof(float) * 4;
-		break;
-	case VK_FORMAT_R32_SFLOAT:
-		im_bytes_per_pixel      = sizeof(float) * 1;
-		break;
-	case VK_FORMAT_R16_UINT:
-		im_bytes_per_pixel      = sizeof(uint16_t) * 1;
-		break;
-	default:
-		break;
-	}
-
-	header.rawSize = ((uint64_t)img.width) * img.height * img.depth *
-	                 (header.bitsPerPixel / 8);
-	header.numImages = 1;
-
-	size_t total_px = size_t(img.width) * img.height;
-	size_t bufSize  = im_bytes_per_pixel * total_px;
-	void *rawData  = malloc(bufSize);
-
-	downloadImage(renderer,
-	              img,
-	              rawData,
-	              glm::ivec2(0),
-	              glm::ivec2(img.width, img.height));
-
-	
-	auto outfile = fopen(out, "w");
-	fwrite((void *)&header, 64, 1, outfile);
-	switch ((VkFormat)img.format) {
-	case VK_FORMAT_R32_SFLOAT: {
-		float *pxData = (float*)rawData;
-		uint8_t r;
-		for (size_t px = 0; px < total_px; px++) {
-			r = uint8_t(pxData[px] * float(256));
-			fwrite(&r, sizeof(uint8_t), 1, outfile);
-		}
-	} break;
-	default: printf("Currently, only R32_SFLOAT is supported.");
-	}
-	fwrite("{}", 1, 3, outfile);
-	fclose(outfile);
-	free(rawData);
-}
-
-void exportRawFile(const Renderer &renderer, Image &img, const char *out)
-{
-	uint8_t channels;
-	uint8_t element_size = 0;
-	switch ((VkFormat)img.format) {
-	case VK_FORMAT_R8G8B8A8_SNORM:
-		channels = 4;
-		element_size = sizeof(uint8_t);
-		break; case VK_FORMAT_R8G8B8A8_UNORM:
-		channels = 4;
-		element_size = sizeof(char);
-		break;
-	case VK_FORMAT_R32G32B32A32_SFLOAT:
-		channels = 4;
-		element_size = sizeof(float);
-		break;
-	case VK_FORMAT_R32G32_SFLOAT:
-		channels = 2;
-		element_size = sizeof(float);
-		break;
-	case VK_FORMAT_R32_SFLOAT:
-		channels = 1;
-		element_size = sizeof(float);
-		break;
-	case VK_FORMAT_R16_UINT:
-		channels = 1;
-		element_size = sizeof(uint16_t);
-		break;
-	default:
-		break;
-	}
-
-	Array<uint8_t> data;
-	data.resize(element_size * img.width * img.height * channels);
-
-	downloadImage(renderer,
-	              img,
-	              data.begin(),
-	              glm::ivec2(0),
-	              glm::ivec2(img.width, img.height));
-
-	writeRaw(out, data.begin(), img.width, img.height, channels, element_size);
-}
-
 uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
 	Array<const char*> images;
@@ -212,14 +91,11 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		auto &imgMeta   = descNode.imageViewMeta[descNode.descriptors[0].idx];
 		auto &imageNode = graph.imageNodes[imgMeta.imageIdx];
 		auto &desc = renderer.descriptorSets[descNode.idx];
-		array_idx = std::min(array_idx, imageNode.array_size);
+		array_idx = std::min(array_idx, imageNode.array_size - 1);
 
 		//is array image
-		if (imageNode.array_size > 1 &&
-		    desc.views.size() > Renderer::MAX_FRAMES_IN_FLIGHT) {
-			desc.views.resize(Renderer::MAX_FRAMES_IN_FLIGHT);
-			desc.descriptors[0].count = 1;
-			desc.update(renderer.ctx);
+		if (imageNode.array_size > 1) {
+			descNode.update();
 		}
 		imageChanged = true;
 	}
@@ -258,103 +134,26 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 			imageChanged = true;
 		}
 	}
+	if (ImGui::SliderInt(
+	        "Array Index", (int *)&array_idx, 0, imageNode.array_size - 1)) {
+		imageChanged = true;
+	}
 
 	if (imageChanged) {
 		renderer.waitIdle();
-		auto &desc = renderer.descriptorSets[descNode.idx];
-		for (int i = 0; i < Renderer::MAX_FRAMES_IN_FLIGHT; ++i) {
-			auto &img = graph.imageStore[imageNode.idx[i]];
-			if (!descNode.uniqueViews.empty()) {
-				// descNode.uniqueViews.clear();
-			} else {
-				vkDestroyImageView(renderer.ctx.dev, desc.views[i], nullptr);
-			}
-			desc.views[i] =
-			    img.createView({.mipRangeStart   = imgMeta.baseMipLevel,
-			                    .mipRangeEnd     = imgMeta.baseMipLevel + 1,
-			                    .layerRangeStart = imgMeta.layerRangeStart,
-			                    .layerRangeEnd = imgMeta.layerRangeStart + 1});
-		}
-		desc.update(renderer.ctx);
+		auto &descSet = renderer.descriptorSets[descNode.idx];
+		auto &img     = imageNode.getImage(array_idx);
+		auto  view    = img.getView({.mipRangeStart   = imgMeta.baseMipLevel,
+		                             .mipRangeEnd     = imgMeta.baseMipLevel + 1,
+		                             .layerRangeStart = imgMeta.layerRangeStart,
+		                             .layerRangeEnd = imgMeta.layerRangeStart + 1});
+
+		auto &desc = descSet.descriptors[0];
+		desc.count = 1;
+
+		descSet.updateTextureBinding(0, {view});
 	}
 
-	static String filename;
-	ImGui::InputText("Filename", filename.begin(), filename.capacity());
-	filename.updateSize();
-	if (ImGui::Button("Save Image")) {
-		auto &img = graph.imageStore[imageNode.idx[0]];
-		int w = img.width >> baselvl;
-		int h = img.height >> baselvl;
-		if (filename.endsWith(".holo")) {
-			exportHoloFile(renderer, img, filename.begin());
-		} else if (filename.endsWith(".raw")) {
-			exportRawFile(renderer, img, filename.begin());
-		} else {
-			switch (img.format) {
-			case vk::Format::eR32G32B32A32Sfloat: {
-				Array<float> buffer;
-				buffer.resize(w * h * 4);
-				downloadImage(renderer,
-				              img,
-				              buffer.begin(),
-				              glm::ivec2(0),
-				              glm::ivec2(w, h),
-				              baselvl);
-				writeImage(filename.begin(), buffer.begin(), w, h);
-				break;
-			}
-			case vk::Format::eR32Sfloat: {
-				Array<float> buffer;
-				buffer.resize(w * h);
-				downloadImage(renderer,
-				              img,
-				              buffer.begin(),
-				              glm::ivec2(0),
-				              glm::ivec2(w, h),
-				              baselvl);
-				writeImage(filename.begin(), buffer.begin(), w, h, 1);
-				break;
-			}
-			case vk::Format::eR32G32Sfloat: {
-				Array<float> buffer;
-				buffer.resize(w * h * 2);
-				downloadImage(renderer,
-				              img,
-				              buffer.begin(),
-				              glm::ivec2(0),
-				              glm::ivec2(w, h),
-				              baselvl);
-
-				Array<float> output_buffer;
-				output_buffer.resize(w * h * 3);
-
-				for (int i = 0; i < w * h * img.depth; ++i) {
-					output_buffer[i * 3]     = buffer[i * 2];
-					output_buffer[i * 3 + 1] = buffer[i * 2 + 1];
-					output_buffer[i * 3 + 2] = 0;
-				}
-				writeImage(filename.begin(), output_buffer.begin(), w, h, 3);
-				break;
-			}
-			case vk::Format::eR8G8B8A8Unorm: {
-				Array<uint32_t> buffer;
-				buffer.resize(w * h * 4);
-				downloadImage(renderer,
-				              img,
-				              buffer.begin(),
-				              glm::ivec2(0),
-				              glm::ivec2(w, h),
-				              baselvl);
-				writeImage(filename.begin(), buffer.begin(), w, h);
-				break;
-			}
-			default: {
-				printf("Writing %s is not yet supported\n",
-				       vk::to_string(img.format).c_str());
-			}
-			}
-		}
-	    }
 	ImGui::EndChild();
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
@@ -614,20 +413,24 @@ void draw_viewport(App &               app,
 	ImGui::End();
 }
 
-void drawGUI(App &               app,
-             RenderGraph::Graph &graph,
-             Renderer &          renderer,
-             float               delta)
+void draw_properties_gui(App                &app,
+                         RenderGraph::Graph &graph,
+                         Renderer           &renderer,
+                         float               delta)
 {
-	draw_node_graph(app, graph, renderer);
-
 	if (ImGui::Begin("Properties")) {
 		common_properties_gui(app, graph, renderer, delta);
-		// for (auto cb : app.gui_callbacks) {
-		// 	if (cb.type == GuiCallbackType::PROPERTIES) cb.cb();
-		// }
 	}
 	ImGui::End();
+}
+
+void draw_gui(App                &app,
+              RenderGraph::Graph &graph,
+              Renderer           &renderer,
+              float               delta)
+{
+	draw_node_graph(app, graph, renderer);
+	draw_properties_gui(app, graph, renderer, delta);
 }
 
 extern "C" {
@@ -646,7 +449,7 @@ void gui_begin(App &               app,
 void gui_end(RenderGraph::Graph &graph, Renderer &renderer, uint32_t idx)
 {
 	ImGui::EndFrame();
-	renderImGui(graph, renderer, idx);
+	renderImGui(graph, renderer);
 }
 
 void gui_update(App &               app,
@@ -656,7 +459,7 @@ void gui_update(App &               app,
                 uint32_t            idx)
 {
 	if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-		drawGUI(app, graph, renderer, delta);
+		draw_gui(app, graph, renderer, delta);
 	}
 }
 

@@ -7,7 +7,8 @@
 
 enum class NodeType
 {
-	Overlay,
+	RenderQueue,
+	Module,
 	RenderPass,
 	Pipeline,
 	DescriptorSet,
@@ -25,16 +26,6 @@ struct RenderGraphView : GraphView
 	hashmap<String, uint32_t> bufferNodeMap;
 	Array<NodeType>           nodeTypes;
 } renderGraphView;
-
-Rect get_inner_node_rect(int i)
-{
-	return renderGraphView.nodes[i].rect;
-}
-
-Rect get_outer_node_rect(int i)
-{
-	return renderGraphView.nodes[i].rect;
-}
 
 Vec2f screen_to_graph_coords(Vec2f pos, const Rect &view)
 {
@@ -84,28 +75,55 @@ bool is_node_hovered(const Node &node, const Rect &view)
 	       !node.is_overlay_node;
 }
 
+void draw_node_include_chain(const RenderGraph::Graph &graph,
+                             const String             &nodeIDStr)
+{
+	if (!graph.parser.nodeMap.contains(nodeIDStr)) { return; }
+
+	for (uint32_t nodeIdx : graph.parser.nodeMap[nodeIDStr]) {
+		const cfg::Node &node = graph.parser.nodes[nodeIdx];
+		String module_msg     = include_chain_as_string(node.parser_state);
+		String ret;
+		ret.resize(256);
+		ret.format("\n%s[%s:%i:%i]",
+		           module_msg.begin(),
+		           node.parser_state.filename.begin(),
+		           node.parser_state.line,
+		           node.parser_state.col);
+		ImGui::Text("%s", ret.begin());
+	}
+}
+
+void show_links(uint32_t nodeIdx)
+{
+	if (!renderGraphView.linkMap.contains(nodeIdx)) { return; }
+	renderGraphView.any_node_hovered = true;
+	for (auto &linkIdx : renderGraphView.linkMap[nodeIdx]) {
+		auto &link       = renderGraphView.links[linkIdx];
+		auto &startNode  = renderGraphView.nodes[link.start];
+		auto &endNode    = renderGraphView.nodes[link.end];
+		startNode.active = true;
+		endNode.active   = true;
+		renderGraphView.links[linkIdx].color.col_int = IM_COL32(255, 0, 0, 255);
+	}
+}
+
 bool draw_node(RenderGraph::Graph &graph,
                GraphView &         graphView,
                int                 i,
                StringView          display_name)
 {
 	auto &node = graphView.nodes[i];
+	if (node.color.col_int == 0) return false;
 
 	bool hovered = is_node_hovered(node, renderGraphView.view);
 	bool clicked = renderGraphView.selectedNode == i;
 
 	auto *drawlist = ImGui::GetWindowDrawList();
 
-	if (renderGraphView.linkMap.contains(i)) {
-		if (hovered) {
-			for (auto &linkIdx : renderGraphView.linkMap[i]) {
-				renderGraphView.links[linkIdx].color.col_int =
-				    IM_COL32(255, 0, 0, 255);
-			}
-		}
-	}
+	if (hovered) { show_links(i); }
 
-	auto outerNodeRect = get_outer_node_rect(i);
+	auto outerNodeRect = renderGraphView.nodes[i].rect;
 
 	Rect drawRect = graph_to_screen_coords(outerNodeRect, renderGraphView.view);
 	Color col = node.color;
@@ -124,15 +142,20 @@ bool draw_node(RenderGraph::Graph &graph,
 
 	drawlist->AddRectFilled(drawRect.tl, drawRect.br, col.col_int, 2.f);
 
-	if (node.active && !node.is_overlay_node) {
-		Vec2f nodeSize = drawRect.size();
+	bool is_renderqueue = renderGraphView.nodeTypes[i] == NodeType::RenderQueue;
+	if (node.active || is_renderqueue) {
+		if (!is_renderqueue) {
+			Vec2f nodeSize = drawRect.size();
 
-		Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
-		Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
-		if (textSize.x > nodeSize.x && !hovered)
-			display_name =
-			    (StringBuilder() + StringView(display_name.begin(), 5) + "...")
-			        .build();
+			Vec2f textSize = ImGui::CalcTextSize(display_name.begin());
+			Rect  textRect = {drawRect.tl, drawRect.tl + textSize};
+			if (textSize.x > nodeSize.x && !hovered)
+				display_name = (StringBuilder() +
+				                StringView(display_name.begin(), 5) + "...")
+				                   .build();
+		} else {
+			display_name = node.name;
+		}
 
 		if (!hovered) {
 			drawlist->AddText(drawRect.tl,
@@ -152,8 +175,10 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 	if (draw_node(graph, renderGraphView, i, display_name)) {
 		ImGui::BeginTooltip();
 		ImGui::Text("%s", node.name.begin());
+		StringBuilder nodeIDBuilder;
 		switch (renderGraphView.nodeTypes[i]) {
 		case NodeType::RenderPass: {
+			nodeIDBuilder.add("RenderPass:");
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
 			ImGui::Text("Enabled: %s", rpNode.enabled ? "yes" : "no");
 			if (ImGui::IsMouseClicked(0)) {
@@ -185,7 +210,14 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 			break;
 		}
 		case NodeType::Pipeline: {
+			nodeIDBuilder.add("Pipeline:");
 			auto &pipelineNode = graph.getPipelineNode(node.name.begin());
+			ImGui::Text("DescriptorSets:");
+			for (uint32_t i = 0; i < pipelineNode.descriptorSets.size(); ++i) {
+				uint32_t    dNodeIdx = pipelineNode.descriptorSets[i];
+				const auto &dNode    = graph.descriptorSetNodes[dNodeIdx];
+				ImGui::Text("\t%i: %s", i, dNode.name.begin());
+			}
 			if (pipelineNode.type == RenderGraph::PipelineType::Compute)
 				ImGui::Text("Compute Threads: %i",
 				            pipelineNode.compute_threads);
@@ -200,147 +232,43 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 		    }
 			break;
 		}
-		case NodeType::Buffer: {
-			auto &bufferNode = graph.getBufferNode(node.name.begin());
-			ImGui::Text("Size %zu", bufferNode.size);
-			ImGui::Text("Double Buffered: %s",
-			            bufferNode.per_swapchain_image ? "ON" : "OFF");
-			break;
-		}
-		case NodeType::Image: {
-			uint32_t    imgNodeIdx = graph.imageNodeMap[node.name];
-			auto &      imageNode  = graph.imageNodes[imgNodeIdx];
-			const char *inherit_mode{nullptr};
-			switch (imageNode.inherit_swapchain_resolution) {
-			case RenderGraph::ImageNode::SWAPCHAIN:
-				inherit_mode = "Swapchain";
-				break;
-			case RenderGraph::ImageNode::RENDERPASS:
-				inherit_mode = "RenderPass";
-				break;
-			default: break;
-			}
-			ImGui::Text(
-			    "Width: %i Height: %i", imageNode.width, imageNode.height);
-			ImGui::Text("Format: %s", vk::to_string(imageNode.format).c_str());
-			ImGui::Text("Double Buffered: %s",
-			            imageNode.per_swapchain_image ? "ON" : "OFF");
-			if (inherit_mode) {
-				ImGui::Text("Inherit Resolution: %s", inherit_mode);
-			}
-
-			ImGui::Text("Usages:");
-			for (auto &usage : graph.imageUsages[imgNodeIdx]) {
-				String rp   = "output";
-				String pipe = "output";
-				if (usage.renderPassNodeIdx != ~0u) {
-					rp = graph.renderPassNodes[usage.renderPassNodeIdx].name;
-				}
-				if (usage.pipelineNodeIdx != ~0u) {
-					pipe = graph.pipelineNodes[usage.pipelineNodeIdx].name;
-				}
-				ImGui::Text("  %s (%s) - %s",
-				            rp.begin(),
-				            pipe.begin(),
-				            vk::to_string(usage.neededLayout).c_str());
-			}
-
-			for (int i = 0; i < graph.descriptorSetNodes.size(); ++i) {
-				const auto &descNode = graph.descriptorSetNodes[i];
-				if (descNode.descriptors.size() == 1 &&
-				    descNode.descriptors[0].type ==
-				        vk::DescriptorType::eCombinedImageSampler &&
-				    descNode.imageViewMeta[0].imageIdx == imgNodeIdx) {
-					uint32_t width  = imageNode.width;
-					uint32_t height = imageNode.height;
-					if (width > 256 || height > 256) {
-						if (width > height) {
-							height = height * (256.f / width);
-							width = 256;
-						} else {
-							width = width * (256.f / height);
-							height = 256;
-						}
-					}
-					ImGui::Image((ImTextureID)intptr_t(i), ImVec2(width, height));
-				}
-			}
-			break;
-		}
-		case NodeType::DescriptorSet: {
-			auto &descNode = graph.getDescriptorSetNode(node.name.begin());
-			for (const auto &desc : descNode.descriptors) {
-				const char *descTypeStr;
-
-				String descName;
-				switch (desc.type) {
-				case vk::DescriptorType::eStorageImage:
-					descTypeStr = "Storage Image";
-					descName    = graph
-					               .imageNodes[descNode.imageViewMeta[desc.idx]
-					                               .imageIdx]
-					               .name;
-					break;
-				case vk::DescriptorType::eCombinedImageSampler:
-					descTypeStr = "Texture";
-					descName    = graph
-					               .imageNodes[descNode.imageViewMeta[desc.idx]
-					                               .imageIdx]
-					               .name;
-					break;
-				case vk::DescriptorType::eStorageBuffer:
-					descTypeStr = "Storage Buffer";
-					descName    = graph.bufferNodes[desc.idx].name;
-					break;
-				case vk::DescriptorType::eUniformBuffer:
-					descTypeStr = "Uniform Buffer";
-					descName    = graph.bufferNodes[desc.idx].name;
-					break;
-				default: break;
-				}
-				ImGui::Text(
-				    "%i: %s (%s)", desc.binding, descName.begin(), descTypeStr);
-			}
-			break;
-		}
 		case NodeType::Asset: {
+			nodeIDBuilder.add("Asset:");
 			// auto &assetNode = graph.getAssetNode(node.name.begin());
 			// ImGui::Text("ObjectCount: %i", assetNode.objectCount);
 			break;
 		}
 		default: break;
 		}
+		nodeIDBuilder.add(node.name);
+		String nodeIDStr = nodeIDBuilder.build();
+		draw_node_include_chain(graph, nodeIDStr);
 		ImGui::EndTooltip();
 		return true;
 	}
 	return false;
 }
-	 
 
 void draw_rendergraph_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
-		auto &pass = renderer.passes[i];
-		bool enabled = pass.enabled;
-		auto &rpname = graph.renderPassNodes[i].name;
-		if (!renderGraphView.renderPassNodeMap.contains(rpname)) continue;
-		uint32_t nIdx = renderGraphView.renderPassNodeMap[rpname];
-		renderGraphView.nodes[nIdx].enabled = enabled;
-		const auto &rpNode = graph.renderPassNodes[i];
-		for (uint32_t pIdx : rpNode.pipelines) {
-			const auto &pNode = graph.pipelineNodes[pIdx];
-			if (!renderGraphView.pipelineNodeMap.contains(pNode.name)) continue;
-			uint32_t nIdx = renderGraphView.pipelineNodeMap[pNode.name];
-			enabled = enabled && pNode.enabled;
-			renderGraphView.nodes[nIdx].enabled = enabled;
-			for (uint32_t dIdx : pNode.descriptorSets) {
-				const auto &dNode = graph.descriptorSetNodes[dIdx];
-				if (!renderGraphView.descriptorSetNodeMap.contains(dNode.name)) continue;
-				uint32_t nIdx = renderGraphView.descriptorSetNodeMap[dNode.name];
-				renderGraphView.nodes[nIdx].enabled = enabled;
-			}
-		}
-	}
+	// for (uint32_t i = 0; i < graph.renderPassNodes.size(); ++i) {
+	// 	auto &pass = renderer.passes[i];
+	// 	bool enabled = pass.enabled;
+	// 	auto &rpname = graph.renderPassNodes[i].name;
+	// 	if (!renderGraphView.renderPassNodeMap.contains(rpname)) continue;
+
+	// 	//TODO only the last instance of this node is enabled/disabled
+	// 	uint32_t nIdx = renderGraphView.renderPassNodeMap[rpname];
+	// 	renderGraphView.nodes[nIdx].enabled = enabled;
+	// 	const auto &rpNode = graph.renderPassNodes[i];
+	// 	for (uint32_t pIdx : rpNode.pipelines) {
+	// 		const auto &pNode = graph.pipelineNodes[pIdx];
+	// 		if (!renderGraphView.pipelineNodeMap.contains(pNode.name)) continue;
+	// 		uint32_t nIdx = renderGraphView.pipelineNodeMap[pNode.name];
+	// 		enabled = enabled && pNode.enabled;
+	// 		renderGraphView.nodes[nIdx].enabled = enabled;
+	// 	}
+	// }
 
 	for (uint32_t i = 0; i < renderGraphView.nodes.size(); ++i) {
 		renderGraphView.any_node_hovered |= draw_rendergraph_node(graph, renderer, i);
@@ -350,27 +278,42 @@ void draw_rendergraph_nodes(RenderGraph::Graph &graph, Renderer &renderer)
 void draw_overview(const GraphView &graphView)
 {
 	auto *drawlist = ImGui::GetWindowDrawList();
-	Rect  viewRect = renderGraphView.view;
-	Rect  boundingRect = renderGraphView.bounding_rect;
-	Vec2f view_size = viewRect.size();
-	Vec2f window_size = ImGui::GetWindowSize();
 
-	float aspect = window_size.x / window_size.y;
-	viewRect -= ImGui::GetWindowPos();
-	float scale = view_size.x;
-	if (view_size.x < view_size.y) {
-		scale = view_size.y;
-	}
-	viewRect *= scale;
-	viewRect *= 90;
-	viewRect += window_size - Vec2f{100 * aspect, 100} - Vec2f{10, 10};
-	boundingRect -= ImGui::GetWindowPos();
-	boundingRect *= scale;
-	boundingRect *= 90;
-	boundingRect += window_size - Vec2f{100 * aspect, 100} - Vec2f{10, 10};
+	Rect viewRect     = renderGraphView.view;
+	Rect boundingRect = renderGraphView.bounding_rect;
 
-	drawlist->AddRectFilled(boundingRect.tl, boundingRect.br, IM_COL32(50, 50, 50, 255));
-	drawlist->AddRectFilled(viewRect.tl, viewRect.br, IM_COL32(100, 100, 100, 150));
+	Vec2f bounding_rect_size = boundingRect.size();
+	Vec2f view_rect_size     = viewRect.size();
+	Vec2f window_size        = ImGui::GetWindowSize();
+
+	float bounds_aspect = bounding_rect_size.x / bounding_rect_size.y;
+	float view_aspect   = view_rect_size.x / view_rect_size.y;
+	float scale         = view_rect_size.x / bounding_rect_size.x;
+
+	const float overview_rect_size = 100;
+	const Vec2f margin             = {20, 20};
+
+	Rect overview_bound_rect = {
+	    {0, 0}, {overview_rect_size * bounds_aspect, overview_rect_size}};
+
+	Rect overview_view_rect = {
+	    {0, 0}, {overview_rect_size * view_aspect, overview_rect_size}};
+
+	overview_view_rect *= scale;
+
+	Vec2f offset = ImGui::GetWindowPos() +
+	               (window_size - overview_bound_rect.size() - margin);
+
+	overview_bound_rect += offset;
+	overview_view_rect += offset;
+	// overview_view_rect += overview_view_offset;
+
+	drawlist->AddRectFilled(overview_bound_rect.tl,
+	                        overview_bound_rect.br,
+	                        IM_COL32(50, 50, 50, 255));
+	drawlist->AddRectFilled(overview_view_rect.tl,
+	                        overview_view_rect.br,
+	                        IM_COL32(70, 70, 70, 150));
 }
 
 void add_link(uint32_t start, uint32_t end)
@@ -387,27 +330,38 @@ void add_link(uint32_t start, uint32_t end)
 	renderGraphView.links.add({start, end});
 }
 
+void layout_descriptorset_nodes(const RenderGraph::Graph &graph)
+{
+	for (uint32_t descNodeIdx = 0;
+	     descNodeIdx < graph.descriptorSetNodes.size();
+	     ++descNodeIdx) {
+		const auto &descNode = graph.descriptorSetNodes[descNodeIdx];
+		renderGraphView.descriptorSetNodeMap.insert(
+		    descNode.name, renderGraphView.nodes.size());
+		renderGraphView.nodes.add({descNode.name, {}, 0, true, true, false});
+		renderGraphView.nodeTypes.add(NodeType::DescriptorSet);
+
+	}
+	for (int i = 0; i < graph.pipelineNodes.size(); ++i) {
+		const auto &pNode = graph.pipelineNodes[i];
+		if (!renderGraphView.pipelineNodeMap.contains(pNode.name)) continue;
+		for (uint32_t descIdx : pNode.descriptorSets) {
+			const auto &descNode = graph.descriptorSetNodes[descIdx];
+			add_link(renderGraphView.pipelineNodeMap[pNode.name],
+			         renderGraphView.descriptorSetNodeMap[descNode.name]);
+		}
+	}
+}
+
 void layout_buffer_nodes(const RenderGraph::Graph &graph)
 {
-	float offset = renderGraphView.bounding_rect.tl.x -
-	               renderGraphView.outerNodeSize.x - 20;
 	for (uint32_t i = 0; i < graph.bufferNodes.size(); ++i) {
 		auto &bufferNode = graph.bufferNodes[i];
-		Rect  nodeRect =
-		    Rect{Vec2f(0), Vec2f(1)} * renderGraphView.outerNodeSize;
-
-		nodeRect += Vec2f(offset, (renderGraphView.outerNodeSize.y + 20) * i);
 		renderGraphView.bufferNodeMap.insert(bufferNode.name,
 		                                     renderGraphView.nodes.size());
-		renderGraphView.nodes.add({bufferNode.name,
-		                           nodeRect,
-		                           IM_COL32(200, 150, 200, 255),
-		                           true,
-								   true,
-		                           false});
+		renderGraphView.nodes.add(
+		    {bufferNode.name, {}, 0, true, true, false});
 		renderGraphView.nodeTypes.add(NodeType::Buffer);
-
-		renderGraphView.bounding_rect |= nodeRect;
 	}
 
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
@@ -420,10 +374,6 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 			case vk::DescriptorType::eStorageBuffer:
 			case vk::DescriptorType::eUniformBuffer: {
 				const auto &bufferNode = graph.bufferNodes[desc.idx];
-				const Vec2f descPos =
-				    renderGraphView
-				        .nodes[renderGraphView.descriptorSetNodeMap[dNode.name]]
-				        .rect.tl;
 				add_link(renderGraphView.descriptorSetNodeMap[dNode.name],
 				         renderGraphView.bufferNodeMap[bufferNode.name]);
 				break;
@@ -434,28 +384,14 @@ void layout_buffer_nodes(const RenderGraph::Graph &graph)
 	}
 }
 
-void layout_image_nodes(const RenderGraph::Graph & graph,
-                        hashmap<String, uint32_t> &nodeMap,
-                        int                        nodeCnt)
+void layout_image_nodes(const RenderGraph::Graph & graph)
 {
-	float offset = renderGraphView.bounding_rect.tl.x -
-	               renderGraphView.outerNodeSize.x - 200;
 	for (uint32_t i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imageNode = graph.imageNodes[i];
-		Rect  nodeRect =
-		    Rect{Vec2f(0), Vec2f(1)} * renderGraphView.outerNodeSize;
-
-		nodeRect += Vec2f(offset, (renderGraphView.outerNodeSize.y + 20) * i);
-		nodeMap.insert(imageNode.name, renderGraphView.nodes.size());
-		renderGraphView.nodes.add({imageNode.name,
-		                           nodeRect,
-		                           IM_COL32(150, 200, 200, 255),
-		                           true,
-		                           true,
-		                           false});
+		renderGraphView.imageNodeMap.insert(imageNode.name,
+		                                    renderGraphView.nodes.size());
+		renderGraphView.nodes.add({imageNode.name, {}, 0, true, true, false});
 		renderGraphView.nodeTypes.add(NodeType::Image);
-
-		renderGraphView.bounding_rect |= nodeRect;
 	}
 
 	for (uint32_t i = 0; i < graph.descriptorSetNodes.size(); ++i) {
@@ -469,12 +405,8 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 			case vk::DescriptorType::eCombinedImageSampler: {
 				const uint32_t imgIdx = dNode.imageViewMeta[desc.idx].imageIdx;
 				const auto &   imageNode = graph.imageNodes[imgIdx];
-				const Vec2f    descPos =
-				    renderGraphView
-				        .nodes[renderGraphView.descriptorSetNodeMap[dNode.name]]
-				        .rect.tl;
 				add_link(renderGraphView.descriptorSetNodeMap[dNode.name],
-				         nodeMap[imageNode.name]);
+				         renderGraphView.imageNodeMap[imageNode.name]);
 				break;
 			}
 			default: break;
@@ -488,12 +420,8 @@ void layout_image_nodes(const RenderGraph::Graph & graph,
 
 		for (const uint32_t imgIdx : rpNode.outputs) {
 			const auto &imageNode = graph.imageNodes[imgIdx];
-			const Vec2f rpPos =
-			    renderGraphView
-			        .nodes[renderGraphView.renderPassNodeMap[rpNode.name]]
-			        .rect.tl;
 			add_link(renderGraphView.renderPassNodeMap[rpNode.name],
-			         nodeMap[imageNode.name]);
+			         renderGraphView.imageNodeMap[imageNode.name]);
 		}
 	}
 }
@@ -508,14 +436,10 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		const auto &queue = graph.queues[queueIdx];
 
 		uint32_t queueRectIdx = renderGraphView.nodes.size();
-		String name = String().format("Queue %i", queueIdx);
-		renderGraphView.nodes.add({name,
-		                           queueRect,
-		                           IM_COL32(80, 50, 20, 100),
-		                           true,
-		                           false,
-		                           true});
-		renderGraphView.nodeTypes.add(NodeType::Overlay);
+		String name = graph.renderPassNodes[queue.queue[queue.queue.size() - 1]].name;
+		renderGraphView.nodes.add(
+		    {name, queueRect, IM_COL32(80, 50, 20, 100), true, false, true});
+		renderGraphView.nodeTypes.add(NodeType::RenderQueue);
 
 		Stack<String>   moduleNames;
 		Stack<uint32_t> moduleNodeIdx;
@@ -530,6 +454,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 			StringView nodeName(rpNode.name);
 			for (int i = 0; i < moduleNames.size(); ++i) {
 				auto moduleName = cfg::get_module_node_name(nodeName);
+				//Module path is diverging from previous one, finish all module nodes
 				if (StringView(moduleNames[i]) != moduleName) {
 					while(moduleNames.size() > i) {
 						moduleNames.pop();
@@ -557,22 +482,27 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				moduleNodeIdx.push(renderGraphView.nodes.size());
 				moduleNames.push(newModuleName);
 				Color moduleColor;
-				moduleColor.col_int = frg_hash::xorshift32(moduleNodeIdx.top());
 				moduleColor.a = 100;
-				renderGraphView.nodes.add({newModuleName,
+				StringBuilder fullModuleNameBuilder;
+				for (auto &name : moduleNames) {
+					fullModuleNameBuilder.add(name);
+				}	
+				String fullModuleName = fullModuleNameBuilder.build();
+				moduleColor.col_int = frg_hash::hash<String>::compute_hash(fullModuleName);
+				renderGraphView.nodes.add({fullModuleName,
 				                           {nodeRect.tl, -FLT_MAX},
 				                           moduleColor.col_int,
 				                           true,
 				                           false,
 				                           true});
-				renderGraphView.nodeTypes.add(NodeType::Overlay);
+				renderGraphView.nodeTypes.add(NodeType::Module);
 				nodeRect += Vec2f(0, 20);
 			}
 			if (!moduleNodeIdx.empty())
 				renderGraphView.nodes[moduleNodeIdx.top()].rect |= nodeRect;
 
-			renderGraphView.renderPassNodeMap.insert(
-			    rpNode.name, renderGraphView.nodes.size());
+			uint32_t rpNodeIdx = renderGraphView.nodes.size();
+			renderGraphView.renderPassNodeMap.insert(rpNode.name, rpNodeIdx);
 			renderGraphView.nodes.add({rpNode.name,
 			                           nodeRect,
 			                           IM_COL32(200, 150, 150, 255),
@@ -592,7 +522,7 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				queueRect |= nodeRect;
 
 				uint32_t pipeNodeIdx = renderGraphView.nodes.size();
-				add_link(pipeNodeIdx, renderGraphView.renderPassNodeMap[rpNode.name]);
+				add_link(pipeNodeIdx, rpNodeIdx);
 				renderGraphView.pipelineNodeMap.insert(pipeNode.name,
 				                                       pipeNodeIdx);
 				renderGraphView.nodes.add({pipeNode.name,
@@ -602,33 +532,6 @@ void layout_nodes(const RenderGraph::Graph &graph)
 				                           true,
 				                           false});
 				renderGraphView.nodeTypes.add(NodeType::Pipeline);
-				for (uint32_t dIdx = 0; dIdx < pipeNode.descriptorSets.size();
-				     ++dIdx) {
-					const auto &descriptorSetNode =
-					    graph.descriptorSetNodes[pipeNode.descriptorSets[dIdx]];
-					// if (renderGraphView.descriptorSetNodeMap.contains(
-					//         descriptorSetNode.name))
-					// 	continue;
-					Vec2f offset(
-					    !dIdx ? renderGraphView.outerNodeSize.x + 50 : 0,
-					    !dIdx ? 0
-					          : -1.f * (renderGraphView.outerNodeSize.y + 20));
-					nodeRect -= offset;
-					renderGraphView.bounding_rect |= nodeRect;
-					queueRect |= nodeRect;
-
-					uint32_t descNodeIdx = renderGraphView.nodes.size();
-					add_link(renderGraphView.pipelineNodeMap[pipeNode.name], descNodeIdx);
-					renderGraphView.descriptorSetNodeMap.insert(
-					    descriptorSetNode.name, descNodeIdx);
-					renderGraphView.nodes.add({descriptorSetNode.name,
-					                           nodeRect,
-					                           IM_COL32(150, 150, 200, 255),
-					                           true,
-					                           true,
-					                           false});
-					renderGraphView.nodeTypes.add(NodeType::DescriptorSet);
-				}
 			}
 		}
 		while (!moduleNames.empty()) {
@@ -648,134 +551,126 @@ void layout_nodes(const RenderGraph::Graph &graph)
 		renderGraphView.bounding_rect |= queueRect;
 	}
 
-	layout_image_nodes(
-	    graph, renderGraphView.imageNodeMap, graph.imageNodes.size());
+	layout_descriptorset_nodes(graph);
+	layout_image_nodes(graph);
 	layout_buffer_nodes(graph);
 }
 
-void center_view()
+void reset_view(const Rect &bounding_rect, Rect &view)
 {
-	auto view_rect = renderGraphView.view.size();
-	view_rect *= 0.8;
-	Vec2f scale = renderGraphView.bounding_rect.size() / view_rect;
+	view            = {ImGui::GetWindowPos(),
+	                   ImGui::GetWindowPos() + ImGui::GetWindowSize()};
+	auto  view_rect = view.size();
+	Vec2f scale     = bounding_rect.size() / view_rect;
 
 	float final_scale = scale.x;
-	if (scale.y > scale.x) {
-		final_scale = scale.y;
-	} 
+	if (scale.y > scale.x) { final_scale = scale.y; }
 
-	renderGraphView.view *= final_scale;
+	view *= final_scale;
 
-	Vec2f offset =
-	    renderGraphView.view.center() - renderGraphView.bounding_rect.center();
-	renderGraphView.view -= offset;
+	Vec2f offset = view.center() - bounding_rect.center();
+	view -= offset;
 }
 
-bool begin_node_graph(GraphView &graphView)
+void handle_mouse(Rect &view)
 {
-	if (ImGui::Button("Recenter View")) { center_view(); }
-	if (ImGui::BeginChild("Node Editor")) {
-		float buttonHeight = ImGui::GetItemRectSize().x;
-		ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
+	static bool  was_pressed  = false;
+	static bool  dragging     = false;
+	bool         was_dragging = dragging;
+	bool         mouseDown = ImGui::IsMouseDown(0) && ImGui::IsWindowHovered();
+	bool         pressed   = !was_pressed && mouseDown;
+	bool         released  = was_pressed && !mouseDown;
+	static Vec2f mousePressStart;
 
-		if (!graphView.initialized) {
-			graphView.initialized      = true;
-			graphView.any_node_hovered = false;
-			graphView.view             = {ImGui::GetWindowPos(),
-                              ImGui::GetWindowPos() + ImGui::GetWindowSize()};
-			center_view();
-		}
-
-		Vec2f window_size   = ImGui::GetWindowSize();
-		float window_aspect = window_size.x / window_size.y;
-		float view_aspect   = graphView.view.aspect();
-
-		graphView.view.br.x *= window_aspect / view_aspect;
-
-		static bool was_pressed  = false;
-		static bool dragging     = false;
-		bool        was_dragging = dragging;
-		bool mouseDown = ImGui::IsMouseDown(0) && ImGui::IsWindowHovered();
-		bool pressed   = !was_pressed && mouseDown;
-		bool released  = was_pressed && !mouseDown;
-		static Vec2f mousePressStart;
-
-		Vec2f dragDelta{0};
-		if (pressed) {
-			was_pressed     = true;
-			mousePressStart = ImGui::GetMousePos();
-		}
-
-		Vec2f delta = ImGui::GetMousePos() - mousePressStart;
-		if (released) {
-			was_pressed  = false;
-			was_dragging = false;
-			dragging     = false;
-			delta        = Vec2f{0, 0};
-		}
-
-		if (mouseDown && !dragging) {
-			dragging = !pressed && mouseDown && dot(delta, delta) > 4;
-		}
-		if (dragging) {
-			dragDelta       = delta;
-			mousePressStart = ImGui::GetMousePos();
-		}
-
-		ImGuiIO &io = ImGui::GetIO();
-		if (io.MouseWheel != 0 && ImGui::IsWindowHovered()) {
-			Vec2f mpos = get_graph_cursor_pos(graphView.view);
-			Rect  view = graphView.view;
-			view -= mpos;
-
-			// scale view
-			static constexpr float scale_speed = 1.1f;
-			float                  new_scale   = 1.f;
-			if (io.MouseWheel > 0) {
-				new_scale *= io.MouseWheel * scale_speed;
-			} else {
-				new_scale /= abs(io.MouseWheel) * scale_speed;
-			}
-			view *= new_scale;
-			view += mpos;
-			graphView.view = view;
-		}
-		dragDelta *= (graphView.view.size()) / ImGui::GetWindowSize();
-		graphView.view -= dragDelta;
-
-		for (auto &link : graphView.links) {
-			auto &startNode = graphView.nodes[link.start];
-			auto &endNode   = graphView.nodes[link.end];
-			if (link.color.col_int < ~0u) {
-				auto *drawList  = ImGui::GetWindowDrawList();
-				startNode.active  = true;
-				endNode.active    = true;
-				drawList->AddLine(graph_to_screen_coords(
-				                      startNode.rect.center(), graphView.view),
-				                  graph_to_screen_coords(endNode.rect.center(),
-				                                         graphView.view),
-				                  link.color.col_int,
-				                  2.f);
-				link.color.col_int = ~0u;
-			} else if (!renderGraphView.any_node_hovered) {
-				startNode.active  = true;
-				endNode.active    = true;
-			}
-		}
-
-		//we need the information from last time for the links
-		graphView.any_node_hovered = false;
-
-		return true;
+	Vec2f dragDelta{0};
+	if (pressed) {
+		was_pressed     = true;
+		mousePressStart = ImGui::GetMousePos();
 	}
-	return false;
+
+	Vec2f delta = ImGui::GetMousePos() - mousePressStart;
+	if (released) {
+		was_pressed  = false;
+		was_dragging = false;
+		dragging     = false;
+		delta        = Vec2f{0, 0};
+	}
+
+	if (mouseDown && !dragging) {
+		dragging = !pressed && mouseDown && dot(delta, delta) > 4;
+	}
+	if (dragging) {
+		dragDelta       = delta;
+		mousePressStart = ImGui::GetMousePos();
+	}
+
+	ImGuiIO &io = ImGui::GetIO();
+	if (io.MouseWheel != 0 && ImGui::IsWindowHovered()) {
+		Vec2f mpos = get_graph_cursor_pos(view);
+		view -= mpos;
+
+		// scale view
+		static constexpr float scale_speed = 1.1f;
+		float                  new_scale   = 1.f;
+		if (io.MouseWheel > 0) {
+			new_scale *= io.MouseWheel * scale_speed;
+		} else {
+			new_scale /= abs(io.MouseWheel) * scale_speed;
+		}
+		view *= new_scale;
+		view += mpos;
+	}
+	dragDelta *= (view.size()) / ImGui::GetWindowSize();
+	view -= dragDelta;
+
 }
 
-void end_node_graph()
+void begin_node_graph(GraphView &graphView)
 {
-	ImGui::EndChild();
-	ImGui::End();
+	float buttonHeight = ImGui::GetItemRectSize().x;
+	ImGui::Dummy(ImGui::GetWindowSize() - Vec2f(0, buttonHeight));
+
+	if (!graphView.initialized) {
+		graphView.initialized      = true;
+		graphView.any_node_hovered = false;
+		reset_view(renderGraphView.bounding_rect, renderGraphView.view);
+	}
+
+	//correcting aspect ratio in case window size has changed
+	// Vec2f window_size   = ImGui::GetWindowSize();
+	// float window_aspect = window_size.x / window_size.y;
+	// float view_aspect   = graphView.view.aspect();
+
+	// Vec2f tl = graphView.view.tl;
+	// graphView.view.tl -= tl;
+	// graphView.view.br.x = graphView.view.br.y * window_aspect;
+	// // graphView.view *= window_aspect / view_aspect;
+	// graphView.view.tl += tl;
+
+	handle_mouse(graphView.view);
+	for (auto &link : graphView.links) {
+		auto &startNode = graphView.nodes[link.start];
+		auto &endNode   = graphView.nodes[link.end];
+		if (link.color.col_int > 0 && startNode.color.col_int > 0 &&
+		    endNode.color.col_int > 0) {
+			auto *drawList = ImGui::GetWindowDrawList();
+			drawList->AddLine(
+			    graph_to_screen_coords(startNode.rect.center(), graphView.view),
+			    graph_to_screen_coords(endNode.rect.center(), graphView.view),
+			    link.color.col_int,
+			    2.f);
+		} else if (!renderGraphView.any_node_hovered) {
+			startNode.active = true;
+			endNode.active   = true;
+		}
+		link.color.col_int = 0;
+	}
+
+	// we need the information from last time for the links
+	graphView.any_node_hovered = false;
 }
+
+Array<uint32_t> *selectedLinks = nullptr;
 
 void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
@@ -786,15 +681,241 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		return;
 	}
 
+	if (ImGui::BeginChild("RenderGraph ResourceList", ImVec2(250, 0))) {
+	// if (ImGui::BeginChild("RenderGraph ResourceList")) {
+		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
+		                           ImGuiTreeNodeFlags_OpenOnDoubleClick;
+
+		static String filter;
+		ImGui::InputText("Filter", filter.begin(), filter.capacity());
+		filter.updateSize();
+		auto is_linked_to_selection = [] (uint32_t viewNodeIdx) {
+			if (selectedLinks) {
+				for (uint32_t linkIdx : *selectedLinks) {
+					const auto &link = renderGraphView.links[linkIdx];
+					if (link.start == viewNodeIdx || link.end == viewNodeIdx) {
+						return true;
+					}
+				}
+			}
+			return false;
+		};
+		static uint32_t selectedNodeIdx = ~0u;
+		static uint32_t hoveredNodeIdx = ~0u;
+		if (ImGui::Button("Unselect")) {
+			selectedNodeIdx = ~0u;
+			hoveredNodeIdx  = ~0u;
+		}
+		if (ImGui::TreeNodeEx("DescriptorSets", flags)) {
+			for (const auto &node : graph.descriptorSetNodes) {
+				uint32_t viewNodeIdx = renderGraphView.descriptorSetNodeMap[node.name];
+
+				if (selectedLinks) {
+					if (!is_linked_to_selection(viewNodeIdx)) continue;
+				} else if (!(filter.empty() || node.name.contains(filter))) {
+					continue;
+				}
+				auto nodeFlags = flags;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
+					auto &descNode =
+					    graph.getDescriptorSetNode(node.name.begin());
+					for (const auto &desc : descNode.descriptors) {
+						const char *descTypeStr;
+
+						String descName;
+						switch (desc.type) {
+						case vk::DescriptorType::eStorageImage:
+							descTypeStr = "Storage Image";
+							descName =
+							    graph
+							        .imageNodes[descNode.imageViewMeta[desc.idx]
+							                        .imageIdx]
+							        .name;
+							break;
+						case vk::DescriptorType::eCombinedImageSampler:
+							descTypeStr = "Texture";
+							descName =
+							    graph
+							        .imageNodes[descNode.imageViewMeta[desc.idx]
+							                        .imageIdx]
+							        .name;
+							break;
+						case vk::DescriptorType::eStorageBuffer:
+							descTypeStr = "Storage Buffer";
+							descName    = graph.bufferNodes[desc.idx].name;
+							break;
+						case vk::DescriptorType::eUniformBuffer:
+							descTypeStr = "Uniform Buffer";
+							descName    = graph.bufferNodes[desc.idx].name;
+							break;
+						default: break;
+						}
+						ImGui::Text("%i: %s (%s)",
+						            desc.binding,
+						            descName.begin(),
+						            descTypeStr);
+					}
+					draw_node_include_chain(
+					    graph, ("DescriptorSet:" + node.name).build());
+					ImGui::TreePop();
+				}
+				if (ImGui::IsItemHovered()) {
+					hoveredNodeIdx = viewNodeIdx;
+				}
+						
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+					}
+				}
+			}
+			ImGui::TreePop();
+		}
+		if (ImGui::TreeNodeEx("Buffers", flags)) {
+			for (const auto &node : graph.bufferNodes) {
+				uint32_t viewNodeIdx = renderGraphView.bufferNodeMap[node.name];
+				if (!(filter.empty()
+				      || node.name.contains(filter)
+				      || is_linked_to_selection(viewNodeIdx))) continue;
+				auto nodeFlags = flags;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
+					auto &bufferNode = graph.getBufferNode(node.name.begin());
+					ImGui::Text("Size %zu", bufferNode.size);
+					ImGui::Text("Double Buffered: %s",
+					            bufferNode.per_swapchain_image ? "ON" : "OFF");
+					draw_node_include_chain(graph,
+											("BufferNode:" + node.name).build());
+					ImGui::TreePop();
+				}
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
+							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
+						}
+					}
+				}
+			}
+			ImGui::TreePop();
+		}
+		if (ImGui::TreeNodeEx("Images", flags)) {
+			for (const auto &node : graph.imageNodes) {
+				uint32_t viewNodeIdx = renderGraphView.imageNodeMap[node.name];
+				if (!(filter.empty()
+				      || node.name.contains(filter)
+				      || is_linked_to_selection(viewNodeIdx))) continue;
+				auto nodeFlags = flags;
+				if (selectedNodeIdx == viewNodeIdx) nodeFlags |= ImGuiTreeNodeFlags_Selected;
+				if (ImGui::TreeNodeEx(node.name.begin(), nodeFlags)) {
+					uint32_t imgNodeIdx = graph.imageNodeMap[node.name];
+					auto    &imageNode  = graph.imageNodes[imgNodeIdx];
+					const char *inherit_mode{nullptr};
+					switch (imageNode.inherit_swapchain_resolution) {
+					case RenderGraph::ImageNode::SWAPCHAIN:
+						inherit_mode = "Swapchain";
+						break;
+					case RenderGraph::ImageNode::RENDERPASS:
+						inherit_mode = "RenderPass";
+						break;
+					default: break;
+					}
+					ImGui::Text("Width: %i Height: %i",
+					            imageNode.width,
+					            imageNode.height);
+					ImGui::Text("Array Size: %i", imageNode.array_size);
+					ImGui::Text("Format: %s",
+					            vk::to_string(imageNode.format).c_str());
+					ImGui::Text("Double Buffered: %s",
+					            imageNode.per_swapchain_image ? "ON" : "OFF");
+					if (inherit_mode) {
+						ImGui::Text("Inherit Resolution: %s", inherit_mode);
+					}
+
+					ImGui::Text("Usages:");
+					for (auto &usage : graph.imageUsages[imgNodeIdx]) {
+						String rp   = "output";
+						String pipe = "output";
+						if (usage.renderPassNodeIdx != ~0u) {
+							rp = graph.renderPassNodes[usage.renderPassNodeIdx]
+							         .name;
+						}
+						if (usage.pipelineNodeIdx != ~0u) {
+							pipe =
+							    graph.pipelineNodes[usage.pipelineNodeIdx].name;
+						}
+						ImGui::Text("  %s (%s) - %s",
+						            rp.begin(),
+						            pipe.begin(),
+						            vk::to_string(usage.neededLayout).c_str());
+					}
+
+					for (int i = 0; i < graph.descriptorSetNodes.size(); ++i) {
+						const auto &descNode = graph.descriptorSetNodes[i];
+						if (descNode.descriptors.size() == 1 &&
+						    descNode.descriptors[0].type ==
+						        vk::DescriptorType::eCombinedImageSampler &&
+						    descNode.imageViewMeta[0].imageIdx == imgNodeIdx) {
+							uint32_t width  = imageNode.width;
+							uint32_t height = imageNode.height;
+							if (width > 256 || height > 256) {
+								if (width > height) {
+									height = height * (256.f / width);
+									width  = 256;
+								} else {
+									width  = width * (256.f / height);
+									height = 256;
+								}
+							}
+							ImGui::Image((ImTextureID)intptr_t(i),
+							             ImVec2(width, height));
+						}
+					}
+					draw_node_include_chain(graph,
+					                        ("ImageNode:" + node.name).build());
+					ImGui::TreePop();
+				}
+
+				if (ImGui::IsItemClicked()) {
+					if (selectedNodeIdx == viewNodeIdx) {
+						selectedNodeIdx = ~0u;
+					} else {
+						selectedNodeIdx = viewNodeIdx;
+						if (renderGraphView.linkMap.contains(viewNodeIdx)) {
+							selectedLinks = &renderGraphView.linkMap[viewNodeIdx];
+						}
+					}
+				}
+			}
+			ImGui::TreePop();
+		}
+		if (ImGui::Button("Recenter View")) { renderGraphView.initialized = false; }
+
+		if (selectedNodeIdx < ~0u) {
+			show_links(selectedNodeIdx);
+		} else if (hoveredNodeIdx < ~0u) {
+			show_links(hoveredNodeIdx);
+		} else {
+			selectedLinks = nullptr;
+		}
+	}
+	ImGui::EndChild();
+	ImGui::SameLine();
 	if (renderGraphView.nodes.empty()) {
 		layout_nodes(graph);
-		center_view();
 	}
-	if (begin_node_graph(renderGraphView)) {
-		// draw_overview();
+	if (ImGui::BeginChild("Node Editor")) {
+		begin_node_graph(renderGraphView);
 		draw_rendergraph_nodes(graph, renderer);
+		// draw_overview(renderGraphView);
 	}
-	end_node_graph();
+	ImGui::EndChild();
+	ImGui::End();
 }
 
 // void moveNode(int i, Vec2f dragDelta)

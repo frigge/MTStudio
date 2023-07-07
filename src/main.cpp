@@ -1,8 +1,10 @@
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 #include <filesystem>
 
+#include "parser_base.h"
 #include "vulkan_include.h"
 #include <GLFW/glfw3.h>
 
@@ -71,7 +73,7 @@ void update(App                &app,
 
 	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
 		if (bufferNode.name.endsWith("common_state") && bufferNode.usage) {
-			BufferMapper mapper(bufferNode.buffers[idx]);
+			BufferMapper mapper(bufferNode.getBuffer());
 			std::memcpy(
 			    mapper.data, &app.commonGPUState, sizeof(CommonGPUState));
 		}
@@ -293,19 +295,14 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			}
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
-			auto &descriptorSet = renderer.descriptorSets[descNode.idx];
-			descriptorSet.views.clear();
-			descriptorSet.buffers.clear();
-			descriptorSet.descriptors.clear();
-			descNode.init(&graph, &renderer);
-			descriptorSet.update(renderer.ctx);
+			// auto &descriptorSet = renderer.descriptorSets[descNode.idx];
+			descNode.update();
 		}
 	}
 
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) {
-			auto &pass = renderer.passes[rpNode.idx];
-			for (auto &cmd : pass.commandBuffers) { cmd.reset(); }
+			renderer.passes[rpNode.idx].invalidate();
 			continue;
 		}
 		rpNode.init(&graph, &renderer);
@@ -385,6 +382,15 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	app.windows.insert("RenderGraph");
 }
 
+void print_modules(SceneConfig &cfg)
+{
+	printf("Modules:\n");
+	for (const String &moduleName : cfg.experiment_files.list) {
+		if (moduleName.contains("/")) {continue;}
+		printf("\t%s\n", moduleName.begin());
+	}
+}
+
 int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
@@ -402,13 +408,21 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
-	bool fullscreen = false;
-	if (argc > 2) { fullscreen = !strcmp(argv[2], "-f"); }
+	bool     fullscreen         = false;
+	bool     printModules       = false;
+	uint32_t preferredDeviceIdx = 0;
+	for (int i = 0; i < argc; ++i) {
+		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
+		if (!strcmp(argv[i], "--device")) {
+			preferredDeviceIdx = atoi(argv[++i]);
+		}
+		if (!strcmp(argv[i], "--print-modules")) { printModules = true; }
+	}
 
-	auto *scene_file   = argv[1];
-	auto  sceneConfig  = load_scene_config(scene_file);
-	auto  scene_folder = cfg::extract_folder(StringView(scene_file));
-	app.filename       = scene_file;
+	auto       *scene_file   = argv[argc - 1];
+	SceneConfig sceneConfig  = load_scene_config(scene_file);
+	StringView  scene_folder = cfg::extract_folder(StringView(scene_file));
+	app.filename             = scene_file;
 
 	app.argc = argc;
 	app.argv = argv;
@@ -421,6 +435,12 @@ int main(int argc, char **argv)
 	rendergraph_searchpaths.add("./");
 	rendergraph_searchpaths.add("../");
 	rendergraph_searchpaths.add(String(scene_folder));
+
+	if (printModules) {
+		print_modules(sceneConfig);
+		return EXIT_SUCCESS;
+	}
+
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
 
 	{
@@ -433,14 +453,14 @@ int main(int argc, char **argv)
 
 		// renderer ctor creates only a context with
 		// a physical device / not logical
-		Renderer renderer(instanceExtensions, deviceFeatures);
+		Renderer renderer(instanceExtensions, preferredDeviceIdx);
 
 		// now desired device extensions can be queried
 		acquire_device_extensions(
 		    app, renderer.ctx.physicalDevice, deviceExtensions);
 
 		// and the context can be fully created (logical)
-		renderer.ctx.finishLogicalCreation(deviceExtensions, deviceFeatures);
+		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
 		app.pWindow =
 		    createWindow(renderer.ctx, sceneConfig.name.begin(), fullscreen);
@@ -467,7 +487,7 @@ int main(int argc, char **argv)
 			// }
 			// exit(EXIT_SUCCESS);
 
-			RenderGraph::Graph graph = cfg::parse_render_graph(parser);
+			RenderGraph::Graph graph = cfg::parse_render_graph(&renderer, parser);
 
 			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
 				graph.createRenderQueue("imgui/imgui");

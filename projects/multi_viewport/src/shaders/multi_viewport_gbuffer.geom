@@ -33,26 +33,29 @@ layout(set = 1, binding = 1) buffer Viewports {
 	ivec2 viewportCount;
 	ivec2 viewportSize;
 	vec2 gridSize;
-	Viewport viewports[];
 };
 
 layout (push_constant) uniform ViewportOffset {
 	int offsetIdx;
 };
 
+vec2 compute_grid_offset(uint idx)
+{
+	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
+	vec2 uv = vec2(coord) / vec2(viewportCount - 1) - 0.5;
+	uv *= vec2(-1, 1);
+	return uv * gridSize;
+}
+
 void main()
 {
 	// uint idx = gl_InvocationID + offsetIdx;
 	uint idx = gl_InvocationID;
-	ivec2 vc = viewportCount;
-	if(idx >= (vc.x * vc.y)) {
+	if(idx >= (viewportCount.x * viewportCount.y)) {
 		return;
 	}
 
-	ivec2 coord = ivec2(int(idx % vc.x), int(idx / vc.x));
-	vec2 uv = vec2(coord) / vec2(vc - 1) - 0.5;
-	uv *= vec2(-1, 1);
-	vec2 offset = uv * gridSize;
+	vec2 offset = compute_grid_offset(idx);
 
 	for (int i = 0; i < gl_in.length(); i++) {
 		gl_Position = vp.proj * ((vp.view * inPosition[i]) + vec4(offset, 0, 0));

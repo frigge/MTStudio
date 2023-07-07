@@ -5,6 +5,9 @@
 #include "scene_config_parser.h"
 #include "transform_hierarchy.h"
 
+#define EXECUTION_ENGINE_INTERFACE_IMPL
+#include "../../utils/execution_engine/src/execution_engine.h"
+
 namespace
 {
     ImGuiTreeNodeFlags leafFlags = ImGuiTreeNodeFlags_Leaf |
@@ -13,6 +16,12 @@ namespace
     ImGuiTreeNodeFlags innerFlags =
             ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
 
+	struct {
+		uint32_t transformNodeIdx = ~0u;
+		uint32_t pointLightsNodeIdx = ~0u;
+		uint32_t areaLightsNodeIdx = ~0u;
+		uint32_t cameraNodeIdx = ~0u;
+	} settings;
 }  // namespace
 
 extern "C" {
@@ -38,6 +47,11 @@ void MT_DLL_EXPORT update(App &               app,
                       uint32_t            idx,
                       float               delta);
 
+void MT_DLL_EXPORT eval(App &                    app,
+                        RenderGraph::Graph &     graph,
+                        Renderer &               renderer,
+                        ExecutionEngine::Engine *engine,
+                        uint32_t                 nIdx);
 
 void draw_object_gui(App &               app,
                      RenderGraph::Graph &graph,
@@ -93,41 +107,30 @@ void draw_object_gui(App &               app,
                         scale.z > 0 ? glm::normalize(trans[2]) * scale.z : trans[2];
                 changed = true;
             }
-            if (changed) {
-                // TODO: Look at better ways to have this available in viewport_ui as well.
-				apply_transforms_to_leaves(app,
-				                           graph,
-				                           renderer,
-				                           objIdx,
-				                           meshTransforms,
-				                           pointLights,
-				                           areaLights,
-				                           glm::mat4(1));
-			}
 
 			switch (obj.type) {
-                case SceneObjectType::POINTLIGHT: {
-                    app.reset |= ImGui::ColorEdit3(
+               case SceneObjectType::POINTLIGHT: {
+                    changed |= ImGui::ColorEdit3(
                             name,
                             (float *)&pointLights[obj.dataIdx].color,
                             ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-                    app.reset |= ImGui::DragFloat(
+                    changed |= ImGui::DragFloat(
                             "Angle", &pointLights[obj.dataIdx].pos.w, .1f, 0.f, 1.f);
                     break;
                 }
                 case SceneObjectType::RECTLIGHT: {
-                    app.reset |= ImGui::ColorEdit3(
-                            name,
-                            (float *)&areaLights[obj.dataIdx].color,
-                            ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-                    break;
-                }
+				    changed |= ImGui::ColorEdit3(
+				        name,
+				        (float *)&areaLights[obj.dataIdx].color,
+				        ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+				    break;
+			    }
                 case SceneObjectType::CAMERA: {
                     auto &cam = app.cameras[obj.dataIdx];
-                    app.reset |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
-                    app.reset |= ImGui::DragFloat("Near Plane", &cam.near);
-                    app.reset |= ImGui::DragFloat("Far Plane", &cam.far);
-                    app.reset |= ImGui::DragFloat("Speed", &cam.speed);
+                    changed |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
+                    changed |= ImGui::DragFloat("Near Plane", &cam.near);
+                    changed |= ImGui::DragFloat("Far Plane", &cam.far);
+                    changed |= ImGui::DragFloat("Speed", &cam.speed);
                     ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
                     break;
                 }
@@ -145,10 +148,28 @@ void draw_object_gui(App &               app,
 			    }
 			    default: break;
             }
-            if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
-            if (areaLights) { graph.getBufferNode("area_lights").buffers[0].unmap(); }
+            if (pointLights) { graph.getBufferNode("lights").getBuffer().unmap(); }
+            if (areaLights) { graph.getBufferNode("area_lights").getBuffer().unmap(); }
             if (meshTransforms) {
-                graph.bufferNodes[transNodeIdx].buffers[0].unmap();
+                graph.bufferNodes[transNodeIdx].getBuffer().unmap();
+			}
+
+            if (changed) {
+				if (app.experiments.contains("execution_engine")) {
+					auto *engine = ExecutionEngine::get_engine();
+					if (engine->nodes.contains(name)) {
+						ExecutionEngine::mark_dirty(name);
+					}
+				}
+						
+				apply_transforms_to_leaves(app,
+				                           graph,
+				                           renderer,
+				                           objIdx,
+				                           meshTransforms,
+				                           pointLights,
+				                           areaLights,
+				                           glm::mat4(1));
             }
         }
     }
@@ -372,6 +393,26 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	EXECUTION_ENGINE_INIT_INTERFACE(app);
+
+	using namespace ExecutionEngine;
+	auto &scene = app.scenes.sub(app.active_scene);
+
+	String str =
+	    String().format("%s/transformations", scene.modulePath.begin());
+	if (graph.bufferNodeMap.contains(str)) {
+		settings.transformNodeIdx = graph.bufferNodeMap[str];
+	}
+
+	if (graph.bufferNodeMap.contains("lights") &&
+	    !graph.getBufferNode("lights").buffers.empty()) {
+		settings.pointLightsNodeIdx = graph.bufferNodeMap["lights"];
+	}
+
+	if (graph.bufferNodeMap.contains("area_lights") &&
+	    !graph.getBufferNode("area_lights").buffers.empty()) {
+		settings.areaLightsNodeIdx = graph.bufferNodeMap["area_lights"];
+	}
 }
 
 void update(App &               app,
@@ -389,26 +430,19 @@ void update(App &               app,
         PointLight *pointLightData     = nullptr;
         AreaLight * areaLightData      = nullptr;
 
-		String      str =
-		    String().format("%s/transformations", scene.modulePath.begin());
-		if (graph.bufferNodeMap.contains(str)) {
-			auto &transNode    = graph.getBufferNode(str.begin());
-			if (!transNode.buffers.empty()) {
-				transformationData = (glm::mat4 *)transNode.buffers[0].map();
-			}
+		if (settings.transformNodeIdx < ~0u) {
+			auto &transNode   = graph.bufferNodes[settings.transformNodeIdx];
+			transformationData = (glm::mat4 *)transNode.getBuffer().map();
+		}
+		if (settings.pointLightsNodeIdx < ~0u) {
+			auto &lightNode = graph.bufferNodes[settings.pointLightsNodeIdx];
+			pointLightData  = (PointLight *)lightNode.getBuffer().map();
+		}
+		if (settings.areaLightsNodeIdx < ~0u) {
+			auto &lightNode = graph.bufferNodes[settings.areaLightsNodeIdx];
+			areaLightData   = (AreaLight *)lightNode.getBuffer().map();
 		}
 
-		if (graph.bufferNodeMap.contains("lights") &&
-        !graph.getBufferNode("lights").buffers.empty()) {
-            pointLightData =
-                    (PointLight *)graph.getBufferNode("lights").buffers[0].map();
-        }
-		if (graph.bufferNodeMap.contains("area_lights") &&
-		    !graph.getBufferNode("area_lights").buffers.empty()) {
-			areaLightData = (AreaLight *)graph.getBufferNode("area_lights")
-			                 .buffers[0]
-			                 .map();
-		}
 		for (int i = 0; i < scene.objects.size(); ++i) {
 			apply_transforms_to_leaves(app,
 			                           graph,
@@ -419,13 +453,14 @@ void update(App &               app,
 			                           areaLightData,
 			                           glm::mat4(1));
 		}
-		if (pointLightData) { graph.getBufferNode("lights").buffers[0].unmap(); }
+		if (pointLightData) {
+			graph.bufferNodes[settings.pointLightsNodeIdx].getBuffer().unmap();
+		}
 		if (areaLightData) {
-			graph.getBufferNode("area_lights").buffers[0].unmap();
+			graph.bufferNodes[settings.areaLightsNodeIdx].getBuffer().unmap();
 		}
 		if (transformationData) {
-			auto &transNode = graph.getBufferNode(str.begin());
-			transNode.buffers[0].unmap();
+			graph.bufferNodes[settings.transformNodeIdx].getBuffer().unmap();
 		}
 	}
 	draw_outliner(app, graph, renderer);
@@ -435,5 +470,54 @@ void update(App &               app,
         draw_object_gui(app, graph, renderer, scene);
     }
     ImGui::End();
+}
+
+void eval(App                     &app,
+          RenderGraph::Graph      &graph,
+          Renderer                &renderer,
+          ExecutionEngine::Engine *engine,
+          uint32_t                 nIdx)
+{
+	auto &node = engine->nodes.sub(nIdx);
+	glm::mat4  *transformationData = nullptr;
+	PointLight *pointLightData     = nullptr;
+	AreaLight  *areaLightData      = nullptr;
+
+	auto &scene = app.scenes.sub(app.active_scene);
+
+	if (engine->nodeTypes.map["scene_outliner"] != node.nodeType) { return; }
+
+	if (settings.transformNodeIdx < ~0u) {
+		auto &transNode   = graph.bufferNodes[settings.transformNodeIdx];
+		transformationData = (glm::mat4 *)transNode.getBuffer().map();
+	}
+	if (settings.pointLightsNodeIdx < ~0u) {
+		auto &lightNode = graph.bufferNodes[settings.pointLightsNodeIdx];
+		pointLightData  = (PointLight *)lightNode.getBuffer().map();
+	}
+	if (settings.areaLightsNodeIdx < ~0u) {
+		auto &lightNode = graph.bufferNodes[settings.areaLightsNodeIdx];
+		areaLightData   = (AreaLight *)lightNode.getBuffer().map();
+	}
+
+	apply_transforms_to_leaves(app,
+	                           graph,
+	                           renderer,
+	                           scene.objects.map[node.name],
+	                           transformationData,
+	                           pointLightData,
+	                           areaLightData,
+	                           glm::mat4(1));
+	ExecutionEngine::mark_finished(nIdx);
+
+	if (pointLightData) {
+		graph.bufferNodes[settings.pointLightsNodeIdx].getBuffer().unmap();
+	}
+	if (areaLightData) {
+		graph.bufferNodes[settings.areaLightsNodeIdx].getBuffer().unmap();
+	}
+	if (transformationData) {
+		graph.bufferNodes[settings.transformNodeIdx].getBuffer().unmap();
+	}
 }
 }
