@@ -487,23 +487,25 @@ int main(int argc, char **argv)
 			// }
 			// exit(EXIT_SUCCESS);
 
-			RenderGraph::Graph graph = cfg::parse_render_graph(&renderer, parser);
+			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser);
 
-			if (graph.renderPassNodeMap.contains("imgui/imgui")) {
-				graph.createRenderQueue("imgui/imgui");
-				gui_init(app.pWindow, graph, renderer);
+			if (graph->renderPassNodeMap.contains("imgui/imgui")) {
+				graph->createRenderQueue("imgui/imgui");
+				gui_init(app.pWindow, *graph, renderer);
 			} else {
-				graph.createRenderQueue(graph.renderPassNodes.last().name);
+				graph->createRenderQueue(graph->renderPassNodes.last().name);
 				glfwSetMouseButtonCallback(app.pWindow, mousePressCallback);
 			}
 
-			init_common(graph, renderer);
-			init_experiments(app, graph, renderer, sceneConfig);
+			init_common(*graph, renderer);
+			init_experiments(app, *graph, renderer, sceneConfig);
 
-			graph.configureRenderer(&renderer);
-			mainLoop(app, graph, renderer, sceneConfig);
+			graph->configureRenderer(&renderer);
+			mainLoop(app, *graph, renderer, sceneConfig);
 			renderer.waitIdle();
 			app.experiments.clear();
+
+			delete graph;
 		}
 	}
 	glfwTerminate();

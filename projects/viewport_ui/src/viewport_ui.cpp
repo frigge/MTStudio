@@ -171,7 +171,7 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
     app.selection_idx = 0;
 
 	ImRect rect(ImVec2(-ImGui::GetScrollX(), -ImGui::GetScrollY()),
-	            app.viewport_origin + app.viewport_size);
+	            app.viewport_origin + Vec2f(app.viewport_size));
 	ImGuizmo::SetRect(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y);
 	ImGuizmo::SetDrawlist();
 
