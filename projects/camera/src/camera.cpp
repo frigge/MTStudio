@@ -245,11 +245,8 @@ void update(App &               app,
           uint32_t            idx,
           float               delta)
 {
-	if (!interface_) {
-		auto &experiment = app.experiments.get("camera");
-		interface_       = &cast<CameraInterface>(experiment.settings[0]);
-	}
-	auto &settings = *interface_;
+	auto &experiment = app.experiments.get("camera");
+	auto &settings = cast<CameraInterface>(experiment.settings[0]);
 
 	if (!app.scenes.list.empty()) {
 		updateCamera(app, app.pWindow, graph, renderer, delta, 0.2f);
