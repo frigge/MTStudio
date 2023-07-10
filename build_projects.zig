@@ -1,5 +1,5 @@
 const std = @import("std");
-const projects = @import("projects/projects.zig");
+const projects = @import("projects.zig");
 const vkr = @import("lib/vkrenderer/build.zig");
 const mtstudio = @import("build.zig");
 
@@ -121,7 +121,7 @@ pub fn buildShaders(b: *std.Build, shaders: ShadersDesc) void {
 pub fn buildModule(b: *std.Build,
                    optimize: std.builtin.Mode,
                    target: std.zig.CrossTarget,
-                   module: Module) void {
+                   module: Module) *std.Build.Step.Compile {
     var moduleStep = b.step(module.name, "");
     b.default_step.dependOn(moduleStep);
 
@@ -150,6 +150,8 @@ pub fn buildModule(b: *std.Build,
     const flags = [_][]const u8{ "-std=c++20", "-pthread", "-Dlinux", "-fno-sanitize=undefined", "-DVKR_LIB", "-DMT_MODULE_LIB" };
     lib.addCSourceFiles(module.sourceFiles, &flags);
     b.installArtifact(lib);
+
+    return lib;
 }
 
 pub fn build(b : *std.Build) !void {

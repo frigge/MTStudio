@@ -63,11 +63,11 @@ pub fn build_projects_list(b: *std.build.Builder, project_dir: []const u8) !void
     }
 
     //write this list to a projects.zig file in the projects folder
-    var projects_file = try projectBaseDir.dir.createFile("projects.zig", .{});
+    var projects_file = try std.fs.cwd().createFile("projects.zig", .{});
     defer projects_file.close();
 
     for (project_list.items) |project| {
-        try std.fmt.format(projects_file.writer(), "pub const {s} = @import(\"{s}/modules.zig\");\n", .{project.name.items, project.path.items});
+        try std.fmt.format(projects_file.writer(), "pub const {s} = @import(\"projects/{s}/modules.zig\");\n", .{project.name.items, project.path.items});
     }
 }
 
