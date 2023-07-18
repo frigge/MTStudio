@@ -411,15 +411,18 @@ int main(int argc, char **argv)
 	bool     fullscreen         = false;
 	bool     printModules       = false;
 	uint32_t preferredDeviceIdx = 0;
-	for (int i = 0; i < argc; ++i) {
+	const char *scene_file = nullptr;
+	for (int i = 1; i < argc; ++i) {
 		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
-		if (!strcmp(argv[i], "--device")) {
+		else if (!strcmp(argv[i], "--device")) {
 			preferredDeviceIdx = atoi(argv[++i]);
 		}
-		if (!strcmp(argv[i], "--print-modules")) { printModules = true; }
+		else if (!strcmp(argv[i], "--print-modules")) { printModules = true; }
+		else {
+			scene_file = argv[i];
+		}
 	}
 
-	auto       *scene_file   = argv[argc - 1];
 	SceneConfig sceneConfig  = load_scene_config(scene_file);
 	StringView  scene_folder = cfg::extract_folder(StringView(scene_file));
 	app.filename             = scene_file;
