@@ -20,3 +20,4 @@ wavelet-videos/
 tags
 projects/*
 /projects/wavelet_video_compression/test.jpg
+projects.zig
