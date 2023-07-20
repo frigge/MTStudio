@@ -35,6 +35,12 @@ layout(set = 1, binding = 1) buffer Viewports {
 	vec2 gridSize;
 };
 
+#ifdef CUSTOM_VIEWPORTS
+layout(set = 1, binding = 2) buffer ViewProjections {
+	Viewport custom_vps[];
+};
+#endif //CUSTOM_VIEWPORTS
+
 layout (push_constant) uniform ViewportOffset {
 	int offsetIdx;
 };
@@ -43,6 +49,8 @@ vec2 compute_grid_offset(uint idx)
 {
 	ivec2 coord = ivec2(int(idx % viewportCount.x), int(idx / viewportCount.x));
 	vec2 uv = vec2(coord) / vec2(viewportCount - 1) - 0.5;
+	if (viewportCount.x < 2) uv.x = 0;
+	if (viewportCount.y < 2) uv.y = 0;
 	uv *= vec2(-1, 1);
 	return uv * gridSize;
 }
@@ -55,10 +63,24 @@ void main()
 		return;
 	}
 
+#ifndef CUSTOM_VIEWPORTS
 	vec2 offset = compute_grid_offset(idx);
+#else
+	vec2 offset = vec2(0);
+#endif
 
 	for (int i = 0; i < gl_in.length(); i++) {
-		gl_Position = vp.proj * ((vp.view * inPosition[i]) + vec4(offset, 0, 0));
+#ifdef CUSTOM_VIEWPORTS
+		//mat4 view = vp.view * custom_vps[i].view;
+		//mat4 view = custom_vps[i].view;
+		mat4 view = vp.view;
+		mat4 proj = vp.proj;
+		//mat4 proj = custom_vps[i].proj;
+#else
+		mat4 view = vp.view;
+		mat4 proj = vp.proj;
+#endif // CUSTOM_VIEWPORTS
+		gl_Position = proj * ((view * inPosition[i]) + vec4(offset, 0, 0));
 		// gl_Position = vp.proj * vp.view * gl_in[i].gl_Position;
 		outPosition = inPosition[i];
 		outNormal   = inNormal[i];

@@ -99,11 +99,10 @@ bool present(App                &app,
              Renderer           &renderer,
              uint32_t            idx)
 {
+	return renderer.present(idx);
 	for (auto &experiment : app.experiments.list) {
-		experiment.checkAndReload();
 		experiment.present(app, graph, renderer, idx);
 	}
-	return renderer.present(idx);
 }
 App app;
 
