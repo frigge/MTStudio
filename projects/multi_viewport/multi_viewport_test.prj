@@ -1,15 +1,21 @@
-# [Include] path = ../rendering/forward_rendering/forward_geometry.prjinc;
 [Include] path = multi_viewport.prjinc;
 
 [Project]
-	modules = misc
-	          light_ui
+	modules = light_ui
 	          shader_watcher
+			  utils/tonemapping
+			  tonemapping
+			  utils/accumulation
+			  accumulation
 	          pipelines;
+	rendergraph = rendergraphs/multi_viewport_test.rg;
 
 [Scene]
 	geometry = ../resources/cornell/cornell_box.obj;
 	recenter = true;
+	active_camera = cam;
+
+[Camera:cam]
 
 [MultiViewport:gbuffer]
-    num_viewports = 1;
+	num_viewports = 2 1;
