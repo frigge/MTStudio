@@ -197,7 +197,8 @@ file(GLOB projects "projects/" "projects/*")
 
 foreach(project ${projects})
   if (NOT ${project} STREQUAL "template"
-  AND NOT ${project} STREQUAL ".DS_Store")
+  AND NOT ${project} STREQUAL ".DS_Store"
+  AND NOT ${project} MATCHES "^_.*$")
   add_subdirectory(${project})
   endif()
 endforeach()
