@@ -407,17 +407,20 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
-	bool     fullscreen         = false;
-	bool     printModules       = false;
-	uint32_t preferredDeviceIdx = 0;
+	bool        fullscreen         = false;
+	bool        printModules       = false;
+	bool        printRenderGraph   = false;
+	uint32_t    preferredDeviceIdx = 0;
 	const char *scene_file = nullptr;
 	for (int i = 1; i < argc; ++i) {
 		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
 		else if (!strcmp(argv[i], "--device")) {
 			preferredDeviceIdx = atoi(argv[++i]);
-		}
-		else if (!strcmp(argv[i], "--print-modules")) { printModules = true; }
-		else {
+		} else if (!strcmp(argv[i], "--print-modules")) {
+			printModules = true;
+		} else if (!strcmp(argv[i], "--print-rendergraph")) {
+			printRenderGraph = true;
+		} else {
 			scene_file = argv[i];
 		}
 	}
@@ -480,14 +483,19 @@ int main(int argc, char **argv)
 				parser.parse_file(rgFile);
 			}
 
-			// for (const auto &node : parser.nodes) {
-			// 	printf("[%s:%s]\n", node.type_string.begin(),
-			// node.name.begin()); 	for (const auto &kv : node.settings.list) {
-			// 		printf("\t%s = %s;\n", kv.key.begin(), kv.value.begin());
-			// 	}
-			// 	puts("\n");
-			// }
-			// exit(EXIT_SUCCESS);
+			if (printRenderGraph) {
+				for (const auto &node : parser.nodes) {
+					printf("[%s:%s]\n",
+					       node.type_string.begin(),
+					       node.name.begin());
+					for (const auto &kv : node.settings.list) {
+						printf(
+						    "\t%s = %s;\n", kv.key.begin(), kv.value.begin());
+					}
+					puts("\n");
+				}
+				exit(EXIT_SUCCESS);
+			}
 
 			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser);
 
