@@ -18,6 +18,9 @@ void downloadImage(const Renderer &renderer,
 		case VK_FORMAT_R8G8B8A8_UNORM:
 			size_per_pixel = sizeof(uint8_t) * 4;
 			break;
+		case VK_FORMAT_R8_UINT:
+			size_per_pixel = sizeof(uint8_t) * 1;
+			break;
 		case VK_FORMAT_R8_UNORM:
 			size_per_pixel = sizeof(uint8_t) * 1;
 			break;

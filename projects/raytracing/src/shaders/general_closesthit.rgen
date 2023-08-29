@@ -18,11 +18,15 @@ void main()
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
 
 	const Ray r = get_ray(coord);
-	if (r.dir == vec3(0)) return;
+	if (dot(r.dir, r.dir) < 0.5f) {
+		set_hitinfo(coord, default_hitinfo());
+		return;
+	}
 
 	const uint rayFlags = gl_RayFlagsOpaqueNV;
 	const uint cullMask = 0xff;
 
+	hitInfo = default_hitinfo();
 	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
 	set_hitinfo(coord, hitInfo);

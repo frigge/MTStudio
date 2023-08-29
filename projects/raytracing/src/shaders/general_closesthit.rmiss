@@ -11,5 +11,5 @@ void main()
 	hitInfo.tangent  = vec3(0);
 	hitInfo.uv       = vec2(0);
 	hitInfo.depth    = gl_RayTmaxNV;
-	hitInfo.objectId = -1;
+	hitInfo.objectId = (1 << 16) - 1;
 }

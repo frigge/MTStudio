@@ -255,7 +255,7 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
-	r.o = (mvInverse * vec4(0,0,0,1)).xyz;
+	r.o = mvInverse[3].xyz;
 	r.tmin = tmin;
 	r.tmax = tmax;
 
