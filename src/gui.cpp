@@ -407,7 +407,8 @@ void draw_viewport(App &               app,
 			if (app.commonGPUState.current_selection < ~0u)
 				app.commonGPUState.current_selection = ~0u;
 			else
-				captureMouse(app, app.pWindow);
+				captureMouse(app, app.pWindows[0]); // TODO: figgure out which window to use KARL
+				// mousesupport only on main window
 		}
 	}
 	ImGui::End();

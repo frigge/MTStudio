@@ -183,7 +183,7 @@ struct App
 	int argc;
 	char **argv;
 
-	GLFWwindow *pWindow{nullptr};
+	Array<GLFWwindow *> pWindows;
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,

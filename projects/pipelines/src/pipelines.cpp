@@ -355,8 +355,8 @@ void init(App &               app,
 			int width;
 			int height;
 			if (rpNode.inherit_swapchain_resolution) {
-				width  = renderer.ctx.swapchain.width;
-				height = renderer.ctx.swapchain.height;
+				width  = renderer.ctx.swapchains[0].width; // TODO: figgure out which swapchain to use KARL
+				height = renderer.ctx.swapchains[0].height; // defaults to main swapchain
 			} else {
 				width  = rpNode.width;
 				height = rpNode.height;
