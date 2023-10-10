@@ -351,7 +351,12 @@ void mainLoop(App                &app,
 
 		auto indices = renderer.prepareDraw();
 		update(app, graph, renderer, renderer.currentFrame, delta);
-		if (!renderer.draw(graph.queues[0])) {
+
+		Array<RenderQueueElement *> last_queues;
+		for (uint32_t i = 0; i < indices.size(); i++) {
+			last_queues.add(&graph.queues[i]);
+		}
+		if (!renderer.draw(last_queues)) {
 			resize(graph, renderer, sceneConfig);
 			continue;
 		}
@@ -498,7 +503,7 @@ int main(int argc, char **argv)
 		uint32_t window_count = 2; // TODO: make this accessable KARL
 		for (uint32_t i = 1; i < window_count; ++i) {
 			app.pWindows.add(createWindow(
-			    renderer.ctx, sceneConfig.name.begin(), true, i));
+			    renderer.ctx, sceneConfig.name.begin(), true, 0));
 		}
 
 		for (uint32_t i = 0; i < window_count; ++i) {
@@ -540,7 +545,7 @@ int main(int argc, char **argv)
 				graph->createRenderQueue(graph->renderPassNodes.last().name);
 				glfwSetMouseButtonCallback(app.pWindows[0], mousePressCallback); // TODO: figgure out which window to use KARL // mousesupport only on main window
 			}
-			if (graph->renderPassNodeMap.contains("phase_image2/rp")) graph->createRenderQueue("phase_image2/rp"); // TODO: dont hardcode this KARL
+			if (graph->renderPassNodeMap.contains("red/rp")) graph->createRenderQueue("red/rp"); // TODO: dont hardcode this KARL
 
 			init_common(*graph, renderer);
 			init_experiments(app, *graph, renderer, sceneConfig);

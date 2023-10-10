@@ -1,0 +1,3 @@
+[Project]
+	modules = misc multi_window pipelines;
+	rendergraph = rendergraphs/multi_window.rg;
