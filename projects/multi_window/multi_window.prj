@@ -1,3 +1,8 @@
 [Project]
 	modules = misc multi_window pipelines;
 	rendergraph = rendergraphs/multi_window.rg;
+
+[WindowSettings]
+	count   = 2;
+	window1 = true 0;
+	size0   = 1000 1080;

@@ -21,9 +21,60 @@
 
 #include "gui.h"
 
+struct WindowParams
+{
+	bool     fullscreen = false;
+	uint32_t monitor_nr = 0;
+	uint32_t width      = 1920;
+	uint32_t height     = 1080;
+};
+
+struct WindowSettings
+{
+	uint32_t            window_count = 1;
+	Array<WindowParams> params;
+} window_settings;
+
 typedef bool (*get_instance_extensions_fn)(
     Array<String>              &instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
+
+void load_window_info(const SceneConfig &cfg)
+{
+	for (auto &node : cfg.nodes) {
+		if (node.type_string != "WindowSettings") continue;
+		for (auto kv : node.settings.list) {
+			cfg::init_kv_parser(kv);
+			if (kv.key == "count") {
+				window_settings.window_count = cfg::parse_int(kv.value_parser);
+				break;
+			}
+		}
+	}
+	window_settings.params.resize(window_settings.window_count);
+
+	for (auto &node : cfg.nodes) {
+		if (node.type_string != "WindowSettings") continue;
+		for (auto kv : node.settings.list) {
+			cfg::init_kv_parser(kv);
+			if (kv.key.startsWith("window")) {
+				uint32_t window_nr = atoi(kv.key.replace("window", "").begin());
+				bool     fullscreen(cfg::parse_bool(
+                    cfg::parse_next_token(kv.value_parser).str));
+				uint32_t monitor_nr(
+				    cfg::parse_int(cfg::parse_next_token(kv.value_parser).str));
+				window_settings.params[window_nr] = {.fullscreen = fullscreen,
+				                                     .monitor_nr = monitor_nr};
+			}
+			if (kv.key.startsWith("size")) {
+				uint32_t window_nr = atoi(kv.key.replace("size", "").begin());
+				cfg::int2_t size   = cfg::parse_int2(kv.value_parser);
+				window_settings.params[window_nr] = {
+				    .width = uint32_t(size.x), .height = uint32_t(size.y)};
+			}
+		}
+	}
+}
 
 void acquire_instance_extensions(App           &app,
                                  Array<String> &instanceExtensionsOut,
@@ -151,43 +202,47 @@ void initKeyState()
 	}
 }
 
-GLFWwindow *createWindow(Device     &ctx,
-                         std::string name,
-                         bool        fullscreen = false,
-                         uint32_t    monitor_nr = 0)
+GLFWwindow *createWindow(Device       &ctx,
+                         std::string   name,
+                         WindowParams &params)
 {
 	int             monitor_count = 0;
 	GLFWmonitor   **monitors      = nullptr;
-	int             width         = 1920;
-	int             height        = 1080;
+	int             width         = params.width;
+	int             height        = params.height;
 	static uint32_t window_nr     = 0;
 
 #ifdef GOSPEL_ON_DOME
 	fullscreen = true;
 #endif
-
-	// glfw creates a fullscreen window if it gets a monitor on window creation
-	monitors = glfwGetMonitors(&monitor_count);
-	if (!monitors) {
-		fprintf(stderr, "ERROR: No monitors found\n");
-		assert(false);
-		exit(EXIT_FAILURE);
-	}
-	if (monitor_count <= monitor_nr) {
-		fprintf(stderr, "ERROR: Not enough monitors connected\n");
-		assert(false);
-		exit(EXIT_FAILURE);
-	}
-	// to avoid annoying monitor-resolution-adjustment-flickering
-	if (fullscreen) {
-		auto vid_mode = glfwGetVideoMode(monitors[monitor_nr]);
+	if (params.fullscreen) {
+		// glfw creates a fullscreen window if it gets a monitor on window
+		// creation
+		monitors = glfwGetMonitors(&monitor_count);
+		if (!monitors) {
+			fprintf(stderr, "ERROR: No monitors found\n");
+			assert(false);
+			exit(EXIT_FAILURE);
+		}
+		if (monitor_count <= params.monitor_nr) {
+			fprintf(stderr, "ERROR: Not enough monitors connected\n");
+			assert(false);
+			exit(EXIT_FAILURE);
+		}
+		
+		// to avoid annoying monitor-resolution-adjustment-flickering
+		auto vid_mode = glfwGetVideoMode(monitors[params.monitor_nr]);
 		width         = vid_mode->width;
 		height        = vid_mode->height;
 	}
 
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window =
-	    glfwCreateWindow(width, height, name.c_str(), monitors[monitor_nr], NULL);
+	    glfwCreateWindow(width,
+	                     height,
+	                     name.c_str(),
+	                     params.fullscreen ? monitors[params.monitor_nr] : NULL,
+	                     NULL);
 	if (!window) {
 		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
 		assert(false);
@@ -476,6 +531,7 @@ int main(int argc, char **argv)
 	}
 
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
+	load_window_info(sceneConfig);
 
 	{
 		Array<String>              instanceExtensions, deviceExtensions;
@@ -496,17 +552,15 @@ int main(int argc, char **argv)
 		// and the context can be fully created (logical)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
-		// setup main window
-		app.pWindows.add(
-		    createWindow(renderer.ctx, sceneConfig.name.begin(), fullscreen));
-		// setup other windows
-		uint32_t window_count = 2; // TODO: make this accessable KARL
-		for (uint32_t i = 1; i < window_count; ++i) {
-			app.pWindows.add(createWindow(
-			    renderer.ctx, sceneConfig.name.begin(), true, 0));
+		// setup windows
+		for (uint32_t i; i < window_settings.window_count; ++i) {
+			app.pWindows.add(createWindow(renderer.ctx,
+			                              sceneConfig.name.begin(),
+			                              window_settings.params[i]));
 		}
 
-		for (uint32_t i = 0; i < window_count; ++i) {
+		// setup swapchains
+		for (uint32_t i = 0; i < window_settings.window_count; ++i) {
 			renderer.ctx.swapchains.add({});
 			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
 
@@ -537,7 +591,7 @@ int main(int argc, char **argv)
 				exit(EXIT_SUCCESS);
 			}
 
-			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, window_count);
+			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, window_settings.window_count);
 			if (graph->renderPassNodeMap.contains("imgui/imgui")) {
 				graph->createRenderQueue("imgui/imgui");
 				gui_init(app.pWindows[0], *graph, renderer); // TODO: figgure out which window to use KARL // ImGUI is only on main window
