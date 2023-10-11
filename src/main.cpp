@@ -299,12 +299,11 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		}
 	}
 
-	// TODO: figgure out which swapchain to use KARL
-	// sizes are only changed according to main swapchain
 	for (int i = 0; i < outdated_cameras.size(); ++i) {
 		if (!outdated_cameras[i]) continue;
 
 		auto &camera = app.cameras[i];
+		// all cameras inherit from the main swapchain
 		camera.res   = glm::ivec2(renderer.ctx.swapchains[0].width,
                                 renderer.ctx.swapchains[0].height);
 	}
@@ -312,12 +311,12 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	// mark all images that inherit the swapchain resolution
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imgNode = graph.imageNodes[i];
-		// swapchain is always idx 0
-		if (i == 0) {
-			imgNode.width  = renderer.ctx.swapchains[0].width;
-			imgNode.height = renderer.ctx.swapchains[0].height;
+		if (imgNode.swapchain_idx != ~0u) {
+			imgNode.width  = renderer.ctx.swapchains[imgNode.swapchain_idx].width;
+			imgNode.height = renderer.ctx.swapchains[imgNode.swapchain_idx].height;
 		} else if (imgNode.inherit_swapchain_resolution ==
 		           RenderGraph::ImageNode::SWAPCHAIN) {
+			// all images inherit from the main swapchain
 			imgNode.width      = renderer.ctx.swapchains[0].width;
 			imgNode.height     = renderer.ctx.swapchains[0].height;
 			outdated_images[i] = true;
@@ -328,12 +327,13 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	// mark their output images
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) continue;
+		// all rp inherit from the main swapchain
 		rpNode.width  = renderer.ctx.swapchains[0].width;
 		rpNode.height = renderer.ctx.swapchains[0].height;
 
 		for (auto &outputIdx : rpNode.outputs) {
 			auto &imgNode = graph.imageNodes[outputIdx];
-			if (imgNode.name.startsWith("swapchain")) { continue; }
+			if (imgNode.swapchain_idx != ~0u) { continue; }
 			if (imgNode.inherit_swapchain_resolution ==
 			    RenderGraph::ImageNode::RENDERPASS) {
 				imgNode.width              = rpNode.width;
