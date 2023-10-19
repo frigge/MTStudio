@@ -435,7 +435,6 @@ void mainLoop(App                &app,
 
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
-	// TODO: figgure out which swapchain to use KARL
 	// take maximum to make sure the image can be rendererd
 	auto &scene             = app.scenes.sub(app.active_scene);
 	app.commonGPUState.s    = 0;
@@ -491,14 +490,12 @@ int main(int argc, char **argv)
 		exit(EXIT_FAILURE);
 	}
 
-	bool        fullscreen         = false;
 	bool        printModules       = false;
 	bool        printRenderGraph   = false;
 	uint32_t    preferredDeviceIdx = 0;
-	const char *scene_file = nullptr;
+	const char *scene_file         = nullptr;
 	for (int i = 1; i < argc; ++i) {
-		if (!strcmp(argv[i], "-f")) { fullscreen = true; }
-		else if (!strcmp(argv[i], "--device")) {
+		if (!strcmp(argv[i], "--device")) {
 			preferredDeviceIdx = atoi(argv[++i]);
 		} else if (!strcmp(argv[i], "--print-modules")) {
 			printModules = true;
@@ -594,12 +591,12 @@ int main(int argc, char **argv)
 			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, window_settings.window_count);
 			if (graph->renderPassNodeMap.contains("imgui/imgui")) {
 				graph->createRenderQueue("imgui/imgui");
-				gui_init(app.pWindows[0], *graph, renderer); // TODO: figgure out which window to use KARL // ImGUI is only on main window
+				gui_init(app.pWindows[0], *graph, renderer);
 			} else {
 				graph->createRenderQueue(graph->renderPassNodes.last().name);
-				glfwSetMouseButtonCallback(app.pWindows[0], mousePressCallback); // TODO: figgure out which window to use KARL // mousesupport only on main window
+				glfwSetMouseButtonCallback(app.pWindows[0], mousePressCallback);
 			}
-			if (graph->renderPassNodeMap.contains("red/rp")) graph->createRenderQueue("red/rp"); // TODO: dont hardcode this KARL
+			//if (graph->renderPassNodeMap.contains("red/rp")) graph->createRenderQueue("red/rp"); // TODO: dont hardcode this KARL
 
 			init_common(*graph, renderer);
 			init_experiments(app, *graph, renderer, sceneConfig);

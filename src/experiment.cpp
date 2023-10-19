@@ -309,8 +309,6 @@ void init_experiments(App &               app,
 		vpBufferNode.size  = sizeof(glm::mat4) * 2;
 	}
 
-	// TODO: figgure out which window to use KARL
-	// default to main window
 	for (auto &experiment : app.experiments.list) {
 		experiment.init(app, app.pWindows[0], graph, renderer, cfg);
 	}
