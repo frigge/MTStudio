@@ -407,11 +407,7 @@ void mainLoop(App                &app,
 		auto indices = renderer.prepareDraw();
 		update(app, graph, renderer, renderer.currentFrame, delta);
 
-		Array<RenderQueueElement *> last_queues;
-		for (uint32_t i = 0; i < indices.size(); i++) {
-			last_queues.add(&graph.queues[i]);
-		}
-		if (!renderer.draw(last_queues)) {
+		if (!renderer.draw(graph.queues[0])) {
 			resize(graph, renderer, sceneConfig);
 			continue;
 		}
@@ -596,7 +592,6 @@ int main(int argc, char **argv)
 				graph->createRenderQueue(graph->renderPassNodes.last().name);
 				glfwSetMouseButtonCallback(app.pWindows[0], mousePressCallback);
 			}
-			//if (graph->renderPassNodeMap.contains("red/rp")) graph->createRenderQueue("red/rp"); // TODO: dont hardcode this KARL
 
 			init_common(*graph, renderer);
 			init_experiments(app, *graph, renderer, sceneConfig);

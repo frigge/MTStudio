@@ -1,8 +1,11 @@
 [Project]
-	modules = misc multi_window pipelines;
+	modules = misc multi_window utilities utils/utilities pipelines;
 	rendergraph = rendergraphs/multi_window.rg;
 
 [WindowSettings]
 	count   = 2;
-	window1 = true 0;
+	window1 = true 1;
+	#size1   = 1980 1200;
 	size0   = 1000 1080;
+
+[Blit:blit/rp]
