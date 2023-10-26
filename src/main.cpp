@@ -234,8 +234,13 @@ GLFWwindow *createWindow(Device       &ctx,
 		auto vid_mode = glfwGetVideoMode(monitors[params.monitor_nr]);
 		width         = vid_mode->width;
 		height        = vid_mode->height;
+		glfwWindowHint(GLFW_RED_BITS, vid_mode->redBits);
+		glfwWindowHint(GLFW_GREEN_BITS, vid_mode->greenBits);
+		glfwWindowHint(GLFW_BLUE_BITS, vid_mode->blueBits);
+		glfwWindowHint(GLFW_REFRESH_RATE, vid_mode->refreshRate);
+		glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);
 	}
-
+		
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	GLFWwindow *window =
 	    glfwCreateWindow(width,
