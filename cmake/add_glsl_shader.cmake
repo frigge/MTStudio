@@ -33,6 +33,7 @@ function(add_glsl_shader filepath)
   set (OUTPUT ${CMAKE_BINARY_DIR}/shaders/${OUTPUT_FILENAME})
 
   set(depfile_target ${OUTPUT_FILENAME}.d)
+  file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeScratch)
   set(depfile ${CMAKE_BINARY_DIR}/CMakeFiles/CMakeScratch/${depfile_target})
 
   if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
