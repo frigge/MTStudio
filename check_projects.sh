@@ -13,7 +13,7 @@ function check_dirty {
 				echo $f
 			fi
 		fi
-	done
+	done | fzf --preview "cd {}; git status"
 }
 
 function check_is_repo {
@@ -21,7 +21,7 @@ function check_is_repo {
 		if [[ -d $f/.git ]]; then
 			echo $f
 		fi
-	done
+	done | fzf --preview "cd {}; git status"
 }
 
 if [ -z $1 ]; then

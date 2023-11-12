@@ -4,6 +4,7 @@ pub const materials = @import("projects/rendering/materials/modules.zig");
 pub const voxelization = @import("projects/holography/voxelization/modules.zig");
 pub const spectral = @import("projects/holography/spectral/modules.zig");
 pub const fresnel_zones = @import("projects/holography/fresnel_zones/modules.zig");
+pub const fourier_transform = @import("projects/holography/fourier_transform/modules.zig");
 pub const aperture = @import("projects/holography/aperture/modules.zig");
 pub const misc = @import("projects/misc/modules.zig");
 pub const pipelines = @import("projects/pipelines/modules.zig");
