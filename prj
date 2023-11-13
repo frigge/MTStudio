@@ -2,8 +2,16 @@
 
 function print_help
 {
-	echo "Create a new project from the template project"
-	echo "usage: prj create <name>"
+	echo -e "Create and manage mtstudio projects"
+	echo -e "Without command argument it will open a project selector and open a new tmux window with nvim it"
+	echo -e "usage: prj [command]"
+	echo -e ""
+	echo -e "Available commands:"
+	echo -e ""
+	echo -e "\tcreate <name>: creates a new project in projects/<name> by copying the template project"
+	echo -e "\tdirty: prints a list of repos with uncommited changes"
+	echo -e "\trepo: prints a list of project folders that are their own repo"
+	echo -e "\topen: opens a new tmux window and starts nvim in it"
 }
 
 function find_project_root
@@ -59,9 +67,44 @@ function create
 	cd ..
 }
 
-mode=$1
+function check_source {
+	cd $1
+	git status --porcelain --untracked-files=no
+	cd - >/dev/null
+}
 
-case $mode in
-	create) shift; create $@;;
-	*) echo "unrecognized option: \"$1\""; print_help ;;
-esac
+function check_dirty {
+	for f in projects/*; do
+		if [[ -d $f/.git ]]; then
+			if [[ $(check_source $f | wc -l) -ne 0 ]]; then
+				echo $f
+			fi
+		fi
+	done | fzf --preview "cd {}; git status"
+}
+
+function check_is_repo {
+	for f in projects/*; do
+		if [[ -d $f/.git ]]; then
+			echo $f
+		fi
+	done | fzf --multi --preview "cd {}; git status"
+}
+
+function open_repo {
+	repo=$(check_is_repo)
+	tmux new-window -n $repo -c $repo
+}
+
+if [ -z $1 ]; then
+	open_repo
+else
+	mode=$1
+	case $mode in
+		create) shift; create $@;;
+		dirty) shift; check_dirty $@;;
+		repo) shift; check_is_repo $@;;
+		open) shift; open_repo $@;;
+		*) echo "unrecognized option: \"$1\""; print_help ;;
+	esac
+fi
