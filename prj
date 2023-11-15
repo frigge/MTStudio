@@ -93,7 +93,7 @@ function check_is_repo {
 
 function open_repo {
 	repo=$(check_is_repo)
-	tmux new-window -n $repo -c $repo
+	tmux new-window -n ${repo/"projects/"/} -c $repo
 }
 
 if [ -z $1 ]; then
