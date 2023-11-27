@@ -2,109 +2,119 @@
 
 function print_help
 {
-	echo -e "Create and manage mtstudio projects"
-	echo -e "Without command argument it will open a project selector and open a new tmux window with nvim it"
-	echo -e "usage: prj [command]"
-	echo -e ""
-	echo -e "Available commands:"
-	echo -e ""
-	echo -e "\tcreate <name>: creates a new project in projects/<name> by copying the template project"
-	echo -e "\tdirty: prints a list of repos with uncommited changes"
-	echo -e "\trepo: prints a list of project folders that are their own repo"
-	echo -e "\topen: opens a new tmux window and starts nvim in it"
+    echo -e "Create and manage mtstudio projects"
+    echo -e "Without command argument it will open a project selector and open a new tmux window with nvim it"
+    echo -e "usage: prj [command]"
+    echo -e ""
+    echo -e "Available commands:"
+    echo -e ""
+    echo -e "\tcreate <name>: creates a new project in projects/<name> by copying the template project"
+    echo -e "\tdirty: prints a list of repos with uncommited changes"
+    echo -e "\trepo: prints a list of project folders that are their own repo"
+    echo -e "\topen: opens a new tmux window and starts nvim in it"
 }
 
 function find_project_root
 {
-	path=""
-	until [ -d "./projects" ]
-	do
-		path=$path"../"
-		cd ..
-	done
+    path=""
+    until [ -d "./projects" ]
+    do
+        path=$path"../"
+        cd ..
+    done
 
-	echo $path"projects"
+    echo $path"projects"
 }
 
 function create
 {
-	shader=0
-	while [ -n "$1" ]; do
-		case "$1" in
-			-*) case "$1" in
-				-*) echo "unrecognized parameter: \"$1\""; print_help ;;
-			esac ;;
-			*) name=$1; break ;;
-		esac
-		shift
-	done
+    shader=0
+    while [ -n "$1" ]; do
+        case "$1" in
+            -*) case "$1" in
+                -*) echo "unrecognized parameter: \"$1\""; print_help ;;
+            esac ;;
+            *) name=$1; break ;;
+        esac
+        shift
+    done
 
-	echo "creating project "$name
-	project_root=$(find_project_root)
-	cp -r $project_root/template $name
-	cd $name
+    echo "creating project "$name
+    project_root=$(find_project_root)
+    cp -r $project_root/template $name
+    cd $name
 
-	mv src/template.cpp src/$name.cpp
-	mv src/shaders/template.comp src/shaders/$name.comp
+    mv src/template.cpp src/$name.cpp
+    mv src/shaders/template.comp src/shaders/$name.comp
 
-	cmakelists_content=$(sed "s/template/"$name"/g" CMakeLists.txt)
-	project_content=$(sed "s/template/"$name"/g" template.prj)
-	rendergraph_content=$(sed "s/template/"$name"/g" rendergraphs/template.rg)
+    cmakelists_content=$(sed "s/template/"$name"/g" CMakeLists.txt)
+    project_content=$(sed "s/template/"$name"/g" template.prj)
+    rendergraph_content=$(sed "s/template/"$name"/g" rendergraphs/template.rg)
 
-	misc_include_path=$project_root"/misc/src/shaders"
-	shaderpath="\${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/"$name".comp"
-	cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERINCLUDESTEMPLATE|"$misc_include_path"|")
-	cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERTEMPLATE|"$shaderpath"|")
+    misc_include_path=$project_root"/misc/src/shaders"
+    shaderpath="\${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/"$name".comp"
+    cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERINCLUDESTEMPLATE|"$misc_include_path"|")
+    cmakelists_content=$(echo -e "$cmakelists_content" | sed "s|SHADERTEMPLATE|"$shaderpath"|")
 
-	echo -e "$cmakelists_content" > CMakeLists.txt
-	echo -e "$project_content" > $name.prj
-	echo -e "$rendergraph_content" > rendergraphs/$name.rg
+    echo -e "$cmakelists_content" > CMakeLists.txt
+    echo -e "$project_content" > $name.prj
+    echo -e "$rendergraph_content" > rendergraphs/$name.rg
 
-	rm template.prj
-	rm rendergraphs/template.rg
+    rm template.prj
+    rm rendergraphs/template.rg
 
-	#$name
-	cd ..
+    #$name
+    cd ..
 }
 
 function check_source {
-	cd $1
-	git status --porcelain --untracked-files=no
-	cd - >/dev/null
+    cd $1
+    git status --porcelain --untracked-files=no
+    cd - >/dev/null
 }
 
 function check_dirty {
-	for f in projects/*; do
-		if [[ -d $f/.git ]]; then
-			if [[ $(check_source $f | wc -l) -ne 0 ]]; then
-				echo $f
-			fi
-		fi
-	done | fzf --preview "cd {}; git status"
+    for f in projects/*; do
+        if [[ -d $f/.git ]]; then
+            if [[ $(check_source $f | wc -l) -ne 0 ]]; then
+                echo $f
+            fi
+        fi
+    done | fzf --preview "cd {}; git status"
 }
 
 function check_is_repo {
-	for f in projects/*; do
-		if [[ -d $f/.git ]]; then
-			echo $f
-		fi
-	done | fzf --multi --preview "cd {}; git status"
+    for f in projects/*; do
+        if [[ -d $f/.git ]]; then
+            echo $f
+        fi
+    done | fzf --multi --preview "cd {}; git status"
 }
 
 function open_repo {
-	repo=$(check_is_repo)
-	tmux new-window -n ${repo/"projects/"/} -c $repo
+    if [[ -z $TMUX ]]; then
+        tmux new-session -ds mtstudio
+        tmux new-window -t mtstudio:1
+        tmux send-keys -t mtstudio:1 "nvim" Enter
+        tmux new-window -t mtstudio:2 "/bin/zsh -c $PWD/prj"
+        tmux attach-session -t mtstudio
+    else
+        repo=$(check_is_repo)
+        tmux new-window -at1 -dn ${repo/"projects/"/} -c $repo
+        tmux send-keys -t mtstudio:2 "nvim" Enter
+	    tmux select-window -t2
+    fi
 }
 
 if [ -z $1 ]; then
-	open_repo
+    open_repo
 else
-	mode=$1
-	case $mode in
-		create) shift; create $@;;
-		dirty) shift; check_dirty $@;;
-		repo) shift; check_is_repo $@;;
-		open) shift; open_repo $@;;
-		*) echo "unrecognized option: \"$1\""; print_help ;;
-	esac
+    mode=$1
+    case $mode in
+        create) shift; create $@;;
+        dirty) shift; check_dirty $@;;
+        repo) shift; check_is_repo $@;;
+        open) shift; open_repo $@;;
+        *) echo "unrecognized option: \"$1\""; print_help ;;
+    esac
 fi
