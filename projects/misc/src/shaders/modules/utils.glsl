@@ -283,7 +283,34 @@ float half_gaussian(float x, float sigma)
 	return exp(-0.5f * x * x / (sigma * sigma));
 }
 
-// #include "wavelength_cie_conversion.glsl"
+#ifdef BUFFER_REF
+layout(buffer_reference) buffer CDFRef {
+	float cdf[];
+};
+
+uint binary_search(CDFRef ref, uint size, float x)
+{
+	uint idx   = 0;
+	uint start = 0;
+	uint end = size;
+
+	while (true) {
+		if ((end - start) <= 1) {
+			idx = start;
+			break;
+		}
+		idx = start + uint((end - start) * 0.5f);
+		if (x >= ref.cdf[idx-1] && x < ref.cdf[idx]) break;
+		if (x > ref.cdf[idx]-1) {
+			start = idx;
+		} else {
+			end = idx;
+		}
+	}
+	
+	return idx;
+}
+#endif
 
 //look for the biggest value, in cdf_images within the range [star .. end) that is smaller than or equal to x
 float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
