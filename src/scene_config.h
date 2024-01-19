@@ -103,6 +103,7 @@ struct MT_DLL_EXPORT Camera
 	float      near{.1f};
 	float      far{100.f};
 	float      speed{40.f};
+	float      focal_plane{10.f};
 	uint32_t   objIdx;
 };
 

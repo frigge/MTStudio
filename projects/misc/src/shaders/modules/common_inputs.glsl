@@ -11,6 +11,7 @@ layout(set = COMMON_INPUTS_BINDING_SET, binding = 0) uniform ViewProjection
 	mat4 proj;
 	float near;
 	float far;
+    float focal_plane;
 } vp;
 
 layout(set = COMMON_INPUTS_BINDING_SET, binding = 1) uniform CommonState

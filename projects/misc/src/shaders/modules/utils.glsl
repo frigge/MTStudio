@@ -245,7 +245,10 @@ Ray createCameraRay(vec2 pixelCenter,
                     mat4 mvInverse,
                     mat4 projInverse,
                     float tmin,
-                    float tmax)
+                    float tmax,
+                    float focalPlane,
+                    float apertureSize,
+                    vec2 xi)
 {
 	const vec2 inUV = pixelCenter/res;
 	vec2 d = inUV * 2.0 - 1.0;
@@ -253,13 +256,38 @@ Ray createCameraRay(vec2 pixelCenter,
 	vec4 target = projInverse * vec4(d.x, d.y, 1, 1);
 	Ray r;
 
+	//origin is on a disc around the theoretical origin
+	//disc size needs to be configurable and should depend on aperture size
+
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
+	vec3 focalPoint = r.o + r.dir * focalPlane;
 	r.o = mvInverse[3].xyz;
+	r.o += (xi * 0.5 - 0.5) * apertureSize;
+	r.dir = normalize(focalPoint - r.o);
+
 	r.tmin = tmin;
 	r.tmax = tmax;
 
 	return r;
+}
+
+Ray createCameraRay(vec2 pixelCenter,
+                    vec2 res,
+                    mat4 mvInverse,
+                    mat4 projInverse,
+                    float tmin,
+                    float tmax)
+{
+	return createCameraRay(pixelCenter,
+	                       res,
+	                       mvInverse,
+	                       projInverse,
+	                       tmin,
+	                       tmax,
+	                       0,
+	                       0,
+	                       vec2(0));
 }
 
 Ray createCameraRay(vec2 pixelCenter,
