@@ -261,9 +261,13 @@ Ray createCameraRay(vec2 pixelCenter,
 
 	target.xyz /= target.w;
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
-	vec3 focalPoint = r.o + r.dir * focalPlane;
 	r.o = mvInverse[3].xyz;
-	r.o += (xi * 0.5 - 0.5) * apertureSize;
+    mat4 mv = inverse(mvInverse);
+
+    xi = xi * 0.5 - 0.5;
+    //squared aperture but whatever
+	vec3 focalPoint = r.o + r.dir * focalPlane;
+	r.o += (mv[0].xyz * xi.x + mv[1].xyz * xi.y) * apertureSize;
 	r.dir = normalize(focalPoint - r.o);
 
 	r.tmin = tmin;
@@ -285,7 +289,7 @@ Ray createCameraRay(vec2 pixelCenter,
 	                       projInverse,
 	                       tmin,
 	                       tmax,
-	                       0,
+	                       tmax,
 	                       0,
 	                       vec2(0));
 }

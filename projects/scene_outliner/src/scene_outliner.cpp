@@ -132,6 +132,7 @@ void draw_object_gui(App                &app,
 				changed |= ImGui::DragFloat("Near Plane", &cam.near);
 				changed |= ImGui::DragFloat("Far Plane", &cam.far);
 				changed |= ImGui::DragFloat("Focal Plane", &cam.focal_plane);
+				changed |= ImGui::DragFloat("Aperture Size", &cam.aperture_size);
 				changed |= ImGui::DragFloat("Speed", &cam.speed);
 				ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
 				break;

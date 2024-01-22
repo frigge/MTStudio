@@ -12,6 +12,7 @@ layout(set = COMMON_INPUTS_BINDING_SET, binding = 0) uniform ViewProjection
 	float near;
 	float far;
     float focal_plane;
+    float aperture_size;
 } vp;
 
 layout(set = COMMON_INPUTS_BINDING_SET, binding = 1) uniform CommonState

@@ -19,6 +19,7 @@ struct GPUCamera
 	float near;
 	float far;
     float focal_plane;
+    float aperture_size;
 };
 
 struct CameraInterface
@@ -59,9 +60,10 @@ void updateCameraBuffer(App                &app,
 	{
 		auto     &camobj = scene.objects.sub(cam.objIdx);
 		GPUCamera cam_struct;
-		cam_struct.near        = cam.near;
-		cam_struct.far         = cam.far;
-		cam_struct.focal_plane = cam.focal_plane;
+		cam_struct.near          = cam.near;
+		cam_struct.far           = cam.far;
+		cam_struct.focal_plane   = cam.focal_plane;
+		cam_struct.aperture_size = cam.aperture_size;
 		cam_struct.view =
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
 		                 scene.transformations[camobj.idx]);
