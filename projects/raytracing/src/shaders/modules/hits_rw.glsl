@@ -24,6 +24,7 @@ HitInfo get_hitinfo(ivec2 coord)
 	ret.pos      = imageLoad(positionImg, coord).xyz;
 	ret.normal   = imageLoad(normalImg, coord).xyz;
 	ret.tangent  = imageLoad(tangentImg, coord).xyz;
+    ret.eye      = vec3(0);
 	ret.uv       = imageLoad(uvImg, coord).xy;
 	ret.depth    = imageLoad(depthImg, coord).r;
 	ret.objectId = imageLoad(objectIdImg, coord).r - 1;

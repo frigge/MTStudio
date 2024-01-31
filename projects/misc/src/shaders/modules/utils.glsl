@@ -316,11 +316,15 @@ float half_gaussian(float x, float sigma)
 }
 
 #ifdef BUFFER_REF
-layout(buffer_reference) buffer CDFRef {
-	float cdf[];
+layout (buffer_reference) buffer FloatBuffer {
+	float values[];
 };
 
-uint binary_search(CDFRef ref, uint size, float x)
+layout (buffer_reference) buffer UIntBuffer {
+	uint values[];
+};
+
+uint binary_search(FloatBuffer ref, uint size, float x)
 {
 	uint idx   = 0;
 	uint start = 0;
@@ -332,8 +336,8 @@ uint binary_search(CDFRef ref, uint size, float x)
 			break;
 		}
 		idx = start + uint((end - start) * 0.5f);
-		if (x >= ref.cdf[idx-1] && x < ref.cdf[idx]) break;
-		if (x > ref.cdf[idx]-1) {
+		if (x >= ref.values[idx-1] && x < ref.values[idx]) break;
+		if (x > ref.values[idx]-1) {
 			start = idx;
 		} else {
 			end = idx;
