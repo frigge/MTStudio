@@ -266,7 +266,8 @@ Ray createCameraRay(vec2 pixelCenter,
 
     xi = xi * 0.5 - 0.5;
     //squared aperture but whatever
-	vec3 focalPoint = r.o + r.dir * focalPlane;
+	vec3 focalPoint = r.o + dot(r.o, mv[2].xyz) / dot(r.dir, mv[2].xyz) * r.dir;
+    //TODO xi should be polar coordinates to get a circular aperture
 	r.o += (mv[0].xyz * xi.x + mv[1].xyz * xi.y) * apertureSize;
 	r.dir = normalize(focalPoint - r.o);
 
