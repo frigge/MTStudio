@@ -127,12 +127,17 @@ void draw_object_gui(App                &app,
 				break;
 			}
 			case SceneObjectType::CAMERA: {
+                // ImGui::Text("Buffer %s", cam.buffer);
 				auto &cam = app.cameras[obj.dataIdx];
+				bool  active_camera = scene.camIdx == obj.dataIdx;
+				changed |= ImGui::Checkbox("Active Camera", &active_camera);
+				if (active_camera) { scene.camIdx = obj.dataIdx; }
+
 				changed |= ImGui::SliderFloat("FOV", &cam.fov, 1.f, 179.f);
 				changed |= ImGui::DragFloat("Near Plane", &cam.near);
 				changed |= ImGui::DragFloat("Far Plane", &cam.far);
-				changed |= ImGui::DragFloat("Focal Plane", &cam.focal_plane);
-				changed |= ImGui::DragFloat("Aperture Size", &cam.aperture_size);
+				changed |= ImGui::DragFloat("Focal Plane", &cam.focal_plane, 0.1, cam.near);
+				changed |= ImGui::DragFloat("Aperture Size", &cam.aperture_size, 0.1, 0, 10);
 				changed |= ImGui::DragFloat("Speed", &cam.speed);
 				ImGui::Text("Resolution: (%i, %i)", cam.res.x, cam.res.y);
 				break;
@@ -168,6 +173,8 @@ void draw_object_gui(App                &app,
 					if (engine->nodes.contains(name)) {
 						ExecutionEngine::mark_dirty(name);
 					}
+				} else {
+					app.reset = true;
 				}
 
 				apply_transforms_to_leaves(app,

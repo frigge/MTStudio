@@ -1,2 +1,2 @@
 all:
-	cd build; make -j32; cd ..
+	cd build; rm -rf shaders/*; make -j32; cd ..
