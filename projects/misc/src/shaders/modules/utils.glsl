@@ -259,26 +259,32 @@ Ray createCameraRay(vec2 pixelCenter,
 	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
 	r.o = mvInverse[3].xyz;
 
-
 	return r;
 }
 
-void applyDofSquaredAperture(inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
+void applyDofSquaredAperture(
+    inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
 {
-    vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
-	vec3 focalPoint = r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) / dot(r.dir, mv[2].xyz) * r.dir;
-    xi = xi - 0.5;
-    xi *= apertureSize;
+	vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
+	vec3 focalPoint =
+	    r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) /
+	              dot(r.dir, mv[2].xyz) * r.dir;
+	xi = xi - 0.5;
+	xi *= apertureSize;
 	r.o += (mv[0].xyz * xi.x + mv[1].xyz * xi.y);
 	r.dir = normalize(focalPoint - r.o);
 }
 
-void applyDofCircularAperture(inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
+void applyDofCircularAperture(
+    inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
 {
-    vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
-	vec3 focalPoint = r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) / dot(r.dir, mv[2].xyz) * r.dir;
-    xi *= 2.f * PI;
-	r.o += (mv[0].xyz * sin(xi.x) + mv[1].xyz * cos(xi.x)) * sqrt(xi.y) * apertureSize * 0.5;
+	vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
+	vec3 focalPoint =
+	    r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) /
+	              dot(r.dir, mv[2].xyz) * r.dir;
+	xi *= 2.f * PI;
+	r.o += (mv[0].xyz * sin(xi.x) + mv[1].xyz * cos(xi.x)) * sqrt(xi.y) *
+	       apertureSize * 0.5;
 	r.dir = normalize(focalPoint - r.o);
 }
 
