@@ -208,14 +208,28 @@ void draw_outliner_nodes(App                   &app,
 		}
 
 		ImGui::PushID(i);
-		if (object.type == SceneObjectType::POINTLIGHT) {
-			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 0, 255));
+		switch (object.type) {
+		case SceneObjectType::POINTLIGHT:
+		case SceneObjectType::RECTLIGHT:
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 150, 255));
+			break;
+		case SceneObjectType::CAMERA:
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(150, 255, 150, 255));
+			break;
+		case SceneObjectType::OBJECT:
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(150, 150, 255, 255));
+			break;
 		}
 		bool node_open =
 		    ImGui::TreeNodeEx(name.begin(), flags) && object.dataIdx == ~0u;
 
-		if (object.type == SceneObjectType::POINTLIGHT) {
+		switch (object.type) {
+		case SceneObjectType::POINTLIGHT:
+		case SceneObjectType::RECTLIGHT:
+		case SceneObjectType::CAMERA:
+		case SceneObjectType::OBJECT:
 			ImGui::PopStyleColor();
+			break;
 		}
 
 		if (ImGui::IsItemClicked()) {
