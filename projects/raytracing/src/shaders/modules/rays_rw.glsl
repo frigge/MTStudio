@@ -31,4 +31,26 @@ void set_ray(ivec2 coord, Ray ray, int idx)
 	imageStore(ray_directions[idx], coord, tmp);
 }
 
+void set_ray(ivec2 coord, Ray ray, vec3 normal, int idx)
+{
+	vec4 tmp;
+	tmp.xyz = ray.o;
+	ray.tmin += 0.0001 + 0.05*(1.0 - dot(ray.dir, normal));
+	tmp.w   = ray.tmin;
+	imageStore(ray_origins[idx], coord, tmp);
+	tmp.xyz = ray.dir;
+	tmp.w   = ray.tmax;
+	imageStore(ray_directions[idx], coord, tmp);
+}
+
+void set_ray_zero(ivec2 coord, int idx)
+{
+	Ray ray;
+	ray.o    = vec3(0.0);
+	ray.tmin = 0.0;
+	ray.dir  = vec3(0.0);
+	ray.tmax = FLT_MAX;
+	set_ray(coord, ray, idx);
+}
+
 #endif // RAYS_RW_H
