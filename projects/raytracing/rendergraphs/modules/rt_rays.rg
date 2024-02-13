@@ -1,10 +1,12 @@
 [Image:origin]
 	format = rgba32;
 	inherit_swapchain_resolution = true;
+    arraysize = $num_rays;
 
 [Image:direction]
 	format = rgba32;
 	inherit_swapchain_resolution = true;
+    arraysize = $num_rays;
 
 [DescriptorSet:desc]
 	storageimages = origin:all

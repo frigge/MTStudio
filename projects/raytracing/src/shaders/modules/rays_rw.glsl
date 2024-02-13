@@ -1,46 +1,34 @@
+#ifndef RAYS_RW_H
+#define RAYS_RW_H
+
 #ifndef RAYS_BINDING_SET
 #define RAYS_BINDING_SET 0
 #endif
-#ifndef RAYS_ORIGIN_BINDING
-#define RAYS_ORIGIN_BINDING ray_origin
-#endif
-#ifndef RAYS_DIRECTION_BINDING
-#define RAYS_DIRECTION_BINDING ray_direction
-#endif
-layout(set = RAYS_BINDING_SET, binding = 0, rgba32f) uniform image2D RAYS_ORIGIN_BINDING;
-layout(set = RAYS_BINDING_SET, binding = 1, rgba32f) uniform image2D RAYS_DIRECTION_BINDING;
 
-#ifndef RAYS_GET_RAY
-#define RAYS_GET_RAY get_ray
-#endif
-Ray RAYS_GET_RAY(ivec2 coord)
+layout(set = RAYS_BINDING_SET, binding = 0, rgba32f) uniform image2D ray_origins[];
+layout(set = RAYS_BINDING_SET, binding = 1, rgba32f) uniform image2D ray_directions[];
+
+Ray get_ray(ivec2 coord, int idx)
 {
 	Ray  ray;
-	vec4 tmp = imageLoad(RAYS_ORIGIN_BINDING, coord);
+	vec4 tmp = imageLoad(ray_origins[idx], coord);
 	ray.o    = tmp.xyz;
 	ray.tmin = tmp.w;
-	tmp      = imageLoad(RAYS_DIRECTION_BINDING, coord);
+	tmp      = imageLoad(ray_directions[idx], coord);
 	ray.dir  = tmp.xyz;
 	ray.tmax = tmp.w;
 	return ray;
 }
 
-#ifndef RAYS_SET_RAY
-#define RAYS_SET_RAY set_ray
-#endif
-void RAYS_SET_RAY(ivec2 coord, Ray ray)
+void set_ray(ivec2 coord, Ray ray, int idx)
 {
 	vec4 tmp;
 	tmp.xyz = ray.o;
 	tmp.w   = ray.tmin;
-	imageStore(RAYS_ORIGIN_BINDING, coord, tmp);
+	imageStore(ray_origins[idx], coord, tmp);
 	tmp.xyz = ray.dir;
 	tmp.w   = ray.tmax;
-	imageStore(RAYS_DIRECTION_BINDING, coord, tmp);
+	imageStore(ray_directions[idx], coord, tmp);
 }
 
-#undef RAYS_BINDING_SET
-#undef RAYS_ORIGIN_BINDING
-#undef RAYS_DIRECTION_BINDING
-#undef RAYS_GET_RAY
-#undef RAYS_SET_RAY
+#endif // RAYS_RW_H
