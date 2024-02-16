@@ -11,8 +11,10 @@ vec3 polarToTangent(float cosTheta, float sinTheta, float cosPhi, float sinPhi)
 vec3 cosineHemisphere(vec2 xi)
 {
 	float phi      = 2 * PI * xi.x;
-	float cosTheta = sqrt(xi.y);
-	return polarToTangent(cosTheta, sqrt(1.f - xi.y), cos(phi), sin(phi));
+	float radius = sqrt(xi.y);
+    vec3 ret = vec3(sin(phi), cos(phi), 0) * radius;
+    ret.z = sqrt(1.f - ret.x * ret.x - ret.y * ret.y);
+	return ret;
 }
 
 float ggx_probability(vec3 l, vec3 n, vec3 v, vec3 h, float roughness)

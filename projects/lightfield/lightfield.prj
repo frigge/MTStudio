@@ -1,5 +1,8 @@
 [Project]
-	modules     = lightfield;
+	modules     = misc 
+	              rendering/forward_rendering
+	              rendering/deferred_rendering
+	              lightfield;
 	rendergraph = rendergraphs/lightfield.rg;
 
 [Lightfield]

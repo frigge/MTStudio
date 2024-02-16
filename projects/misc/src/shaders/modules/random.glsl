@@ -5,7 +5,7 @@
 #define PI 3.1415926535
 #endif
 
-int xorshift32(int x)
+uint xorshift32(uint x)
 {
 	x += 1;  // xorshift(0) == 0
 	x ^= x << 13;
