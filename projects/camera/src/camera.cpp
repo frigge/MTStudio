@@ -68,6 +68,9 @@ void updateCameraBuffer(App                &app,
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
 		                 scene.transformations[camobj.idx]);
 		float aspect = cam.res.x / float(cam.res.y);
+		// TODO: might be useful to define the projections in such a way that
+		// the scene scaling does not change as you go from perspective to
+		// ortho. Also, ortho should be fov = 0
 		if (camSettings.ortho) {
 			cam_struct.proj = glm::ortho(
 			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);

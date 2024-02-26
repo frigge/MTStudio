@@ -127,7 +127,7 @@ void draw_object_gui(App                &app,
 				break;
 			}
 			case SceneObjectType::CAMERA: {
-                // ImGui::Text("Buffer %s", cam.buffer);
+				// ImGui::Text("Buffer %s", cam.buffer);
 				auto &cam = app.cameras[obj.dataIdx];
 				bool  active_camera = scene.camIdx == obj.dataIdx;
 				changed |= ImGui::Checkbox("Active Camera", &active_camera);
