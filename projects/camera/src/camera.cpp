@@ -10,7 +10,6 @@ namespace
 struct CamSettings
 {
 	uint32_t mvpBuffer = ~0u;
-	bool     ortho     = false;
 };
 
 struct GPUCamera
@@ -90,7 +89,6 @@ void updateCameraBuffer(App                &app,
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
 		                 scene.transformations[camobj.idx]);
 		float aspect = cam.res.x / float(cam.res.y);
-		if (camSettings.ortho) { cam.fov = 0.f; }
 		cam_struct.proj =
 		    perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
 
@@ -224,9 +222,6 @@ void init(App &               app,
 		for (auto kv : node.settings.list) {
 			if (kv.key == "buffer") {
 				bufferName = kv.value;
-			}
-			else if (kv.key == "ortho") {
-				cam.ortho = cfg::parse_bool(kv.value);
 			}
 		}
 
