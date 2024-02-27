@@ -10,6 +10,7 @@ namespace
 struct CamSettings
 {
 	uint32_t mvpBuffer = ~0u;
+	bool     ortho     = true;
 };
 
 struct GPUCamera
@@ -91,6 +92,10 @@ void updateCameraBuffer(App                &app,
 		float aspect = cam.res.x / float(cam.res.y);
 		cam_struct.proj =
 		    perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
+        if (camSettings.ortho || cam.fov == 0) {
+			cam_struct.proj = glm::ortho(
+			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
+		}
 
 		auto         device = renderer.ctx.dev;
 		BufferMapper mapper(bufferNode.buffers[std::min(
@@ -222,6 +227,8 @@ void init(App &               app,
 		for (auto kv : node.settings.list) {
 			if (kv.key == "buffer") {
 				bufferName = kv.value;
+			} else if (kv.key == "ortho") {
+				cam.ortho = cfg::parse_bool(kv.value);
 			}
 		}
 
