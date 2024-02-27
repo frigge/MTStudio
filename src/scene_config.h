@@ -99,7 +99,7 @@ struct MT_DLL_EXPORT Camera
 {
 	glm::vec3  vel{0};
 	glm::ivec2 res;
-	float      fov{45.f};
+	float      fov{90.f};
 	float      near{.1f};
 	float      far{100.f};
 	float      speed{40.f};

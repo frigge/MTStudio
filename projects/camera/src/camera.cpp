@@ -4,6 +4,7 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 #include "ImGuizmo.h"
+#include <glm/ext/matrix_clip_space.hpp>
 namespace
 {
 struct CamSettings
@@ -28,6 +29,27 @@ struct CameraInterface
 };
 
 CameraInterface *interface_ = nullptr;
+
+
+glm::mat4 perspective(float fovy, float aspect, float zNear, float zFar)
+{
+    const float tanHalfFovy = tan(fovy * 0.5f);
+
+    //set the mid distance as a baseline scaling factor
+    float mid = (zNear + zFar) * 0.5;
+    //scale factor at 45degrees at distance mid
+    const float midScale = mid * tan(PI * 0.25f);
+
+
+    glm::mat4 result = glm::mat4(0);
+    result[0][0] = 1.f / aspect;
+    result[1][1] = -1.f;
+    result[2][2] = zFar / (zNear - zFar) * tanHalfFovy;
+    result[2][3] = - tanHalfFovy;
+    result[3][2] = -(zFar * zNear) / (zFar - zNear) * tanHalfFovy;
+    result[3][3] = midScale * (1.f - tanHalfFovy);
+    return result;
+}
 }
 
 extern "C" {
@@ -68,18 +90,17 @@ void updateCameraBuffer(App                &app,
 		    glm::inverse(compute_local_to_world_space_trans(app, cam.objIdx) *
 		                 scene.transformations[camobj.idx]);
 		float aspect = cam.res.x / float(cam.res.y);
-		// TODO: might be useful to define the projections in such a way that
-		// the scene scaling does not change as you go from perspective to
-		// ortho. Also, ortho should be fov = 0
-		if (camSettings.ortho) {
-			cam_struct.proj = glm::ortho(
-			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
-		} else {
-			cam_struct.proj = glm::perspective(
-			    glm::radians(cam.fov), aspect, cam.near, cam.far);
-
-			cam_struct.proj[1][1] *= -1.f;
-		}
+		cam_struct.proj =
+		    perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
+		// if (camSettings.ortho) {
+		// 	cam_struct.proj = glm::ortho(
+		// 	    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
+		// } else {
+		// 	cam_struct.proj = glm::perspective(
+		// 	    glm::radians(cam.fov), aspect, cam.near, cam.far);
+		//
+		// 	cam_struct.proj[1][1] *= -1.f;
+		// }
 
 		auto         device = renderer.ctx.dev;
 		BufferMapper mapper(bufferNode.buffers[std::min(
