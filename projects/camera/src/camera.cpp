@@ -10,7 +10,7 @@ namespace
 struct CamSettings
 {
 	uint32_t mvpBuffer = ~0u;
-	bool     ortho     = true;
+	bool     ortho     = false;
 };
 
 struct GPUCamera
