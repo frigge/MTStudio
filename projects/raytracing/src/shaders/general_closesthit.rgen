@@ -13,11 +13,13 @@ layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 
 layout(location = 0) rayPayloadNV HitInfo hitInfo;
 
+layout(constant_id = 0) const int CLOSEST_HIT_INDEX = 1;
+
 void main() 
 {
 	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
 
-	const Ray r = get_ray(coord);
+	const Ray r = get_ray(coord, CLOSEST_HIT_INDEX);
 	if (dot(r.dir, r.dir) < 0.5f) {
 		set_hitinfo(coord, default_hitinfo());
 		return;
