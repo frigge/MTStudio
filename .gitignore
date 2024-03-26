@@ -19,5 +19,6 @@ wavelet-videos/
 .clangd
 tags
 projects/*
+!projects/misc/
 /projects/wavelet_video_compression/test.jpg
 projects.zig
