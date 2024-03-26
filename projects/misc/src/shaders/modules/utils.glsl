@@ -250,14 +250,21 @@ Ray createCameraRay(vec2 pixelCenter,
 	const vec2 inUV = pixelCenter/res;
 	vec2 d = inUV * 2.0 - 1.0;
 
-	vec4 target = projInverse * vec4(d.x, d.y, 1, 1);
+	//origin needs to start at the image plane because otherwise the
+	//orthographic projection doesn't work.
+
+    //project to near plane
+	vec4 origin = projInverse * vec4(d, 0, 1);
+    //project to far plane
+	vec4 target = projInverse * vec4(d, 1, 1);
+	origin.xyz /= origin.w;
 	target.xyz /= target.w;
 	Ray r;
 	r.tmin = tmin;
 	r.tmax = tmax;
 
-	r.dir = (mvInverse*vec4(normalize(target.xyz), 0)).xyz;
-	r.o = mvInverse[3].xyz;
+	r.o = (mvInverse * vec4(origin.xyz, 1)).xyz;
+	r.dir = (mvInverse * vec4(normalize(target.xyz - origin.xyz), 0)).xyz;
 
 	return r;
 }
