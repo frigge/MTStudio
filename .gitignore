@@ -19,6 +19,16 @@ wavelet-videos/
 .clangd
 tags
 projects/*
+!projects/camera/
+!projects/draw_pushconstant/
+!projects/lightfield/
 !projects/misc/
+!projects/multi_viewport/
+!projects/multi_window/
+!projects/pipelines/
+!projects/raytracing/
+!projects/scene_outliner/
+!projects/template/
+!projects/viewport_ui/
 /projects/wavelet_video_compression/test.jpg
 projects.zig
