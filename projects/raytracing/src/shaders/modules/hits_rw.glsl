@@ -1,3 +1,6 @@
+#ifndef HITS_RW_H
+#define HITS_RW_H
+
 #ifndef RT_HITS_BINDING_SET
 #define RT_HITS_BINDING_SET 0
 #endif
@@ -44,3 +47,5 @@ void set_hitinfo(ivec2 coord, HitInfo info)
 
 #undef RT_HITS_CUSTOM_NAMES
 #undef RT_HITS_BINDING_SET
+
+#endif // HITS_RW_H
