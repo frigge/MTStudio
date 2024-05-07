@@ -276,7 +276,7 @@ GLFWwindow *createWindow(Device       &ctx,
 	return window;
 }
 
-void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
+void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, uint32_t windowIdx)
 {
 	renderer.waitIdle();
 	static Array<bool> outdated_images;
@@ -413,12 +413,12 @@ void mainLoop(App                &app,
 		update(app, graph, renderer, renderer.currentFrame, delta);
 
 		if (!renderer.draw(graph.queues[0])) {
-			resize(graph, renderer, sceneConfig);
+			resize(graph, renderer, sceneConfig, 0);
 			continue;
 		}
 
 		if (!present(app, graph, renderer, indices)) {
-			resize(graph, renderer, sceneConfig);
+			resize(graph, renderer, sceneConfig, 0);
 			continue;
 		}
 
@@ -559,7 +559,8 @@ int main(int argc, char **argv)
 
 		// setup swapchains
 		for (uint32_t i = 0; i < window_settings.window_count; ++i) {
-			renderer.ctx.swapchains.add({});
+			const WindowParams &params = window_settings.params[i];
+			renderer.ctx.swapchains.add({params.width, params.height});
 			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
 
 			glfwSetKeyCallback(app.pWindows[i], keyboardCallback);
