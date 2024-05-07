@@ -12,6 +12,7 @@ function print_help
     echo -e "\tdirty: prints a list of repos with uncommited changes"
     echo -e "\trepo: prints a list of project folders that are their own repo"
     echo -e "\topen: opens a new tmux window and starts nvim in it"
+    echo -e "\ttag: add a tag to mtstudio and all project repos"
 }
 
 function find_project_root
@@ -106,6 +107,17 @@ function open_repo {
     fi
 }
 
+function tag_repos {
+    git tag $1
+    for f in projects/*; do
+        if [[ -d $f/.git ]]; then
+            cd $f
+            git tag $1
+            cd - > /dev/null
+        fi
+    done
+}
+
 if [ -z $1 ]; then
     open_repo
 else
@@ -115,6 +127,7 @@ else
         dirty) shift; check_dirty $@;;
         repo) shift; check_is_repo $@;;
         open) shift; open_repo $@;;
+        tag) shift; tag_repos $@;;
         *) echo "unrecognized option: \"$1\""; print_help ;;
     esac
 fi
