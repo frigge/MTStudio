@@ -361,6 +361,12 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, 
 		}
 	}
 
+	// recreate swapchains
+	for (uint32_t i = 0; auto &swapchain : renderer.ctx.swapchains) {
+		swapchain.reset(renderer.ctx);
+		swapchain.setup(renderer.ctx, i++);
+	}
+
 	// some of the descriptorsets are now outdated
 	for (auto &descNode : graph.descriptorSetNodes) {
 		bool needToUpdate = false;

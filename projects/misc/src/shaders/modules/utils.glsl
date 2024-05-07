@@ -325,6 +325,38 @@ layout (buffer_reference) buffer UIntBuffer {
 	uint values[];
 };
 
+layout (buffer_reference) buffer UIntSizedBuffer {
+    uint size;
+	uint values[];
+};
+
+vec3 get_vec3(FloatBuffer buf, uint idx)
+{
+	return vec3(buf.values[idx * 3 + 0],
+	            buf.values[idx * 3 + 1],
+	            buf.values[idx * 3 + 2]);
+}
+
+vec2 get_vec2(FloatBuffer buf, uint idx)
+{
+	return vec2(buf.values[idx * 2 + 0],
+	            buf.values[idx * 2 + 1]);
+}
+
+void set_vec3(FloatBuffer buf, uint idx, vec3 value)
+{
+	buf.values[idx * 3 + 0] = value.x;
+	buf.values[idx * 3 + 1] = value.y;
+	buf.values[idx * 3 + 2] = value.z;
+}
+
+void set_vec2(FloatBuffer buf, uint idx, vec2 value)
+{
+	buf.values[idx * 2 + 0] = value.x;
+	buf.values[idx * 2 + 1] = value.y;
+}
+
+
 uint binary_search(FloatBuffer ref, uint size, float x)
 {
 	uint idx   = 0;
@@ -347,7 +379,7 @@ uint binary_search(FloatBuffer ref, uint size, float x)
 	
 	return idx;
 }
-#endif
+#endif //BUFFER_REF
 
 //look for the biggest value, in cdf_images within the range [star .. end) that is smaller than or equal to x
 float binary_search(sampler2D cdf_image, float x, int row, int start, int end)
