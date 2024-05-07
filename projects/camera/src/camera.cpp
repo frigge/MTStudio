@@ -270,7 +270,7 @@ void update(App &               app,
 	auto &experiment = app.experiments.get("camera");
 	auto &settings = cast<CameraInterface>(experiment.settings[0]);
 
-	// TODO: figgure out which window to use KARL
+	// TODO: figure out which window to use KARL
 	if (!app.scenes.list.empty()) {
 		updateCamera(app, app.pWindows[0], graph, renderer, delta, 0.2f);
 		for (int i = 0; i < settings.camSettings.size(); ++i) {

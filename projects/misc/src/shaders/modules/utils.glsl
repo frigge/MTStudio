@@ -325,6 +325,11 @@ layout (buffer_reference) buffer UIntBuffer {
 	uint values[];
 };
 
+layout (buffer_reference) buffer UIntSizedBuffer {
+    uint size;
+	uint values[];
+};
+
 vec3 get_vec3(FloatBuffer buf, uint idx)
 {
 	return vec3(buf.values[idx * 3 + 0],
