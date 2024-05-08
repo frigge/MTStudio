@@ -337,6 +337,14 @@ vec3 get_vec3(FloatBuffer buf, uint idx)
 	            buf.values[idx * 3 + 2]);
 }
 
+vec4 get_vec4(FloatBuffer buf, uint idx)
+{
+	return vec4(buf.values[idx * 4 + 0],
+	            buf.values[idx * 4 + 1],
+	            buf.values[idx * 4 + 2],
+	            buf.values[idx * 4 + 3]);
+}
+
 vec2 get_vec2(FloatBuffer buf, uint idx)
 {
 	return vec2(buf.values[idx * 2 + 0],
@@ -348,6 +356,14 @@ void set_vec3(FloatBuffer buf, uint idx, vec3 value)
 	buf.values[idx * 3 + 0] = value.x;
 	buf.values[idx * 3 + 1] = value.y;
 	buf.values[idx * 3 + 2] = value.z;
+}
+
+void set_vec4(FloatBuffer buf, uint idx, vec4 value)
+{
+	buf.values[idx * 4 + 0] = value.x;
+	buf.values[idx * 4 + 1] = value.y;
+	buf.values[idx * 4 + 2] = value.z;
+	buf.values[idx * 4 + 3] = value.w;
 }
 
 void set_vec2(FloatBuffer buf, uint idx, vec2 value)

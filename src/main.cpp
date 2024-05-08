@@ -566,7 +566,7 @@ int main(int argc, char **argv)
 		// setup swapchains
 		for (uint32_t i = 0; i < window_settings.window_count; ++i) {
 			const WindowParams &params = window_settings.params[i];
-			renderer.ctx.swapchains.add({params.width, params.height});
+			renderer.ctx.swapchains.add({});
 			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
 
 			glfwSetKeyCallback(app.pWindows[i], keyboardCallback);
