@@ -23,17 +23,13 @@
 
 struct WindowParams
 {
-	bool     fullscreen = false;
 	uint32_t monitor_nr = 0;
 	uint32_t width      = 1920;
 	uint32_t height     = 1080;
+	bool     fullscreen = false;
 };
 
-struct WindowSettings
-{
-	uint32_t            window_count = 1;
-	Array<WindowParams> params;
-} window_settings;
+ordered_hashmap<String, WindowParams> windows;
 
 typedef bool (*get_instance_extensions_fn)(
     Array<String>              &instanceExtensionsOut,
@@ -41,37 +37,20 @@ typedef bool (*get_instance_extensions_fn)(
 
 void load_window_info(const SceneConfig &cfg)
 {
+	windows.insert("default", {});
 	for (auto &node : cfg.nodes) {
 		if (node.type_string != "WindowSettings") continue;
 		for (auto kv : node.settings.list) {
 			cfg::init_kv_parser(kv);
-			if (kv.key == "count") {
-				window_settings.window_count = cfg::parse_int(kv.value_parser);
-				break;
+			uint32_t monitor_nr = 0;
+			bool fullscreen = cfg::parse_bool(cfg::parse_next_token(kv.value_parser).str);
+			if (cfg::peek_next_token(kv.value_parser).type ==
+			    cfg::Token::Type::Colon) {
+				cfg::skip_next_token(kv.value_parser);
+				monitor_nr =
+				    cfg::parse_int(cfg::parse_next_token(kv.value_parser).str);
 			}
-		}
-	}
-	window_settings.params.resize(window_settings.window_count);
-
-	for (auto &node : cfg.nodes) {
-		if (node.type_string != "WindowSettings") continue;
-		for (auto kv : node.settings.list) {
-			cfg::init_kv_parser(kv);
-			if (kv.key.startsWith("window")) {
-				uint32_t window_nr = atoi(kv.key.replace("window", "").begin());
-				bool     fullscreen(cfg::parse_bool(
-                    cfg::parse_next_token(kv.value_parser).str));
-				uint32_t monitor_nr(
-				    cfg::parse_int(cfg::parse_next_token(kv.value_parser).str));
-				window_settings.params[window_nr] = {.fullscreen = fullscreen,
-				                                     .monitor_nr = monitor_nr};
-			}
-			if (kv.key.startsWith("size")) {
-				uint32_t window_nr = atoi(kv.key.replace("size", "").begin());
-				cfg::int2_t size   = cfg::parse_int2(kv.value_parser);
-				window_settings.params[window_nr] = {
-				    .width = uint32_t(size.x), .height = uint32_t(size.y)};
-			}
+			windows.insert(kv.key, {.monitor_nr = monitor_nr, .fullscreen = fullscreen});
 		}
 	}
 }
@@ -202,15 +181,14 @@ void initKeyState()
 	}
 }
 
-GLFWwindow *createWindow(Device       &ctx,
-                         std::string   name,
-                         WindowParams &params)
+GLFWwindow *createWindow(Device &ctx, uint32_t windowIdx)
 {
-	int             monitor_count = 0;
-	GLFWmonitor   **monitors      = nullptr;
-	int             width         = params.width;
-	int             height        = params.height;
-	static uint32_t window_nr     = 0;
+	const WindowParams &params        = windows.sub(windowIdx);
+	StringView          name          = windows.keys[windowIdx];
+	int                 monitor_count = 0;
+	GLFWmonitor       **monitors      = nullptr;
+	int                 width         = params.width;
+	int                 height        = params.height;
 
 #ifdef GOSPEL_ON_DOME
 	fullscreen = true;
@@ -242,12 +220,13 @@ GLFWwindow *createWindow(Device       &ctx,
 	}
 		
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	GLFWwindow *window =
-	    glfwCreateWindow(width,
-	                     height,
-	                     name.c_str(),
-	                     params.fullscreen ? monitors[params.monitor_nr] : NULL,
-	                     NULL);
+    printf("creating a window on monitor: %i\n", params.monitor_nr);
+	GLFWwindow *window = glfwCreateWindow(
+	    width,
+	    height,
+	    name.begin(),
+	    params.fullscreen ? monitors[params.monitor_nr] : nullptr,
+	    nullptr);
 	if (!window) {
 		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
 		assert(false);
@@ -260,7 +239,7 @@ GLFWwindow *createWindow(Device       &ctx,
 	    ctx.instance,
 	    window,
 	    nullptr,
-	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surfaces[window_nr])));
+	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surfaces[windowIdx])));
 
 	if (err) {
 		fprintf(stderr,
@@ -270,9 +249,7 @@ GLFWwindow *createWindow(Device       &ctx,
 		return nullptr;
 	}
 
-	printf("Successfully created VkSurface: %p\n", (void*)ctx.surfaces[window_nr]);
-	++window_nr;
-
+	printf("Successfully created VkSurface: %p\n", (void*)ctx.surfaces[windowIdx]);
 	return window;
 }
 
@@ -405,18 +382,23 @@ void mainLoop(App                &app,
 {
 	using namespace std::chrono_literals;
 	using clock = std::chrono::high_resolution_clock;
-	float delta{0};
 	for (auto &cam : app.cameras) { cam.vel = glm::vec3(0); }
 	auto start = clock::now();
 	initKeyState();
 	auto &scene = app.scenes.sub(app.active_scene);
 
 	while (!app.finished) {
-		start = clock::now();
 		glfwPollEvents();
 
 		auto indices = renderer.prepareDraw();
-		update(app, graph, renderer, renderer.currentFrame, delta);
+		auto now     = clock::now();
+		update(app,
+		       graph,
+		       renderer,
+		       renderer.currentFrame,
+		       std::chrono::nanoseconds(start - now).count() /
+		           float(std::nano::den));
+		start = now;
 
 		if (!renderer.draw(graph.queues[0])) {
 			resize(graph, renderer, sceneConfig, 0);
@@ -429,14 +411,10 @@ void mainLoop(App                &app,
 		}
 
 		if (!app.paused) ++app.commonGPUState.s;
-		auto end = clock::now();
-		delta    = std::chrono::nanoseconds(end - start).count() /
-		        float(std::nano::den);
 
-		// std::this_thread::sleep_for(
-		//     std::chrono::milliseconds(int(std::max(0.f, 1000.f/60.f -
-		//     delta))));
-		app.finished = glfwWindowShouldClose(app.pWindows[0]);
+		for (GLFWwindow *window : app.pWindows) {
+			app.finished |= glfwWindowShouldClose(window);
+		}
 	}
 }
 
@@ -557,15 +535,12 @@ int main(int argc, char **argv)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
 		// setup windows
-		for (uint32_t i; i < window_settings.window_count; ++i) {
-			app.pWindows.add(createWindow(renderer.ctx,
-			                              sceneConfig.name.begin(),
-			                              window_settings.params[i]));
+		for (uint32_t i = 0; i < windows.size(); ++i) {
+			app.pWindows.add(createWindow(renderer.ctx, i));
 		}
 
 		// setup swapchains
-		for (uint32_t i = 0; i < window_settings.window_count; ++i) {
-			const WindowParams &params = window_settings.params[i];
+		for (uint32_t i = 0; i < windows.size(); ++i) {
 			renderer.ctx.swapchains.add({});
 			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
 
@@ -596,7 +571,7 @@ int main(int argc, char **argv)
 				exit(EXIT_SUCCESS);
 			}
 
-			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, window_settings.window_count);
+			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, windows.size());
 			if (graph->renderPassNodeMap.contains("imgui/imgui")) {
 				graph->createRenderQueue("imgui/imgui");
 				gui_init(app.pWindows[0], *graph, renderer);
