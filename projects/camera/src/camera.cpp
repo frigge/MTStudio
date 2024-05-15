@@ -4,7 +4,7 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 #include "ImGuizmo.h"
-#include <glm/ext/matrix_clip_space.hpp>
+
 namespace
 {
 struct CamSettings
