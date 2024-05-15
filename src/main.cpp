@@ -127,12 +127,12 @@ void update(App                &app,
 bool present(App                &app,
              RenderGraph::Graph &graph,
              Renderer           &renderer,
-             Array<uint32_t>            indices)
+             Array<uint32_t>     indices)
 {
-	return renderer.present(indices);
 	for (auto &experiment : app.experiments.list) {
 		experiment.present(app, graph, renderer, indices[0]);
 	}
+	return renderer.present(indices);
 }
 App app;
 
@@ -253,7 +253,7 @@ GLFWwindow *createWindow(Device &ctx, uint32_t windowIdx)
 	return window;
 }
 
-void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, uint32_t windowIdx)
+void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 {
 	renderer.waitIdle();
 	static Array<bool> outdated_images;
@@ -286,8 +286,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, 
 
 		auto &camera = app.cameras[i];
 		// all cameras inherit from the main swapchain
-		camera.res   = glm::ivec2(renderer.ctx.swapchains[0].width,
-                                renderer.ctx.swapchains[0].height);
+		// camera.res = glm::ivec2(renderer.ctx.swapchains[0].width,
+		//                         renderer.ctx.swapchains[0].height);
 	}
 
 	// mark all images that inherit the swapchain resolution
@@ -299,9 +299,9 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, 
 		} else if (imgNode.inherit_swapchain_resolution ==
 		           RenderGraph::ImageNode::SWAPCHAIN) {
 			// all images inherit from the main swapchain
-			imgNode.width      = renderer.ctx.swapchains[0].width;
-			imgNode.height     = renderer.ctx.swapchains[0].height;
-			outdated_images[i] = true;
+			// imgNode.width      = renderer.ctx.swapchains[0].width;
+			// imgNode.height     = renderer.ctx.swapchains[0].height;
+			// outdated_images[i] = true;
 		}
 	}
 
@@ -333,16 +333,17 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, 
 	}
 
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
-		if (outdated_images[i]) {
+		if (outdated_images[i] && graph.imageNodes[i].swapchain_idx == ~0u) {
 			graph.imageNodes[i].create(&graph, &renderer);
 		}
 	}
 
 	// recreate swapchains
-	for (uint32_t i = 0; auto &swapchain : renderer.ctx.swapchains) {
-		swapchain.reset(renderer.ctx);
-		swapchain.setup(renderer.ctx, i++);
-	}
+    // swapchains are potentially recreated twice
+	// for (uint32_t i = 0; auto &swapchain : renderer.ctx.swapchains) {
+	// 	swapchain.reset(renderer.ctx);
+	// 	swapchain.setup(renderer.ctx, i++);
+	// }
 
 	// some of the descriptorsets are now outdated
 	for (auto &descNode : graph.descriptorSetNodes) {
@@ -356,14 +357,12 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config, 
 			}
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
-			// auto &descriptorSet = renderer.descriptorSets[descNode.idx];
 			descNode.update();
 		}
 	}
 
 	for (auto &rpNode : graph.renderPassNodes) {
 		if (!rpNode.inherit_swapchain_resolution) {
-			renderer.passes[rpNode.idx].invalidate();
 			continue;
 		}
 		rpNode.init(&graph, &renderer);
@@ -401,12 +400,12 @@ void mainLoop(App                &app,
 		start = now;
 
 		if (!renderer.draw(graph.queues[0])) {
-			resize(graph, renderer, sceneConfig, 0);
+			resize(graph, renderer, sceneConfig);
 			continue;
 		}
 
 		if (!present(app, graph, renderer, indices)) {
-			resize(graph, renderer, sceneConfig, 0);
+			resize(graph, renderer, sceneConfig);
 			continue;
 		}
 
