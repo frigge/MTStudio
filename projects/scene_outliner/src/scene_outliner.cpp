@@ -170,6 +170,9 @@ void draw_object_gui(App                &app,
 			if (changed) {
 				if (app.experiments.contains("execution_engine")) {
 					auto *engine = ExecutionEngine::get_engine();
+					if (engine->nodes.contains("Scene")) {
+						ExecutionEngine::mark_dirty("Scene");
+					}
 					if (engine->nodes.contains(name)) {
 						ExecutionEngine::mark_dirty(name);
 					}
@@ -530,14 +533,36 @@ void eval(App                     &app,
 		areaLightData   = (AreaLight *)lightNode.getBuffer().map();
 	}
 
-	apply_transforms_to_leaves(app,
-	                           graph,
-	                           renderer,
-	                           scene.objects.map[node.name],
-	                           transformationData,
-	                           pointLightData,
-	                           areaLightData,
-	                           glm::mat4(1));
+	if (node.name == "Scene") {
+		for (auto &accelNode : graph.accelerationStructureNodes) {
+			accelNode.updateTransformations();
+		}
+		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
+			apply_transforms_to_leaves(app,
+			                           graph,
+			                           renderer,
+			                           i,
+			                           transformationData,
+			                           pointLightData,
+			                           areaLightData,
+			                           glm::mat4(1));
+		}
+	} else {
+		uint32_t objIdx = scene.objects.map[node.name];
+		if (scene.objects.sub(objIdx).type == SceneObjectType::MESH) {
+			for (auto &accelNode : graph.accelerationStructureNodes) {
+				accelNode.updateTransformations(objIdx);
+			}
+		}
+		apply_transforms_to_leaves(app,
+		                           graph,
+		                           renderer,
+		                           objIdx,
+		                           transformationData,
+		                           pointLightData,
+		                           areaLightData,
+		                           glm::mat4(1));
+	}
 	ExecutionEngine::mark_finished(nIdx);
 
 	if (pointLightData) {

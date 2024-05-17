@@ -251,6 +251,9 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				if (app.experiments.contains("execution_engine")) {
 					auto *engine = ExecutionEngine::get_engine();
 					auto &name = scene.objects.keys[object.idx];
+					if (engine->nodes.contains("Scene")) {
+						ExecutionEngine::mark_dirty("Scene");
+					}
 					if (engine->nodes.contains(name)) {
 						ExecutionEngine::mark_dirty(name);
 					}
