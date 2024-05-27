@@ -286,8 +286,8 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 
 		auto &camera = app.cameras[i];
 		// all cameras inherit from the main swapchain
-		// camera.res = glm::ivec2(renderer.ctx.swapchains[0].width,
-		//                         renderer.ctx.swapchains[0].height);
+		camera.res = glm::ivec2(renderer.ctx.swapchains[0].width,
+		                        renderer.ctx.swapchains[0].height);
 	}
 
 	// mark all images that inherit the swapchain resolution
@@ -299,9 +299,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		} else if (imgNode.inherit_swapchain_resolution ==
 		           RenderGraph::ImageNode::SWAPCHAIN) {
 			// all images inherit from the main swapchain
-			// imgNode.width      = renderer.ctx.swapchains[0].width;
-			// imgNode.height     = renderer.ctx.swapchains[0].height;
-			// outdated_images[i] = true;
+			outdated_images[i] = true;
 		}
 	}
 
@@ -338,13 +336,6 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 		}
 	}
 
-	// recreate swapchains
-    // swapchains are potentially recreated twice
-	// for (uint32_t i = 0; auto &swapchain : renderer.ctx.swapchains) {
-	// 	swapchain.reset(renderer.ctx);
-	// 	swapchain.setup(renderer.ctx, i++);
-	// }
-
 	// some of the descriptorsets are now outdated
 	for (auto &descNode : graph.descriptorSetNodes) {
 		bool needToUpdate = false;
@@ -357,7 +348,7 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			}
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
-			descNode.update();
+			// descNode.update();
 		}
 	}
 
@@ -543,8 +534,8 @@ int main(int argc, char **argv)
 			renderer.ctx.swapchains.add({});
 			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
 
-			glfwSetKeyCallback(app.pWindows[i], keyboardCallback);
 		}
+		glfwSetKeyCallback(app.pWindows[0], keyboardCallback);
 
 		renderer.init();
 
