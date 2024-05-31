@@ -107,6 +107,10 @@ function open_repo {
     fi
 }
 
+function load_tag {
+    echo "not implemented yet"
+}
+
 function tag_repos {
     git tag $1
     for f in projects/*; do
@@ -128,6 +132,7 @@ else
         repo) shift; check_is_repo $@;;
         open) shift; open_repo $@;;
         tag) shift; tag_repos $@;;
+        load) shift; load_tag $@;;
         *) echo "unrecognized option: \"$1\""; print_help ;;
     esac
 fi
