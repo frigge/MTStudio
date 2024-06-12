@@ -23,7 +23,7 @@ void initDockLayout(App &app)
 	ImGuiID dock_id_outliner = ImGui::DockBuilderSplitNode(
 		dock_id_prop, ImGuiDir_Up, 0.2f, NULL, &dock_id_prop);
 
-	for (auto &window : app.windows.list) {
+	for (auto &window : app.imgui_windows.list) {
 		ImGui::DockBuilderDockWindow(window.begin(), dock_main_id);
 	}
 
@@ -396,7 +396,7 @@ void draw_viewport(App &               app,
                    Renderer &          renderer,
                    float               delta)
 {
-	if (!app.windows.set.contains("Viewport")) return;
+	if (!app.imgui_windows.set.contains("Viewport")) return;
 	ImGuizmo::Enable(true);
 
 	if (ImGui::Begin("Viewport")) {

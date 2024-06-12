@@ -435,8 +435,8 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 		lightBufferNode.create(&graph, &renderer);
 	}
 
-	app.windows.insert("Viewport");
-	app.windows.insert("RenderGraph");
+	app.imgui_windows.insert("Viewport");
+	app.imgui_windows.insert("RenderGraph");
 }
 
 void print_modules(SceneConfig &cfg)

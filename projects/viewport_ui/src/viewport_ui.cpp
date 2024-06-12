@@ -302,7 +302,7 @@ void update(App &               app,
             uint32_t            idx,
             float               delta)
 {
-	if (!app.windows.set.contains("Viewport")) return;
+	if (!app.imgui_windows.set.contains("Viewport")) return;
 	ImGuizmo::Enable(true);
 
 	auto &scene = app.scenes.sub(app.active_scene);

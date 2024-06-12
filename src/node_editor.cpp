@@ -674,7 +674,7 @@ Array<uint32_t> *selectedLinks = nullptr;
 
 void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 {
-	if (!app.windows.set.contains("RenderGraph")) return;
+	if (!app.imgui_windows.set.contains("RenderGraph")) return;
 	if (!ImGui::Begin(
 	        "RenderGraph", nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) {
 		ImGui::End();

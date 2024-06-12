@@ -52,7 +52,7 @@ void update(App &               app,
 			auto &pass = renderer.passes[rpIdx];
 			if (pass.commandBuffers[idx].initialized) continue;
 			auto cmd = pass.beginSubCommandBuffer();
-			rpNode.preTransitions(&graph, &renderer);
+			rpNode.preTransitions();
 			for (uint32_t pipelineIdx : rpNode.pipelines) {
 				auto &pipelineNode = graph.pipelineNodes[pipelineIdx];
 				auto &pipeline = renderer.graphicsPipelines[pipelineNode.idx];
@@ -103,7 +103,7 @@ void update(App &               app,
 					}
 				}
 			}
-			rpNode.postTransitions(&graph, &renderer);
+			rpNode.postTransitions();
 			CHECK_VK_ERROR(cmd.end());
 		}
 	}

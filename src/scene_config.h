@@ -150,7 +150,7 @@ struct App
 	CommonGPUState                      commonGPUState;
 	ordered_hashmap<String, Experiment> experiments;
 
-	ordered_hashset<String> windows;
+	ordered_hashset<String> imgui_windows;
 
 	Vec2f viewport_origin{0, 0};
 	Vec2i viewport_size{0, 0};
