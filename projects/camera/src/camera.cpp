@@ -272,7 +272,7 @@ void update(App &               app,
 
 	// TODO: figure out which window to use KARL
 	if (!app.scenes.list.empty()) {
-		updateCamera(app, app.pWindows[0], graph, renderer, delta, 0.2f);
+		updateCamera(app, app.windows.sub(0).glfwWindow, graph, renderer, delta, 0.2f);
 		for (int i = 0; i < settings.camSettings.size(); ++i) {
 			auto &camSettings = settings.camSettings.list[i];
 			auto &camName     = settings.camSettings.keys[i];

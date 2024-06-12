@@ -109,10 +109,9 @@ void Experiment::update(App &               app,
 
 void Experiment::present(App &               app,
                          RenderGraph::Graph &graph,
-                         Renderer &          renderer,
-                         uint32_t            idx)
+                         Renderer &          renderer)
 {
-	if (present_fn) present_fn(app, graph, renderer, idx);
+	if (present_fn) present_fn(app, graph, renderer);
 }
 
 void Experiment::try_load()
@@ -310,7 +309,7 @@ void init_experiments(App &               app,
 	}
 
 	for (auto &experiment : app.experiments.list) {
-		experiment.init(app, app.pWindows[0], graph, renderer, cfg);
+		experiment.init(app, app.windows.sub(0).glfwWindow, graph, renderer, cfg);
 	}
 	printf("\nDone Initializing Experiments\n\n");
 }

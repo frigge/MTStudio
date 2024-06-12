@@ -42,6 +42,7 @@
 #include <GLFW/glfw3.h>
 
 #include "ordered_hashset.h"
+#include "window.h"
 
 #ifndef PI
 #define PI 3.14159265358979323846f
@@ -185,7 +186,7 @@ struct App
 	int argc;
 	char **argv;
 
-	Array<GLFWwindow *> pWindows;
+    ordered_hashmap<String, Window> windows;
 };
 
 MT_DLL_EXPORT void downloadImage(const Renderer &renderer,

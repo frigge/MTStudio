@@ -77,6 +77,7 @@ set(files
   src/scene_config_parser.cpp
   src/experiment.cpp
   src/gui.cpp
+  src/window.cpp
   src/node_editor.cpp)
 
 # set(shader_src

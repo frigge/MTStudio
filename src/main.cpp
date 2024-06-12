@@ -21,39 +21,9 @@
 
 #include "gui.h"
 
-struct WindowParams
-{
-	uint32_t monitor_nr = 0;
-	uint32_t width      = 1920;
-	uint32_t height     = 1080;
-	bool     fullscreen = false;
-};
-
-ordered_hashmap<String, WindowParams> windows;
-
 typedef bool (*get_instance_extensions_fn)(
     Array<String>              &instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
-
-void load_window_info(const SceneConfig &cfg)
-{
-	windows.insert("default", {});
-	for (auto &node : cfg.nodes) {
-		if (node.type_string != "WindowSettings") continue;
-		for (auto kv : node.settings.list) {
-			cfg::init_kv_parser(kv);
-			uint32_t monitor_nr = 0;
-			bool fullscreen = cfg::parse_bool(cfg::parse_next_token(kv.value_parser).str);
-			if (cfg::peek_next_token(kv.value_parser).type ==
-			    cfg::Token::Type::Colon) {
-				cfg::skip_next_token(kv.value_parser);
-				monitor_nr =
-				    cfg::parse_int(cfg::parse_next_token(kv.value_parser).str);
-			}
-			windows.insert(kv.key, {.monitor_nr = monitor_nr, .fullscreen = fullscreen});
-		}
-	}
-}
 
 void acquire_instance_extensions(App           &app,
                                  Array<String> &instanceExtensionsOut,
@@ -124,15 +94,13 @@ void update(App                &app,
 	}
 }
 
-bool present(App                &app,
-             RenderGraph::Graph &graph,
-             Renderer           &renderer,
-             Array<uint32_t>     indices)
+void custom_present(App                &app,
+                    RenderGraph::Graph &graph,
+                    Renderer           &renderer)
 {
 	for (auto &experiment : app.experiments.list) {
-		experiment.present(app, graph, renderer, indices[0]);
+		experiment.present(app, graph, renderer);
 	}
-	return renderer.present(indices);
 }
 App app;
 
@@ -181,79 +149,10 @@ void initKeyState()
 	}
 }
 
-GLFWwindow *createWindow(Device &ctx, uint32_t windowIdx)
-{
-	const WindowParams &params        = windows.sub(windowIdx);
-	StringView          name          = windows.keys[windowIdx];
-	int                 monitor_count = 0;
-	GLFWmonitor       **monitors      = nullptr;
-	int                 width         = params.width;
-	int                 height        = params.height;
-
-#ifdef GOSPEL_ON_DOME
-	fullscreen = true;
-#endif
-	if (params.fullscreen) {
-		// glfw creates a fullscreen window if it gets a monitor on window
-		// creation
-		monitors = glfwGetMonitors(&monitor_count);
-		if (!monitors) {
-			fprintf(stderr, "ERROR: No monitors found\n");
-			assert(false);
-			exit(EXIT_FAILURE);
-		}
-		if (monitor_count <= params.monitor_nr) {
-			fprintf(stderr, "ERROR: Not enough monitors connected\n");
-			assert(false);
-			exit(EXIT_FAILURE);
-		}
-		
-		// to avoid annoying monitor-resolution-adjustment-flickering
-		auto vid_mode = glfwGetVideoMode(monitors[params.monitor_nr]);
-		width         = vid_mode->width;
-		height        = vid_mode->height;
-		glfwWindowHint(GLFW_RED_BITS, vid_mode->redBits);
-		glfwWindowHint(GLFW_GREEN_BITS, vid_mode->greenBits);
-		glfwWindowHint(GLFW_BLUE_BITS, vid_mode->blueBits);
-		glfwWindowHint(GLFW_REFRESH_RATE, vid_mode->refreshRate);
-		glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);
-	}
-		
-	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    printf("creating a window on monitor: %i\n", params.monitor_nr);
-	GLFWwindow *window = glfwCreateWindow(
-	    width,
-	    height,
-	    name.begin(),
-	    params.fullscreen ? monitors[params.monitor_nr] : nullptr,
-	    nullptr);
-	if (!window) {
-		fprintf(stderr, "ERROR: Could not create GLFW Window\n");
-		assert(false);
-		exit(EXIT_FAILURE);
-	}
-	printf("Successfully created GLFW window: %p\n", (void*)window);
-
-	ctx.surfaces.add({});
-	VkResult err = glfwCreateWindowSurface(
-	    ctx.instance,
-	    window,
-	    nullptr,
-	    reinterpret_cast<VkSurfaceKHR *>(&(ctx.surfaces[windowIdx])));
-
-	if (err) {
-		fprintf(stderr,
-		        "ERROR: Could not create Vulkan Surface on GLFW Window\n");
-		assert(false);
-		exit(EXIT_FAILURE);
-		return nullptr;
-	}
-
-	printf("Successfully created VkSurface: %p\n", (void*)ctx.surfaces[windowIdx]);
-	return window;
-}
-
-void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
+void resize(RenderGraph::Graph &graph,
+            Renderer           &renderer,
+            SceneConfig        &config,
+            uint32_t            idx)
 {
 	renderer.waitIdle();
 	static Array<bool> outdated_images;
@@ -263,39 +162,44 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 	std::memset(
 	    outdated_images.begin(), 0, outdated_images.size() * sizeof(bool));
 
-	static Array<bool> outdated_cameras;
-	if (outdated_cameras.size() != app.cameras.size()) {
-		outdated_cameras.resize(app.cameras.size());
-	}
-	for (bool &outdated : outdated_cameras) { outdated = true; }
-
-	for (const auto &node : config.nodes) {
-		if (node.type_string != "Camera") { continue; }
-
-		const auto &scene = app.scenes.sub(app.active_scene);
-		uint32_t    camIdx{0};
-		if (!node.name.empty())
-			camIdx = scene.objects.get(node.name).dataIdx;
-		for (const auto &kv : node.settings.list) {
-			if (kv.value == "res") outdated_cameras[camIdx] = false;
+    //only relevant for primary window
+	if (idx == 0) {
+		static Array<bool> outdated_cameras;
+		if (outdated_cameras.size() != app.cameras.size()) {
+			outdated_cameras.resize(app.cameras.size());
 		}
-	}
+		for (bool &outdated : outdated_cameras) { outdated = false; }
 
-	for (int i = 0; i < outdated_cameras.size(); ++i) {
-		if (!outdated_cameras[i]) continue;
+		for (const auto &node : config.nodes) {
+			if (node.type_string != "Camera") { continue; }
 
-		auto &camera = app.cameras[i];
-		// all cameras inherit from the main swapchain
-		camera.res = glm::ivec2(renderer.ctx.swapchains[0].width,
-		                        renderer.ctx.swapchains[0].height);
+			const auto &scene = app.scenes.sub(app.active_scene);
+			uint32_t    camIdx{0};
+			if (!node.name.empty())
+				camIdx = scene.objects.get(node.name).dataIdx;
+			for (const auto &kv : node.settings.list) {
+				if (kv.value == "res") outdated_cameras[camIdx] = false;
+			}
+		}
+
+		for (int i = 0; i < outdated_cameras.size(); ++i) {
+			if (!outdated_cameras[i]) continue;
+
+			auto &camera = app.cameras[i];
+			// all cameras inherit from the main swapchain
+			camera.res = glm::ivec2(renderer.ctx.swapchains[0].width,
+			                        renderer.ctx.swapchains[0].height);
+		}
 	}
 
 	// mark all images that inherit the swapchain resolution
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		auto &imgNode = graph.imageNodes[i];
-		if (imgNode.swapchain_idx != ~0u) {
-			imgNode.width  = renderer.ctx.swapchains[imgNode.swapchain_idx].width;
-			imgNode.height = renderer.ctx.swapchains[imgNode.swapchain_idx].height;
+		if (imgNode.swapchain_idx != ~0u && imgNode.swapchain_idx == idx) {
+			imgNode.width =
+			    renderer.ctx.swapchains[imgNode.swapchain_idx].width;
+			imgNode.height =
+			    renderer.ctx.swapchains[imgNode.swapchain_idx].height;
 		} else if (imgNode.inherit_swapchain_resolution ==
 		           RenderGraph::ImageNode::SWAPCHAIN) {
 			// all images inherit from the main swapchain
@@ -305,28 +209,30 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 
 	// find all renderpasses that inherit the swapchain resolution and
 	// mark their output images
-	for (auto &rpNode : graph.renderPassNodes) {
-		if (!rpNode.inherit_swapchain_resolution) continue;
-		// all rp inherit from the main swapchain
-		rpNode.width  = renderer.ctx.swapchains[0].width;
-		rpNode.height = renderer.ctx.swapchains[0].height;
+	if (idx == 0) {
+		for (auto &rpNode : graph.renderPassNodes) {
+			if (!rpNode.inherit_swapchain_resolution) continue;
+			// all renderpasses inherit from the main swapchain
+			rpNode.width  = renderer.ctx.swapchains[0].width;
+			rpNode.height = renderer.ctx.swapchains[0].height;
 
-		for (auto &outputIdx : rpNode.outputs) {
-			auto &imgNode = graph.imageNodes[outputIdx];
-			if (imgNode.swapchain_idx != ~0u) { continue; }
-			if (imgNode.inherit_swapchain_resolution ==
-			    RenderGraph::ImageNode::RENDERPASS) {
-				imgNode.width              = rpNode.width;
-				imgNode.height             = rpNode.height;
-				outdated_images[outputIdx] = true;
+			for (auto &outputIdx : rpNode.outputs) {
+				auto &imgNode = graph.imageNodes[outputIdx];
+				if (imgNode.swapchain_idx != ~0u) { continue; }
+				if (imgNode.inherit_swapchain_resolution ==
+				    RenderGraph::ImageNode::RENDERPASS) {
+					imgNode.width              = rpNode.width;
+					imgNode.height             = rpNode.height;
+					outdated_images[outputIdx] = true;
+				}
 			}
-		}
 
-		if (rpNode.depthImageIdx < ~0u) {
-			auto &imgNode  = graph.imageNodes[rpNode.depthImageIdx];
-			imgNode.width  = rpNode.width;
-			imgNode.height = rpNode.height;
-			outdated_images[rpNode.depthImageIdx] = true;
+			if (rpNode.depthImageIdx < ~0u) {
+				auto &imgNode  = graph.imageNodes[rpNode.depthImageIdx];
+				imgNode.width  = rpNode.width;
+				imgNode.height = rpNode.height;
+				outdated_images[rpNode.depthImageIdx] = true;
+			}
 		}
 	}
 
@@ -348,19 +254,19 @@ void resize(RenderGraph::Graph &graph, Renderer &renderer, SceneConfig &config)
 			}
 		}
 		if (needToUpdate && descNode.idx < ~0u) {
-			// descNode.update();
+			descNode.update();
 		}
 	}
 
-	for (auto &rpNode : graph.renderPassNodes) {
-		if (!rpNode.inherit_swapchain_resolution) {
-			continue;
-		}
-		rpNode.init(&graph, &renderer);
+    if (idx == 0) {
+		for (auto &rpNode : graph.renderPassNodes) {
+			if (!rpNode.inherit_swapchain_resolution) { continue; }
+			rpNode.init(&graph, &renderer);
 
-		for (auto pIdx : rpNode.pipelines) {
-			auto &pNode = graph.pipelineNodes[pIdx];
-			pNode.create(&graph, &renderer);
+			for (auto pIdx : rpNode.pipelines) {
+				auto &pNode = graph.pipelineNodes[pIdx];
+				pNode.create(&graph, &renderer);
+			}
 		}
 	}
 }
@@ -380,8 +286,11 @@ void mainLoop(App                &app,
 	while (!app.finished) {
 		glfwPollEvents();
 
-		auto indices = renderer.prepareDraw();
-		auto now     = clock::now();
+		renderer.waitForLastFrame();
+		for (int i = 0; i < app.windows.size(); ++i) {
+			renderer.prepareDraw(i);
+		}
+		auto now = clock::now();
 		update(app,
 		       graph,
 		       renderer,
@@ -390,20 +299,21 @@ void mainLoop(App                &app,
 		           float(std::nano::den));
 		start = now;
 
-		if (!renderer.draw(graph.queues[0])) {
-			resize(graph, renderer, sceneConfig);
-			continue;
-		}
+		renderer.draw(graph.queues[0]);
+		custom_present(app, graph, renderer);
 
-		if (!present(app, graph, renderer, indices)) {
-			resize(graph, renderer, sceneConfig);
-			continue;
+		for (int i = 0; i < app.windows.size(); ++i) {
+			if (!renderer.present(i)) {
+				resize(graph, renderer, sceneConfig, i);
+				continue;
+			}
 		}
+		renderer.nextFrame();
 
 		if (!app.paused) ++app.commonGPUState.s;
 
-		for (GLFWwindow *window : app.pWindows) {
-			app.finished |= glfwWindowShouldClose(window);
+		for (Window &window : app.windows.list) {
+			app.finished |= glfwWindowShouldClose(window.glfwWindow);
 		}
 	}
 }
@@ -503,7 +413,7 @@ int main(int argc, char **argv)
 	}
 
 	load_experiments(app, rendergraph_searchpaths, sceneConfig);
-	load_window_info(sceneConfig);
+	load_window_info(app, sceneConfig);
 
 	{
 		Array<String>              instanceExtensions, deviceExtensions;
@@ -525,17 +435,11 @@ int main(int argc, char **argv)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
 		// setup windows
-		for (uint32_t i = 0; i < windows.size(); ++i) {
-			app.pWindows.add(createWindow(renderer.ctx, i));
+		for (Window &window : app.windows.list) {
+			window.setup(renderer);
 		}
 
-		// setup swapchains
-		for (uint32_t i = 0; i < windows.size(); ++i) {
-			renderer.ctx.swapchains.add({});
-			renderer.ctx.swapchains[i].setup(renderer.ctx, i);
-
-		}
-		glfwSetKeyCallback(app.pWindows[0], keyboardCallback);
+		glfwSetKeyCallback(app.windows.sub(0).glfwWindow, keyboardCallback);
 
 		renderer.init();
 
@@ -561,13 +465,14 @@ int main(int argc, char **argv)
 				exit(EXIT_SUCCESS);
 			}
 
-			RenderGraph::Graph *graph = cfg::parse_render_graph(&renderer, parser, windows.size());
+			RenderGraph::Graph *graph =
+			    cfg::parse_render_graph(&renderer, parser, app.windows.size());
 			if (graph->renderPassNodeMap.contains("imgui/imgui")) {
 				graph->createRenderQueue("imgui/imgui");
-				gui_init(app.pWindows[0], *graph, renderer);
+				gui_init(app.windows.sub(0).glfwWindow, *graph, renderer);
 			} else {
 				graph->createRenderQueue(graph->renderPassNodes.last().name);
-				glfwSetMouseButtonCallback(app.pWindows[0], mousePressCallback);
+				glfwSetMouseButtonCallback(app.windows.sub(0).glfwWindow, mousePressCallback);
 			}
 
 			init_common(*graph, renderer);

@@ -408,7 +408,7 @@ void draw_viewport(App &               app,
 				app.commonGPUState.current_selection = ~0u;
 			else
 				// mousesupport only on main window
-				captureMouse(app, app.pWindows[0]);
+				captureMouse(app, app.windows.sub(0).glfwWindow);
 		}
 	}
 	ImGui::End();

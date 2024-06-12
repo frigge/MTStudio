@@ -23,7 +23,7 @@ typedef void (*init_fn_t)(App &               app,
 typedef void (*update_fn_t)(
     App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
 
-typedef void (*present_fn_t)(App &, RenderGraph::Graph &, Renderer &, uint32_t);
+typedef void (*present_fn_t)(App &, RenderGraph::Graph &, Renderer &);
 
 typedef void (*destruct_fn_t)();
 
@@ -46,8 +46,7 @@ struct MT_DLL_EXPORT Experiment
 	              const SceneConfig & cfg);
 
 	void update(App &app, RenderGraph::Graph &, Renderer &, uint32_t, float);
-
-	void present(App &app, RenderGraph::Graph &, Renderer &, uint32_t);
+	void present(App &app, RenderGraph::Graph &, Renderer &);
 
 	template<typename F>
 	F get_proc_addr(String str, bool verbose = true)
