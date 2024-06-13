@@ -321,6 +321,10 @@ layout (buffer_reference) buffer FloatBuffer {
 	float values[];
 };
 
+layout (buffer_reference) buffer XFormBuffer {
+	mat4 values[];
+};
+
 layout (buffer_reference) buffer UIntBuffer {
 	uint values[];
 };

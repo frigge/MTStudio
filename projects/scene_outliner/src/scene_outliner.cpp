@@ -178,16 +178,15 @@ void draw_object_gui(App                &app,
 					}
 				} else {
 					app.reset = true;
+					apply_transforms_to_leaves(app,
+					                           graph,
+					                           renderer,
+					                           objIdx,
+					                           meshTransforms,
+					                           pointLights,
+					                           areaLights,
+					                           glm::mat4(1));
 				}
-
-				apply_transforms_to_leaves(app,
-				                           graph,
-				                           renderer,
-				                           objIdx,
-				                           meshTransforms,
-				                           pointLights,
-				                           areaLights,
-				                           glm::mat4(1));
 			}
 		}
 	}
@@ -534,9 +533,6 @@ void eval(App                     &app,
 	}
 
 	if (node.name == "Scene") {
-		for (auto &accelNode : graph.accelerationStructureNodes) {
-			accelNode.updateTransformations();
-		}
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			apply_transforms_to_leaves(app,
 			                           graph,
@@ -547,13 +543,11 @@ void eval(App                     &app,
 			                           areaLightData,
 			                           glm::mat4(1));
 		}
+		for (auto &accelNode : graph.accelerationStructureNodes) {
+			accelNode.updateTransformations();
+		}
 	} else {
 		uint32_t objIdx = scene.objects.map[node.name];
-		if (scene.objects.sub(objIdx).type == SceneObjectType::MESH) {
-			for (auto &accelNode : graph.accelerationStructureNodes) {
-				accelNode.updateTransformations(objIdx);
-			}
-		}
 		apply_transforms_to_leaves(app,
 		                           graph,
 		                           renderer,
@@ -562,6 +556,11 @@ void eval(App                     &app,
 		                           pointLightData,
 		                           areaLightData,
 		                           glm::mat4(1));
+		if (scene.objects.sub(objIdx).type == SceneObjectType::MESH) {
+			for (auto &accelNode : graph.accelerationStructureNodes) {
+				accelNode.updateTransformations(objIdx);
+			}
+		}
 	}
 	ExecutionEngine::mark_finished(nIdx);
 

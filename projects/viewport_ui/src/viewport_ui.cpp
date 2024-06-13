@@ -251,37 +251,37 @@ void draw_viewport(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 				if (app.experiments.contains("execution_engine")) {
 					auto *engine = ExecutionEngine::get_engine();
 					auto &name = scene.objects.keys[object.idx];
-					if (engine->nodes.contains("Scene")) {
+					if (engine->nodes.contains("Scene") && engine->updateStack.empty()) {
 						ExecutionEngine::mark_dirty("Scene");
 					}
-					if (engine->nodes.contains(name)) {
+					if (engine->nodes.contains(name) && engine->updateStack.empty()) {
 						ExecutionEngine::mark_dirty(name);
 					}
+				} else {
+					Transformation::apply_xforms(app,
+					                             graph,
+					                             renderer,
+					                             i,
+					                             data,
+					                             pointLights,
+					                             areaLights,
+					                             localToWorld);
+
+					app.reset |= ImGuizmo::IsUsing();
 				}
-					
-				Transformation::apply_xforms(app,
-				                             graph,
-				                             renderer,
-				                             i,
-				                             data,
-				                             pointLights,
-				                             areaLights,
-				                             localToWorld);
 			}
 
 			++app.selection_idx;
         }
 
-        if (data) { transNode.buffers[0].unmap(); }
+        if (data) { transNode.getBuffer().unmap(); }
 
-        if (pointLights) { graph.getBufferNode("lights").buffers[0].unmap(); }
+        if (pointLights) { graph.getBufferNode("lights").getBuffer().unmap(); }
         if (areaLights) {
-            graph.getBufferNode("area_lights").buffers[0].unmap();
+            graph.getBufferNode("area_lights").getBuffer().unmap();
         }
     }
     if (!point_hovered) { picking(app, graph, renderer); }
-
-    app.reset |= ImGuizmo::IsUsing();
 }
 
 

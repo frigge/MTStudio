@@ -168,7 +168,7 @@ void resize(RenderGraph::Graph &graph,
 		if (outdated_cameras.size() != app.cameras.size()) {
 			outdated_cameras.resize(app.cameras.size());
 		}
-		for (bool &outdated : outdated_cameras) { outdated = false; }
+		for (bool &outdated : outdated_cameras) { outdated = true; }
 
 		for (const auto &node : config.nodes) {
 			if (node.type_string != "Camera") { continue; }
@@ -321,12 +321,13 @@ void mainLoop(App                &app,
 void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 {
 	// take maximum to make sure the image can be rendererd
-	auto &scene             = app.scenes.sub(app.active_scene);
-	app.commonGPUState.s    = 0;
-	uint32_t width = 0, height = 0;
+	auto &scene          = app.scenes.sub(app.active_scene);
+	app.commonGPUState.s = 0;
+	uint32_t width       = 0;
+	uint32_t height      = 0;
 	for (uint32_t i = 0; i < renderer.ctx.swapchains.size(); ++i) {
-		width  = glm::max(width, renderer.ctx.swapchains[i].width);
-		height = glm::max(height, renderer.ctx.swapchains[i].height);
+		width  = std::max(width, renderer.ctx.swapchains[i].width);
+		height = std::max(height, renderer.ctx.swapchains[i].height);
 	}
 	app.commonGPUState.size = glm::ivec2(width, height);
 	for (RenderGraph::BufferNode &bufferNode : graph.bufferNodes) {
