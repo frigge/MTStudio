@@ -4,6 +4,9 @@
 #include "scene_config.h"
 #include "scene_config_parser.h"
 
+#define EXECUTION_ENGINE_INTERFACE_IMPL
+#include "../../utils/execution_engine/src/execution_engine.h"
+
 void update_from_scene_graph(App &app,
 							 RenderGraph::AssetNode  &assetNode,
                              Scene                   &scene,
@@ -252,6 +255,12 @@ void MT_DLL_EXPORT update(App &               app,
                           uint32_t            idx,
                           float               delta);
 
+void MT_DLL_EXPORT eval(App &                    app,
+                        RenderGraph::Graph &     graph,
+                        Renderer &               renderer,
+                        ExecutionEngine::Engine *engine,
+                        uint32_t                 nIdx);
+
 void executePipeline(RenderGraph::PipelineNode &pNode,
                      RenderGraph::Graph *       graph,
                      Renderer *                 renderer,
@@ -332,6 +341,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	EXECUTION_ENGINE_INIT_INTERFACE(app);
+
     auto expIdx = app.experiments.map["pipelines"];
     if (expIdx != app.experiments.size() - 1) {
 		// Sanity check - we want to be last to ensure that if a commandbuffer
@@ -379,6 +390,33 @@ void init(App &               app,
 		default: continue;
 		}
 	}
+}
+
+void eval(App                     &app,
+          RenderGraph::Graph      &graph,
+          Renderer                &renderer,
+          ExecutionEngine::Engine *engine,
+          uint32_t                 nIdx)
+{
+	// modules can have multiple nodes associated with it
+    const auto &name = engine->nodes.sub(nIdx).name;
+    if (name == "pipelines") {
+		for (uint32_t rpIdx = 0; rpIdx < graph.renderPassNodes.size();
+		     ++rpIdx) {
+			auto &rpNode = graph.renderPassNodes[rpIdx];
+			// TODO since this is called before the imgui update/rendering
+			// stuff, we have to hardcode this here for now.
+			if (rpNode.name != "imgui/imgui") {
+				recordCommandBuffer(rpNode, &graph, &renderer);
+			}
+		}
+	} else if (graph.renderPassNodeMap.contains(name)) {
+		recordCommandBuffer(
+		    graph.renderPassNodes[graph.renderPassNodeMap[name]],
+		    &graph,
+		    &renderer);
+	}
+    ExecutionEngine::mark_finished(nIdx);
 }
 
 void update(App &               app,

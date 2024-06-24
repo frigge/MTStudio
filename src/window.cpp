@@ -2,6 +2,7 @@
 #include "scene_config_parser.h"
 #include <GLFW/glfw3.h>
 
+#include "debug_helper.h"
 #include "rendergraph.h"
 #include "window.h"
 
@@ -54,7 +55,10 @@ void Window::setup(Renderer &renderer_)
 		exit(EXIT_FAILURE);
 	}
 	printf("Successfully created GLFW window: %p\n", glfwWindow);
+    dbreached;
+    dbout(renderer->ctx.surfaces.is_storage_frozen(), renderer->ctx.surfaces.size(), renderer->ctx.surfaces.capacity());
 	renderer->ctx.surfaces.add({});
+    dbreached;
 
 	VkResult err =
 	    glfwCreateWindowSurface(renderer->ctx.instance,
