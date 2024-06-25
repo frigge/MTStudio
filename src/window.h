@@ -12,7 +12,7 @@ struct Graph;
 
 struct Window
 {
-	void setup(Renderer &renderer);
+	void setup(Renderer *renderer);
 
 	String   name;
 	uint32_t idx        = 0;

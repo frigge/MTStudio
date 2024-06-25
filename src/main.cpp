@@ -22,15 +22,13 @@
 #include "gui.h"
 
 typedef bool (*get_instance_extensions_fn)(
-    Array<String>              &instanceExtensionsOut,
+    Array<const char *>        &instanceExtensionsOut,
     vk::PhysicalDeviceFeatures &deviceFeaturesOut);
 
 void acquire_instance_extensions(App           &app,
-                                 Array<String> &instanceExtensionsOut,
+                                 Array<const char*> &instanceExtensionsOut,
                                  vk::PhysicalDeviceFeatures &deviceFeaturesOut)
 {
-	// give every experiment the chance to invite its instance-level extensions
-	// to the party
 	for (auto &cur : app.experiments.list) {
 		auto inst_fn = cur.get_proc_addr<get_instance_extensions_fn>(
 		    "get_instance_extensions", false);
@@ -47,9 +45,9 @@ void acquire_instance_extensions(App           &app,
 	}
 }
 
-void acquire_device_extensions(App               &app,
-                               vk::PhysicalDevice physicalDevice,
-                               Array<String>     &deviceExtensionsOut)
+void acquire_device_extensions(App                 &app,
+                               vk::PhysicalDevice   physicalDevice,
+                               Array<const char *> &deviceExtensionsOut)
 {
 	// every experiment gets the chance to add its device extensions
 	for (auto &cur : app.experiments.list) {
@@ -417,32 +415,37 @@ int main(int argc, char **argv)
 	load_window_info(app, sceneConfig);
 
 	{
-		Array<String>              instanceExtensions, deviceExtensions;
+		Array<const char *> instanceExtensions;
+		Array<const char *> deviceExtensions;
+
 		vk::PhysicalDeviceFeatures deviceFeatures;
 
 		// get instance extensions and device features
 		// latter will be used to query compatible physical device
 		acquire_instance_extensions(app, instanceExtensions, deviceFeatures);
 
-        dbreached;
+		dbreached;
 		// renderer ctor creates only a context with
 		// a physical device / not logical
 		Renderer renderer(instanceExtensions, preferredDeviceIdx);
-        dbreached;
+		dbout(renderer.ctx.surfaces);
+		dbout(instanceExtensions);
+
+		dbout(renderer.ctx.layers);
+		dbout(&renderer.ctx.instance);
 
 		// now desired device extensions can be queried
 		acquire_device_extensions(
 		    app, renderer.ctx.physicalDevice, deviceExtensions);
-        dbreached;
+		dbreached;
 
 		// and the context can be fully created (logical)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
 
-        dbreached;
+		dbreached;
 		// setup windows
-		for (Window &window : app.windows.list) {
-			window.setup(renderer);
-		}
+		//
+		for (Window &window : app.windows.list) { window.setup(&renderer); }
 
 		glfwSetKeyCallback(app.windows.sub(0).glfwWindow, keyboardCallback);
 

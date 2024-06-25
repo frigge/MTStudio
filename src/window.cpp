@@ -6,11 +6,10 @@
 #include "rendergraph.h"
 #include "window.h"
 
-void Window::setup(Renderer &renderer_)
+void Window::setup(Renderer *renderer)
 {
 	int           monitor_count = 0;
 	GLFWmonitor **monitors      = nullptr;
-	renderer                    = &renderer_;
 
 #ifdef GOSPEL_ON_DOME
 	fullscreen = true;
@@ -42,7 +41,7 @@ void Window::setup(Renderer &renderer_)
 	}
 		
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    printf("creating a window on monitor: %i\n", monitor_nr);
+	printf("creating a window on monitor: %i\n", monitor_nr);
 	glfwWindow = glfwCreateWindow(
 	    width,
 	    height,
@@ -55,10 +54,9 @@ void Window::setup(Renderer &renderer_)
 		exit(EXIT_FAILURE);
 	}
 	printf("Successfully created GLFW window: %p\n", glfwWindow);
-    dbreached;
-    dbout(renderer->ctx.surfaces.is_storage_frozen(), renderer->ctx.surfaces.size(), renderer->ctx.surfaces.capacity());
+	dbreached;
 	renderer->ctx.surfaces.add({});
-    dbreached;
+	dbreached;
 
 	VkResult err =
 	    glfwCreateWindowSurface(renderer->ctx.instance,
