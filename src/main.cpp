@@ -432,7 +432,7 @@ int main(int argc, char **argv)
 		dbout(instanceExtensions);
 
 		dbout(renderer.ctx.layers);
-		dbout(&renderer.ctx.instance);
+		dbout((const void*)renderer.ctx.instance);
 
 		// now desired device extensions can be queried
 		acquire_device_extensions(

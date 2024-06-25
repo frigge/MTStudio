@@ -25,19 +25,6 @@ include(add_hlsl_shader_module)
 # /MP option only makes sense if compiler is msvc
 # Thus https://stackoverflow.com/a/33859728
 # this gets passed to the nvcc compiler
-if(MSVC AND NOT WITH_CUDA)
-	add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/MP>")
-endif()
-# should actually be std library query, but oh well
-add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
-add_compile_options($<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
-# https://stackoverflow.com/a/51190178
-add_compile_options("$<$<CONFIG:DEBUG>:-DDEBUG>")
-add_compile_options("$<$<CONFIG:asan>:-DDEBUG>")
-if (NOT MSVC)
-	add_compile_options("-fno-exceptions")
-endif()
-
 if (APPLE)
   include_directories(/usr/local/include)
   link_directories(/usr/local/lib)
@@ -117,6 +104,22 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
 add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
 target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
+
+if(MSVC AND NOT WITH_CUDA)
+    target_compile_options(mtstudio_core PUBLIC "$<$<CXX_COMPILER_ID:MSVC>:/MP>")
+endif()
+# should actually be std library query, but oh well
+target_compile_options(mtstudio_core PUBLIC $<$<CXX_COMPILER_ID:MSVC>:-DNOMINMAX>)
+target_compile_options(mtstudio_core PUBLIC $<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LEAN_AND_MEAN>)
+
+# https://stackoverflow.com/a/5119017 8
+target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Release>:-DNDEBUG>")
+target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Debug>:-DDEBUG>")
+target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:asan>:-DDEBUG>")
+if (NOT MSVC)
+    target_compile_options(mtstudio_core PUBLIC "-fno-exceptions")
+endif()
+
   
 # TODO: make the module dir a configurable option
 if(WIN32)

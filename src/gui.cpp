@@ -158,57 +158,38 @@ uint32_t imageComboBox(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 	return graph.descriptorSetNodeMap[images[descIdx]];
 }
 
-void pause_rendering(App &               app,
-                     RenderGraph::Graph &graph,
-                     Renderer &          renderer,
-                     bool                pause)
-{
-	if (pause == app.paused) return;
-	static RenderQueueElement cachedQueue;
-	if (cachedQueue.queue.empty())
-		cachedQueue.queue.add(graph.queues[0].queue.last());
-
-	if (app.paused != pause) {
-		auto tmp = graph.queues[0];
-		graph.queues[0] = cachedQueue;
-		cachedQueue = tmp;
-	}
-
-	app.paused = pause;
-}
-
-void common_properties_gui(App &               app,
-                           RenderGraph::Graph &graph,
-                           Renderer &          renderer,
-                           float               delta)
-{
-	static bool pause_at_powers_of_two{false};
-	auto &scene = app.scenes.sub(app.active_scene);
-	if (pause_at_powers_of_two && !app.paused) {
-		uint32_t x = app.commonGPUState.s;
-		pause_rendering(app, graph, renderer, !(x & (x - 1)));
-	}
-
-	if (!ImGui::CollapsingHeader("Rendering")) return;
-
-	if (ImGui::Button("Reset Rendering")) {
-		app.reset = true;
-	}
-
-	ImGui::Checkbox("Pause at powers of two", &pause_at_powers_of_two);
-	if (ImGui::Button(app.paused ? "Continue" : "Pause")) {
-		pause_rendering(app, graph, renderer, !app.paused);
-	}
-	static float total_time = 0.f;
-	if (app.commonGPUState.s == 0) total_time = 0;
-	if (!app.paused) total_time += delta;
-	ImGui::Text("Sample: %i (%f ms)\nTotal: %f ms\nAverage: %f",
-	            app.commonGPUState.s,
-	            delta * 1000.f,
-	            total_time * 1000.f,
-	            total_time * 1000.f / (app.commonGPUState.s + 1));
-}
-
+// void common_properties_gui(App &               app,
+//                            RenderGraph::Graph &graph,
+//                            Renderer &          renderer,
+//                            float               delta)
+// {
+// 	static bool pause_at_powers_of_two{false};
+// 	auto &scene = app.scenes.sub(app.active_scene);
+// 	if (pause_at_powers_of_two && !app.paused) {
+// 		uint32_t x = app.commonGPUState.s;
+// 		pause_rendering(app, graph, renderer, !(x & (x - 1)));
+// 	}
+//
+// 	if (!ImGui::CollapsingHeader("Rendering")) return;
+//
+// 	if (ImGui::Button("Reset Rendering")) {
+// 		app.reset = true;
+// 	}
+//
+// 	ImGui::Checkbox("Pause at powers of two", &pause_at_powers_of_two);
+// 	if (ImGui::Button(app.paused ? "Continue" : "Pause")) {
+// 		pause_rendering(app, graph, renderer, !app.paused);
+// 	}
+// 	static float total_time = 0.f;
+// 	if (app.commonGPUState.s == 0) total_time = 0;
+// 	if (!app.paused) total_time += delta;
+// 	ImGui::Text("Sample: %i (%f ms)\nTotal: %f ms\nAverage: %f",
+// 	            app.commonGPUState.s,
+// 	            delta * 1000.f,
+// 	            total_time * 1000.f,
+// 	            total_time * 1000.f / (app.commonGPUState.s + 1));
+// }
+//
 
 void common_viewport_gui(App &               app,
                          RenderGraph::Graph &graph,
@@ -419,10 +400,10 @@ void draw_properties_gui(App                &app,
                          Renderer           &renderer,
                          float               delta)
 {
-	if (ImGui::Begin("Properties")) {
-		common_properties_gui(app, graph, renderer, delta);
-	}
-	ImGui::End();
+	// if (ImGui::Begin("Properties")) {
+	// 	// common_properties_gui(app, graph, renderer, delta);
+	// }
+	// ImGui::End();
 }
 
 void draw_gui(App                &app,
@@ -431,7 +412,7 @@ void draw_gui(App                &app,
               float               delta)
 {
 	draw_node_graph(app, graph, renderer);
-	draw_properties_gui(app, graph, renderer, delta);
+	// draw_properties_gui(app, graph, renderer, delta);
 }
 
 extern "C" {
