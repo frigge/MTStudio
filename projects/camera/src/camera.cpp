@@ -107,21 +107,21 @@ void updateCameraBuffer(App                &app,
 
 glm::mat3 yawCamera(float value)
 {
-    auto axis = glm::vec3(0, 1, 0);
+	auto axis = glm::vec3(0, 1, 0);
 
-    glm::mat3 rotation =
-            glm::mat3(glm::rotate(glm::mat4(1), value * PI * -2.f, axis));
+	glm::mat3 rotation =
+	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -2.f, axis));
 
-    return rotation;
+	return rotation;
 }
 
 glm::mat3 pitchCamera(glm::mat4 const &camModel, float value)
 {
-    auto      axis = glm::vec3(camModel[0]);
-    glm::mat3 rotation =
-            glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
+	auto      axis = glm::vec3(camModel[0]);
+	glm::mat3 rotation =
+	    glm::mat3(glm::rotate(glm::mat4(1), value * PI * -1.f, axis));
 
-    return rotation;
+	return rotation;
 }
 
 void updateCamera(App &               app,
