@@ -54,9 +54,7 @@ void Window::setup(Renderer *renderer)
 		exit(EXIT_FAILURE);
 	}
 	printf("Successfully created GLFW window: %p\n", glfwWindow);
-	dbreached;
 	renderer->ctx.surfaces.add({});
-	dbreached;
 
 	VkResult err =
 	    glfwCreateWindowSurface(renderer->ctx.instance,

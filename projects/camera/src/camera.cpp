@@ -91,8 +91,9 @@ void updateCameraBuffer(App                &app,
 		                 scene.transformations[camobj.idx]);
 		float aspect = cam.res.x / float(cam.res.y);
 		cam_struct.proj =
-		    perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
-        if (camSettings.ortho || cam.fov == 0) {
+		    glm::perspective(glm::radians(cam.fov), aspect, cam.near, cam.far);
+		cam_struct.proj[1][1] *= -1;
+		if (camSettings.ortho || cam.fov == 0) {
 			cam_struct.proj = glm::ortho(
 			    -1.f * aspect, 1.f * aspect, 1.f, -1.f, cam.near, cam.far);
 		}

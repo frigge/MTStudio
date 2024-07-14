@@ -95,6 +95,12 @@ void draw_object_gui(App                &app,
 			ImGui::Text("Data Idx: %i", obj.dataIdx);
 			bool  changed = false;
 			auto &trans   = scene.transformations[obj.idx];
+			ImGui::Text("xform: \n%f, %f, %f, %f\n%f, %f, %f, %f\n%f, %f, %f, %f\n%f, %f, %f, %f", 
+			        trans[0].x, trans[1].x, trans[2].x, trans[3].x, //
+			        trans[0].y, trans[1].y, trans[2].y, trans[3].y, //
+			        trans[0].z, trans[1].z, trans[2].z, trans[3].z, //
+			        trans[0].w, trans[1].w, trans[2].w, trans[3].w);
+
 			changed |= ImGui::DragFloat3("Translation", (float *)&trans[3]);
 			glm::vec3 scale(glm::length(trans[0]),
 			                glm::length(trans[1]),

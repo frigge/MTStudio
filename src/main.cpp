@@ -424,25 +424,16 @@ int main(int argc, char **argv)
 		// latter will be used to query compatible physical device
 		acquire_instance_extensions(app, instanceExtensions, deviceFeatures);
 
-		dbreached;
 		// renderer ctor creates only a context with
 		// a physical device / not logical
 		Renderer renderer(instanceExtensions, preferredDeviceIdx);
-		dbout(renderer.ctx.surfaces);
-		dbout(instanceExtensions);
-
-		dbout(renderer.ctx.layers);
-		dbout((const void*)renderer.ctx.instance);
 
 		// now desired device extensions can be queried
 		acquire_device_extensions(
 		    app, renderer.ctx.physicalDevice, deviceExtensions);
-		dbreached;
 
 		// and the context can be fully created (logical)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
-
-		dbreached;
 		// setup windows
 		//
 		for (Window &window : app.windows.list) { window.setup(&renderer); }
