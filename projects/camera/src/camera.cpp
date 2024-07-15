@@ -5,6 +5,9 @@
 #include "scene_config_parser.h"
 #include "ImGuizmo.h"
 
+#define EXECUTION_ENGINE_INTERFACE_IMPL
+#include "../../utils/execution_engine/src/execution_engine.h"
+
 namespace
 {
 struct CamSettings
@@ -208,6 +211,8 @@ void init(App &               app,
           const SceneConfig & cfg)
 
 {
+	EXECUTION_ENGINE_INIT_INTERFACE(app);
+
 	auto &experiment = app.experiments.get("camera");
 	experiment.settings.add(CameraInterface{});
 
@@ -284,6 +289,15 @@ void update(App &               app,
 				                   camName,
 				                   camSettings,
 				                   renderer.currentFrame);
+				if (app.experiments.contains("execution_engine")) {
+					auto *engine = ExecutionEngine::get_engine();
+					if (engine->nodes.contains("Scene")) {
+						ExecutionEngine::mark_dirty("Scene");
+					}
+					if (engine->nodes.contains(camName)) {
+						ExecutionEngine::mark_dirty(camName);
+					}
+				}
 			}
 		}
 	}
