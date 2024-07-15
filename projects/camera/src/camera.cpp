@@ -128,7 +128,7 @@ glm::mat3 pitchCamera(glm::mat4 const &camModel, float value)
 	return rotation;
 }
 
-void updateCamera(App &               app,
+bool updateCamera(App &               app,
                   GLFWwindow *        window,
                   RenderGraph::Graph &graph,
                   Renderer &          renderer,
@@ -160,6 +160,8 @@ void updateCamera(App &               app,
         auto yaw   = yawCamera(dist.x);
         auto pitch = pitchCamera(model, dist.y);
         model      = yaw * pitch * rotation;
+    } else {
+        return false;
     }
 
     glm::vec3 x = rotation[0];
@@ -202,6 +204,7 @@ void updateCamera(App &               app,
     translation += glm::vec4(cam.vel * delta, 0);
     model[3] = translation;
     app.state.mouse.pos = newpos;
+    return key_pressed || app.state.mouse.moved;
 }
 
 void init(App &               app,
@@ -278,7 +281,7 @@ void update(App &               app,
 
 	// TODO: figure out which window to use KARL
 	if (!app.scenes.list.empty()) {
-		updateCamera(app, app.windows.sub(0).glfwWindow, graph, renderer, delta, 0.2f);
+		bool camera_changed = updateCamera(app, app.windows.sub(0).glfwWindow, graph, renderer, delta, 0.2f);
 		for (int i = 0; i < settings.camSettings.size(); ++i) {
 			auto &camSettings = settings.camSettings.list[i];
 			auto &camName     = settings.camSettings.keys[i];
@@ -289,7 +292,11 @@ void update(App &               app,
 				                   camName,
 				                   camSettings,
 				                   renderer.currentFrame);
-				if (app.experiments.contains("execution_engine")) {
+
+				// TODO i am introducing a regression here. Secondary cameras
+				// are not properly updated anymore. Need to check for that or
+				// get rid of handling secondary cameras at all
+				if (camera_changed && app.experiments.contains("execution_engine")) {
 					auto *engine = ExecutionEngine::get_engine();
 					if (engine->nodes.contains("Scene")) {
 						ExecutionEngine::mark_dirty("Scene");
