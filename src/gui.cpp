@@ -388,7 +388,6 @@ void draw_viewport(App &               app,
 			if (app.commonGPUState.current_selection < ~0u)
 				app.commonGPUState.current_selection = ~0u;
 			else
-				// mousesupport only on main window
 				captureMouse(app, app.windows.sub(0).glfwWindow);
 		}
 	}
