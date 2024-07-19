@@ -4,4 +4,3 @@
 	rendergraph = rendergraphs/multi_viewport_data.rg
 	              rendergraphs/multi_viewport_gbuffer.rg;
 	modules     = multi_viewport;
-	              
