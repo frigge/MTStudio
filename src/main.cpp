@@ -361,16 +361,19 @@ int main(int argc, char **argv)
 {
 	if (!glfwInit()) {
 		fprintf(stderr, "ERROR: Could not initialize GLFW\n");
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 
 	if (!glfwVulkanSupported()) {
 		fprintf(stderr, "ERROR: GLFW does not support Vulkan\n");
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 
 	if (argc < 2) {
 		fprintf(stderr, "you have to specify a filename ... for now\n");
+		assert(false);
 		exit(EXIT_FAILURE);
 	}
 
