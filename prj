@@ -100,10 +100,19 @@ function open_repo {
         tmux new-window -t mtstudio:2 "/bin/zsh -c $PWD/prj"
         tmux attach-session -t mtstudio
     else
-        repo=$(check_is_repo)
-        tmux new-window -at1 -dn ${repo/"projects/"/} -c $repo
-        tmux send-keys -t mtstudio:2 "nvim" Enter
-	    tmux select-window -t2
+        repos=$(check_is_repo)
+        window_count=$(tmux list-windows | wc -l)
+        if [ $window_count -eq 1 ]; then
+            tmux new-window
+            tmux send-keys -t mtstudio:$1 "nvim" Enter
+            window_count=2
+        fi
+        let i=$window_count;
+        for repo in ${repos}; do
+            tmux new-window -dn ${repo/"projects/"/} -c $repo
+            tmux send-keys -t mtstudio:$i "nvim" Enter
+            let i++
+        done
     fi
 }
 
