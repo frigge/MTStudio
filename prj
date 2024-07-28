@@ -109,9 +109,12 @@ function open_repo {
         fi
         let i=$window_count;
         for repo in ${repos}; do
-            tmux new-window -dn ${repo/"projects/"/} -c $repo
-            tmux send-keys -t mtstudio:$i "nvim" Enter
-            let i++
+            repo_name=${repo/"projects/"/}
+            if [[ -z $(tmux list-windows | grep $repo_name) ]]; then
+                tmux new-window -dn $repo_name -c $repo
+                tmux send-keys -t mtstudio:$i "nvim" Enter
+                let i++
+            fi
         done
     fi
 }
@@ -131,6 +134,36 @@ function tag_repos {
     done
 }
 
+function push {
+    repos=$(check_is_repo)
+    for repo in ${repos}; do
+        cd $repo
+        echo "pushing to $repo"
+        if [[ -n $1 ]]; then
+            current_branch=$(git branch | grep "*" | sed "s/* //")
+            git push $1 $current_branch
+        else
+            git push
+        fi
+        cd -
+    done
+}
+
+function pull {
+    repos=$(check_is_repo)
+    for repo in ${repos}; do
+        cd $repo
+        echo "pulling from $repo"
+        if [[ -n $1 ]]; then
+            current_branch=$(git branch | grep "*" | sed "s/* //")
+            git pull $1 $current_branch
+        else
+            git pull
+        fi
+        cd -
+    done
+}
+
 if [ -z $1 ]; then
     open_repo
 else
@@ -139,6 +172,8 @@ else
         create) shift; create $@;;
         dirty) shift; check_dirty $@;;
         repo) shift; check_is_repo $@;;
+        push) shift; push $@;;
+        pull) shift; pull $@;;
         open) shift; open_repo $@;;
         tag) shift; tag_repos $@;;
         load) shift; load_tag $@;;
