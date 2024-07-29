@@ -240,15 +240,28 @@ bool intersect(BBox box, Ray r, out float nearPlane, out float farPlane)
 	return nearPlane < farPlane && nearPlane > 0;
 }
 
-Ray createCameraRay(vec2 pixelCenter,
-                    vec2 res,
+vec4 project(mat4 mat, vec4 v)
+{
+	v = mat * v;
+	v /= v.w;
+	return v;
+}
+
+vec4 project(mat4 mat, vec3 point)
+{
+    vec4 v = vec4(point, 1);
+	v = mat * v;
+	v /= v.w;
+	return v;
+}
+
+Ray createCameraRay(vec2 uv,
                     mat4 mvInverse,
                     mat4 projInverse,
                     float tmin,
                     float tmax)
 {
-	const vec2 inUV = pixelCenter/res;
-	vec2 d = inUV * 2.0 - 1.0;
+	vec2 d = uv * 2.0 - 1.0;
 
 	//origin needs to start at the image plane because otherwise the
 	//orthographic projection doesn't work.
@@ -295,13 +308,12 @@ void applyDofCircularAperture(
 	r.dir = normalize(focalPoint - r.o);
 }
 
-Ray createCameraRay(vec2 pixelCenter,
-                    vec2 res,
+Ray createCameraRay(vec2 uv,
                     mat4 mvInverse,
                     mat4 projInverse)
 {
 	return createCameraRay(
-	    pixelCenter, res, mvInverse, projInverse, 0.01f, FLT_MAX);
+	    uv, mvInverse, projInverse, 0.01f, FLT_MAX);
 }
 
 float invsqrt2pi = inversesqrt(2.f * PI);

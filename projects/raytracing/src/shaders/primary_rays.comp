@@ -19,12 +19,13 @@ void main()
 	const uint idx = gl_GlobalInvocationID.x;
 	const ivec2 size = imageSize(ray_origins[0]).xy;
 	const ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
+    const vec2 uv = vec2(coord) / vec2(size);
 	if (idx > size.x * size.y) return;
 
 	const vec2 pixelCenter = coord + vec2(0.5);
 	const mat4 mvInverse = inverse(vp.view);
 	const mat4 projInverse = inverse(vp.proj);
-	Ray r = createCameraRay(pixelCenter, size, mvInverse, projInverse, 0.001, FLT_MAX);
+	Ray r = createCameraRay(uv, mvInverse, projInverse, 0.001, FLT_MAX);
 
 	set_ray(coord, r, 0);
 }

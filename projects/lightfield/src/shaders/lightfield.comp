@@ -21,7 +21,7 @@ void main()
 	ivec2 size = imageSize(output_image).xy;
 	ivec2 coord = ivec2(int(idx % size.x), int(idx / size.x));
 
-	Ray r = createCameraRay(vec2(coord), vec2(size), inverse(vp.view), inverse(vp.proj));
+	Ray r = createCameraRay(vec2(coord) / vec2(size), inverse(vp.view), inverse(vp.proj));
 	mat3 m = mat3(1);
 	vec2 lfsize = textureSize(lfTextures[0], 0);
 
