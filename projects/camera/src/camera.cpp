@@ -300,6 +300,9 @@ void update(App &               app,
 					if (engine->nodes.contains("Scene")) {
 						ExecutionEngine::mark_dirty("Scene");
 					}
+					if (engine->nodes.contains("Camera")) {
+						ExecutionEngine::mark_dirty("Camera");
+					}
 					if (engine->nodes.contains(camName)) {
 						ExecutionEngine::mark_dirty(camName);
 					}

@@ -179,6 +179,19 @@ void draw_object_gui(App                &app,
 					if (engine->nodes.contains("Scene")) {
 						ExecutionEngine::mark_dirty("Scene");
 					}
+					if (engine->nodes.contains("Lights") &&
+					    (obj.type == SceneObjectType::POINTLIGHT ||
+					     obj.type == SceneObjectType::RECTLIGHT)) {
+						ExecutionEngine::mark_dirty("Lights");
+					}
+					if (engine->nodes.contains("Camera") &&
+					    obj.type == SceneObjectType::CAMERA) {
+						ExecutionEngine::mark_dirty("Camera");
+					}
+					if (engine->nodes.contains("Objects") &&
+					    obj.type == SceneObjectType::OBJECT) {
+						ExecutionEngine::mark_dirty("Objects");
+					}
 					if (engine->nodes.contains(name)) {
 						ExecutionEngine::mark_dirty(name);
 					}
@@ -552,7 +565,7 @@ void eval(App                     &app,
 		for (auto &accelNode : graph.accelerationStructureNodes) {
 			accelNode.updateTransformations();
 		}
-	} else {
+	} else if (scene.objects.contains(node.name)) {
 		uint32_t objIdx = scene.objects.map[node.name];
 		apply_transforms_to_leaves(app,
 		                           graph,
