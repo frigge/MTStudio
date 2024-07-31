@@ -551,7 +551,7 @@ void eval(App                     &app,
 		areaLightData   = (AreaLight *)lightNode.getBuffer().map();
 	}
 
-	if (node.name == "Scene") {
+	if (node.name == "Scene" || node.name == "Lights" || node.name == "Objects") {
 		for (uint32_t i = 0; i < scene.objects.size(); ++i) {
 			apply_transforms_to_leaves(app,
 			                           graph,

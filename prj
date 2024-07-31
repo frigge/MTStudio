@@ -134,34 +134,50 @@ function tag_repos {
     done
 }
 
+function sync_current_branch {
+    if [[ -n $2 ]]; then
+        current_branch=$(git branch | grep "*" | sed "s/* //")
+        git $1 $2 $current_branch
+    else
+        git $1
+    fi
+}
+
 function push {
     repos=$(check_is_repo)
     for repo in ${repos}; do
         cd $repo
         echo "pushing to $repo"
-        if [[ -n $1 ]]; then
-            current_branch=$(git branch | grep "*" | sed "s/* //")
-            git push $1 $current_branch
-        else
-            git push
-        fi
+        sync_current_branch push $1
         cd -
     done
+    # echo "pushing mtstudio"
+    # cd lib/vkrenderer/libs/include/container
+    # sync_current_branch push $1
+    # cd -
+    # cd lib/vkrenderer
+    # sync_current_branch push $1
+    # cd -
+    # sync_current_branch push $1
 }
 
 function pull {
     repos=$(check_is_repo)
+    echo "pulling selected projects"
     for repo in ${repos}; do
         cd $repo
         echo "pulling from $repo"
-        if [[ -n $1 ]]; then
-            current_branch=$(git branch | grep "*" | sed "s/* //")
-            git pull $1 $current_branch
-        else
-            git pull
-        fi
+        sync_current_branch pull $1
         cd -
     done
+    # echo "pulling mtstudio"
+    # cd lib/vkrenderer/libs/include/container
+    # sync_current_branch pull $1
+    # cd -
+    # cd lib/vkrenderer
+    # sync_current_branch pull $1
+    # cd -
+    # sync_current_branch pull $1
 }
 
 if [ -z $1 ]; then
