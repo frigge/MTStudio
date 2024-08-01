@@ -247,12 +247,12 @@ vec4 project(mat4 mat, vec4 v)
 	return v;
 }
 
-vec4 project(mat4 mat, vec3 point)
+vec3 project(mat4 mat, vec3 point)
 {
-    vec4 v = vec4(point, 1);
+	vec4 v = vec4(point, 1);
 	v = mat * v;
 	v /= v.w;
-	return v;
+	return v.xyz;
 }
 
 Ray createCameraRay(vec2 uv,
@@ -402,7 +402,7 @@ uint binary_search(FloatBuffer ref, uint size, float x)
 		}
 		idx = start + uint((end - start) * 0.5f);
 		if (x >= ref.values[idx-1] && x < ref.values[idx]) break;
-		if (x > ref.values[idx]-1) {
+		if (x > ref.values[idx]) {
 			start = idx;
 		} else {
 			end = idx;
