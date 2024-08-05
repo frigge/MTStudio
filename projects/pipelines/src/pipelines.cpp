@@ -122,7 +122,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 	auto &graphicsPipeline = renderer->graphicsPipelines[pipeline.idx];
 	graphicsPipeline.bind(cmd);
 
-    pipeline.bindDescriptorSets(graph, renderer, cmd);
+    pipeline.bindDescriptorSets(cmd);
 
     for (auto assetIdx : pipeline.assets) {
         auto &assetNode = graph->assetNodes[assetIdx];
@@ -194,7 +194,7 @@ void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
 	auto &computePipeline = renderer->computePipelines[pipeline.idx];
 	computePipeline.bind(cmd);
 
-    pipeline.bindDescriptorSets(graph, renderer, cmd);
+    pipeline.bindDescriptorSets(cmd);
 
     if (pipeline.compute_threads > 0)
 		cmd.dispatch(pipeline.compute_threads / 64, 1, 1);
@@ -212,7 +212,7 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
 
     if (!renderer->ctx.supportedDeviceExtensions.contains("VK_NV_ray_tracing"))
         return;
-    pipeline.bindDescriptorSets(graph, renderer, cmd);
+    pipeline.bindDescriptorSets(cmd);
 
     size_t stride = pipeline.shaderBindingTable.ref.size / pipeline.shaders.size();
     vk::Buffer missShader;

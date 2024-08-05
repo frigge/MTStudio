@@ -60,7 +60,7 @@ void update(App &               app,
 				if (!pipelineNode.enabled) return;
 				pipeline.bind(cmd);
 
-				pipelineNode.bindDescriptorSets(&graph, &renderer, cmd);
+				pipelineNode.bindDescriptorSets(cmd);
 				for (auto assetIdx : pipelineNode.assets) {
 					auto &assetNode = graph.assetNodes[assetIdx];
 					if (assetNode.name == "imgui/asset") continue;

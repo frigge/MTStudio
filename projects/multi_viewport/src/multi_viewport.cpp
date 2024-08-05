@@ -41,7 +41,7 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
                              vk::CommandBuffer          cmd,
                              const String              &moduleName)
 {
-	pipeline.bindDescriptorSets(graph, renderer, cmd);
+	pipeline.bindDescriptorSets(cmd);
 
 	for (auto assetIdx : pipeline.assets) {
 		auto &assetNode = graph->assetNodes[assetIdx];
