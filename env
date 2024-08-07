@@ -1,0 +1,2 @@
+export MTSTUDIO_ROOT=$PWD
+export PATH=$PATH:$PWD

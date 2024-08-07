@@ -144,6 +144,7 @@ function sync_current_branch {
 }
 
 function push {
+    cd $MTSTUDIO_ROOT
     repos=$(check_is_repo)
     for repo in ${repos}; do
         cd $repo
@@ -162,6 +163,7 @@ function push {
 }
 
 function pull {
+    cd $MTSTUDIO_ROOT
     repos=$(check_is_repo)
     echo "pulling selected projects"
     for repo in ${repos}; do
