@@ -19,10 +19,6 @@ struct Triangle {
 	vec3 t1;
 	vec3 t2;
 
-	vec3 b0;
-	vec3 b1;
-	vec3 b2;
-
 	vec2 st0;
 	vec2 st1;
 	vec2 st2;
@@ -31,9 +27,9 @@ struct Triangle {
 Triangle get_triangle(ivec3 index)
 {
 	Triangle ret;
-	ret.st0 = coords[index.x];
-	ret.st1 = coords[index.y];
-	ret.st2 = coords[index.z];
+	ret.st0 = coords[index[0]];
+	ret.st1 = coords[index[1]];
+	ret.st2 = coords[index[2]];
 
 	ret.n0 = vec3(
 	    normal[index.x * 3], normal[index.x * 3 + 1], normal[index.x * 3 + 2]);

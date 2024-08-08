@@ -297,9 +297,9 @@ void update(App &               app,
 				// get rid of handling secondary cameras at all
 				if (camera_changed && app.experiments.contains("execution_engine")) {
 					auto *engine = ExecutionEngine::get_engine();
-					if (engine->nodes.contains("Scene")) {
-						ExecutionEngine::mark_dirty("Scene");
-					}
+					// if (engine->nodes.contains("Scene")) {
+					// 	ExecutionEngine::mark_dirty("Scene");
+					// }
 					if (engine->nodes.contains("Camera")) {
 						ExecutionEngine::mark_dirty("Camera");
 					}
