@@ -17,13 +17,15 @@ void main()
 
 	Triangle tri = get_triangle(index);
 
+	mat4 normalMat = inverse(transpose(mat4(gl_ObjectToWorldNV)));
 	hitInfo.pos = gl_WorldRayOriginNV + gl_WorldRayDirectionNV * gl_HitTNV;
 	hitInfo.normal =
-	    normalize(tri.n1 * uv.x + tri.n2 * uv.y + tri.n0 * (1.f - uv.x - uv.y));
+	    normalize((normalMat * vec4(tri.n1 * uv.x + tri.n2 * uv.y + tri.n0 * (1.f - uv.x - uv.y), 0)).xyz);
 	hitInfo.tangent =
-	    normalize(tri.t1 * uv.x + tri.t2 * uv.y + tri.t0 * (1.f - uv.x - uv.y));
+	    normalize((normalMat * vec4(tri.t1 * uv.x + tri.t2 * uv.y + tri.t0 * (1.f - uv.x - uv.y), 0)).xyz);
 	hitInfo.uv =
 	    tri.st1 * uv.x + tri.st2 * uv.y + tri.st0 * (1.f - uv.x - uv.y);
+    hitInfo.uv.y = 1.f - hitInfo.uv.y;
 	hitInfo.depth = gl_HitTNV;
 	hitInfo.objectId = gl_InstanceID;
 }
