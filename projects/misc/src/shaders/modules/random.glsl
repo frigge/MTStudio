@@ -33,7 +33,8 @@ uint wang_hash(uint seed)
 // 	return x;
 // }
 
-#if !defined(FRAGMENT) && !defined(VERTEX) &&!defined(RAYTRACING)
+// #if !defined(FRAGMENT) && !defined(VERTEX) &&!defined(RAYTRACING)
+#ifdef COMPUTE
 uint computeSeed(uint i, uint dimensions, ivec2 size)
 {
 	uint idx = gl_GlobalInvocationID.x;
