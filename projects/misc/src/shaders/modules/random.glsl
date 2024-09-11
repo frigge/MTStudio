@@ -97,11 +97,11 @@ float halton(uint b, uint idx)
 	float f = 1;
 	float r = 0;
 
-	while (idx > 0) {
+	do {
 		f /= b;
 		r += f * (idx % b);
 		idx = idx / b;
-	}
+	} while (idx > b);
 	return r;
 }
 
