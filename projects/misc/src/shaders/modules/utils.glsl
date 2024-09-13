@@ -285,10 +285,11 @@ Ray createCameraRay(vec2 uv,
 void applyDofSquaredAperture(
     inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
 {
-	vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
-	vec3 focalPoint =
-	    r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) /
-	              dot(r.dir, mv[2].xyz) * r.dir;
+    //the ray is in worldspace
+	vec3 n = -mv[2].xyz;
+	vec3 focalPlaneP = mv[3].xyz + n * focalPlaneDist;
+	vec3 focalDir = (dot(focalPlaneP, n) - dot(r.o, n)) / dot(r.dir, n) * r.dir;
+	vec3 focalPoint = r.o + focalDir;
 	xi = xi - 0.5;
 	xi *= apertureSize;
 	r.o += (mv[0].xyz * xi.x + mv[1].xyz * xi.y);
@@ -298,10 +299,12 @@ void applyDofSquaredAperture(
 void applyDofCircularAperture(
     inout Ray r, mat4 mv, float focalPlaneDist, float apertureSize, vec2 xi)
 {
-	vec3 focalPlaneP = mv[3].xyz + mv[2].xyz * focalPlaneDist;
-	vec3 focalPoint =
-	    r.o + (dot(focalPlaneP, mv[2].xyz) - dot(r.o, mv[2].xyz)) /
-	              dot(r.dir, mv[2].xyz) * r.dir;
+    //the ray is in worldspace
+    //mv is object to world matrix
+    vec3 n = -mv[2].xyz;
+	vec3 focalPlaneP = mv[3].xyz + n * focalPlaneDist;
+	vec3 focalDir = ((dot(focalPlaneP, n) - dot(r.o, n)) / dot(r.dir, n)) * r.dir;
+	vec3 focalPoint = r.o + focalDir;
 	xi *= 2.f * PI;
 	r.o += (mv[0].xyz * sin(xi.x) + mv[1].xyz * cos(xi.x)) * sqrt(xi.y) *
 	       apertureSize * 0.5;
