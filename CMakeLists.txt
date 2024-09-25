@@ -116,9 +116,9 @@ target_compile_options(mtstudio_core PUBLIC $<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LE
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Release>:-DNDEBUG>")
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Debug>:-DDEBUG>")
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:asan>:-DDEBUG>")
-if (NOT MSVC)
-    target_compile_options(mtstudio_core PUBLIC "-fno-exceptions")
-endif()
+# if (NOT MSVC)
+#     target_compile_options(mtstudio_core PUBLIC "-fno-exceptions")
+# endif()
 
   
 # TODO: make the module dir a configurable option
