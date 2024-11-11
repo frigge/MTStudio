@@ -104,6 +104,7 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 
 add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
 target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
+# set_property(TARGET mtstudio_core PROPERTY UNITY_BUILD TRUE)
 
 if(MSVC AND NOT WITH_CUDA)
     target_compile_options(mtstudio_core PUBLIC "$<$<CXX_COMPILER_ID:MSVC>:/MP>")

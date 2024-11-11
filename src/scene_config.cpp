@@ -68,7 +68,7 @@ void downloadImage(const Renderer &renderer,
 	{
 		OneShotCommandBuffer cmd{renderer.ctx.dev,
 		                         renderer.ctx.commandPool,
-		                         renderer.ctx.graphicsQueue};
+		                         renderer.ctx.queue.queue};
 		auto                 prev_layout = img.layout;
 		img.setLayout(cmd.cmd, vk::ImageLayout::eTransferSrcOptimal);
 

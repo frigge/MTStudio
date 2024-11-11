@@ -135,11 +135,24 @@ function tag_repos {
 }
 
 function sync_current_branch {
-    if [[ -n $2 ]]; then
+    operation=$1
+    shift
+    while [ -n "$1" ]; do
+        case "$1" in
+            -*) case "$1" in
+                t) tags=$1 ;;
+            esac ;;
+            *) remote=$1; break ;;
+        esac
+    done
+    if [[ -n $tags ]]; then
+        push_tags=--tags
+    fi
+    if [[ -n $remote ]]; then
         current_branch=$(git branch | grep "*" | sed "s/* //")
-        git $1 $2 $current_branch
+        git $operation $push_tags $remote $current_branch
     else
-        git $1
+        git $operation $push_tags
     fi
 }
 
