@@ -54,6 +54,9 @@ void downloadImage(const Renderer &renderer,
 		case VK_FORMAT_R16_UINT:
 			size_per_pixel = sizeof(uint16_t) * 1;
 			break;
+		case VK_FORMAT_R32_UINT:
+			size_per_pixel = sizeof(uint32_t) * 1;
+			break;
 	default:
 		fprintf(stderr, "not implemented\n");
 		assert(false);

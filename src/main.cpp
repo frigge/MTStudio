@@ -435,6 +435,8 @@ int main(int argc, char **argv)
 		acquire_device_extensions(
 		    app, renderer.ctx.physicalDevice, deviceExtensions);
 
+		deviceExtensions.add("VK_EXT_nested_command_buffer");
+
 		// and the context can be fully created (logical)
 		renderer.ctx.finishLogicalCreation(deviceExtensions);
 		// setup windows

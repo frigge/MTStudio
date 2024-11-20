@@ -135,7 +135,7 @@ float perlin(vec2 uv, ivec2 n)
     vec2 dbl = fsuv - fbl;
     vec2 dbr = fsuv - fbr;
 
-	nex = ivec2(mod(prev + ivec2(1), n));
+	nex = ivec2(prev + ivec2(1) % n);
     tl = ivec2(prev.x, prev.y);
     tr = ivec2(nex.x, prev.y);
     bl = ivec2(prev.x, nex.y);

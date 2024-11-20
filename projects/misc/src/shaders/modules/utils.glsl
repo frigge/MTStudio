@@ -332,6 +332,7 @@ float half_gaussian(float x, float sigma)
 }
 
 #ifdef BUFFER_REF
+#extension GL_EXT_shader_16bit_storage : enable
 layout (buffer_reference) buffer FloatBuffer {
 	float values[];
 };
@@ -342,6 +343,10 @@ layout (buffer_reference) buffer XFormBuffer {
 
 layout (buffer_reference) buffer UIntBuffer {
 	uint values[];
+};
+
+layout (buffer_reference) buffer UInt16Buffer {
+	uint16_t values[];
 };
 
 layout (buffer_reference) buffer UIntSizedBuffer {
