@@ -5,15 +5,15 @@
 layout (triangles, invocations = 16) in;
 layout (triangle_strip, max_vertices = 3) out;
 
-layout(location = 0) in vec4 inPosition[];
-layout(location = 1) in vec4 inNormal[];
-layout(location = 2) in vec4 inTangent[];
+layout(location = 0) in vec3 inPosition[];
+layout(location = 1) in vec3 inNormal[];
+layout(location = 2) in vec3 inTangent[];
 layout(location = 3) in vec2 inUV[];
 layout(location = 4) in int  inDrawID[];
 
-layout(location = 0) out vec4 outPosition;
-layout(location = 1) out vec4 outNormal;
-layout(location = 2) out vec4 outTangent;
+layout(location = 0) out vec3 outPosition;
+layout(location = 1) out vec3 outNormal;
+layout(location = 2) out vec3 outTangent;
 layout(location = 3) out vec2 outUVs;
 layout(location = 4) out int  outDrawID;
 
@@ -80,7 +80,7 @@ void main()
 		mat4 view = vp.view;
 		mat4 proj = vp.proj;
 #endif // CUSTOM_VIEWPORTS
-		gl_Position = proj * ((view * inPosition[i]) + vec4(offset, 0, 0));
+		gl_Position = proj * ((view * vec4(inPosition[i], 1)) + vec4(offset, 0, 0));
 		// gl_Position = vp.proj * vp.view * gl_in[i].gl_Position;
 		outPosition = inPosition[i];
 		outNormal   = inNormal[i];

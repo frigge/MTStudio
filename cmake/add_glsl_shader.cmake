@@ -1,5 +1,5 @@
 function(add_glsl_shader filepath)
-  set(glsl_target_env vulkan1.1)
+  set(glsl_target_env vulkan1.2)
   #metal does not support vulkan1.1 (as of 12.06.21)
   if (APPLE)
     set(glsl_target_env vulkan1.0)

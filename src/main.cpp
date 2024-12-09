@@ -236,7 +236,7 @@ void resize(RenderGraph::Graph &graph,
 
 	for (int i = 0; i < graph.imageNodes.size(); ++i) {
 		if (outdated_images[i] && graph.imageNodes[i].swapchain_idx == ~0u) {
-			graph.imageNodes[i].create(&graph, &renderer);
+			graph.imageNodes[i].create();
 		}
 	}
 
@@ -259,11 +259,11 @@ void resize(RenderGraph::Graph &graph,
     if (idx == 0) {
 		for (auto &rpNode : graph.renderPassNodes) {
 			if (!rpNode.inherit_swapchain_resolution) { continue; }
-			rpNode.init(&graph, &renderer);
+			rpNode.init();
 
 			for (auto pIdx : rpNode.pipelines) {
 				auto &pNode = graph.pipelineNodes[pIdx];
-				pNode.create(&graph, &renderer);
+				pNode.create();
 			}
 		}
 	}
@@ -336,12 +336,12 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	if (graph.bufferNodeMap.contains("lights")) {
 		auto &lightBufferNode = graph.getBufferNode("lights");
 		lightBufferNode.size  = sizeof(PointLight) * MAX_LIGHTS;
-		lightBufferNode.create(&graph, &renderer);
+		lightBufferNode.create();
 	}
 	if (graph.bufferNodeMap.contains("area_lights")) {
 		auto &lightBufferNode = graph.getBufferNode("area_lights");
 		lightBufferNode.size  = sizeof(AreaLight) * MAX_LIGHTS;
-		lightBufferNode.create(&graph, &renderer);
+		lightBufferNode.create();
 	}
 
 	app.imgui_windows.insert("Viewport");

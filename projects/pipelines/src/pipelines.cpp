@@ -3,6 +3,7 @@
 
 #include "scene_config.h"
 #include "scene_config_parser.h"
+#include <vulkan/vulkan_core.h>
 
 #define EXECUTION_ENGINE_INTERFACE_IMPL
 #include "../../utils/execution_engine/src/execution_engine.h"
@@ -106,7 +107,7 @@ void init_indirect_buffer(App &app,
 		}
 
 		if (needed_size > bufferNode.size) { bufferNode.size = needed_size; }
-		bufferNode.create(&graph, &renderer);
+		bufferNode.create();
 	}
 
 	update_indirect_buffer(app, assetNode, bufferNode);
@@ -210,36 +211,14 @@ void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
 	auto &rtPipeline = renderer->raytracingPipelines[pipeline.idx];
 	rtPipeline.bind(cmd);
 
-    if (!renderer->ctx.supportedDeviceExtensions.contains("VK_NV_ray_tracing"))
-        return;
-    pipeline.bindDescriptorSets(cmd);
+	if (!renderer->ctx.supportedDeviceExtensions.contains("VK_KHR_ray_tracing_pipeline"))
+		return;
+	pipeline.bindDescriptorSets(cmd);
 
-    size_t stride = pipeline.shaderBindingTable.ref.size / pipeline.shaders.size();
-    vk::Buffer missShader;
-    vk::Buffer hitShader;
-
-    if (pipeline.missShaderOffset) {
-        missShader = pipeline.shaderBindingTable.ref.vkbuffer;
-    }
-    if (pipeline.hitShaderOffset) {
-        hitShader = pipeline.shaderBindingTable.ref.vkbuffer;
-    }
-
-    cmd.traceRaysNV(pipeline.shaderBindingTable.ref.vkbuffer,
-                    pipeline.raygenShaderOffset,
-                    missShader,
-                    pipeline.missShaderOffset,
-                    stride,
-                    hitShader,
-                    pipeline.hitShaderOffset,
-                    stride,
-                    nullptr,
-                    0,
-                    0,
-                    width,
-                    height,
-                    1,
-                    renderer->ctx.dldi);
+	auto &shaderBindingTableNode =
+	    graph->bufferNodes[pipeline.bindingTableNodeIdx];
+	rtPipeline.traceRays(
+	    cmd, shaderBindingTableNode.getBuffer(), width, height, 1);
 }
 
 extern "C" {

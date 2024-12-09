@@ -1,9 +1,9 @@
 #version 460
-#extension GL_NV_ray_tracing : require
+#extension GL_EXT_ray_tracing : require
 
 #include "modules/utils.glsl"
 
-layout(binding = 0) uniform accelerationStructureNV topLevelAS;
+layout(binding = 0) uniform accelerationStructureEXT topLevelAS;
 
 #define RAYS_BINDING_SET 1
 #include "modules/rays_readonly.glsl"
@@ -11,13 +11,13 @@ layout(binding = 0) uniform accelerationStructureNV topLevelAS;
 #define RT_HITS_BINDING_SET 2
 #include "modules/hits_rw.glsl"
 
-layout(location = 0) rayPayloadNV HitInfo hitInfo;
+layout(location = 0) rayPayloadEXT HitInfo hitInfo;
 
 layout(constant_id = 0) const int CLOSEST_HIT_INDEX = 1;
 
-void main() 
+void main()
 {
-	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+	const ivec2 coord = ivec2(gl_LaunchIDEXT.xy);
 
 	const Ray r = get_ray(coord, CLOSEST_HIT_INDEX);
 	if (dot(r.dir, r.dir) < 0.5f) {
@@ -25,11 +25,11 @@ void main()
 		return;
 	}
 
-	const uint rayFlags = gl_RayFlagsOpaqueNV;
+	const uint rayFlags = gl_RayFlagsOpaqueEXT;
 	const uint cullMask = 0xff;
 
 	hitInfo = default_hitinfo();
-	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
+	traceRayEXT(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
 	set_hitinfo(coord, hitInfo);
 }

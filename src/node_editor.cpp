@@ -182,7 +182,7 @@ bool draw_rendergraph_node(RenderGraph::Graph &graph, Renderer &renderer, int i)
 			auto &rpNode = graph.getRenderPassNode(node.name.begin());
 			ImGui::Text("Enabled: %s", rpNode.enabled ? "yes" : "no");
 			if (ImGui::IsMouseClicked(0)) {
-				rpNode.enable(graph, renderer, !rpNode.enabled);
+				rpNode.enable(!rpNode.enabled);
 			}
 			ImGui::Text("Inherit resolution: %s",
 			            rpNode.inherit_swapchain_resolution ? "true" : "false");

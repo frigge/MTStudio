@@ -1,9 +1,9 @@
 #version 460
-#extension GL_NV_ray_tracing : require
+#extension GL_EXT_ray_tracing : require
 
 #include "modules/utils.glsl"
 
-layout(binding = 0) uniform accelerationStructureNV topLevelAS;
+layout(binding = 0) uniform accelerationStructureEXT topLevelAS;
 
 #define RAYS_BINDING_SET 1
 #include "modules/rays_readonly.glsl"
@@ -15,22 +15,23 @@ struct HitValue {
 	float miss;
 };
 
-layout(location = 0) rayPayloadNV HitValue hitValue;
+layout(location = 0) rayPayloadEXT HitValue hitValue;
 
 layout(constant_id = 0) const int ANY_HIT_INDEX = 0;
 
 void main()
 {
-	const ivec2 coord = ivec2(gl_LaunchIDNV.xy);
+	const ivec2 coord = ivec2(gl_LaunchIDEXT.xy);
 
 	const Ray r = get_ray(coord, ANY_HIT_INDEX);
 	if (r.dir == vec3(0)) return;
 
-	const uint rayFlags = 0; //TODO: should be gl_RayFlagsSkipClosestHitShaderNV or gl_RayFlagsTerminateOnFirstHitNV, but that doesn't seem to change anything;
+	const uint rayFlags = 0;
+	// const uint rayFlags = gl_RayFlagsSkipClosestHitShaderEXT; // or gl_RayFlagsTerminateOnFirstHitEXT, but that doesn't seem to change anything;
 	const uint cullMask = 0xff;
 
 	hitValue = HitValue(0);
-	traceNV(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
+	traceRayEXT(topLevelAS, rayFlags, cullMask, 0, 0, 0, r.o, r.tmin, r.dir, r.tmax, 0);
 
 	imageStore(miss_image, coord, vec4(hitValue.miss));
 }
