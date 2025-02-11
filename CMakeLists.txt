@@ -9,11 +9,11 @@ project(mtstudio)
 option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
 if (WITH_CUDA)
   add_definitions("-DMT_WITH_CUDA")
-  set(CMAKE_CUDA_STANDARD 14)
   set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-  enable_language(CUDA)
-  # apparently it is still required to link the libraries manually to each target
+  set(CMAKE_CUDA_STANDARD 20)
   find_package(CUDA REQUIRED)
+  # enable_language(CUDA)
+  # apparently it is still required to link the libraries manually to each target
 endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")

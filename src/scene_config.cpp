@@ -63,7 +63,7 @@ void downloadImage(const Renderer &renderer,
 		exit(EXIT_FAILURE);
 	}
 
-	Buffer stagingBuffer(VmaBufferAllocation{renderer.ctx.vma_allocator},
+	Buffer stagingBuffer(renderer.ctx.vma_allocator,
 	                     size.x * size.y * size_per_pixel,
 	                     vk::BufferUsageFlagBits::eTransferDst,
 	                     Buffer::host_visible_flags);
