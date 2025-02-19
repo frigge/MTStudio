@@ -345,7 +345,6 @@ void init_common(RenderGraph::Graph &graph, Renderer &renderer)
 	}
 
 	app.imgui_windows.insert("Viewport");
-	app.imgui_windows.insert("RenderGraph");
 }
 
 void print_modules(SceneConfig &cfg)

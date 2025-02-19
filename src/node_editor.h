@@ -40,7 +40,6 @@ struct GraphView
 	const Vec2f                        outerNodeSize{128, 64};
 	float                              scale{1};
 	int                                selectedNode = ~0u;
-	bool                               initialized{false};
 	bool                               any_node_hovered = false;
 };
 
