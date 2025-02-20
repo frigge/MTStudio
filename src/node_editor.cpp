@@ -1,8 +1,6 @@
 #include "hash.h"
 #include "parser_base.h"
 
-#include <cwctype>
-#include <numeric>
 #include "stack.h"
 #include "node_editor.h"
 
@@ -181,7 +179,7 @@ void draw_descriptorset_subtree(RenderGraph::Graph                   &graph,
 				    graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx];
 				descName   = imageNode.name;
 				descTreeFn = [&]() {
-					draw_image_subtree(graph, imageNode, filter, flags);
+					draw_image_subtree(graph, imageNode, StringView(""), flags);
 				};
 				break;
 			}
@@ -191,7 +189,7 @@ void draw_descriptorset_subtree(RenderGraph::Graph                   &graph,
 				    graph.imageNodes[descNode.imageViewMeta[desc.idx].imageIdx];
 				descName   = imageNode.name;
 				descTreeFn = [&]() {
-					draw_image_subtree(graph, imageNode, filter, flags);
+					draw_image_subtree(graph, imageNode, StringView(""), flags);
 				};
 				break;
 			}
@@ -200,7 +198,7 @@ void draw_descriptorset_subtree(RenderGraph::Graph                   &graph,
 				auto &bufferNode = graph.bufferNodes[desc.idx];
 				descName         = bufferNode.name;
 				descTreeFn       = [&]() {
-				    draw_buffer_subtree(graph, bufferNode, filter, flags);
+				    draw_buffer_subtree(graph, bufferNode, StringView(""), flags);
 				};
 				break;
 			}
@@ -209,13 +207,14 @@ void draw_descriptorset_subtree(RenderGraph::Graph                   &graph,
 				auto &bufferNode = graph.bufferNodes[desc.idx];
 				descName         = bufferNode.name;
 				descTreeFn       = [&]() {
-				    draw_buffer_subtree(graph, bufferNode, filter, flags);
+				    draw_buffer_subtree(graph, bufferNode, StringView(""), flags);
 				};
 				break;
 			}
 			default: break;
 			}
 
+			ImGui::PushID(desc.idx);
 			if (ImGui::TreeNodeEx("Resources",
 			                      nodeFlags,
 			                      "%i: %s (%s)",
@@ -225,6 +224,7 @@ void draw_descriptorset_subtree(RenderGraph::Graph                   &graph,
 				descTreeFn();
 				ImGui::TreePop();
 			}
+			ImGui::PopID();
 		}
 		draw_node_include_chain(graph,
 		                        ("DescriptorSet:" + descNode.name).build());
@@ -240,14 +240,45 @@ void draw_pipeline_subtree(RenderGraph::Graph              &graph,
 	if (!(filter == "" || pNode.name.contains(filter))) return;
 	auto nodeFlags = flags;
 	if (ImGui::TreeNodeEx(pNode.name.begin(), nodeFlags)) {
+		switch (pNode.type) {
+		case RenderGraph::PipelineType::Compute:
+			ImGui::Text("Compute Pipeline");
+			ImGui::Text("Compute Threads: %i", pNode.compute_threads);
+			break;
+		case RenderGraph::PipelineType::Graphics:
+			ImGui::Text("Graphics Pipeline");
+			break;
+		case RenderGraph::PipelineType::Raytracing:
+			ImGui::Text("Raytracing Pipeline");
+			break;
+		}
+
+		ImGui::Text("Shaders:");
+		for (const auto &shader : pNode.shaders) {
+			const char *stageStr = nullptr;
+			switch (shader.stage) {
+			case vk::ShaderStageFlagBits::eVertex: stageStr = "Vertex"; break;
+			case vk::ShaderStageFlagBits::eFragment: stageStr = "Fragment"; break;
+			case vk::ShaderStageFlagBits::eTaskEXT: stageStr = "Task"; break;
+			case vk::ShaderStageFlagBits::eMeshEXT: stageStr = "Mesh"; break;
+			case vk::ShaderStageFlagBits::eCompute: stageStr = "Compute"; break;
+			case vk::ShaderStageFlagBits::eMissKHR: stageStr = "Miss"; break;
+			case vk::ShaderStageFlagBits::eRaygenKHR: stageStr = "Raygen"; break;
+			case vk::ShaderStageFlagBits::eClosestHitKHR: stageStr = "ClosestHit"; break;
+			default: break;
+			}
+			const auto &shaderNode = graph.shaderNodes[shader.idx];
+			const char *path       = shaderNode.byteCodeFileName.begin();
+			ImGui::Text("\t%s: %s", stageStr, path);
+		}
 		for (auto &descNodeIdx : pNode.descriptorSets) {
 			auto &descNode = graph.descriptorSetNodes[descNodeIdx];
 			if (ImGui::TreeNodeEx("DescriptorSets", nodeFlags)) {
-				draw_descriptorset_subtree(graph, descNode, filter, flags);
+				draw_descriptorset_subtree(graph, descNode, StringView(""), flags);
 				ImGui::TreePop();
 			}
-			ImGui::TreePop();
 		}
+		ImGui::TreePop();
 	}
 }
 
@@ -259,10 +290,11 @@ void draw_renderpass_subtree(RenderGraph::Graph                &graph,
 	if (!(filter == "" || rpNode.name.contains(filter))) return;
 	auto nodeFlags = flags;
 	if (ImGui::TreeNodeEx(rpNode.name.begin(), nodeFlags)) {
+		ImGui::Text("Size: (%i, %i)", rpNode.width, rpNode.height);
 		if (ImGui::TreeNodeEx("Pipelines", nodeFlags)) {
 			for (auto pNodeIdx : rpNode.pipelines) {
 				auto &pNode = graph.pipelineNodes[pNodeIdx];
-				draw_pipeline_subtree(graph, pNode, filter, flags);
+				draw_pipeline_subtree(graph, pNode, StringView(""), flags);
 			}
 			ImGui::TreePop();
 		}
@@ -283,7 +315,7 @@ void draw_renderqueue_subtree(RenderGraph::Graph &graph, StringView filter, ImGu
 			if (ImGui::TreeNodeEx(name.begin(), nodeFlags)) {
 				for (auto &rpNodeIdx : queue.queue) {
 					const auto &rpNode = graph.renderPassNodes[rpNodeIdx];
-					draw_renderpass_subtree(graph, rpNode, filter, flags);
+					draw_renderpass_subtree(graph, rpNode, StringView(""), flags);
 				}
 				ImGui::TreePop();
 			}
@@ -303,16 +335,11 @@ void draw_node_graph(App &app, RenderGraph::Graph &graph, Renderer &renderer)
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
 		                           ImGuiTreeNodeFlags_OpenOnDoubleClick;
 
+		ImGui::PushID("RenderGraph");
 		static String filter;
 		ImGui::InputText("Filter", filter.begin(), filter.capacity());
 		filter.updateSize();
-		auto is_linked_to_selection = [](uint32_t viewNodeIdx) { return true; };
-		static uint32_t selectedNodeIdx = ~0u;
-		static uint32_t hoveredNodeIdx  = ~0u;
-		if (ImGui::Button("Unselect")) {
-			selectedNodeIdx = ~0u;
-			hoveredNodeIdx  = ~0u;
-		}
+		ImGui::PopID();
 
 		draw_renderqueue_subtree(graph, filter, flags);
 		if (ImGui::TreeNodeEx("RenderPasses", flags)) {
