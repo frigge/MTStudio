@@ -1,8 +1,8 @@
-public const float PI = 3.1415926535;
-public const float INVPI = 0.318309886184f;
+public static const float PI = 3.1415926535;
+public static const float INVPI = 0.318309886184f;
 
-public const float FLT_MAX = 1.e10f;
-public const float FLT_EPS = 1.e-10f;
+public static const float FLT_MAX = 1.e10f;
+public static const float FLT_EPS = 1.e-10f;
 
 public struct BBox
 {
@@ -316,7 +316,7 @@ Ray createCameraRay(float2 uv,
 	    uv, mvInverse, projInverse, 0.01f, FLT_MAX);
 }
 
-float invsqrt2pi = rsqrt(2.f * PI);
+static const float invsqrt2pi = rsqrt(2.f * PI);
 
 float gaussian(float x, float sigma)
 {

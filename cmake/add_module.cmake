@@ -30,8 +30,8 @@ function(add_module name)
 
     if (cpp_files)
         add_library(${target_name} MODULE ${cpp_files} ${shader_files})
-        if (slang_file_targets)
-            add_dependencies(${target_name} ${slang_file_targets})
+        if (shader_file_targets)
+            add_dependencies(${target_name} ${shader_file_targets})
         endif ()
         target_compile_definitions(${target_name} PRIVATE -DMT_MODULE_LIB -DVKR_LIB)
 
