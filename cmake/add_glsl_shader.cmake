@@ -7,8 +7,8 @@ function(add_glsl_shader filepath)
 
   #add to the list of glsl files in case the parent scope actually creates a library
   #then this will attach the following stuff to the compile chain
-  list(APPEND glsl_files ${filepath})
-  set(glsl_files ${glsl_files} PARENT_SCOPE)
+  list(APPEND shader_files ${filepath})
+  set(shader_files ${shader_files} PARENT_SCOPE)
   get_filename_component(filename ${filepath} NAME)
 
   get_filename_component(ext ${filename} EXT)
@@ -110,6 +110,6 @@ function(add_glsl_shader filepath)
   	add_custom_command(TARGET ${OUTPUT_FILENAME}.spv POST_BUILD COMMAND ${DOME_SHADER_COPY_CMD})
   endif()
 
-  list(APPEND glsl_file_targets ${OUTPUT_FILENAME}.spv)
-  set(glsl_file_targets ${glsl_file_targets} PARENT_SCOPE)
+  list(APPEND shader_file_targets ${OUTPUT_FILENAME}.spv)
+  set(shader_file_targets ${shader_file_targets} PARENT_SCOPE)
 endfunction()

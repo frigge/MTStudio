@@ -271,12 +271,13 @@ void draw_pipeline_subtree(RenderGraph::Graph              &graph,
 			const char *path       = shaderNode.byteCodeFileName.begin();
 			ImGui::Text("\t%s: %s", stageStr, path);
 		}
-		for (auto &descNodeIdx : pNode.descriptorSets) {
-			auto &descNode = graph.descriptorSetNodes[descNodeIdx];
-			if (ImGui::TreeNodeEx("DescriptorSets", nodeFlags)) {
-				draw_descriptorset_subtree(graph, descNode, StringView(""), flags);
-				ImGui::TreePop();
+		if (ImGui::TreeNodeEx("DescriptorSets", nodeFlags)) {
+			for (auto &descNodeIdx : pNode.descriptorSets) {
+				auto &descNode = graph.descriptorSetNodes[descNodeIdx];
+				draw_descriptorset_subtree(
+				    graph, descNode, StringView(""), flags);
 			}
+			ImGui::TreePop();
 		}
 		ImGui::TreePop();
 	}
