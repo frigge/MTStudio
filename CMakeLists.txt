@@ -7,6 +7,8 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 project(mtstudio)
 
 option(WITH_CUDA "Enable Cuda features in mtstudio" OFF)
+option(WITH_TORCH "Enable Torch features in mtstudio" OFF)
+
 if (WITH_CUDA)
   add_definitions("-DMT_WITH_CUDA")
   set(CMAKE_CUDA_STANDARD_REQUIRED ON)
@@ -14,6 +16,12 @@ if (WITH_CUDA)
   find_package(CUDA REQUIRED)
   # enable_language(CUDA)
   # apparently it is still required to link the libraries manually to each target
+endif ()
+
+if (WITH_TORCH)
+    set(Torch_DIR "/opt/libtorch/share/cmake/Torch")
+    find_package(Torch REQUIRED)
+    add_definitions(${TORCH_CXX_FLAGS})
 endif ()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
@@ -169,6 +177,10 @@ if (WITH_CUDA)
   set_property(TARGET mtstudio_core PROPERTY CUDA_SEPARABLE_COMPILATION ON)
 endif ()
 
+if (WITH_TORCH)
+    target_link_libraries(mtstudio_core PUBLIC ${TORCH_LIBRARIES})
+endif ()
+
 target_link_libraries(mtstudio PUBLIC mtstudio_core)
 
 if (UNIX)
@@ -198,13 +210,14 @@ target_include_directories(mtstudio PUBLIC
   lib/ImGuizmo/)
 
 #=============================================================================
-file(GLOB projects "projects/" "projects/*")
-
-foreach(project ${projects})
-  if (NOT ${project} STREQUAL "template"
-  AND NOT ${project} STREQUAL ".DS_Store"
-  AND NOT ${project} MATCHES "^_.*$")
-  add_subdirectory(${project})
-  endif()
-endforeach()
+add_subdirectory(projects)
+# file(GLOB projects "projects/" "projects/*")
+#
+# foreach(project ${projects})
+#   if (NOT ${project} STREQUAL "template"
+#   AND NOT ${project} STREQUAL ".DS_Store"
+#   AND NOT ${project} MATCHES "^_.*$")
+#   add_subdirectory(${project})
+#   endif()
+# endforeach()
 #=============================================================================
