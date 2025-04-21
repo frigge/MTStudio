@@ -190,15 +190,20 @@ void executeGraphicsPipeline(RenderGraph::PipelineNode &pipeline,
 void executeComputePipeline(RenderGraph::PipelineNode &pipeline,
                             RenderGraph::Graph *       graph,
                             Renderer *                 renderer,
-                            vk::CommandBuffer          cmd)
+                            vk::CommandBuffer          cmd,
+                            uint32_t compute_threads)
 {
 	auto &computePipeline = renderer->computePipelines[pipeline.idx];
 	computePipeline.bind(cmd);
 
-    pipeline.bindDescriptorSets(cmd);
+	pipeline.bindDescriptorSets(cmd);
 
-    if (pipeline.compute_threads > 0)
-		cmd.dispatch(pipeline.compute_threads / 64, 1, 1);
+	if (pipeline.compute_threads > 0)
+		compute_threads = pipeline.compute_threads;
+	else
+		compute_threads += 64;
+
+	cmd.dispatch(compute_threads / 64, 1, 1);
 }
 
 void executeRaytracingPipeline(RenderGraph::PipelineNode &pipeline,
@@ -254,7 +259,7 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 		break;
 	}
 	case RenderGraph::PipelineType::Compute: {
-		executeComputePipeline(pNode, graph, renderer, cmd);
+		executeComputePipeline(pNode, graph, renderer, cmd, width * height);
 		break;
 	}
 	case RenderGraph::PipelineType::Raytracing: {
@@ -350,9 +355,6 @@ void init(App &               app,
 			} else {
 				width  = rpNode.width;
 				height = rpNode.height;
-			}
-			if (pNode.compute_threads == 0) {
-				pNode.compute_threads = width * height + 64;
 			}
 			
 		} break;
