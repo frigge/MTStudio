@@ -140,8 +140,8 @@ void draw_object_gui(App                &app,
 				if (active_camera) { scene.camIdx = obj.dataIdx; }
 
 				changed |= ImGui::SliderFloat("FOV", &cam.fov, 0.f, 179.f);
-				changed |= ImGui::DragFloat("Near Plane", &cam.near);
-				changed |= ImGui::DragFloat("Far Plane", &cam.far);
+				changed |= ImGui::DragFloat("Near Plane", &cam.near, 0.1f, 0.0f, cam.far);
+				changed |= ImGui::DragFloat("Far Plane", &cam.far, 0.1f, cam.near, 1000.f);
 				changed |= ImGui::DragFloat("Focal Plane", &cam.focal_plane, 0.1, cam.near);
 				changed |= ImGui::DragFloat("Aperture Size", &cam.aperture_size, 0.1, 0, 10);
 				changed |= ImGui::DragFloat("Speed", &cam.speed);

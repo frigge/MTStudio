@@ -1,5 +1,6 @@
 function(add_slang_shader filepath)
     set(target_env spirv_1_5)
+    set(profile glsl_460)
     #metal does not support vulkan1.1 (as of 12.06.21)
     if (APPLE)
         set(target_env spirv_1_0)
@@ -67,6 +68,7 @@ function(add_slang_shader filepath)
             ${filepath}
             ${include_path}
             -capability ${target_env}
+            -profile ${profile}
             -entry ${SHADER_ENTRY}
             ${defines}
             ${SHADER_COMPILER_FLAGS}
@@ -82,6 +84,7 @@ function(add_slang_shader filepath)
             ${include_path}
             -entry ${SHADER_ENTRY}
             --target-env=${target_env}
+            -profile ${profile}
             ${defines}
             OUTPUT_VARIABLE dependencies)
 
@@ -95,6 +98,7 @@ function(add_slang_shader filepath)
             ${filepath}
             ${include_path}
             -capability ${target_env}
+            -profile ${profile}
             -entry ${SHADER_ENTRY}
             ${defines}
             ${SHADER_COMPILER_FLAGS}
