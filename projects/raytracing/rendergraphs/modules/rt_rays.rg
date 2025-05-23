@@ -15,9 +15,3 @@
 [DescriptorSet:desc_read_only]
 	textures = origin:all
 	           direction:all;
-
-[DescriptorSet:output_rt_origin]
-	textures = origin:allgraphics;
-
-[DescriptorSet:output_rt_direction]
-	textures = direction:allgraphics;
