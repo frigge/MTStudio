@@ -49,6 +49,11 @@ function(add_module name)
             lib/vkrenderer/libs/include/container
         )
 
+        if (WITH_TRACY)
+            target_include_directories(${target_name} PUBLIC
+                lib/vkrenderer/libs/tracy/public)
+        endif ()
+
         if (WITH_CUDA)
             set_property(TARGET ${target_name} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
             target_link_libraries(${target_name} PUBLIC ${CUDA_LIBRARIES})
