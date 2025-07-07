@@ -1,3 +1,5 @@
+module utils;
+
 public static const float PI = 3.1415926535;
 public static const float INVPI = 0.318309886184f;
 
@@ -318,83 +320,60 @@ Ray createCameraRay(float2 uv,
 
 static const float invsqrt2pi = rsqrt(2.f * PI);
 
-float gaussian(float x, float sigma)
+public float gaussian(float x, float sigma)
 {
 	return 1.f / sigma * invsqrt2pi * exp(-0.5f * (x * x) / (sigma * sigma));
 }
 
 public float half_gaussian(float x, float sigma)
 {
-	return exp(-0.5f * x * x / (sigma * sigma));
+	return exp(-x * x / sigma);
 }
 
-#ifdef BUFFER_REF
-#extension GL_EXT_shader_16bit_storage : enable
-layout (buffer_reference) buffer FloatBuffer {
-	float values[];
-};
-
-layout (buffer_reference) buffer XFormBuffer {
-	float4x4 values[];
-};
-
-layout (buffer_reference) buffer UIntBuffer {
-	uint values[];
-};
-
-layout (buffer_reference) buffer UInt16Buffer {
-	uint16_t values[];
-};
-
-layout (buffer_reference) buffer UIntSizedBuffer {
-    uint size;
-	uint values[];
-};
-
-float3 get_float3(FloatBuffer buf, uint idx)
+public float3 get_float3(float *buf, uint idx)
 {
-	return float3(buf.values[idx * 3 + 0],
-	            buf.values[idx * 3 + 1],
-	            buf.values[idx * 3 + 2]);
+	return float3(buf[idx * 3 + 0],
+	              buf[idx * 3 + 1],
+	              buf[idx * 3 + 2]);
 }
 
-float4 get_float4(FloatBuffer buf, uint idx)
+public float4 get_float4(float *buf, uint idx)
 {
-	return float4(buf.values[idx * 4 + 0],
-	            buf.values[idx * 4 + 1],
-	            buf.values[idx * 4 + 2],
-	            buf.values[idx * 4 + 3]);
+	return float4(buf[idx * 4 + 0],
+	              buf[idx * 4 + 1],
+	              buf[idx * 4 + 2],
+	              buf[idx * 4 + 3]);
 }
 
-float2 get_float2(FloatBuffer buf, uint idx)
+public float2 get_float2(float *buf, uint idx)
 {
-	return float2(buf.values[idx * 2 + 0],
-	            buf.values[idx * 2 + 1]);
+	return float2(buf[idx * 2 + 0],
+	              buf[idx * 2 + 1]);
 }
 
-void set_float3(FloatBuffer buf, uint idx, float3 value)
+public void set_float3(float *buf, uint idx, float3 value)
 {
-	buf.values[idx * 3 + 0] = value.x;
-	buf.values[idx * 3 + 1] = value.y;
-	buf.values[idx * 3 + 2] = value.z;
+	buf[idx * 3 + 0] = value.x;
+	buf[idx * 3 + 1] = value.y;
+	buf[idx * 3 + 2] = value.z;
 }
 
-void set_float4(FloatBuffer buf, uint idx, float4 value)
+public void set_float4(float *buf, uint idx, float4 value)
 {
-	buf.values[idx * 4 + 0] = value.x;
-	buf.values[idx * 4 + 1] = value.y;
-	buf.values[idx * 4 + 2] = value.z;
-	buf.values[idx * 4 + 3] = value.w;
+	buf[idx * 4 + 0] = value.x;
+	buf[idx * 4 + 1] = value.y;
+	buf[idx * 4 + 2] = value.z;
+	buf[idx * 4 + 3] = value.w;
 }
 
-void set_float2(FloatBuffer buf, uint idx, float2 value)
+public void set_float2(float *buf, uint idx, float2 value)
 {
-	buf.values[idx * 2 + 0] = value.x;
-	buf.values[idx * 2 + 1] = value.y;
+	buf[idx * 2 + 0] = value.x;
+	buf[idx * 2 + 1] = value.y;
 }
 
 
-uint binary_search(FloatBuffer ref, uint size, float x)
+public uint binary_search(float *ref, uint size, float x)
 {
 	uint idx   = 0;
 	uint start = 0;
@@ -406,8 +385,8 @@ uint binary_search(FloatBuffer ref, uint size, float x)
 			break;
 		}
 		idx = start + uint((end - start) * 0.5f);
-		if (x >= ref.values[idx-1] && x < ref.values[idx]) break;
-		if (x > ref.values[idx]) {
+		if (x >= ref[idx-1] && x < ref[idx]) break;
+		if (x > ref[idx]) {
 			start = idx;
 		} else {
 			end = idx;
@@ -416,10 +395,9 @@ uint binary_search(FloatBuffer ref, uint size, float x)
 	
 	return idx;
 }
-#endif //BUFFER_REF
 
 //look for the biggest value, in cdf_images within the range [star .. end) that is smaller than or equal to x
-float binary_search(Sampler2D cdf_image, float x, int row, int start, int end)
+public float binary_search(Sampler2D cdf_image, float x, int row, int start, int end)
 {
 	int2 size;
 	cdf_image.GetDimensions(size.x, size.y);
@@ -466,11 +444,11 @@ float binary_search(Sampler2D cdf_image, float x, int row, int start, int end)
 	return s;
 }
 
-float3 importance_sample(Sampler2D cdf_image,
-                         Sampler2D pdf_image,
-                         float2    xi,
-                         float2    cdf_min,
-                         float2    cdf_max)
+public float3 importance_sample(Sampler2D cdf_image,
+                                Sampler2D pdf_image,
+                                float2    xi,
+                                float2    cdf_min,
+                                float2    cdf_max)
 {
 	int2 size;
 	cdf_image.GetDimensions(size.x, size.y);
@@ -495,11 +473,11 @@ float3 importance_sample(Sampler2D cdf_image,
 	return float3(ret.xy, pdf);
 }
 
-float3 importance_sample_int(Sampler2D cdf_image,
-                             Sampler2D pdf_image,
-                             float2    xi,
-                             float2    cdf_min,
-                             float2    cdf_max)
+public float3 importance_sample_int(Sampler2D cdf_image,
+                                    Sampler2D pdf_image,
+                                    float2    xi,
+                                    float2    cdf_min,
+                                    float2    cdf_max)
 {
 	int2 size;
 	cdf_image.GetDimensions(size.x, size.y);
@@ -524,12 +502,12 @@ float3 importance_sample_int(Sampler2D cdf_image,
 	return float3(ret.xy, pdf);
 }
 
-float3 importance_sample(Sampler2D cdf_image, Sampler2D pdf_image, float2 xi)
+public float3 importance_sample(Sampler2D cdf_image, Sampler2D pdf_image, float2 xi)
 {
 	return importance_sample(cdf_image, pdf_image, xi, float2(0), float2(1));
 }
 
-float3 importance_sample_int(Sampler2D cdf_image, Sampler2D pdf_image, float2 xi)
+public float3 importance_sample_int(Sampler2D cdf_image, Sampler2D pdf_image, float2 xi)
 {
 	return importance_sample_int(cdf_image, pdf_image, xi, float2(0), float2(1));
 }
