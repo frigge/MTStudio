@@ -13,6 +13,7 @@ struct Graph;
 struct Window
 {
 	void setup(Renderer *renderer);
+	void updateSize();
 
 	String   name;
 	uint32_t idx        = 0;

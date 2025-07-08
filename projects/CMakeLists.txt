@@ -6,18 +6,18 @@ set(projects
     multi_viewport
     multi_window
     lightfield
-    template
+    # template
     pipelines
     scene_outliner
     viewport_ui
     pathtracing
-    _dome
-    draw_pushconstant
+    # _dome
+    # draw_pushconstant
     holography
-    hello_world
-    hello_rasterization
-    teamprojekt2022
-    audio
+    # hello_world
+    # hello_rasterization
+    # teamprojekt2022
+    # audio
     raytracing)
 
 

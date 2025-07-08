@@ -2,9 +2,9 @@
 #include "rendergraph.h"
 #include <vulkan/vulkan_core.h>
 
-#if defined(linux) || defined(EXCLUSIVE_EXPERIMENT) || defined(__APPLE__)
 #define MT_DLL_EXPORT /**/
-#elif defined(WIN32)
+#ifdef WIN32
+#undef MT_DLL_EXPORT
 #if defined(MT_CORE_LIB) or defined(MT_MODULE_LIB)
 #define MT_DLL_EXPORT __declspec(dllexport)
 #else

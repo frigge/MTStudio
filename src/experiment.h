@@ -52,7 +52,7 @@ struct MT_DLL_EXPORT Experiment
 	F get_proc_addr(String str, bool verbose = true)
 	{
 		F ret = nullptr;
-#if defined(linux) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__)
 		ret = (F)dlsym(handle, str.begin());
 #elif defined(WIN32)
 		ret = (F)GetProcAddress((HMODULE)handle, str.begin());

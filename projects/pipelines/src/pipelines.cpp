@@ -264,7 +264,7 @@ void executePipeline(RenderGraph::PipelineNode &pNode,
 	}
 	case RenderGraph::PipelineType::Raytracing: {
 		if (!renderer->ctx.supportedDeviceExtensions.contains(
-		        "VK_NV_ray_tracing"))
+		        "VK_KHR_ray_tracing_pipeline"))
 			return;
 		executeRaytracingPipeline(
 		    pNode, graph, renderer, cmd, width, height);

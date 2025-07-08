@@ -301,7 +301,9 @@ void mainLoop(App                &app,
 		custom_present(app, graph, renderer);
 
 		for (int i = 0; i < app.windows.size(); ++i) {
-			if (!renderer.present(i)) {
+			auto &window = app.windows.list[i];
+			window.updateSize();
+			if (!renderer.present(i, window.width, window.height)) {
 				resize(graph, renderer, sceneConfig, i);
 				continue;
 			}

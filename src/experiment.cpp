@@ -76,7 +76,7 @@ void Experiment::close(bool destruct)
 		if (destruct_fn) destruct_fn();
 	}
 
-#if defined(linux) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__)
 	dlclose(handle);
 #elif defined(WIN32)
 	FreeLibrary((HMODULE)handle);
@@ -119,7 +119,7 @@ void Experiment::try_load()
 	printf("try loading module %s\n", name.begin());
 	void *new_handle{nullptr};
 	uint64_t old_load_time = load_time;
-#if defined(linux) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__)
 	new_handle = dlopen(filename.begin(), RTLD_NOW | RTLD_GLOBAL);
 	char *err = dlerror();
 	if (err) {
@@ -184,7 +184,7 @@ void Experiment::try_load()
 
 	load_time = last_written();
 	if (load_time == old_load_time) {
-#if defined(linux) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__)
 		dlclose(new_handle);
 #elif defined(WIN32)
 		// TODO

@@ -72,7 +72,12 @@ void Window::setup(Renderer *renderer)
 	printf("Successfully created VkSurface: %p\n", (void*)renderer->ctx.surfaces[idx]);
 
     renderer->ctx.swapchains.add({});
-    renderer->ctx.swapchains[idx].setup(renderer->ctx, idx);
+    renderer->ctx.swapchains[idx].setup(renderer->ctx, idx, width, height);
+}
+
+void Window::updateSize()
+{
+    glfwGetWindowSize(glfwWindow, (int*)&width, (int*)&height);
 }
 
 void load_window_info(App &app, const SceneConfig &cfg)
