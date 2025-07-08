@@ -125,7 +125,7 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/modules)
 #   list(APPEND shaders ${shader})
 # endforeach()
 
-add_library(mtstudio_core SHARED ${files} ${imgui_files} ${tracy_files})
+add_library(mtstudio_core SHARED ${files} ${imgui_files})
 target_link_libraries(mtstudio_core PUBLIC ${ADDITIONAL_LINUX_LIBS})
 # set_property(TARGET mtstudio_core PROPERTY UNITY_BUILD TRUE)
 
@@ -140,9 +140,10 @@ target_compile_options(mtstudio_core PUBLIC $<$<CXX_COMPILER_ID:MSVC>:-DWIN32_LE
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Release>:-DNDEBUG>")
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:Debug>:-DDEBUG>")
 target_compile_options(mtstudio_core PUBLIC "$<$<CONFIG:asan>:-DDEBUG>")
-# if (NOT MSVC)
-#     target_compile_options(mtstudio_core PUBLIC "-fno-exceptions")
-# endif()
+if (NOT MSVC)
+    target_compile_options(mtstudio_core PUBLIC $<$<CONFIG:Release>:-fPIC>)
+    target_compile_options(mtstudio_core PUBLIC $<$<CONFIG:Debug>:-fPIC>)
+endif()
 
   
 # TODO: make the module dir a configurable option
