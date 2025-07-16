@@ -27,6 +27,8 @@ endif ()
 
 if (WITH_TORCH)
     set(Torch_DIR "/opt/libtorch/share/cmake/Torch")
+    set(nvtx3_dir /usr/lib/cmake/nvtx3/)
+    find_package(nvtx3 REQUIRED)
     find_package(Torch REQUIRED)
     add_definitions(${TORCH_CXX_FLAGS})
 endif ()
