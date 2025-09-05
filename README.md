@@ -2,8 +2,7 @@
 ### Download the project
 This project contains multiple submodules. You need to clone recursively: `git clone --recursive <PROJECT-URL>`
 
-Clone the actual mtstudio repo
-`git clone --recursive gogs@git.cg.cs.tu-bs.de:Sascha/mtstudio.git`
+Clone this repo
 
 Go to projects folder
 `cd mtstudio/projects`
